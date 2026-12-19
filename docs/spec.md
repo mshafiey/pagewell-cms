@@ -100,8 +100,7 @@ is ported piece by piece, cleaned and reviewed. Design: `docs/architecture.md`.
   with core tables (prefix rule, `pw_*` reserved); route clashes between plugins and page
   slugs (registry check); draft data leaking into themes (published-only reader + SDK tests).
 - ADRs needed: public API snapshot check (P0 follow-up); database baseline and batch
-  semantics (P6); roles and permissions (P7); owner setup and reset without email (P9);
-  external one-time login link (P9); `hono/html` in render (P14); MCP protocol versions
+  semantics (P6); roles and permissions (P7); `hono/html` in render (P14); MCP protocol versions
   (P15); `Platform` ports final shape (P16/P17); plugin contract v2 and content store (P19);
   project config and CLI (P20); `1.0.0` criteria (after P21).
 
@@ -129,9 +128,10 @@ clean-words check passes.
 - [x] P8: Modules `settings`, `audit`, slugs, `trash`, old rows — done when: module tests
       green on the Node test driver; queries per request recorded. Old rows: a fresh install
       has none, so nothing was ported; the data-move script converts them.
-- [ ] P9: Modules `users`, `auth` (password, links, TOTP, setup link, recovery codes,
+- [x] P9: Modules `users`, `auth` (password, links, TOTP, setup link, recovery codes,
       hosting reset, external login link), `oauth` — done when: tests green; email and
-      captcha only through ports; reset ends all sessions in a test.
+      captcha only through ports; reset ends all sessions in a test. Every user has a
+      username, email is optional (ADR 0018); external link (ADR 0019); passkeys kept.
 - [ ] P10: Modules `media`, `pages`, `posts`, `taxonomy`, `menus`, `redirects` — done
       when: tests green; storage only through the `Storage` port; revisions tested.
       Media landed first (link and file serving wait for P9 and P16; the sandbox guard for P12).

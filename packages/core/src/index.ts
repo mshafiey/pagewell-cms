@@ -26,6 +26,7 @@ export {
   purgeOldAudit,
   recordAudit,
 } from "./modules/audit/audit.service.js";
+export { type AccountOverview, accountOverview } from "./modules/auth/account.service.js";
 export { requireHuman } from "./modules/auth/captcha.js";
 export {
   issueExternalLoginLink,
@@ -33,6 +34,7 @@ export {
   signExternalLoginRequest,
   unlinkExternalIdentity,
 } from "./modules/auth/external-login.service.js";
+export { disableOwnTotp, type FactorSession, removeOwnPasskey } from "./modules/auth/factors.service.js";
 export { createHostResetLink } from "./modules/auth/host-reset.service.js";
 export type { IssuedLink } from "./modules/auth/links.js";
 export {
@@ -43,6 +45,14 @@ export {
   setPasswordWithLink,
   signInWithLink,
 } from "./modules/auth/login-links.service.js";
+export {
+  passkeyLoginOptions,
+  passkeyLoginVerify,
+  passkeyRegisterOptions,
+  passkeyRegisterVerify,
+  type RelyingParty,
+  relyingParty,
+} from "./modules/auth/passkeys.service.js";
 export {
   changePassword,
   confirmPassword,
@@ -68,6 +78,9 @@ export {
   type SessionMeta,
 } from "./modules/auth/sessions.service.js";
 export { completeSetup, createSetupLink, hasActiveOwner } from "./modules/auth/setup.service.js";
+export { confirmTotp, enrollTotp, verifyTotpLogin } from "./modules/auth/totp.service.js";
+export { afterFirstFactor, secondFactors, userFromTicket } from "./modules/auth/two-factor.js";
+export { type AuthUser, requireActiveUser } from "./modules/auth/users.js";
 export { fixOwnMediaAlt } from "./modules/media/media.alt.js";
 export { type UploadOnce, uploadMediaOnce } from "./modules/media/media.once.js";
 export { listMediaWithOrigin } from "./modules/media/media.origin.js";
@@ -90,6 +103,24 @@ export {
 export { getMediaUsage, getMediaUses } from "./modules/media/media.usage.js";
 export { uploadMediaFromUrl } from "./modules/media/upload-url.js";
 export { createMenu, listMenus, updateMenu } from "./modules/menus/menus.service.js";
+export { type OAuthClient, registerClient } from "./modules/oauth/oauth-client.js";
+export { isMcpResource, mcpResourceUrl } from "./modules/oauth/oauth-config.js";
+export {
+  decideConsent,
+  listGrants,
+  previewConsent,
+  revokeAllGrants,
+  revokeGrant,
+} from "./modules/oauth/oauth-consent.service.js";
+export { OAuthError, type OAuthErrorCode } from "./modules/oauth/oauth-error.js";
+export {
+  ACCESS_TOKEN_TTL_S,
+  aiActorOfGrant,
+  exchangeToken,
+  REFRESH_TOKEN_TTL_S,
+  type TokenResponse,
+  verifyAccessToken,
+} from "./modules/oauth/oauth-tokens.service.js";
 export { MAX_REDIRECTS } from "./modules/redirects/redirects.repo.js";
 export {
   createRedirect,
