@@ -1,0 +1,138 @@
+import { findLiveHomePage, lookupRedirect } from "@pagewell/core/public";
+import { href } from "@pagewell/render";
+import { type Locale, LocaleSchema } from "@pagewell/schemas";
+import { type Context, Hono, type Next } from "hono";
+import { getCookie, setCookie } from "hono/cookie";
+import type { PublicEnv } from "../env.js";
+import { clientIp } from "../internal/rate-limit.js";
+import { BROWSER_CACHE, pageCache } from "./cache.js";
+import { onError, withDeps } from "./context.js";
+import { llmsTxt, localeFeed, robotsTxt, sitemapIndex } from "./feed-routes.js";
+import { pageHeaders } from "./headers.js";
+import { categoryPage, homePage, slugPage } from "./pages.js";
+import { notFoundPage, searchPage } from "./search.js";
+import { settingsOf } from "./site.js";
+
+// Live HTML pages and feeds. Every page is drawn from published rows and kept in the page cache.
+
+type C = Context<PublicEnv>;
+
+/** Every language Pagewell knows, for the routes; the page itself checks the languages of the site. */
+const ANY = LocaleSchema.options.join("|");
+const L = `{${ANY}}`;
+const FEED_FILE = new RegExp(`^(?:robots\\.txt|llms\\.txt|sitemap\\.xml|(?:sitemap|rss)-(?:${ANY})\\.xml)$`);
+const LOCALE_PATH = new RegExp(`^/(${ANY})/`);
+const LANG_COOKIE = "pw_lang";
+const YEAR_SECONDS = 31_536_000;
+const NOT_FOUND = { "cache-control": "no-store" };
+
+/** A file-like address that is not a feed (`/wp-login.php`, `/backups/x.json`): 404 before any query. */
+async function fileGuard(c: C, next: Next) {
+  const last = c.req.path.split("/").pop() ?? "";
+  if (last.includes(".") && !FEED_FILE.test(last)) return c.text("Not found", 404, NOT_FOUND);
+  await next();
+}
+
+/**
+ * The same address with its missing trailing slash, only when it stays on this site: `//host/x` or
+ * `/\host/x` would otherwise become a redirect to another host.
+ */
+function slashTarget(c: C): string | null {
+  const path = c.req.path;
+  if (path.endsWith("/") || path.split("/").pop()?.includes(".")) return null;
+  const here = new URL(c.req.url);
+  const target = new URL(`${path}/`, here.origin);
+  return target.origin === here.origin && !/^\/[/\\]/.test(path) ? target.pathname : null;
+}
+
+/** Not a page: a stored redirect, the missing trailing slash, or the 404 page (rate limited: a miss costs queries). */
+async function missing(c: C) {
+  const found = await lookupRedirect(c.get("deps"), c.req.path);
+  if (found) return c.redirect(found.to, found.status as 301 | 302);
+  const slash = slashTarget(c);
+  if (slash) return c.body(null, 301, { location: slash, "cache-control": "public, max-age=300" });
+  const { success } = await c.env.platform.rateLimit.limit("public", clientIp(c));
+  if (!success) return c.text("Not found", 404, NOT_FOUND);
+  const locale = LOCALE_PATH.exec(c.req.path)?.[1] as Locale | undefined;
+  return c.html(await notFoundPage(c, locale), 404, { "cache-control": BROWSER_CACHE });
+}
+
+/**
+ * The language the visitor picked (cookie), else the first one their browser asks for, else the main
+ * one. A browser is not sent to a language without a Home page while another language has one.
+ */
+async function preferredLocale(c: C, locales: readonly Locale[], fallback: Locale): Promise<Locale> {
+  const saved = getCookie(c, LANG_COOKIE) as Locale | undefined;
+  if (saved && locales.includes(saved)) return saved;
+  const asked = (c.req.header("accept-language") ?? "")
+    .split(",")
+    .map((part) => part.trim().split(/[-;]/)[0]?.toLowerCase() ?? "");
+  const homes = (await findLiveHomePage(c.get("deps"))).map((h) => h.locale);
+  const ready = locales.filter((l) => homes.length === 0 || homes.includes(l));
+  return (asked.find((l) => ready.includes(l as Locale)) as Locale | undefined) ?? fallback;
+}
+
+/** Only a path on this site: `//host`, `/\host` and tab or newline tricks would leave it. */
+export function safeNext(next: string | undefined, origin: string, fallback: string): string {
+  const odd = [...(next ?? "")].some(
+    (ch) => ch === "\\" || ch.charCodeAt(0) < 32 || ch.charCodeAt(0) === 127,
+  );
+  if (!next || odd || !next.startsWith("/") || next.startsWith("//")) return fallback;
+  const url = new URL(next, origin);
+  return url.origin === origin ? url.pathname + url.search : fallback;
+}
+
+async function langSwitch(c: C) {
+  const { settings } = await settingsOf(c);
+  const asked = c.req.param("locale") as Locale;
+  if (!settings.locales.includes(asked)) return c.notFound();
+  const here = new URL(c.req.url);
+  setCookie(c, LANG_COOKIE, asked, {
+    maxAge: YEAR_SECONDS,
+    httpOnly: true,
+    sameSite: "Lax",
+    secure: here.protocol === "https:",
+    path: "/",
+  });
+  c.header("cache-control", "no-store");
+  return c.redirect(safeNext(c.req.query("next"), here.origin, href(asked)), 302);
+}
+
+const page = (c: C, html: string | null) =>
+  html === null ? c.notFound() : c.html(html, 200, { "cache-control": BROWSER_CACHE });
+const localeOf = (c: C) => c.req.param("locale") as Locale;
+
+export function liveRoutes(csp: string): Hono<PublicEnv> {
+  const app = new Hono<PublicEnv>({ strict: true });
+  app.use("*", pageHeaders(csp), fileGuard, withDeps, pageCache);
+  app.get("/", async (c) => {
+    const { settings } = await settingsOf(c);
+    const to = await preferredLocale(c, settings.locales, settings.defaultLocale);
+    c.header("vary", "cookie, accept-language");
+    c.header("cache-control", "no-store");
+    return c.redirect(href(to), 302);
+  });
+  app.get(`/lang/:locale${L}`, langSwitch);
+  app.get("/robots.txt", robotsTxt);
+  app.get("/llms.txt", llmsTxt);
+  app.get("/sitemap.xml", sitemapIndex);
+  app.get(`/:file{(?:sitemap|rss)-(?:${ANY})\\.xml}`, localeFeed);
+  app.get(`/:locale${L}/`, async (c) => page(c, await homePage(c, localeOf(c))));
+  app.get(`/:locale${L}/category/:slug/`, async (c) =>
+    page(c, await categoryPage(c, localeOf(c), c.req.param("slug"), 1)),
+  );
+  app.get(`/:locale${L}/category/:slug/:n{[2-9]|[1-9][0-9]{1,2}}/`, async (c) =>
+    page(c, await categoryPage(c, localeOf(c), c.req.param("slug"), Number(c.req.param("n")))),
+  );
+  app.get(`/:locale${L}/search/`, async (c) => {
+    const { success } = await c.env.platform.rateLimit.limit("public", clientIp(c));
+    if (!success)
+      return c.text("Too many requests", 429, { "retry-after": "60", "cache-control": "no-store" });
+    const html = await searchPage(c, localeOf(c));
+    return html === null ? c.notFound() : c.html(html, 200, { "cache-control": "no-store" });
+  });
+  app.get(`/:locale${L}/:slug/`, async (c) => page(c, await slugPage(c, localeOf(c), c.req.param("slug"))));
+  app.notFound(missing);
+  app.onError(onError);
+  return app;
+}

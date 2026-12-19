@@ -24,8 +24,7 @@ import {
   seqIds,
 } from "@pagewell/core/ports";
 import { createTestDb } from "@pagewell/core/testing";
-import type { Hono } from "hono";
-import type { RequestInfo, ServerEnv } from "./env.js";
+import type { RequestInfo } from "./env.js";
 
 export const ADMIN_ORIGIN = "https://admin.example.test";
 export const OWNER = { username: "owner", password: "a long owner password for tests", displayName: "Owner" };
@@ -93,17 +92,19 @@ function encode(body: unknown): { body?: BodyInit; type?: string } {
 
 export type Client = (method: string, path: string, options?: CallOptions) => Promise<Response>;
 
+/** Anything that answers a request with the request info: one app, or the whole server. */
+type Answers = { fetch(request: Request, info: RequestInfo): Response | Promise<Response> };
+
 /** Calls `app` with `platform`, as the admin in a browser would. */
-export function clientFor(app: Hono<ServerEnv>, platform: Platform): Client {
+export function clientFor(app: Answers, platform: Platform): Client {
   return (method, path, options = {}) => {
     const { body, type } = encode(options.body);
     const headers: Record<string, string> = { ...(type && { "content-type": type }), ...options.headers };
     if (options.origin !== null) headers.origin = options.origin ?? ADMIN_ORIGIN;
     if (options.cookie) headers.cookie = options.cookie;
     const info: RequestInfo = { platform, clientIp: options.clientIp ?? "192.0.2.1" };
-    return Promise.resolve(
-      app.request(new URL(path, ADMIN_ORIGIN).toString(), { method, headers, body }, info),
-    );
+    const request = new Request(new URL(path, ADMIN_ORIGIN), { method, headers, body: body ?? null });
+    return Promise.resolve(app.fetch(request, info));
   };
 }
 

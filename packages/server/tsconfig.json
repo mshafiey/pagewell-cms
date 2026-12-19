@@ -9,5 +9,10 @@
     "types": []
   },
   "include": ["src"],
-  "references": [{ "path": "../core" }, { "path": "../mcp" }, { "path": "../schemas" }]
+  "references": [
+    { "path": "../core" },
+    { "path": "../mcp" },
+    { "path": "../render" },
+    { "path": "../schemas" }
+  ]
 }

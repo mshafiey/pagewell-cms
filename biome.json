@@ -1,6 +1,10 @@
 {
   "$schema": "https://biomejs.dev/schemas/2.6.11/schema.json",
-  "vcs": { "enabled": true, "clientKind": "git", "useIgnoreFile": true },
+  "vcs": {
+    "enabled": true,
+    "clientKind": "git",
+    "useIgnoreFile": true
+  },
   "files": {
     "includes": [
       "**",
@@ -14,17 +18,33 @@
       "!packages/core/migrations/meta"
     ]
   },
-  "formatter": { "enabled": true, "indentStyle": "space", "indentWidth": 2, "lineWidth": 110 },
+  "formatter": {
+    "enabled": true,
+    "indentStyle": "space",
+    "indentWidth": 2,
+    "lineWidth": 110
+  },
   "linter": {
     "enabled": true,
     "rules": {
       "preset": "recommended",
-      "suspicious": { "noExplicitAny": "error" },
-      "style": { "noNonNullAssertion": "warn" },
-      "complexity": { "noExcessiveCognitiveComplexity": "warn" }
+      "suspicious": {
+        "noExplicitAny": "error"
+      },
+      "style": {
+        "noNonNullAssertion": "warn"
+      },
+      "complexity": {
+        "noExcessiveCognitiveComplexity": "warn"
+      }
     }
   },
-  "javascript": { "formatter": { "quoteStyle": "double", "semicolons": "always" } },
+  "javascript": {
+    "formatter": {
+      "quoteStyle": "double",
+      "semicolons": "always"
+    }
+  },
   "overrides": [
     {
       "includes": [
@@ -72,6 +92,50 @@
                   {
                     "group": ["node:*", "@cloudflare/*", "@pagewell/adapter-*"],
                     "message": "The server runs on every platform: no Node or Worker imports; adapters bring the platform (ADR 0004)."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": [
+        "packages/server/src/public/**",
+        "!packages/server/src/public/**/*.test.ts",
+        "!packages/server/src/public/**/*.test-utils.ts"
+      ],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": ["node:*", "@cloudflare/*", "@pagewell/adapter-*"],
+                    "message": "The server runs on every platform: no Node or Worker imports; adapters bring the platform (ADR 0004)."
+                  },
+                  {
+                    "group": [
+                      "@pagewell/core",
+                      "@pagewell/core/*",
+                      "!@pagewell/core/public",
+                      "!@pagewell/core/ports",
+                      "@pagewell/mcp",
+                      "@pagewell/mcp/*",
+                      "../admin/*",
+                      "../site/*",
+                      "../jobs.js",
+                      "../server.js",
+                      "../index.js",
+                      "../internal/*",
+                      "!../internal/media-file.js",
+                      "!../internal/rate-limit.js",
+                      "!../internal/validate.js"
+                    ],
+                    "message": "The public site reads published rows only: it imports `@pagewell/core/public` and `/ports`, never the admin side (ADR 0008, 0025)."
                   }
                 ]
               }

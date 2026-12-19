@@ -10,6 +10,7 @@ import { noForeignOrigin, sameOrigin } from "../internal/origin.js";
 import { rateLimit } from "../internal/rate-limit.js";
 import { requestContext } from "../internal/request-context.js";
 import { apiHeaders } from "../internal/security-headers.js";
+import { mcpRender } from "../site/mcp-render.js";
 import { accountRoutes } from "./account.routes.js";
 import { loginRoutes } from "./login.routes.js";
 import { mcpRoutes, mcpToken } from "./mcp.routes.js";
@@ -17,6 +18,7 @@ import { mediaRoutes, UPLOAD_PATH } from "./media.routes.js";
 import { oauthAdminRoutes, oauthMachineRoutes } from "./oauth.routes.js";
 import { passkeyRoutes } from "./passkey.routes.js";
 import { pagesRoutes, postsRoutes } from "./posts.routes.js";
+import { previewRoutes } from "./preview.routes.js";
 import {
   aiNotesRoutes,
   approvalsRoutes,
@@ -42,7 +44,7 @@ const uploadLimit = bodyLimit({ maxSize: MAX_MEDIA_BYTES, onError: tooLarge });
 const isUpload = (c: Context<ServerEnv>) => c.req.method !== "GET" && UPLOAD_PATH.test(c.req.path);
 
 export type AdminOptions = {
-  /** The MCP server's tools, guides and page renderer (plugins add theirs here). */
+  /** The MCP server's tools and guides (plugins add theirs here); the page renderer defaults to the site's. */
   mcp?: McpOptions;
   /** The public site's address for links the AI gives, or null when it is not known. */
   siteOrigin?: string | null;
@@ -75,7 +77,7 @@ const ROUTES: readonly [string, Hono<ServerEnv>][] = [
   ["/api/admin/oauth", oauthAdminRoutes],
 ];
 
-/** Pages and files with their own headers, mounted before the API headers: media files and upload links. */
+/** Pages and files with their own headers, mounted before the API headers: media files, upload and preview links. */
 function ownHeaderRoutes(app: Hono<ServerEnv>) {
   // Images in admin pages (admin CSP `img-src 'self'`): the same files the public site serves openly.
   app.on(["GET", "HEAD"], "/media/*", async (c, next) => {
@@ -86,6 +88,8 @@ function ownHeaderRoutes(app: Hono<ServerEnv>) {
   app.use("/upload/*", rateLimit("admin"));
   app.post("/upload/*", sameOrigin, uploadLimit);
   app.route("/upload", uploadRoutes);
+  app.use("/preview/*", rateLimit("open"));
+  app.route("/preview", previewRoutes);
 }
 
 /**
@@ -95,7 +99,7 @@ function ownHeaderRoutes(app: Hono<ServerEnv>) {
  * every state change needs the admin origin. Sessions and roles are checked per route and in the services.
  */
 export function createAdminApp(options: AdminOptions = {}) {
-  const mcp = createMcpServer(options.mcp);
+  const mcp = createMcpServer({ render: mcpRender, ...options.mcp });
   const app = new Hono<ServerEnv>();
   ownHeaderRoutes(app);
   app.use("*", apiHeaders, requestContext);

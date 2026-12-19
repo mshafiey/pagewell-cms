@@ -37,10 +37,11 @@
   "dependencies": {
     "@pagewell/core": "workspace:*",
     "@pagewell/mcp": "workspace:*",
+    "@pagewell/render": "workspace:*",
     "@pagewell/schemas": "workspace:*",
     "hono": "4.13.27"
   },
   "pagewell": {
-    "gzipBudget": 30720
+    "gzipBudget": 51200
   }
 }

@@ -26,7 +26,9 @@ limits) to this layer.
 Option 2.
 
 - Apps are built once and take `RequestInfo = { platform, clientIp? }` per request (Hono's `Bindings`).
-  `createServer(platform, options)` wraps them for adapters whose platform lives for the process.
+  `createServer(options)` puts both on one host and answers `fetch(request, info)`: `/api/admin`,
+  `/mcp`, `/oauth/*`, `/.well-known/oauth-*`, `/upload/*` and `/preview/*` go to the admin app,
+  everything else to the public site. The adapter serves the admin SPA (`/admin`) and static files.
 - The adapter finds the caller's address and passes `clientIp`; the server reads no address header.
   It is the key of the per-address rate limits and the sign-in audit hash.
 - **Rate limits** go through the `RateLimiter` port with core's rules: `admin` on every admin API
@@ -52,6 +54,20 @@ Option 2.
   the same query; the admin SPA asks the person.
 - A reset (email or hosting link, recovery code) is a first factor like a password: the answer is
   the second-factor ticket when the person has one, never a session.
+- **Public app**: imports only `@pagewell/core/public` and `/ports` (a lint rule on
+  `packages/server/src/public/**`). Live pages are kept in `PageCache` by site version + host + path
+  (one query on a hit) and stored after the answer through `Background`; browsers revalidate every
+  time. Pages carry a strict CSP (`script-src 'self'`, no inline script); the adapter may add the
+  captcha provider's origins (`captchaHosts`). Visitor forms need the same host in `Origin` and a
+  solved captcha on that host.
+- **Previews** of drafts (the admin's site preview, the theme preview link) are drawn by the code that
+  draws the live page, with no script (`NO_SCRIPTS`, CSP `sandbox`). The MCP server gets that renderer
+  (`McpRender`) by default.
+- **Jobs**: one entry point, `runJobs(platform)`, which the adapter calls every 5 minutes. Due posts and
+  pages go live and the search index catches up on every run; the weekly jobs (backup, trash, audit,
+  deleted media) run when the `jobs:weekly` key in `Kv` is gone, which they set for a week (an hour
+  after a failure). Each job runs on its own: one failing leaves the others.
+- At start `createServer` registers the sandbox's content guard.
 
 ## Consequences
 
