@@ -1,0 +1,31 @@
+# Repository labels. Create or update them with the script in docs/maintainers/setup-checklist.md.
+# Type
+- { name: "type:bug", color: "d73a4a", description: "Something does not work as documented" }
+- { name: "type:feature", color: "a2eeef", description: "New capability or extension point" }
+- { name: "type:docs", color: "0075ca", description: "Documentation only" }
+- { name: "type:chore", color: "cfd3d7", description: "Tooling, CI, maintenance" }
+- { name: "type:security", color: "b60205", description: "Security hardening (report problems privately)" }
+# Area: one per package
+- { name: "area:schemas", color: "1d76db", description: "@pagewell/schemas" }
+- { name: "area:i18n", color: "1d76db", description: "@pagewell/i18n" }
+- { name: "area:render", color: "1d76db", description: "@pagewell/render" }
+- { name: "area:core", color: "1d76db", description: "@pagewell/core" }
+- { name: "area:mcp", color: "1d76db", description: "@pagewell/mcp and @pagewell/knowledge" }
+- { name: "area:server", color: "1d76db", description: "@pagewell/server" }
+- { name: "area:admin", color: "1d76db", description: "@pagewell/admin" }
+- { name: "area:adapter-node", color: "1d76db", description: "@pagewell/adapter-node" }
+- { name: "area:adapter-cloudflare", color: "1d76db", description: "@pagewell/adapter-cloudflare" }
+- { name: "area:cli", color: "1d76db", description: "@pagewell/cli and create-pagewell" }
+- { name: "area:plugins", color: "1d76db", description: "Plugin contract and first-party plugins" }
+# Status
+- { name: "status:needs-triage", color: "fbca04", description: "Not looked at yet" }
+- { name: "status:needs-adr", color: "fbca04", description: "Needs a design decision first" }
+- { name: "status:accepted", color: "0e8a16", description: "Agreed; ready for a PR" }
+- { name: "status:blocked", color: "e99695", description: "Waiting on something else" }
+# Community (GitHub default names)
+- { name: "good first issue", color: "7057ff", description: "Small and well described" }
+- { name: "help wanted", color: "008672", description: "Maintainers welcome a PR" }
+# Release and dependencies
+- { name: "release:breaking", color: "b60205", description: "Breaking change for package users" }
+- { name: "dependencies", color: "0366d6", description: "Dependency updates" }
+# Needs reported by downstream projects built on core

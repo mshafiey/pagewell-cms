@@ -1,0 +1,29 @@
+{
+  "name": "pagewell-cms",
+  "private": true,
+  "description": "Pagewell: an MCP-first CMS core. Build your own CMS with npm.",
+  "license": "AGPL-3.0-only",
+  "type": "module",
+  "packageManager": "pnpm@12.30.1",
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "check": "pnpm typecheck && pnpm lint && pnpm test",
+    "check:changed": "pnpm --filter \"...[origin/main]\" --if-present run check",
+    "typecheck": "tsc -b",
+    "lint": "biome check .",
+    "format": "biome format --write .",
+    "test": "vitest run --passWithNoTests",
+    "build": "tsc -b",
+    "changeset": "changeset",
+    "verify": "pnpm check && pnpm build && pnpm audit --prod --audit-level high"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.11",
+    "@changesets/cli": "3.2.0",
+    "@types/node": "26.6.12",
+    "typescript": "7.1.2",
+    "vitest": "5.1.2"
+  }
+}

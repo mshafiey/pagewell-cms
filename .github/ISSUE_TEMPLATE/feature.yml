@@ -1,0 +1,22 @@
+name: Feature request
+description: Describe a problem you want Pagewell to solve.
+labels: ["type:feature", "status:needs-triage"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: What are you trying to do, and what stops you today?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed solution
+      description: >
+        Where would it fit? Many features belong in a plugin, not in core.
+        Name the extension point you have in mind (hook, plugin route, MCP tool, block).
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives you considered

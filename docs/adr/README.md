@@ -1,0 +1,19 @@
+# Architecture decision records
+
+Each lasting design choice has one short record here (ADR 0001). Copy
+[`0000-template.md`](0000-template.md) and take the next free number.
+
+| ADR                                                         | Title                                                       | Status   |
+| ----------------------------------------------------------- | ----------------------------------------------------------- | -------- |
+| [0001](0001-record-decisions-as-adrs.md)                    | Record decisions as ADRs                                    | proposed |
+| [0002](0002-licence-agpl-and-cla.md)                        | Licence AGPL-3.0 with a CLA                                 | proposed |
+| [0003](0003-mcp-first-scope.md)                             | MCP-first CMS core: scope                                   | proposed |
+| [0004](0004-ports-and-adapters.md)                          | Ports and adapters: no platform in core                     | proposed |
+| [0005](0005-sqlite-only-v1.md)                              | SQLite dialect only in v1                                   | proposed |
+| [0006](0006-package-layout.md)                              | Package layout and public API                               | proposed |
+| [0007](0007-ai-drafts-only.md)                              | AI can create and edit drafts only                          | proposed |
+| [0008](0008-published-only-public-rendering.md)             | Public pages from published rows only                       | proposed |
+| [0009](0009-validation-with-zod.md)                         | Validate all input with Zod; never store or render raw HTML | proposed |
+| [0010](0010-rtl-safe-styling-and-no-hard-coded-language.md) | RTL-safe styling and no hard-coded language                 | proposed |
+| [0011](0011-release-and-versioning.md)                      | Build, release and versioning                               | proposed |
+| [0012](0012-security-baseline.md)                           | Security baseline                                           | proposed |

@@ -1,0 +1,25 @@
+# Dependencies and build output
+node_modules/
+dist/
+coverage/
+*.tsbuildinfo
+
+# Secrets: never commit them (see SECURITY.md)
+.env
+.env.*
+!.env.example
+.dev.vars
+.dev.vars.*
+!.dev.vars.example
+*.pem
+*.key
+
+# Local data
+*.sqlite
+*.sqlite-*
+*.db
+
+# Local tool settings
+.claude/settings.local.json
+.DS_Store
+*.log

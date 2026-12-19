@@ -1,0 +1,44 @@
+name: Bug report
+description: Something does not work as documented.
+labels: ["type:bug", "status:needs-triage"]
+body:
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: The `@pagewell/*` version you use.
+      placeholder: 0.1.0
+    validations:
+      required: true
+  - type: dropdown
+    id: adapter
+    attributes:
+      label: Adapter
+      options:
+        - Node
+        - Cloudflare
+        - Not sure
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. ...
+        2. ...
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual
+      description: Include error text. Remove secrets and personal data first.
+    validations:
+      required: true
