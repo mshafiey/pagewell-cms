@@ -39,7 +39,7 @@ export function replaceIndexStatements(db: Db, entries: readonly IndexEntry[]) {
 const ROWS_PER_INSERT = 20;
 
 /** Batch statements: add the entries' rows in a few multi-row inserts. */
-function indexInsertStatements(db: Db, entries: readonly IndexEntry[]) {
+export function indexInsertStatements(db: Db, entries: readonly IndexEntry[]) {
   const values = entries.flatMap((e) => e.rows.map((r) => ({ entityType: e.type, entityId: e.id, ...r })));
   const out = [];
   for (let i = 0; i < values.length; i += ROWS_PER_INSERT) {

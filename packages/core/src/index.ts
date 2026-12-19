@@ -21,6 +21,12 @@ export {
   scrub,
 } from "./logger.js";
 export {
+  APPROVALS_MAX,
+  getReviewChanges,
+  listApprovals,
+  listPendingReviews,
+} from "./modules/approvals/approvals.service.js";
+export {
   type AuditInput,
   type AuditPage,
   listAudit,
@@ -82,6 +88,7 @@ export { completeSetup, createSetupLink, hasActiveOwner } from "./modules/auth/s
 export { confirmTotp, enrollTotp, verifyTotpLogin } from "./modules/auth/totp.service.js";
 export { afterFirstFactor, secondFactors, userFromTicket } from "./modules/auth/two-factor.js";
 export { type AuthUser, requireActiveUser } from "./modules/auth/users.js";
+export { BACKUP_SLOTS, backupKey, exportSitePart, runWeeklyBackup } from "./modules/backup/backup.service.js";
 export { type AiFacts, isProfileEmpty, loadAiFacts } from "./modules/business/ai-facts.js";
 export {
   addAiNote,
@@ -179,6 +186,21 @@ export {
   trashPost,
   updatePost,
 } from "./modules/posts/posts.service.js";
+export {
+  getProposalChanges,
+  getProposedPage,
+  proposePostChange,
+} from "./modules/proposals/proposals.change.js";
+export { menuLinkWarnings } from "./modules/proposals/proposals.menu-warnings.js";
+export type { ListedProposal } from "./modules/proposals/proposals.old.js";
+export {
+  approveProposal,
+  listOpenProposals,
+  listWaitingProposals,
+  proposalTitle,
+  propose,
+  sendBackProposal,
+} from "./modules/proposals/proposals.service.js";
 export { DUE_PER_RUN, publishDueContent } from "./modules/publish-due.js";
 export { MAX_REDIRECTS } from "./modules/redirects/redirects.repo.js";
 export {
@@ -243,6 +265,7 @@ export {
 } from "./modules/site-draft/theme.service.js";
 export { changeWebsite, getWebsiteMap } from "./modules/site-draft/website.service.js";
 export { checkWebsite } from "./modules/site-draft/website-check.service.js";
+export { type StartSamples, setupSite } from "./modules/site-setup/site-setup.service.js";
 export { assertSlugsFree, type LocaleSlug } from "./modules/slugs.js";
 export { MAX_CATEGORY_DEPTH } from "./modules/taxonomy/taxonomy.rules.js";
 export {

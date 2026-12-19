@@ -1,7 +1,14 @@
 import type { Menu, MenuItem } from "@pagewell/schemas";
 import { and, asc, eq, inArray, isNull } from "drizzle-orm";
 import type { Db } from "../../db/db.js";
-import { categories, menus, pages, posts } from "../../db/schema/index.js";
+import {
+  categories,
+  menus,
+  pages,
+  pageTranslations,
+  posts,
+  postTranslations,
+} from "../../db/schema/index.js";
 
 const columns = { id: menus.id, key: menus.key, locale: menus.locale, items: menus.items };
 
@@ -57,4 +64,69 @@ export async function existingTargetIds(
     for (const row of rows) found.add(row.id);
   }
   return found;
+}
+
+export type LinkTarget = {
+  title: string;
+  /** The title per language, so a warning names it in the menu's language. */
+  titles: Map<string, string>;
+  locales: Set<string>;
+  live: boolean;
+  inReview: boolean;
+};
+
+/** Rows of one kind: a translation with its page's or post's status (live = published, not in the trash). */
+function targetRows(db: Db, kind: "page" | "post", ids: string[]) {
+  if (kind === "page") {
+    return db
+      .select({
+        id: pageTranslations.pageId,
+        locale: pageTranslations.locale,
+        title: pageTranslations.title,
+        status: pages.status,
+        trashedAt: pages.trashedAt,
+      })
+      .from(pageTranslations)
+      .innerJoin(pages, eq(pages.id, pageTranslations.pageId))
+      .where(inArray(pageTranslations.pageId, ids));
+  }
+  return db
+    .select({
+      id: postTranslations.postId,
+      locale: postTranslations.locale,
+      title: postTranslations.title,
+      status: posts.status,
+      trashedAt: posts.trashedAt,
+    })
+    .from(postTranslations)
+    .innerJoin(posts, eq(posts.id, postTranslations.postId))
+    .where(inArray(postTranslations.postId, ids));
+}
+
+/**
+ * The languages and titles of each linked page or post, and whether visitors see it.
+ * One query: at most 90 ids.
+ */
+export async function linkTargets(
+  db: Db,
+  kind: "page" | "post",
+  ids: string[],
+): Promise<Map<string, LinkTarget>> {
+  const rows = await targetRows(db, kind, ids.slice(0, 90));
+  const out = new Map<string, LinkTarget>();
+  for (const row of rows) {
+    const live = row.status === "published" && row.trashedAt === null;
+    const inReview = row.status === "in_review" && row.trashedAt === null;
+    const entry = out.get(row.id) ?? {
+      title: row.title,
+      titles: new Map(),
+      locales: new Set(),
+      live,
+      inReview,
+    };
+    entry.locales.add(row.locale);
+    entry.titles.set(row.locale, row.title);
+    out.set(row.id, entry);
+  }
+  return out;
 }
