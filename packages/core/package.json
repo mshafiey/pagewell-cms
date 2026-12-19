@@ -44,6 +44,7 @@
     "!dist/**/*.test-utils.*",
     "!src/**/*.test.ts",
     "!src/**/*.test-utils.ts",
+    "!src/**/__snapshots__",
     "README.md",
     "LICENSE"
   ],
