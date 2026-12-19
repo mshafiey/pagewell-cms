@@ -1,0 +1,116 @@
+import { and, asc, eq, gt, isNull, sql } from "drizzle-orm";
+import { sqliteTable, text } from "drizzle-orm/sqlite-core";
+import { type Db, runBatch } from "../../db/db.js";
+import { pages, posts } from "../../db/schema/index.js";
+import { jobStateStatement, readSettingValue } from "../settings/settings.repo.js";
+import { MARK_END, MARK_START } from "./search.text.js";
+
+/**
+ * The FTS5 table of the baseline as Drizzle sees it, only so inserts and deletes can join a batch.
+ * Kept out of `db/schema` on purpose: drizzle-kit must not generate a normal table for it.
+ */
+const searchIndex = sqliteTable("search_index", {
+  entityType: text("entity_type").notNull(),
+  entityId: text("entity_id").notNull(),
+  locale: text("locale").notNull(),
+  title: text("title").notNull(),
+  body: text("body").notNull(),
+});
+
+export type IndexRow = { locale: string; title: string; body: string };
+export type IndexEntry = { type: "post" | "page"; id: string; rows: IndexRow[] };
+
+/** Replaces all index rows of one entity (one batch). No rows = removed from search. */
+export async function replaceIndex(db: Db, entry: IndexEntry) {
+  await runBatch(db, replaceIndexStatements(db, [entry]));
+}
+
+/** Batch statements: replace all index rows of these entities (to join a bigger batch). */
+export function replaceIndexStatements(db: Db, entries: readonly IndexEntry[]) {
+  return [
+    ...entries.map(({ type, id }) =>
+      db.delete(searchIndex).where(and(eq(searchIndex.entityType, type), eq(searchIndex.entityId, id))),
+    ),
+    ...indexInsertStatements(db, entries),
+  ];
+}
+
+/** 5 columns: 20 rows per statement stays under the 100 bound parameters of hosted SQLite. */
+const ROWS_PER_INSERT = 20;
+
+/** Batch statements: add the entries' rows in a few multi-row inserts. */
+function indexInsertStatements(db: Db, entries: readonly IndexEntry[]) {
+  const values = entries.flatMap((e) => e.rows.map((r) => ({ entityType: e.type, entityId: e.id, ...r })));
+  const out = [];
+  for (let i = 0; i < values.length; i += ROWS_PER_INSERT) {
+    out.push(db.insert(searchIndex).values(values.slice(i, i + ROWS_PER_INSERT)));
+  }
+  return out;
+}
+
+export type RawHit = {
+  /** The index row: to read its whole text when the snippet shows no found word. */
+  rowid: number;
+  entity_type: "post" | "page";
+  entity_id: string;
+  locale: string;
+  slug: string | null;
+  title: string;
+  snippet: string;
+  /** The first 200 characters of the body: shown when the snippet window held only hidden words. */
+  head: string;
+};
+
+/**
+ * One query: ranked, only live content even if the index is stale, with highlight markers and
+ * the slug. `bm25` weights follow the column order: the 3 unindexed columns 0, title 10, body 1.
+ */
+export function searchRows(db: Db, match: string, locale: string | undefined, limit: number, offset: number) {
+  const localeFilter = locale ? sql`AND s.locale = ${locale}` : sql``;
+  return db.all<RawHit>(sql`
+    SELECT s.rowid, s.entity_type, s.entity_id, s.locale,
+      COALESCE(pt.slug, gt.slug) AS slug,
+      highlight(search_index, 3, ${MARK_START}, ${MARK_END}) AS title,
+      snippet(search_index, 4, ${MARK_START}, ${MARK_END}, '…', 24) AS snippet,
+      substr(s.body, 1, 200) AS head
+    FROM search_index s
+    LEFT JOIN post_translations pt ON s.entity_type = 'post' AND pt.post_id = s.entity_id AND pt.locale = s.locale
+    LEFT JOIN page_translations gt ON s.entity_type = 'page' AND gt.page_id = s.entity_id AND gt.locale = s.locale
+    LEFT JOIN posts p ON s.entity_type = 'post' AND p.id = s.entity_id
+    LEFT JOIN pages g ON s.entity_type = 'page' AND g.id = s.entity_id
+    WHERE search_index MATCH ${match} ${localeFilter}
+      AND COALESCE(p.status, g.status) = 'published' AND COALESCE(p.trashed_at, g.trashed_at) IS NULL
+    ORDER BY bm25(search_index, 0, 0, 0, 10, 1)
+    LIMIT ${limit} OFFSET ${offset}`);
+}
+
+/**
+ * The start of the indexed text of some rows, by row id (a direct read, no scan). `entity_id`
+ * comes back too: a row id can go to another row between two queries, and the caller must see that.
+ */
+export function indexBodies(db: Db, rowids: readonly number[], maxChars: number) {
+  return db.all<{ rowid: number; entity_id: string; body: string }>(
+    sql`SELECT rowid, entity_id, substr(body, 1, ${maxChars}) AS body
+      FROM search_index WHERE rowid IN (${sql.join([...rowids], sql`, `)})`,
+  );
+}
+
+/** How far the index rebuild is: `done` = the text version every row has; `type` + `after` = where a running rebuild stopped. */
+export type IndexState = { done: number; type?: "post" | "page"; after?: string };
+const STATE_KEY = "searchIndex";
+export const readIndexState = (db: Db) => readSettingValue<IndexState>(db, STATE_KEY);
+export const indexStateStatement = (db: Db, value: IndexState) => jobStateStatement(db, STATE_KEY, value);
+
+/** The next live posts or pages after `after`, by id (1 query). */
+export async function listLiveIds(db: Db, type: "post" | "page", after: string | undefined, limit: number) {
+  const table = type === "post" ? posts : pages;
+  const rows = await db
+    .select({ id: table.id })
+    .from(table)
+    .where(
+      and(eq(table.status, "published"), isNull(table.trashedAt), after ? gt(table.id, after) : undefined),
+    )
+    .orderBy(asc(table.id))
+    .limit(limit);
+  return rows.map((r) => r.id);
+}
