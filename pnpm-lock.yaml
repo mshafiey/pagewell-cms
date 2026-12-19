@@ -203,6 +203,12 @@ importers:
 
   packages/i18n: {}
 
+  packages/render:
+    dependencies:
+      '@pagewell/schemas':
+        specifier: workspace:*
+        version: link:../schemas
+
   packages/schemas:
     dependencies:
       zod:
