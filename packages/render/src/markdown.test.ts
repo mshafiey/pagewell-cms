@@ -169,7 +169,7 @@ describe("rich text → markdown and back", () => {
     };
     time(); // warm up: the first run is not optimized yet
     const warm = Math.min(...Array.from({ length: 5 }, time));
-    // About 5 ms on a laptop; the bound leaves room for a shared CI runner and still catches quadratic work.
+    // A request has about 10 ms of CPU; the bound leaves room for a shared CI runner and still catches quadratic work.
     expect(warm).toBeLessThan(50);
   });
 
