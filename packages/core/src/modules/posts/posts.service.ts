@@ -15,7 +15,7 @@ import { AppError } from "../../errors.js";
 import { can, requireLiveRight, requirePermission } from "../../permissions/permissions.js";
 import { recordAudit } from "../audit/audit.service.js";
 import { assertMediaExist, postMediaRefs } from "../media/media.refs.js";
-import { nextReviewNote } from "../review-note.js";
+import { nextReviewNote, syncNotes } from "../review-note.js";
 import { assertBaseRevision, assertSeenRevision } from "../revision-check.js";
 import { emitTransition } from "../site-changed.js";
 import { assertSlugsFree } from "../slugs.js";
@@ -159,6 +159,7 @@ export async function transitionPost(deps: Deps, actor: Actor, id: string, input
   };
   if (input.makeHome) throw new AppError("validation", "Only a page can be the home page");
   if (!(await updateWorkflow(deps.db, id, post.status, next))) throw changedMeanwhile();
+  await syncNotes(deps, actor, { type: "post", id }, to, next.reviewNote);
   await recordAudit(deps, actor, {
     action: "post.transition",
     targetType: "post",

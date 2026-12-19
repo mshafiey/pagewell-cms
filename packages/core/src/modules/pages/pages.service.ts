@@ -15,7 +15,7 @@ import { requirePermission } from "../../permissions/permissions.js";
 import { recordAudit } from "../audit/audit.service.js";
 import { assertMediaExist, pageMediaRefs } from "../media/media.refs.js";
 import { canTransition, needsPublishRight } from "../posts/posts.rules.js";
-import { nextReviewNote } from "../review-note.js";
+import { nextReviewNote, syncNotes } from "../review-note.js";
 import { assertBaseRevision, assertSeenRevision } from "../revision-check.js";
 import { emitSiteChanged, emitTransition } from "../site-changed.js";
 import { assertSlugsFree } from "../slugs.js";
@@ -160,6 +160,7 @@ export async function transitionPage(deps: Deps, actor: Actor, id: string, input
     reviewNote: nextReviewNote(actor, page.status, to, input.note, now, input.makeHome),
   };
   if (!(await updateWorkflow(deps.db, id, page.status, next))) throw changedMeanwhile();
+  await syncNotes(deps, actor, { type: "page", id }, to, next.reviewNote);
   await recordAudit(deps, actor, {
     action: "page.transition",
     targetType: "page",

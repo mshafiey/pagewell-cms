@@ -122,6 +122,21 @@ export async function updateWorkflow(db: Db, id: string, from: ContentStatus, to
   return rows.length > 0;
 }
 
+/** Moves the drafts among `ids` to review with one note, in one statement. Returns the ids moved. */
+export async function draftsToReview(
+  db: Db,
+  ids: string[],
+  updatedAt: string,
+  reviewNote: ReviewNote | null,
+) {
+  const rows = await db
+    .update(pages)
+    .set({ status: "in_review", publishAt: null, updatedAt, reviewNote })
+    .where(and(inArray(pages.id, ids), eq(pages.status, "draft"), isNull(pages.trashedAt)))
+    .returning({ id: pages.id });
+  return rows.map((r) => r.id);
+}
+
 /** Makes `id` the home page and clears the flag elsewhere, in one batch. Needs a published page. */
 export async function setHome(db: Db, id: string, now: string): Promise<boolean> {
   const [, rows] = await runBatch(db, [

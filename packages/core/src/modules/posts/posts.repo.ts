@@ -176,3 +176,20 @@ export async function untrash(db: Db, id: string, now: string) {
     .set({ trashedAt: null, updatedAt: now })
     .where(and(eq(posts.id, id), eq(posts.type, "post")));
 }
+
+/** Moves the draft posts among `ids` to review with one note, in one statement. Returns the ids moved. */
+export async function draftsToReview(
+  db: Db,
+  ids: string[],
+  updatedAt: string,
+  reviewNote: ReviewNote | null,
+) {
+  const rows = await db
+    .update(posts)
+    .set({ status: "in_review", publishAt: null, updatedAt, reviewNote })
+    .where(
+      and(inArray(posts.id, ids), eq(posts.type, "post"), eq(posts.status, "draft"), isNull(posts.trashedAt)),
+    )
+    .returning({ id: posts.id });
+  return rows.map((r) => r.id);
+}
