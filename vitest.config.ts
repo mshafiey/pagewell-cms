@@ -5,7 +5,12 @@ export default defineConfig({
   // to their TypeScript source and tests need no build first (ADR 0013).
   ssr: { resolve: { conditions: ["@pagewell/source"] } },
   test: {
-    include: ["packages/*/src/**/*.test.ts", "plugins/*/src/**/*.test.ts", ".claude/hooks/*.test.mjs"],
+    include: [
+      "packages/*/src/**/*.test.ts",
+      "packages/*/scripts/*.test.mjs",
+      "plugins/*/src/**/*.test.ts",
+      ".claude/hooks/*.test.mjs",
+    ],
     reporters: ["dot"],
   },
 });

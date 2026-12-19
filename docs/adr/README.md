@@ -19,3 +19,4 @@ Each lasting design choice has one short record here (ADR 0001). Copy
 | [0012](0012-security-baseline.md)                           | Security baseline                                            | proposed |
 | [0013](0013-workspace-source-condition.md)                  | Workspace packages resolve to source in tests                | proposed |
 | [0014](0014-core-ports-and-fakes.md)                        | Core ports: where they live and how core stays platform-free | proposed |
+| [0015](0015-database-driver-and-baseline.md)                | Database: Node driver, batch contract and baseline migration | proposed |

@@ -122,7 +122,7 @@ clean-words check passes.
       theme engine) — done when: render tests green; no `core` dependency.
 - [x] P5: Core kernel and port types — done when: `@pagewell/core/ports` exports all
       port types and in-memory fakes, tested.
-- [ ] P6: Database schema, baseline migration, test driver — done when: a test opens an
+- [x] P6: Database schema, baseline migration, test driver — done when: a test opens an
       in-memory database with all tables and a guarded batch rolls back, with no `wrangler`.
 - [ ] P7: Permissions and roles — done when: role tests green, including "AI cannot
       publish, delete or change settings".

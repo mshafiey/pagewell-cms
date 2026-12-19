@@ -2,8 +2,8 @@
 
 The domain core of Pagewell. It knows no hosting platform: it talks to the outside through
 small **ports** (TypeScript types) that an adapter fills for Node or Cloudflare Workers.
-This first part holds the kernel (errors, logger, hooks bus) and the port types with an
-in-memory fake for each. Services, repos and the database schema follow.
+It holds the kernel (errors, logger, hooks bus), the port types with an in-memory fake for
+each, and the database (Drizzle schema, migrations, batch helpers). Services and repos follow.
 
 ```ts
 import { AppError, createHooks, createLogger, toErrorResponse } from "@pagewell/core";
@@ -47,9 +47,44 @@ await kv.get("link:1"); // null: the TTL has passed
 | `Ids`         | Record ids as ULIDs (`createIds`, `ulid`)   | `seqIds(start?)`         |
 | `LogSink`     | Where log lines go                          | `memoryLogSink()`        |
 
-The `Db` port comes with the database schema. Why ports and fakes live here: ADR 0014.
+`Platform` bundles every port with the `CoreConfig`; the adapter builds it. Why ports and
+fakes live here: ADR 0014.
+
+## Exports (`./db`)
+
+```ts
+import { sql } from "drizzle-orm";
+import { batchGuard, runGuarded, users } from "@pagewell/core/db";
+import { createTestDb } from "@pagewell/core/testing";
+
+const db = await createTestDb(); // in memory, every core table, no wrangler
+const added = db.insert(users).values({ id: "u1", email: "a@example.com", displayName: "A", createdAt: "…" });
+await runGuarded(db, [batchGuard(db, sql`1 = 0`), added]); // false: nothing was written
+```
+
+| Export                                                 | What it does                                                                                 |
+| ------------------------------------------------------ | -------------------------------------------------------------------------------------------- |
+| `Db`, `Schema`                                         | The database port: a Drizzle SQLite database with an all-or-nothing `batch`, no transactions |
+| tables (`users`, `posts`, `pages`, …)                  | The core tables. Search is the FTS5 table `search_index` (raw SQL)                           |
+| `runBatch`, `runGuarded`                               | One batch, all or nothing; `runGuarded` returns false when a guard stopped it                |
+| `batchGuard`, `batchGuardWith`, `guardedUpdatedAt`     | Guards that roll a batch back when what the service read has changed                         |
+| `inIds(column, ids)`                                   | `IN (…)` as one bound value, for long id lists                                               |
+| `migrate(db, migrations, { scope })`, `coreMigrations` | Applies pending migrations, each as one batch, logged with a checksum in `pw_migrations`     |
+| `syncSqliteDb(conn)`, `SyncSqlite`                     | A `Db` over a synchronous SQLite connection such as `node:sqlite`'s `DatabaseSync`           |
+
+## Exports (`./testing`)
+
+`createTestDb()`: a fresh in-memory database with the core migrations applied and foreign
+keys on. Node only (it uses `node:sqlite`). Driver and migration decisions: ADR 0015.
+
+## Database changes
+
+Change the schema in `src/db/schema/`, then run `pnpm --filter @pagewell/core db:generate`.
+It writes the next file in `migrations/` and copies it into `src/db/migrations.gen.ts`.
+Released migrations never change (ADR 0011); add a new one instead.
 
 ## Rules
 
 - No `node:*`, Worker types, `hono` or adapter imports (a lint rule checks this).
+- No interactive transactions: write with one `batch` (ADR 0015).
 - Fakes are for tests; `memoryRateLimiter` also fits a single process.

@@ -1,7 +1,7 @@
 {
   "name": "@pagewell/core",
   "version": "0.0.0",
-  "description": "Pagewell domain core: errors, logger, hooks bus and the port types (with in-memory fakes) that adapters fill.",
+  "description": "Pagewell domain core: errors, logger, hooks bus, the port types with in-memory fakes, and the database (Drizzle schema, migrations, batch helpers).",
   "license": "AGPL-3.0-only",
   "type": "module",
   "exports": {
@@ -14,6 +14,16 @@
       "@pagewell/source": "./src/ports/index.ts",
       "types": "./dist/ports/index.d.ts",
       "import": "./dist/ports/index.js"
+    },
+    "./db": {
+      "@pagewell/source": "./src/db/index.ts",
+      "types": "./dist/db/index.d.ts",
+      "import": "./dist/db/index.js"
+    },
+    "./testing": {
+      "@pagewell/source": "./src/testing/index.ts",
+      "types": "./dist/testing/index.d.ts",
+      "import": "./dist/testing/index.js"
     }
   },
   "files": [
@@ -37,10 +47,18 @@
   "publishConfig": {
     "access": "public"
   },
+  "scripts": {
+    "db:generate": "node --conditions=@pagewell/source node_modules/drizzle-kit/bin.cjs generate && pnpm db:embed",
+    "db:embed": "node scripts/embed-migrations.mjs"
+  },
   "dependencies": {
-    "@pagewell/schemas": "workspace:*"
+    "@pagewell/schemas": "workspace:*",
+    "drizzle-orm": "0.45.4"
   },
   "pagewell": {
-    "gzipBudget": 12288
+    "gzipBudget": 28672
+  },
+  "devDependencies": {
+    "drizzle-kit": "0.31.11"
   }
 }

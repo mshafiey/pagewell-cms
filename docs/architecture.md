@@ -164,7 +164,7 @@ screens and themes through the plugin contract. A plugin depends on `@pagewell/c
 
 ## 10. Open questions
 
-- The Drizzle SQLite query builder must run unchanged on the Node driver and on D1 with one
-  `Db` type. A spike checks this before `core` lands.
+- The `Db` type fits both the Node driver and Drizzle's D1 database at the type level
+  (ADR 0015); the database contract suite must still pass on local D1 (Cloudflare adapter).
 - Whether `@pagewell/render` keeps `hono/html` as a small dependency or drops it.
 - Which MCP protocol versions to support at launch (checked against the current spec).
