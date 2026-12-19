@@ -1,6 +1,7 @@
 # Spec 001: Pagewell CMS core v1
 
 ## Goal
+
 An MCP-first headless CMS core, published as `@pagewell/*` npm packages. An owner's AI
 writes drafts over MCP, a person approves them in the admin panel, and visitors see pages
 rendered live from published rows only. The core knows no hosting platform: adapters run
@@ -8,6 +9,7 @@ it on Node first and on Cloudflare second. Tested code from an earlier private c
 is ported piece by piece, cleaned and reviewed. Design: `docs/architecture.md`.
 
 ## User stories
+
 - As a site owner, I want my AI assistant to write drafts of posts and pages, so that I
   only check and approve instead of writing everything myself.
 - As a site owner, I want to approve every draft in the admin panel, so that nothing goes
@@ -26,6 +28,7 @@ is ported piece by piece, cleaned and reviewed. Design: `docs/architecture.md`.
   change is safe to merge.
 
 ## Acceptance criteria
+
 - Given an AI client with a valid MCP token, When it calls a tool to publish, delete or
   change settings, Then the core refuses it and writes nothing (ADR 0007).
 - Given an AI client, When it creates a draft, Then the draft is stored with an audit row
@@ -56,6 +59,7 @@ is ported piece by piece, cleaned and reviewed. Design: `docs/architecture.md`.
   properties and no rule names a language (ADR 0010).
 
 ## Out of scope
+
 - Business-type features (news sections, tip form, gallery content). They live in
   separate business repos as plugins.
 - Cafe features of the earlier codebase (no user today).
@@ -65,6 +69,7 @@ is ported piece by piece, cleaned and reviewed. Design: `docs/architecture.md`.
 - Passkeys for owner reset (maybe later).
 
 ## Open questions
+
 - How live sites of the earlier codebase move to the new baseline migration (parity suite
   first, then one data move per site; the move script is not planned yet).
 - Are the personal and company sample texts and photos free of real names? Check file
@@ -77,6 +82,7 @@ is ported piece by piece, cleaned and reviewed. Design: `docs/architecture.md`.
 ---
 
 # Plan
+
 - Parts: layers from the inside out (ADR 0006): `schemas`, `i18n` → `render` → `core`
   (services, repos, ports, plugin registry) → `knowledge`, `mcp` → `server` (Hono) →
   `adapter-node`, `adapter-cloudflare`. Plus `admin` (static Angular SPA), `cli`,
@@ -100,53 +106,54 @@ is ported piece by piece, cleaned and reviewed. Design: `docs/architecture.md`.
   project config and CLI (P20); `1.0.0` criteria (after P21).
 
 # Tasks (1 task = 1 PR)
+
 Each piece: new design first, then the tested code that fits; each file read and cleaned
 before it lands; `pnpm check` green; package builds to `.js` + `.d.ts`; changeset added;
 clean-words check passes.
 
 - [x] P0: Repo skeleton — done when: first commit on `main`, CI green.
 - [x] P1: `@pagewell/i18n` (locales, normalize, slugify, dates) — done when: tests green
-  with Persian and English cases; size budget set.
+      with Persian and English cases; size budget set.
 - [x] P2: `@pagewell/schemas` base (common, rich text, embed, media, user, auth, audit) —
-  done when: tests green; `zod` is the only dependency.
+      done when: tests green; `zod` is the only dependency.
 - [x] P3: `@pagewell/schemas` content and site (pages, posts, blocks, menus, theme,
-  settings, review, MCP) — done when: tests green; no business-type words.
+      settings, review, MCP) — done when: tests green; no business-type words.
 - [ ] P4 (in progress): `@pagewell/render` pure renderer (rich text, markdown, embeds,
-  theme engine) — done when: render tests green; no `core` dependency.
+      theme engine) — done when: render tests green; no `core` dependency.
 - [ ] P5: Core kernel and port types — done when: `@pagewell/core/ports` exports all
-  port types and in-memory fakes, tested.
+      port types and in-memory fakes, tested.
 - [ ] P6: Database schema, baseline migration, test driver — done when: a test opens an
-  in-memory database with all tables and a guarded batch rolls back, with no `wrangler`.
+      in-memory database with all tables and a guarded batch rolls back, with no `wrangler`.
 - [ ] P7: Permissions and roles — done when: role tests green, including "AI cannot
-  publish, delete or change settings".
+      publish, delete or change settings".
 - [ ] P8: Modules `settings`, `audit`, slugs, `trash`, old rows — done when: module tests
-  green on the Node test driver; queries per request recorded.
+      green on the Node test driver; queries per request recorded.
 - [ ] P9: Modules `users`, `auth` (password, links, TOTP, setup link, recovery codes,
-  hosting reset, external login link), `oauth` — done when: tests green; email and
-  captcha only through ports; reset ends all sessions in a test.
+      hosting reset, external login link), `oauth` — done when: tests green; email and
+      captcha only through ports; reset ends all sessions in a test.
 - [ ] P10: Modules `media`, `pages`, `posts`, `taxonomy`, `menus`, `redirects` — done
-  when: tests green; storage only through the `Storage` port; revisions tested.
+      when: tests green; storage only through the `Storage` port; revisions tested.
 - [ ] P11: Modules `search`, `seo`, `forms` (contact, newsletter), `public`, `live` —
-  done when: tests green; `core/public` reads published rows only.
+      done when: tests green; `core/public` reads published rows only.
 - [ ] P12: Modules `proposals`, `approvals`, `review`, site draft and setup, `business`,
-  `backup`; then blocks, widgets and sandbox samples (personal, company) — done when:
-  tests green; AI proposals stay drafts only; samples checked for real names.
+      `backup`; then blocks, widgets and sandbox samples (personal, company) — done when:
+      tests green; AI proposals stay drafts only; samples checked for real names.
 - [ ] P13: `@pagewell/knowledge` — done when: tests green; texts generic; plugin texts
-  come from plugins.
+      come from plugins.
 - [ ] P14: `@pagewell/render` page renderer — done when: HTML snapshot tests green for
-  the personal and company sites in one RTL and one LTR locale.
+      the personal and company sites in one RTL and one LTR locale.
 - [ ] P15: `@pagewell/mcp` (transport-free JSON-RPC handler, core tools) — done when:
-  tool tests with fakes green; "AI tool cannot publish" test passes.
+      tool tests with fakes green; "AI tool cannot publish" test passes.
 - [ ] P16: `@pagewell/server` (admin API, `/mcp`, OAuth, public app) — done when: HTTP
-  contract tests green with fakes; public app imports only `core/public` (lint).
+      contract tests green with fakes; public app imports only `core/public` (lint).
 - [ ] P17: `@pagewell/adapter-node` (`node:sqlite`, disk storage, timer jobs,
-  `@hono/node-server`) — done when: E2E starts the server on Node and passes a smoke run.
+      `@hono/node-server`) — done when: E2E starts the server on Node and passes a smoke run.
 - [ ] P18: `@pagewell/admin` — done when: login, page edit and draft approval pass E2E
-  on adapter-node.
+      on adapter-node.
 - [ ] P19: Plugin contract v2, `plugin-sdk`, `plugin-analytics` — done when: the example
-  plugin adds a content type, a route and an MCP draft tool, with SDK tests green.
+      plugin adds a content type, a route and an MCP draft tool, with SDK tests green.
 - [ ] P20: `create-pagewell` + `@pagewell/cli` (`dev`, `doctor`, `migrate`, owner reset,
-  jobs run) — done when: a generated project starts with `npm run dev`; `doctor` prints
-  only "set" or "missing"; first `0.x` release.
+      jobs run) — done when: a generated project starts with `npm run dev`; `doctor` prints
+      only "set" or "missing"; first `0.x` release.
 - [ ] P21: `@pagewell/adapter-cloudflare` + budget check — done when: the contract suite
-  passes on local D1 and the budget check is green.
+      passes on local D1 and the budget check is green.
