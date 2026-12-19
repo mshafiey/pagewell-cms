@@ -124,7 +124,7 @@ clean-words check passes.
       port types and in-memory fakes, tested.
 - [x] P6: Database schema, baseline migration, test driver — done when: a test opens an
       in-memory database with all tables and a guarded batch rolls back, with no `wrangler`.
-- [ ] P7: Permissions and roles — done when: role tests green, including "AI cannot
+- [x] P7: Permissions and roles — done when: role tests green, including "AI cannot
       publish, delete or change settings".
 - [ ] P8: Modules `settings`, `audit`, slugs, `trash`, old rows — done when: module tests
       green on the Node test driver; queries per request recorded.
