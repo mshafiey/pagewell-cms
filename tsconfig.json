@@ -11,5 +11,5 @@
     "types": ["node"]
   },
   "include": ["vitest.config.ts", ".claude/hooks/*.mjs", "scripts/*.mjs"],
-  "references": [{ "path": "packages/i18n" }, { "path": "packages/schemas" }]
+  "references": [{ "path": "packages/i18n" }, { "path": "packages/schemas" }, { "path": "packages/render" }]
 }
