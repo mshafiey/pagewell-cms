@@ -5,6 +5,7 @@ import type { Background } from "./background.js";
 import type { Captcha } from "./captcha.js";
 import type { Clock } from "./clock.js";
 import type { EmailSender } from "./email.js";
+import type { OutgoingFetch } from "./fetch.js";
 import type { Ids } from "./ids.js";
 import type { Kv } from "./kv.js";
 import type { PageCache } from "./page-cache.js";
@@ -66,6 +67,7 @@ export type Platform = {
   rateLimit: RateLimiter;
   captcha: Captcha;
   email: EmailSender;
+  fetch: OutgoingFetch;
   assets: Assets;
   clock: Clock;
   ids: Ids;

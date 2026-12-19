@@ -1,0 +1,46 @@
+{
+  "name": "@pagewell/adapter-node",
+  "version": "0.0.0",
+  "description": "Run Pagewell on Node: node:sqlite, media on disk, timer jobs and one HTTP port through @hono/node-server.",
+  "license": "AGPL-3.0-only",
+  "type": "module",
+  "exports": {
+    ".": {
+      "@pagewell/source": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "src",
+    "!dist/.tsbuildinfo",
+    "!dist/**/*.test.*",
+    "!dist/**/*.test-utils.*",
+    "!src/**/*.test.ts",
+    "!src/**/*.test-utils.ts",
+    "README.md",
+    "LICENSE"
+  ],
+  "sideEffects": false,
+  "engines": {
+    "node": ">=22.16"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/mshafiey/pagewell-cms.git",
+    "directory": "packages/adapter-node"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "dependencies": {
+    "@hono/node-server": "2.1.13",
+    "@pagewell/core": "workspace:*",
+    "@pagewell/server": "workspace:*",
+    "hono": "4.13.27"
+  },
+  "pagewell": {
+    "gzipBudget": 12288
+  }
+}

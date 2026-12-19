@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
+import { backupKey } from "../backup/backup.service.js";
 import {
   allKeys,
   httpMetadataFor,
+  isStorageKey,
   mediaKey,
   mediaKeyFromPath,
   sniffMimeType,
@@ -73,5 +75,26 @@ describe("mediaKeyFromPath", () => {
     "/",
   ])("refuses %s", (path) => {
     expect(mediaKeyFromPath(path)).toBeNull();
+  });
+});
+
+describe("isStorageKey", () => {
+  it("takes media keys and the backup slots", () => {
+    const key = "media/2026/03/01jc0000000000000000000abc.jpg";
+    expect(isStorageKey(key)).toBe(true);
+    expect(isStorageKey(variantKey(key, 480))).toBe(true);
+    expect(isStorageKey(backupKey("2026-03-01T00:00:00.000Z"))).toBe(true);
+  });
+
+  it("refuses paths that leave the store or name another file", () => {
+    for (const key of [
+      "../etc/passwd",
+      "media/../../x.jpg",
+      "/media/2026/03/a.jpg",
+      "backups/weekly-1.json/..",
+      "media\\x",
+    ]) {
+      expect(isStorageKey(key)).toBe(false);
+    }
   });
 });

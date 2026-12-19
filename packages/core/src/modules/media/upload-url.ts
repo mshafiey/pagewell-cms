@@ -9,8 +9,8 @@ import { isWholeFile } from "./media.whole.js";
 
 // A photo from an https address the owner gives their AI. The server fetches it once: https only, no
 // address of a machine (localhost, IP numbers), at most 3 redirects, 10 seconds, the photo size cap, images only.
-// A named host can still resolve to a private address: an adapter whose host can reach a private network
-// must refuse those connections in its outgoing fetch.
+// A named host can still resolve to a private address: the adapter's outgoing fetch (`deps.fetch`) refuses
+// those connections on every hop.
 
 const TIMEOUT_MS = 10_000;
 const MAX_REDIRECTS = 3;
@@ -49,10 +49,10 @@ export function safePhotoUrl(raw: string): URL | null {
   return url;
 }
 
-async function fetchFollowing(url: URL, signal: AbortSignal): Promise<Response> {
+async function fetchFollowing(deps: Deps, url: URL, signal: AbortSignal): Promise<Response> {
   let at = url;
   for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
-    const res = await fetch(at, { redirect: "manual", signal, headers: { accept: "image/*" } });
+    const res = await deps.fetch(at, { signal, headers: { accept: "image/*" } });
     const next = res.status >= 300 && res.status < 400 ? res.headers.get("location") : null;
     if (!next) return res;
     const safe = safePhotoUrl(new URL(next, at).toString());
@@ -105,7 +105,7 @@ export async function uploadMediaFromUrl(deps: Deps, actor: Actor, raw: string):
   const url = safePhotoUrl(raw);
   if (!url) throw new AppError("validation", BAD_ADDRESS);
   const signal = AbortSignal.timeout(TIMEOUT_MS);
-  const res = await fetchFollowing(url, signal).catch((err: unknown) => {
+  const res = await fetchFollowing(deps, url, signal).catch((err: unknown) => {
     throw err instanceof AppError ? err : new AppError("validation", NO_ANSWER);
   });
   if (!res.ok) throw new AppError("validation", NO_ANSWER);

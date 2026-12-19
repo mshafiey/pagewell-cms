@@ -18,6 +18,7 @@
     { "path": "packages/core" },
     { "path": "packages/knowledge" },
     { "path": "packages/mcp" },
-    { "path": "packages/server" }
+    { "path": "packages/server" },
+    { "path": "packages/adapter-node" }
   ]
 }

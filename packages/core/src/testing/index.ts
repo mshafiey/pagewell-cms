@@ -9,6 +9,7 @@ import type { Deps } from "../deps.js";
 import { createHooks } from "../hooks.js";
 import { createLogger } from "../logger.js";
 import { type FixedClock, fixedClock } from "../ports/clock.js";
+import { globalFetch } from "../ports/fetch.js";
 import { seqIds } from "../ports/ids.js";
 import { type MemoryKv, memoryKv } from "../ports/kv.js";
 import { type LogEntry, memoryLogSink } from "../ports/log-sink.js";
@@ -77,6 +78,7 @@ export async function createTestDeps(config: Partial<CoreConfig> = {}): Promise<
     db,
     kv,
     storage,
+    fetch: globalFetch,
     clock,
     ids: seqIds(),
     config: fullConfig,

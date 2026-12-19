@@ -8,6 +8,7 @@ export { type Background, type CollectingBackground, collectingBackground } from
 export { type Captcha, type CaptchaInput, type FakeCaptcha, fakeCaptcha } from "./captcha.js";
 export { type Clock, clockMs, type FixedClock, fixedClock, systemClock } from "./clock.js";
 export { type EmailMessage, type EmailSender, recordingEmail } from "./email.js";
+export { globalFetch, type OutgoingFetch, type OutgoingInit } from "./fetch.js";
 export { createIds, type Ids, seqIds, ulid } from "./ids.js";
 export { type Kv, type MemoryKv, MIN_KV_TTL_SECONDS, memoryKv } from "./kv.js";
 export { type LogEntry, memoryLogSink } from "./log-sink.js";
