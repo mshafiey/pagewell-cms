@@ -1,4 +1,6 @@
 export type { Actor } from "./actor.js";
+export { PAGES_GUIDE } from "./blocks/guide.js";
+export { pageOutline } from "./blocks/outline.js";
 export { type BlockIssue, parseBlocks } from "./blocks/registry.js";
 export { createDeps, type Deps } from "./deps.js";
 export {
@@ -212,6 +214,14 @@ export {
 } from "./modules/redirects/redirects.service.js";
 export { type SubmitResult, submitManyForReview } from "./modules/review/review.many.js";
 export { submitForReview, withdrawSubmission } from "./modules/review/review.service.js";
+export { assertNoSandbox } from "./modules/sandbox/sandbox.guard.js";
+export {
+  getSandbox,
+  sampleStarter,
+  startSandbox,
+  stopSandbox,
+  switchSandbox,
+} from "./modules/sandbox/sandbox.service.js";
 export { indexEntity, registerSearchIndex } from "./modules/search/search.index.js";
 export { INDEX_VERSION, REBUILD_PER_RUN, rebuildSearchIndex } from "./modules/search/search.rebuild.js";
 export {

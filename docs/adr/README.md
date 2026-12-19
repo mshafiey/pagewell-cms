@@ -26,3 +26,4 @@ Each lasting design choice has one short record here (ADR 0001). Copy
 | [0019](0019-external-one-time-login-link.md)                | External one-time sign-in link for a linked identity         | proposed |
 | [0020](0020-password-cost-and-guessing-limits.md)           | Password hash cost and limits on guessing                    | proposed |
 | [0021](0021-one-site-preview-applied-in-one-batch.md)       | One site preview, applied in one batch                       | proposed |
+| [0022](0022-sandbox-samples-in-list-form.md)                | Sandbox samples live in core, written in list form           | proposed |

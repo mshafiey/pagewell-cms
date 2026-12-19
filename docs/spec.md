@@ -72,8 +72,6 @@ is ported piece by piece, cleaned and reviewed. Design: `docs/architecture.md`.
 
 - How live sites of the earlier codebase move to the new baseline migration (parity suite
   first, then one data move per site; the move script is not planned yet).
-- Are the personal and company sample texts and photos free of real names? Check file
-  by file in P12.
 - Does `@pagewell/render` keep `hono/html` as a small dependency? Decide in P14.
 - Which MCP protocol versions to support at launch? Check the current spec in P15.
 - Must an npm package exist before a trusted publisher can be added? Check before P20.
@@ -139,13 +137,17 @@ clean-words check passes.
 - [x] P11: Modules `search`, `seo`, `forms` (contact, newsletter), `public`, `live` —
       done when: tests green; `core/public` reads published rows only. Scheduled publish
       covers posts and pages; the old blocks-as-rich-text fallback was not ported.
-- [ ] P12: Modules `proposals`, `approvals`, `review`, site draft and setup, `business`,
+- [x] P12: Modules `proposals`, `approvals`, `review`, site draft and setup, `business`,
       `backup`; then blocks, widgets and sandbox samples (personal, company) — done when:
       tests green; AI proposals stay drafts only; samples checked for real names.
       Part A done: `business` (profile draft, send back), AI notes (send-back sync), `review`
       (one or many drafts, withdraw), the site preview with apply and the content guard
       (ADR 0021), `proposals`, `approvals`, site setup (name, languages, starting pages; samples
-      through a given starter) and `backup`. Part B (blocks, widgets, samples) open.
+      through a given starter) and `backup`.
+      Part B done: pages guide (regenerated from the cleaned block list), page outline, site
+      texts, sandbox with the personal and company samples in list form (ADR 0022). Samples
+      checked file by file: a personal name, an email, a business name and a street address
+      were replaced with made-up ones; photos are Pexels stock with no names.
 - [x] P13: `@pagewell/knowledge` — done when: tests green; texts generic; plugin texts
       come from plugins.
 - [ ] P14: `@pagewell/render` page renderer — done when: HTML snapshot tests green for

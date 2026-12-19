@@ -1,0 +1,56 @@
+import type { BlockType } from "@pagewell/schemas";
+
+/** One line per page block for the AI's "pages" guide. A new block without a line does not compile. */
+export const BLOCK_PURPOSES: Record<BlockType, string> = {
+  hero: "Big first section: heading, short line, optional photo and one button.",
+  "text-image":
+    "Plain text section (rich text) with an optional photo beside it. Use it for normal page text.",
+  cards: "A grid or list of 1–12 short cards (title, text, optional photo and link).",
+  "latest-posts": "The newest posts, optionally from one category.",
+  services: "Older name of cards (same data); use cards for new sections.",
+  team: "People: name, role, optional email and photo.",
+  testimonials: "Quotes from customers, with name and optional stars.",
+  faq: "Questions and answers.",
+  cta: "A call to action: heading, short text and one button (`link` is required).",
+  contact: "Contact details and the contact form: address, phone, email, hours, topics, optional time slots.",
+  steps: "Numbered steps: how it works.",
+  timeline: "Dated moments: a history or a plan.",
+  "photo-quote": "One large photo with a quote over it.",
+  newsletter: "A sign-up box for the newsletter.",
+  mosaic: "A photo gallery in a mosaic.",
+  chart:
+    "Numbers as a chart: kind bar, line, area or pie. Up to 24 points, each with a label and one value per series (up to 4; name them in series, one per line). A pie takes one value per point, up to 8 points. Add a source line. The same numbers are shown as a table.",
+  slider:
+    "Slides to swipe through, one at a time: up to 8 photos, each with a title, a caption and a link; or, with fromPosts, the newest posts (count 2 to 8). It never moves by itself.",
+  embed:
+    "Videos or audio from other sites (YouTube, Vimeo, Spotify, Castbox): a list of 1 to 12 pasted links; each plays on the page after the visitor's click.",
+  jobs: "Open positions.",
+  "side-text": "A heading on one side, a short text on the other.",
+  proposal: "A sample AI draft with approve and reject buttons (company sites showing their product).",
+  logos: "A row of customer or partner logos (names).",
+  connect: "How to connect an app in two steps, with a list of tools.",
+  rules: "Two lists: what is allowed and what is never done.",
+  roles: "Roles and what each can do.",
+  apps: "A list of apps or integrations.",
+  band: "A thin band of short highlights.",
+  plans: "Price plans with a monthly/yearly switch.",
+  compare: "A comparison table: rows of features against columns.",
+  costs: "What things cost, with a short explanation.",
+  now: "What I am doing now: a short list (personal sites).",
+  walk: "One walk or hike: distance, climb, time and a height profile.",
+  walks: "A list of walks on a drawn map.",
+  books: "Books read or reading, with a yearly goal.",
+  packing: "A packing list.",
+  "notes-list": "Short dated notes.",
+  recommend: "A photo beside a small form where visitors recommend a book.",
+  stats: "Up to 6 big numbers with labels.",
+  "list-prices":
+    "Shows one of the website's price lists, by its id. The entries live in Lists, not in the section.",
+  "list-hours": "Shows a list of opening hours, by its id, with an optional photo.",
+  "list-people": "Shows a list of people, by its id.",
+  "list-questions": "Shows a list of questions and answers, by its id.",
+  "list-numbers": "Shows a list of numbers, by its id.",
+  "list-timeline": "Shows a timeline list, by its id.",
+  "list-steps": "Shows a list of steps, by its id.",
+  "list-reviews": "Shows a list of customer reviews, by its id.",
+};

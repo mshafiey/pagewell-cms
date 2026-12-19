@@ -56,4 +56,5 @@ export {
 } from "../modules/search/search.service.js";
 export { loadStoredSettings, type SettingsSnapshot } from "../modules/settings/settings.load.js";
 export { ipRateKey } from "../rate-key.js";
+export { type SiteTextValues, siteTextsOf } from "../widgets/site-texts.js";
 export { createPublicDeps, type PublicDeps } from "./public-deps.js";

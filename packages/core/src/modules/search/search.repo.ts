@@ -35,6 +35,9 @@ export function replaceIndexStatements(db: Db, entries: readonly IndexEntry[]) {
   ];
 }
 
+/** Batch statement: removes every search row (the sandbox replaces all content at once). */
+export const clearIndexStatement = (db: Db) => db.delete(searchIndex);
+
 /** 5 columns: 20 rows per statement stays under the 100 bound parameters of hosted SQLite. */
 const ROWS_PER_INSERT = 20;
 
