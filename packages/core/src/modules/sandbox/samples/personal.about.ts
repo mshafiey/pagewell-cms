@@ -14,8 +14,7 @@ const en: SamplePage["t"]["en"]["blocks"] = [
     data: {
       mediaId: PHOTOS.hiker.ref,
       heading: "Hi, I’m Sam.",
-      subheading:
-        "Walker, reader and translator from Isfahan, living in Freiburg at the edge of the Black Forest.",
+      subheading: "Walker, reader and part-time librarian, living at the edge of the Black Forest.",
     },
   },
   {
@@ -24,9 +23,9 @@ const en: SamplePage["t"]["en"]["blocks"] = [
       mediaId: PHOTOS.desk.ref,
       heading: "Walking is how I think. Writing is how I remember.",
       body: doc(
-        "I grew up in Isfahan, walking with my father in the Zagros on Fridays. Today I live in Freiburg, and I work three days a week as a translator.",
+        "I grew up in a small town by the sea, walking the coast path with my grandmother on Sundays. Today I live near the Black Forest, and I work three days a week in a library.",
         "The other days I walk, read and write. This site is my notebook: routes, small stories from the trail and the books I carried.",
-        "* Freiburg, Germany | Translator, Persian · German · English | Walking since 1999 | Slow reader",
+        "* Near the Black Forest | Librarian, three days a week | Walking since 2005 | Slow reader",
       ),
       imageSide: "end",
     },
@@ -57,7 +56,7 @@ const en: SamplePage["t"]["en"]["blocks"] = [
     data: {
       heading: "Elsewhere",
       body: doc(
-        "* “The poet on the Westweg”, interview in a local newspaper, 2025 | “Walking in two languages”, podcast Unterwegs, episode 48 | “Ten walks near Freiburg”, guest article in a walking magazine",
+        "* “Slow miles”, interview in a local newspaper, 2025 | “Books in the backpack”, a walking podcast, episode 48 | “Ten walks in the Black Forest”, guest article in a walking magazine",
       ),
     },
   },
@@ -113,7 +112,7 @@ const fa: SamplePage["t"]["fa"]["blocks"] = [
     data: {
       mediaId: PHOTOS.hiker.ref,
       heading: "سلام، من سام هستم.",
-      subheading: "اهل پیاده‌روی، کتاب‌خوان و مترجم، از اصفهان، ساکن فرایبورگ در لبه جنگل سیاه.",
+      subheading: "اهل پیاده‌روی، کتاب‌خوان و کتابدار پاره‌وقت، ساکن لبه جنگل سیاه.",
     },
   },
   {
@@ -122,9 +121,9 @@ const fa: SamplePage["t"]["fa"]["blocks"] = [
       mediaId: PHOTOS.desk.ref,
       heading: "راه رفتن شیوه فکر کردن من است. نوشتن شیوه به یاد آوردنم.",
       body: doc(
-        "در اصفهان بزرگ شدم و جمعه‌ها با پدرم در زاگرس راه می‌رفتم. امروز در فرایبورگ زندگی می‌کنم و سه روز در هفته مترجمم.",
+        "در شهری کوچک کنار دریا بزرگ شدم و یکشنبه‌ها با مادربزرگم در راه ساحلی قدم می‌زدم. امروز نزدیک جنگل سیاه زندگی می‌کنم و سه روز در هفته در یک کتابخانه کار می‌کنم.",
         "روزهای دیگر راه می‌روم، می‌خوانم و می‌نویسم. این سایت دفترچه من است: مسیرها، داستان‌های کوچک از راه و کتاب‌هایی که همراهم بود.",
-        "* فرایبورگ، آلمان | مترجم فارسی · آلمانی · انگلیسی | اهل پیاده‌روی از ۱۳۷۸ | آهسته‌خوان",
+        "* نزدیک جنگل سیاه | کتابدار، سه روز در هفته | اهل پیاده‌روی از ۱۳۸۴ | آهسته‌خوان",
       ),
       imageSide: "end",
     },

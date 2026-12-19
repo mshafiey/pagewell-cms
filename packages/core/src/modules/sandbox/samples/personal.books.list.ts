@@ -126,13 +126,13 @@ const BOOKS: Book[] = [
     en: [
       "Safarnameh",
       "Naser Khosrow",
-      "A thousand-year-old travel diary that still feels personal. I read it on the train to Isfahan.",
+      "A thousand-year-old travel diary that still feels personal. I read it on a long night train.",
     ],
-    fa: ["سفرنامه", "ناصرخسرو", "سفرنامه‌ای هزارساله که هنوز شخصی است. در قطار اصفهان خواندمش."],
+    fa: ["سفرنامه", "ناصرخسرو", "سفرنامه‌ای هزارساله که هنوز شخصی است. در یک قطار شبانه طولانی خواندمش."],
     de: [
       "Safarnameh",
       "Naser Khosrow",
-      "Ein tausend Jahre altes Reisetagebuch, das sich immer noch persönlich anfühlt. Ich habe es im Zug nach Isfahan gelesen.",
+      "Ein tausend Jahre altes Reisetagebuch, das sich immer noch persönlich anfühlt. Ich habe es in einem langen Nachtzug gelesen.",
     ],
   },
   {

@@ -10,8 +10,7 @@ export const ABOUT_DE: SamplePage["t"]["de"]["blocks"] = [
     data: {
       mediaId: PHOTOS.hiker.ref,
       heading: "Hallo, ich bin Sam.",
-      subheading:
-        "Wanderer, Leser und Übersetzer aus Isfahan, zu Hause in Freiburg am Rand des Schwarzwalds.",
+      subheading: "Wanderer, Leser und Bibliothekar in Teilzeit, zu Hause am Rand des Schwarzwalds.",
     },
   },
   {
@@ -20,9 +19,9 @@ export const ABOUT_DE: SamplePage["t"]["de"]["blocks"] = [
       mediaId: PHOTOS.desk.ref,
       heading: "Beim Gehen denke ich nach. Beim Schreiben erinnere ich mich.",
       body: doc(
-        "Ich bin in Isfahan aufgewachsen und freitags mit meinem Vater im Zagros gewandert. Heute lebe ich in Freiburg und arbeite drei Tage die Woche als Übersetzer.",
+        "Ich bin in einer kleinen Stadt am Meer aufgewachsen und sonntags mit meiner Großmutter den Küstenweg gegangen. Heute lebe ich am Schwarzwald und arbeite drei Tage die Woche in einer Bibliothek.",
         "An den anderen Tagen wandere, lese und schreibe ich. Diese Seite ist mein Notizbuch: Routen, kleine Geschichten von unterwegs und die Bücher, die ich dabeihatte.",
-        "* Freiburg, Deutschland | Übersetzer, Persisch · Deutsch · Englisch | Wandert seit 1999 | Langsamer Leser",
+        "* Am Schwarzwald | Bibliothekar, drei Tage die Woche | Wandert seit 2005 | Langsamer Leser",
       ),
       imageSide: "end",
     },
@@ -62,7 +61,7 @@ export const ABOUT_DE: SamplePage["t"]["de"]["blocks"] = [
     data: {
       heading: "Anderswo",
       body: doc(
-        "* „Der Dichter auf dem Westweg“, Interview in einer Lokalzeitung, 2025 | „Wandern in zwei Sprachen“, Podcast Unterwegs, Folge 48 | „Zehn Wanderungen bei Freiburg“, Gastbeitrag in einem Wandermagazin",
+        "* „Langsame Kilometer“, Interview in einer Lokalzeitung, 2025 | „Bücher im Rucksack“, ein Wanderpodcast, Folge 48 | „Zehn Wanderungen im Schwarzwald“, Gastbeitrag in einem Wandermagazin",
       ),
     },
   },
