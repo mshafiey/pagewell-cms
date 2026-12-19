@@ -82,6 +82,23 @@ export { completeSetup, createSetupLink, hasActiveOwner } from "./modules/auth/s
 export { confirmTotp, enrollTotp, verifyTotpLogin } from "./modules/auth/totp.service.js";
 export { afterFirstFactor, secondFactors, userFromTicket } from "./modules/auth/two-factor.js";
 export { type AuthUser, requireActiveUser } from "./modules/auth/users.js";
+export { type AiFacts, isProfileEmpty, loadAiFacts } from "./modules/business/ai-facts.js";
+export {
+  addAiNote,
+  finishAiNote,
+  listAiNotes,
+  PROFILE_DRAFT,
+  removeAiNote,
+} from "./modules/business/ai-notes.service.js";
+export {
+  approveBusinessDraft,
+  discardBusinessDraft,
+  editBusinessDraft,
+  getBusinessProfile,
+  saveBusinessDraft,
+  sendBackBusinessDraft,
+  updateBusinessProfile,
+} from "./modules/business/business.service.js";
 export {
   FORM_LIMIT_PER_HOUR,
   type FormSender,
@@ -170,6 +187,8 @@ export {
   type RedirectPage,
   updateRedirect,
 } from "./modules/redirects/redirects.service.js";
+export { type SubmitResult, submitManyForReview } from "./modules/review/review.many.js";
+export { submitForReview, withdrawSubmission } from "./modules/review/review.service.js";
 export { indexEntity, registerSearchIndex } from "./modules/search/search.index.js";
 export { INDEX_VERSION, REBUILD_PER_RUN, rebuildSearchIndex } from "./modules/search/search.rebuild.js";
 export {

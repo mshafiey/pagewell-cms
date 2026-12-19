@@ -8,6 +8,16 @@ export type AuditRow = typeof auditLog.$inferInsert;
 /** One audit row; a statement, so a service can also put it in its batch. */
 export const insertAuditRow = (db: Db, row: AuditRow) => db.insert(auditLog).values(row);
 
+/** Hosted SQLite takes 100 bound values per statement and a row has 10. */
+const ROWS_PER_INSERT = 9;
+
+/** Many audit rows in as few statements as the bound-value limit allows. */
+export async function insertAuditRows(db: Db, rows: AuditRow[]): Promise<void> {
+  for (let n = 0; n < rows.length; n += ROWS_PER_INSERT) {
+    await db.insert(auditLog).values(rows.slice(n, n + ROWS_PER_INSERT));
+  }
+}
+
 // Every column but the IP hash: it is for abuse checks, never shown in the admin.
 const ENTRY_COLUMNS = {
   id: auditLog.id,
