@@ -5,10 +5,10 @@ export {
   type McpReply,
   type McpRequest,
   type McpServer,
-  type StaticResource,
 } from "./server.js";
 export { type McpCall, type McpTool, type ParseIssue, tool, type ViewAnswer } from "./tool.js";
 export { CORE_TOOLS } from "./tools/index.js";
+export type { McpRender } from "./tools/render.js";
 export {
   HANDSHAKE_VERSIONS,
   STATELESS_VERSION,

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { TOOL_FAILED } from "./call-tool.js";
-import { pageText, person, testSite } from "./mcp.test-utils.js";
+import { ADMIN, fakeRender, pageText, person, testSite } from "./mcp.test-utils.js";
 import { createMcpServer } from "./server.js";
 import { tool } from "./tool.js";
 import { CORE_TOOLS } from "./tools/index.js";
@@ -205,19 +205,19 @@ describe("prompts and resources", () => {
     });
   });
 
-  it("lists and reads a fixed resource of an extra tool", async () => {
-    const view = { uri: "ui://example/view", name: "View", mimeType: "text/html", text: "<p>view</p>" };
-    const site = await testSite("owner", { resources: [view] });
+  it("serves the theme preview's chat view only when the server can draw pages", async () => {
+    const uri = "ui://pagewell/preview";
+    const plain = await testSite();
+    const without = await plain.rpc("resources/list");
+    expect(JSON.stringify(without.result)).not.toContain(uri);
+    const site = await testSite("owner", { render: fakeRender() });
     const { result } = await site.rpc("resources/list");
-    expect((result as { resources: object[] }).resources).toContainEqual({
-      uri: view.uri,
-      name: "View",
-      mimeType: "text/html",
-    });
-    const read = await site.rpc("resources/read", { uri: view.uri });
-    expect(read.result).toEqual({
-      contents: [{ uri: view.uri, mimeType: "text/html", text: "<p>view</p>" }],
-    });
+    expect((result as { resources: { uri: string }[] }).resources.map((r) => r.uri)).toContain(uri);
+    const read = await site.rpc("resources/read", { uri });
+    const content = (read.result as { contents: { text: string; mimeType: string }[] }).contents[0];
+    expect(content?.mimeType).toBe("text/html;profile=mcp-app");
+    expect(content?.text).toContain(`"${ADMIN}/preview/theme/"`);
+    expect(content?.text).toContain('sandbox=""');
   });
 });
 

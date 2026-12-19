@@ -137,6 +137,13 @@ export {
   VARIANT_WINDOW_MINUTES,
 } from "./modules/media/media.service.js";
 export { getMediaUsage, getMediaUses } from "./modules/media/media.usage.js";
+export {
+  newUploadLink,
+  openUploadLink,
+  UPLOAD_LINK_MS,
+  uploadLinkResult,
+  useUploadLink,
+} from "./modules/media/upload-link.js";
 export { uploadMediaFromUrl } from "./modules/media/upload-url.js";
 export { createMenu, listMenus, updateMenu } from "./modules/menus/menus.service.js";
 export { type OAuthClient, registerClient } from "./modules/oauth/oauth-client.js";
