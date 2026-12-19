@@ -28,12 +28,34 @@ export {
 } from "./modules/audit/audit.service.js";
 export { requireHuman } from "./modules/auth/captcha.js";
 export {
+  issueExternalLoginLink,
+  linkExternalIdentity,
+  signExternalLoginRequest,
+  unlinkExternalIdentity,
+} from "./modules/auth/external-login.service.js";
+export { createHostResetLink } from "./modules/auth/host-reset.service.js";
+export type { IssuedLink } from "./modules/auth/links.js";
+export {
+  issueInviteLink,
+  requestLoginLink,
+  sendAccountNotice,
+  sendLoginLink,
+  setPasswordWithLink,
+  signInWithLink,
+} from "./modules/auth/login-links.service.js";
+export {
   changePassword,
   confirmPassword,
   loginWithPassword,
   type PasswordSession,
   setPassword,
 } from "./modules/auth/password.service.js";
+export {
+  RECOVERY_CODE_COUNT,
+  recoveryCodesLeft,
+  regenerateRecoveryCodes,
+  resetWithRecoveryCode,
+} from "./modules/auth/recovery.service.js";
 export {
   type CurrentSession,
   createSession,
@@ -45,6 +67,7 @@ export {
   revokeSession,
   type SessionMeta,
 } from "./modules/auth/sessions.service.js";
+export { completeSetup, createSetupLink, hasActiveOwner } from "./modules/auth/setup.service.js";
 export { fixOwnMediaAlt } from "./modules/media/media.alt.js";
 export { type UploadOnce, uploadMediaOnce } from "./modules/media/media.once.js";
 export { listMediaWithOrigin } from "./modules/media/media.origin.js";
