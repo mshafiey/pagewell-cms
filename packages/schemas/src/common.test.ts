@@ -1,0 +1,78 @@
+import { describe, expect, it } from "vitest";
+import { HrefSchema, IdSchema, LocaleSchema, PathSchema, requiredText, SlugSchema } from "./common.js";
+import { PaginationQuerySchema } from "./pagination.js";
+
+describe("SlugSchema", () => {
+  it.each(["hello-world", "post-2026", "سلام-دنیا"])("accepts %s", (slug) => {
+    expect(SlugSchema.safeParse(slug).success).toBe(true);
+  });
+
+  it.each(["", "Hello", "hello world", "-start", "end-", "double--hyphen", "a/b", "x".repeat(101)])(
+    "rejects %j",
+    (slug) => {
+      expect(SlugSchema.safeParse(slug).success).toBe(false);
+    },
+  );
+});
+
+describe("LocaleSchema and IdSchema", () => {
+  it("accepts the listed locales only", () => {
+    expect(LocaleSchema.safeParse("fa").success).toBe(true);
+    expect(LocaleSchema.safeParse("xx").success).toBe(false);
+  });
+
+  it("accepts a ULID and rejects other strings", () => {
+    expect(IdSchema.safeParse("01JC8X2ZQ3V5W7Y9A1B3C5D7E9").success).toBe(true);
+    expect(IdSchema.safeParse("01jc8x2zq3v5w7y9a1b3c5d7e9").success).toBe(false);
+    expect(IdSchema.safeParse("01JC8X2ZQ3V5W7Y9A1B3C5D7EU").success).toBe(false);
+  });
+});
+
+describe("PathSchema and HrefSchema", () => {
+  it.each(["/", "/fa/about", "/blog?page=2#top"])("accepts path %s", (path) => {
+    expect(PathSchema.safeParse(path).success).toBe(true);
+  });
+
+  it.each(["about", "//evil.com", "/a b", "/\\evil.com", "/‮gpj"])("rejects path %j", (path) => {
+    expect(PathSchema.safeParse(path).success).toBe(false);
+  });
+
+  it("accepts https links and phone numbers", () => {
+    expect(HrefSchema.safeParse("https://example.com/x").success).toBe(true);
+    expect(HrefSchema.safeParse("tel:+4930123456").success).toBe(true);
+  });
+
+  it.each([
+    "javascript:alert(1)",
+    "data:text/html,<script>",
+    "tel:12;ext=<b>",
+    "ftp://example.com",
+    "https://",
+    "https://bank.com@evil.com/",
+  ])("rejects unsafe href %j", (href) => {
+    expect(HrefSchema.safeParse(href).success).toBe(false);
+  });
+});
+
+describe("pagination", () => {
+  it("defaults the limit and coerces query strings", () => {
+    expect(PaginationQuerySchema.parse({})).toEqual({ limit: 20 });
+    expect(PaginationQuerySchema.parse({ limit: "50" }).limit).toBe(50);
+  });
+
+  it("rejects a limit above 50", () => {
+    expect(PaginationQuerySchema.safeParse({ limit: 51 }).success).toBe(false);
+  });
+});
+
+describe("requiredText", () => {
+  const title = requiredText(50);
+
+  it("keeps the Persian ZWNJ", () => {
+    expect(title.parse("  نیم‌فاصله  ")).toBe("نیم‌فاصله");
+  });
+
+  it.each(["", "   ", "a\u0000b", "invoice‮gpj.exe", "x".repeat(51)])("rejects %j", (s) => {
+    expect(title.safeParse(s).success).toBe(false);
+  });
+});

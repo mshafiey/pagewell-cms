@@ -30,4 +30,4 @@ formatDate("2026-03-21T10:00:00Z", "fa"); // "۱ فروردین ۱۴۰۵" (Jalal
 
 - Code never names a language code; it reads locale data from here (ADR 0010).
 - Adding a language is one `LOCALES` entry plus tests. The list must match `LocaleSchema`
-  in `@pagewell/schemas` (no package dependency on purpose).
+  in `@pagewell/schemas`; a test there checks it (no runtime dependency on purpose).
