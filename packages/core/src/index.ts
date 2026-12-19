@@ -26,6 +26,25 @@ export {
   purgeOldAudit,
   recordAudit,
 } from "./modules/audit/audit.service.js";
+export { requireHuman } from "./modules/auth/captcha.js";
+export {
+  changePassword,
+  confirmPassword,
+  loginWithPassword,
+  type PasswordSession,
+  setPassword,
+} from "./modules/auth/password.service.js";
+export {
+  type CurrentSession,
+  createSession,
+  getSession,
+  isFreshSession,
+  type LoginMethod,
+  requireFreshSession,
+  revokeAllSessions,
+  revokeSession,
+  type SessionMeta,
+} from "./modules/auth/sessions.service.js";
 export { DEFAULT_BRAND, DEFAULT_SETTINGS } from "./modules/settings/settings.defaults.js";
 export {
   loadStoredSettings,
@@ -43,6 +62,17 @@ export {
   TRASH_BATCH,
   TRASH_KEEP_DAYS,
 } from "./modules/trash/trash.service.js";
+export {
+  authorNames,
+  changeDisplayName,
+  changeUserRole,
+  deactivateUser,
+  inviteUser,
+  listUsers,
+  reactivateUser,
+  resetTwoFactor,
+  type UserPage,
+} from "./modules/users/users.service.js";
 export {
   aiDraftsOnly,
   can,

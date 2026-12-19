@@ -10,7 +10,7 @@ const LATER = "2026-01-02T00:00:00.000Z";
 let db: Db;
 
 const addUser = (id: string) =>
-  db.insert(users).values({ id, email: `${id}@example.com`, displayName: id, createdAt: NOW });
+  db.insert(users).values({ id, username: id, email: `${id}@example.com`, displayName: id, createdAt: NOW });
 const addPage = (id: string) =>
   db.insert(pages).values({ id, authorId: "u1", createdAt: NOW, updatedAt: NOW, status: "draft" });
 

@@ -15,9 +15,13 @@ let queries: string[];
 beforeEach(async () => {
   queries = [];
   db = await createTestDb({ onQuery: (sql) => queries.push(sql) });
-  await db
-    .insert(users)
-    .values({ id: AUTHOR, email: "author@example.test", displayName: "Author", createdAt: AT });
+  await db.insert(users).values({
+    id: AUTHOR,
+    username: "author",
+    email: "author@example.test",
+    displayName: "Author",
+    createdAt: AT,
+  });
   await db.insert(pages).values({ id: PAGE, authorId: AUTHOR, updatedAt: AT, createdAt: AT });
   await db
     .insert(pageTranslations)

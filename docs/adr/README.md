@@ -22,3 +22,4 @@ Each lasting design choice has one short record here (ADR 0001). Copy
 | [0015](0015-database-driver-and-baseline.md)                | Database: Node driver, batch contract and baseline migration | proposed |
 | [0016](0016-roles-and-permissions-in-code.md)               | Roles and permissions live in code                           | proposed |
 | [0017](0017-services-take-deps.md)                          | Services take `Deps` built from the platform                 | proposed |
+| [0018](0018-owner-setup-and-recovery-without-email.md)      | Owner setup and account recovery without email               | proposed |

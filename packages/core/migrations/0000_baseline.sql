@@ -370,14 +370,26 @@ CREATE TABLE `auth_challenges` (
 );
 --> statement-breakpoint
 CREATE INDEX `auth_challenges_expires` ON `auth_challenges` (`expires_at`);--> statement-breakpoint
+CREATE TABLE `external_identities` (
+	`provider` text NOT NULL,
+	`subject` text NOT NULL,
+	`user_id` text NOT NULL,
+	`created_at` text NOT NULL,
+	`last_request_at` text,
+	PRIMARY KEY(`provider`, `subject`),
+	FOREIGN KEY (`user_id`) REFERENCES `users`(`id`) ON UPDATE no action ON DELETE cascade
+);
+--> statement-breakpoint
+CREATE INDEX `external_identities_user` ON `external_identities` (`user_id`);--> statement-breakpoint
 CREATE TABLE `login_links` (
 	`id` text PRIMARY KEY NOT NULL,
-	`user_id` text NOT NULL,
+	`user_id` text,
 	`purpose` text NOT NULL,
 	`token_hash` text NOT NULL,
 	`created_at` text NOT NULL,
 	`expires_at` text NOT NULL,
-	FOREIGN KEY (`user_id`) REFERENCES `users`(`id`) ON UPDATE no action ON DELETE cascade
+	FOREIGN KEY (`user_id`) REFERENCES `users`(`id`) ON UPDATE no action ON DELETE cascade,
+	CONSTRAINT "login_links_setup_has_no_user" CHECK(("login_links"."purpose" = 'setup') = ("login_links"."user_id" IS NULL))
 );
 --> statement-breakpoint
 CREATE UNIQUE INDEX `login_links_token_hash_unique` ON `login_links` (`token_hash`);--> statement-breakpoint
@@ -395,6 +407,13 @@ CREATE TABLE `passkeys` (
 );
 --> statement-breakpoint
 CREATE INDEX `passkeys_user` ON `passkeys` (`user_id`);--> statement-breakpoint
+CREATE TABLE `recovery_codes` (
+	`user_id` text PRIMARY KEY NOT NULL,
+	`code_hashes` text NOT NULL,
+	`created_at` text NOT NULL,
+	FOREIGN KEY (`user_id`) REFERENCES `users`(`id`) ON UPDATE no action ON DELETE cascade
+);
+--> statement-breakpoint
 CREATE TABLE `sessions` (
 	`id` text PRIMARY KEY NOT NULL,
 	`user_id` text NOT NULL,
@@ -433,14 +452,17 @@ CREATE TABLE `user_passwords` (
 --> statement-breakpoint
 CREATE TABLE `users` (
 	`id` text PRIMARY KEY NOT NULL,
-	`email` text NOT NULL,
+	`username` text NOT NULL,
+	`email` text,
 	`display_name` text NOT NULL,
 	`status` text DEFAULT 'active' NOT NULL,
 	`created_at` text NOT NULL,
 	`last_login_at` text,
-	CONSTRAINT "users_email_lower" CHECK("users"."email" = lower("users"."email"))
+	CONSTRAINT "users_username_lower" CHECK("users"."username" = lower("users"."username")),
+	CONSTRAINT "users_email_lower" CHECK("users"."email" IS NULL OR "users"."email" = lower("users"."email"))
 );
 --> statement-breakpoint
+CREATE UNIQUE INDEX `users_username_unique` ON `users` (`username`);--> statement-breakpoint
 CREATE UNIQUE INDEX `users_email_unique` ON `users` (`email`);--> statement-breakpoint
 -- Hand-written below this line: Drizzle has no virtual tables, triggers or seed rows.
 -- Site search. Text is stored after `normalizeText` from `@pagewell/i18n`.

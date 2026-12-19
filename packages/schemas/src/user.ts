@@ -20,6 +20,22 @@ export const EmailSchema = z
   .toLowerCase()
   .refine((e) => !e.endsWith(SAMPLE_AUTHOR_DOMAIN), "This email domain is reserved");
 
+/**
+ * The sign-in name: 3 to 32 lowercase letters, digits, `.`, `_` or `-`, starting with a letter or
+ * digit. It has no `@`, so it never looks like an email. Every user has one; an email is optional.
+ */
+export const UsernameSchema = z
+  .string()
+  .trim()
+  .toLowerCase()
+  .min(3)
+  .max(32)
+  .regex(/^[a-z0-9][a-z0-9._-]*$/, "Use letters, digits, dots, dashes or underscores");
+export type Username = z.infer<typeof UsernameSchema>;
+
+/** What a person types to sign in: their username or, if they have one, their email. */
+export const LoginNameSchema = z.union([UsernameSchema, EmailSchema]);
+
 export const UserStatusSchema = z.enum(["active", "disabled"]);
 export type UserStatus = z.infer<typeof UserStatusSchema>;
 
@@ -28,7 +44,9 @@ export const DisplayNameSchema = requiredText(80).refine((s) => !/[<>]/.test(s),
 
 export const UserSchema = z.object({
   id: IdSchema,
-  email: EmailSchema,
+  username: UsernameSchema,
+  /** Optional: many owners have no email. Needed only for email links. */
+  email: EmailSchema.nullable(),
   displayName: DisplayNameSchema,
   role: RoleSchema,
   status: UserStatusSchema,
@@ -38,7 +56,13 @@ export const UserSchema = z.object({
 export type User = z.infer<typeof UserSchema>;
 
 // Who may grant which role (never at or above your own, never your own role) is a service rule in core.
-export const CreateUserInputSchema = UserSchema.pick({ email: true, displayName: true, role: true });
+export const CreateUserInputSchema = UserSchema.pick({
+  username: true,
+  displayName: true,
+  role: true,
+}).extend({
+  email: EmailSchema.optional(),
+});
 export type CreateUserInput = z.infer<typeof CreateUserInputSchema>;
 
 export const UpdateUserInputSchema = UserSchema.pick({
