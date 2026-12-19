@@ -59,6 +59,26 @@
           }
         }
       }
+    },
+    {
+      "includes": ["packages/mcp/src/**", "packages/server/src/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": ["node:*", "@cloudflare/*", "@pagewell/adapter-*"],
+                    "message": "The server runs on every platform: no Node or Worker imports; adapters bring the platform (ADR 0004)."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
     }
   ]
 }

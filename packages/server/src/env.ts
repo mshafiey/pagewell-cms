@@ -1,0 +1,28 @@
+import type { Actor, CurrentSession, Deps } from "@pagewell/core";
+import type { Platform } from "@pagewell/core/ports";
+
+/**
+ * What the adapter hands to each request. The apps are built once; the platform comes per request,
+ * so an adapter whose ports belong to one request (a Worker's `waitUntil`) can pass them.
+ */
+export type RequestInfo = {
+  platform: Platform;
+  /**
+   * The caller's address, found by the adapter (socket address, or a proxy header it trusts).
+   * Missing: every caller shares one rate-limit key.
+   */
+  clientIp?: string;
+};
+
+/** Hono's environment for every route: the request info and the values middleware sets. */
+export type ServerEnv = {
+  Bindings: RequestInfo;
+  Variables: {
+    requestId: string;
+    deps: Deps;
+    /** Set by `requireSession` on admin routes. */
+    session: CurrentSession;
+    /** Set by `requireSession` (a person) or the MCP token check (an AI app). */
+    actor: Actor;
+  };
+};
