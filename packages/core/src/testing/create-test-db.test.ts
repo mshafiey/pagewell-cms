@@ -1,7 +1,7 @@
 import { is, sql } from "drizzle-orm";
 import { getTableConfig, SQLiteTable } from "drizzle-orm/sqlite-core";
 import { describe, expect, it } from "vitest";
-import { auditLog, contentTypes, roles, siteVersion, users } from "../db/index.js";
+import { auditLog, contentTypes, loginLinks, roles, siteVersion, users } from "../db/index.js";
 import * as schema from "../db/schema/index.js";
 import { createTestDb } from "./index.js";
 
@@ -15,7 +15,7 @@ describe("createTestDb", () => {
     const db = await createTestDb();
     const rows = await db.all<{ name: string }>(sql`SELECT name FROM sqlite_master WHERE type = 'table'`);
     const names = new Set(rows.map((r) => r.name));
-    expect(tables).toHaveLength(40);
+    expect(tables).toHaveLength(42);
     for (const table of tables) expect(names).toContain(getTableConfig(table).name);
     expect(names).toContain("search_index");
     expect(names).toContain("pw_migrations");
@@ -61,8 +61,29 @@ describe("createTestDb", () => {
     const db = await createTestDb();
     const insert = db
       .insert(users)
-      .values({ id: "u1", email: "A@example.com", displayName: "A", createdAt: NOW });
+      .values({ id: "u1", username: "u1", email: "A@example.com", displayName: "A", createdAt: NOW });
     await expect(insert).rejects.toThrow();
+  });
+
+  it("lets many users go without an email but never shares a username", async () => {
+    const db = await createTestDb();
+    const user = (id: string, username: string) => ({ id, username, displayName: id, createdAt: NOW });
+    await db.insert(users).values([user("u1", "one"), user("u2", "two")]);
+    await expect(db.insert(users).values(user("u3", "one"))).rejects.toThrow();
+    await expect(db.insert(users).values(user("u4", "Four"))).rejects.toThrow();
+  });
+
+  it("allows a login link without a user only for the setup link", async () => {
+    const db = await createTestDb();
+    const link = (id: string, purpose: "setup" | "login") => ({
+      id,
+      purpose,
+      tokenHash: id,
+      createdAt: NOW,
+      expiresAt: NOW,
+    });
+    await db.insert(loginLinks).values(link("l1", "setup"));
+    await expect(db.insert(loginLinks).values(link("l2", "login"))).rejects.toThrow();
   });
 
   it("keeps the audit log append-only", async () => {

@@ -1,13 +1,15 @@
 import { sql } from "drizzle-orm";
-import { blob, check, index, integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
+import { blob, check, index, integer, primaryKey, sqliteTable, text } from "drizzle-orm/sqlite-core";
 import { createdAt, id, json } from "./columns.js";
 
 export const users = sqliteTable(
   "users",
   {
     id: id(),
-    /** Stored lowercased (`EmailSchema`). */
-    email: text("email").notNull().unique(),
+    /** The sign-in name, lowercased (`UsernameSchema`). Every user has one; many have no email. */
+    username: text("username").notNull().unique(),
+    /** Optional, stored lowercased (`EmailSchema`). Only needed for email links. */
+    email: text("email").unique(),
     displayName: text("display_name").notNull(),
     status: text("status", { enum: ["active", "disabled"] })
       .notNull()
@@ -15,7 +17,10 @@ export const users = sqliteTable(
     createdAt: createdAt(),
     lastLoginAt: text("last_login_at"),
   },
-  (t) => [check("users_email_lower", sql`${t.email} = lower(${t.email})`)],
+  (t) => [
+    check("users_username_lower", sql`${t.username} = lower(${t.username})`),
+    check("users_email_lower", sql`${t.email} IS NULL OR ${t.email} = lower(${t.email})`),
+  ],
 );
 
 export const passkeys = sqliteTable(
@@ -108,20 +113,55 @@ export const userPasswords = sqliteTable("user_passwords", {
 });
 
 /**
- * One-time email links: sign-in, invite (sets a password) and password reset. Only the SHA-256
- * of the token is stored; using a link deletes its row (`DELETE … RETURNING`, so one use).
+ * One-time links: sign-in, invite and reset by email; the hosting reset; the first-owner setup
+ * link; and the external sign-in link a plugin asks for. Only the SHA-256 of the token is stored;
+ * using a link deletes its row (`DELETE … RETURNING`, so one use). A setup link has no user yet.
  */
 export const loginLinks = sqliteTable(
   "login_links",
   {
     id: id(),
-    userId: text("user_id")
-      .notNull()
-      .references(() => users.id, { onDelete: "cascade" }),
-    purpose: text("purpose", { enum: ["login", "invite", "reset"] }).notNull(),
+    userId: text("user_id").references(() => users.id, { onDelete: "cascade" }),
+    purpose: text("purpose", {
+      enum: ["login", "invite", "reset", "host_reset", "setup", "external"],
+    }).notNull(),
     tokenHash: text("token_hash").notNull().unique(),
     createdAt: createdAt(),
     expiresAt: text("expires_at").notNull(),
   },
-  (t) => [index("login_links_user").on(t.userId, t.purpose)],
+  (t) => [
+    index("login_links_user").on(t.userId, t.purpose),
+    check("login_links_setup_has_no_user", sql`(${t.purpose} = 'setup') = (${t.userId} IS NULL)`),
+  ],
+);
+
+/**
+ * Recovery codes: the way back in without email. HMAC-SHA256 (server key) of each unused code;
+ * one code resets the password once. Shown once when made, never stored in plain text.
+ */
+export const recoveryCodes = sqliteTable("recovery_codes", {
+  userId: text("user_id")
+    .primaryKey()
+    .references(() => users.id, { onDelete: "cascade" }),
+  codeHashes: json<string[]>("code_hashes").notNull(),
+  createdAt: createdAt(),
+});
+
+/**
+ * An identity on another service (for example a chat app) linked to a user, so a plugin can ask
+ * for a one-time sign-in link for that user. `last_request_at` is the time of the last signed
+ * request: a request is accepted only if it is newer, so a copied request cannot be replayed.
+ */
+export const externalIdentities = sqliteTable(
+  "external_identities",
+  {
+    provider: text("provider").notNull(),
+    subject: text("subject").notNull(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    createdAt: createdAt(),
+    lastRequestAt: text("last_request_at"),
+  },
+  (t) => [primaryKey({ columns: [t.provider, t.subject] }), index("external_identities_user").on(t.userId)],
 );

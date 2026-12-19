@@ -1,9 +1,11 @@
 import { describe, expect, it } from "vitest";
 import {
   ChangePasswordInputSchema,
+  ExternalLoginRequestSchema,
   LoginInputSchema,
   NewPasswordSchema,
   PasskeyLoginInputSchema,
+  RecoveryResetInputSchema,
   SetPasswordInputSchema,
   SetupInputSchema,
   TotpCodeInputSchema,
@@ -13,6 +15,8 @@ import {
 
 const ID = "01JC8X2ZQ3V5W7Y9A1B3C5D7E9";
 const TICKET = "a.b";
+const TOKEN = "A".repeat(43);
+const GOOD_PASSWORD = "a long and good password";
 const login = (over: Record<string, unknown> = {}) => ({
   challengeId: ID,
   ticket: TICKET,
@@ -45,9 +49,33 @@ describe("auth schemas", () => {
     expect(PasskeyLoginInputSchema.safeParse(noTicket).success).toBe(false);
   });
 
-  it("setup needs only a captcha token (the owner email is config)", () => {
-    expect(SetupInputSchema.safeParse({ captchaToken: "t" }).success).toBe(true);
-    expect(SetupInputSchema.safeParse({}).success).toBe(false);
+  it("setup needs the link token, a username, a name and a password, but no email", () => {
+    const setup = { token: TOKEN, username: "Owner", displayName: "Owner", password: GOOD_PASSWORD };
+    expect(SetupInputSchema.parse(setup).username).toBe("owner");
+    expect(SetupInputSchema.safeParse({ ...setup, email: "o@site.test" }).success).toBe(true);
+    expect(SetupInputSchema.safeParse({ ...setup, token: undefined }).success).toBe(false);
+    expect(SetupInputSchema.safeParse({ ...setup, username: "a@b.c" }).success).toBe(false);
+  });
+
+  it("a recovery reset takes a code with or without dashes and a new password", () => {
+    const reset = { login: "owner", code: "abcd-efgh-ijkl-mnop", password: GOOD_PASSWORD, captchaToken: "t" };
+    expect(RecoveryResetInputSchema.safeParse(reset).success).toBe(true);
+    expect(RecoveryResetInputSchema.safeParse({ ...reset, code: "ABCDEFGHIJKLMNOP" }).success).toBe(true);
+    expect(RecoveryResetInputSchema.safeParse({ ...reset, code: "123456" }).success).toBe(false);
+    expect(RecoveryResetInputSchema.safeParse({ ...reset, password: "short" }).success).toBe(false);
+  });
+
+  it("an external login request needs a provider, a subject, a time and a hex signature", () => {
+    const request = {
+      provider: "chat",
+      subject: "12345",
+      issuedAt: "2026-01-01T00:00:00.000Z",
+      signature: "a".repeat(64),
+    };
+    expect(ExternalLoginRequestSchema.safeParse(request).success).toBe(true);
+    expect(ExternalLoginRequestSchema.safeParse({ ...request, provider: "Chat" }).success).toBe(false);
+    expect(ExternalLoginRequestSchema.safeParse({ ...request, subject: "a b" }).success).toBe(false);
+    expect(ExternalLoginRequestSchema.safeParse({ ...request, signature: "xyz" }).success).toBe(false);
   });
 
   it("new passwords: 12 to 256 characters, not a common one (Persian ok)", () => {
@@ -58,10 +86,14 @@ describe("auth schemas", () => {
     }
   });
 
-  it("login accepts any old password up to 256 chars and lowercases the email", () => {
-    const parsed = LoginInputSchema.parse({ email: "A@Site.test", password: "old", captchaToken: "t" });
-    expect(parsed.email).toBe("a@site.test");
-    const long = { email: "a@site.test", password: "x".repeat(257), captchaToken: "t" };
+  it("login takes a username or an email, lowercased, and any old password up to 256 chars", () => {
+    expect(LoginInputSchema.parse({ login: "A@Site.test", password: "old", captchaToken: "t" }).login).toBe(
+      "a@site.test",
+    );
+    expect(LoginInputSchema.parse({ login: " Owner ", password: "old", captchaToken: "t" }).login).toBe(
+      "owner",
+    );
+    const long = { login: "owner", password: "x".repeat(257), captchaToken: "t" };
     expect(LoginInputSchema.safeParse(long).success).toBe(false);
   });
 

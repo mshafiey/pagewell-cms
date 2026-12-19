@@ -42,9 +42,13 @@ const audited = (action: string) => t.deps.db.select().from(auditLog).where(eq(a
 
 beforeEach(async () => {
   t = await createTestDeps();
-  await t.deps.db
-    .insert(users)
-    .values({ id: AUTHOR, email: "editor@example.test", displayName: "Editor", createdAt: t.clock.now() });
+  await t.deps.db.insert(users).values({
+    id: AUTHOR,
+    username: "editor",
+    email: "editor@example.test",
+    displayName: "Editor",
+    createdAt: t.clock.now(),
+  });
 });
 
 describe("deleteForever", () => {
