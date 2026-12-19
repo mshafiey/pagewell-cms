@@ -28,7 +28,8 @@
         "packages/i18n/src/**",
         "packages/schemas/src/**",
         "packages/render/src/**",
-        "packages/core/src/**"
+        "packages/core/src/**",
+        "packages/knowledge/src/**"
       ],
       "linter": {
         "rules": {

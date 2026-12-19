@@ -209,6 +209,15 @@ importers:
 
   packages/i18n: {}
 
+  packages/knowledge:
+    devDependencies:
+      '@pagewell/i18n':
+        specifier: workspace:*
+        version: link:../i18n
+      '@pagewell/schemas':
+        specifier: workspace:*
+        version: link:../schemas
+
   packages/render:
     dependencies:
       '@pagewell/schemas':

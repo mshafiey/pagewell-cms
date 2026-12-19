@@ -15,6 +15,7 @@
     { "path": "packages/i18n" },
     { "path": "packages/schemas" },
     { "path": "packages/render" },
-    { "path": "packages/core" }
+    { "path": "packages/core" },
+    { "path": "packages/knowledge" }
   ]
 }

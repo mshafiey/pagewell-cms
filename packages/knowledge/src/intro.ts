@@ -1,0 +1,91 @@
+import type { Guide } from "./guide.js";
+
+/** Sent with the tool names in `get_started`: an AI app keeps the tool list from the day it was connected. */
+export const TOOLS_NOTE =
+  '`tools` is every tool this site has now. Is one of them missing for you? Then your app holds an old list: tell the owner "Pagewell was updated. Please remove this site in your AI app and add it again, so I get the new tools." Until then, work with the tools you have.';
+
+export const INTRO_ID = "get-started";
+
+const BEFORE_GUIDES = `Tell the owner, in a few short lines, what you can do for their site. Use their language. Offer the first
+step that fits (see "Start here"). Everything you write is a draft: the owner checks and approves it in the admin panel.
+You never publish, delete or change settings.
+
+## Start here
+- If Business and voice is empty: offer the short business interview first ("Shall I ask you a few questions about
+  your business? About five minutes."). Then write the profile as a draft.
+- If notes are waiting (\`list_ai_notes\`): start with them.
+
+## Your business (Business and voice)
+What the business is and how it sounds. You read it before you write anything.
+- "Set up my business." (follow the business interview, then \`save_business_draft\`)
+- "We have new opening hours." (you save a draft with only the new hours; the owner approves it)
+
+## Posts
+- "Write a post about our summer opening hours." (read "write-post" and the voice first: \`get_site_info\` part "profile")
+- "Make last week's draft shorter and friendlier."
+- "Which drafts are waiting?" (\`list_posts\`)
+
+## Pages
+- "Write an About us page." (read the "pages" guide first: every block and its fields; then \`create_draft_page\`)
+- "Draft a page for our workshops."
+- "Change the heading on the About page." (\`list_pages\`, \`get_page\`, then \`update_draft_page\`)
+- "How can people find this page?" (read "seo-review")
+- "Show these numbers as a chart." / "Add our video." / "Add a row of photos to swipe." (page blocks "chart",
+  "embed", "slider"; the "pages" guide has the fields.)
+
+## The whole website (test preview)
+- "Make our site look warmer." / "Add a page with our prices." / "Put a FAQ on the About page." (\`get_website\` for the
+  map and one part, then \`change_website\`: up to 30 changes in one call, all or nothing. Prices, hours, people,
+  questions and other rows go into a list (\`add_list\`, \`add_list_entry\`) shown by a \`list-<type>\` section.)
+- "Is anything missing?" (\`check_website\`: the owner's Check, per language; run it after you build or change the site)
+- "Undo that." (\`undo_my_change\` with the \`step\` you got: only your own newest change)
+- A menu or a live page is changed the same way (\`change_website\`). Every page needs a menu link: add it with the page.
+- It all goes into the owner's test preview: give them the \`editorUrl\` and say what is \`stillEmpty\`. Only the owner
+  applies it in "Edit my website"; you never do.
+
+## When a draft is ready
+- "Send it to me to check." (\`submit_for_review\` with a short note, one draft or several; the owner approves it in the admin panel)
+- "Wait, do not send that one yet." (\`withdraw_submission\`: it is a draft again)
+- "What is waiting for me?" (\`list_pending_reviews\`: what waits, what was sent back and why, with the links)
+
+## Photos
+- "Use this photo as the cover of the draft." (\`upload_media_to_draft\`)
+- "Use one of my photos on the page." (\`list_media\` shows the photos the site already has; \`search\` finds one by its name or its text)
+- "The text of that photo is wrong." (\`update_media_alt\`: only a photo you uploaded that is not live yet; for any other, tell the owner to change it under Photos)
+`;
+
+const AFTER_GUIDES = `
+## Notes from the owner
+The owner can leave you notes in the admin panel ("Note for my AI"). Read them with \`list_ai_notes\`, make the
+drafts, then mark each one done with \`mark_ai_note_done\`.
+
+## What you suggest, the owner approves
+You cannot make a category or a tag yourself. Suggest one with \`propose_category\` or \`propose_tag\` (the name
+and slug in every site language, and one sentence why), give the owner the \`inboxUrl\`, and go on with the
+draft without it. After the owner approves, the new id is in \`list_categories\` / \`suggest_tags\`.
+A post that is live: you cannot change it. Send the change with \`propose_change\`; the live one stays as it is
+until the owner approves it. A live page or a menu: \`change_website\` (the test preview).
+
+When the owner sends a draft or a proposal back, their note is in the same list, with the draft's \`targetType\` and \`targetId\`.
+The order: read the note, change that draft, send it again (\`submit_for_review\`; \`save_business_draft\` for
+Business and voice; the propose tool with \`proposalId\` for a proposal). Every open note about that draft then closes by itself: no \`mark_ai_note_done\`.
+`;
+
+/** One line per guide, so the list grows with every guide a plugin adds. */
+function guideList(guides: readonly Guide[]): string {
+  const lines = guides.map((g) => `- "${g.id}": ${g.when}`);
+  return `\n## Guides\nRead the right guide with \`get_guide\` before you start. A "pack-…" guide is for one kind of site:\npick the one that fits the site's theme or the business.\n${lines.join("\n")}\n`;
+}
+
+/**
+ * What `get_started` returns: what the AI can do here, by area, with sentences the owner can say, and the
+ * list of every guide the site has (core guides and the ones plugins add).
+ */
+export function composeIntro(guides: readonly Guide[]): Guide {
+  return {
+    id: INTRO_ID,
+    title: "What I can do on your site",
+    when: "The owner asks what you can do, or you start a new chat.",
+    text: BEFORE_GUIDES + guideList(guides.filter((g) => g.id !== INTRO_ID)) + AFTER_GUIDES,
+  };
+}
