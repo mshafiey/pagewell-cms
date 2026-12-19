@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
   base32Encode,
+  decryptSecret,
+  encryptSecret,
   fromBase64Url,
   hashIp,
   keyedHash,
@@ -61,5 +63,23 @@ describe("auth crypto", () => {
     expect(code).toMatch(/^[A-Z2-7]{4}(-[A-Z2-7]{4}){3}$/);
     expect(normalizeOneTimeCode(code.toLowerCase())).toBe(code.replace(/-/g, ""));
     expect(newOneTimeCode()).not.toBe(code);
+  });
+
+  it("encrypts as v1:<iv>:<ct> and decrypts back", async () => {
+    const plain = new Uint8Array([1, 2, 3, 4]);
+    const stored = await encryptSecret(SECRET, plain);
+    expect(stored).toMatch(/^v1:[\w-]+:[\w-]+$/);
+    expect(await decryptSecret(SECRET, stored)).toEqual(plain);
+  });
+
+  it("refuses a tampered ciphertext, a wrong key and an unknown version", async () => {
+    const stored = await encryptSecret(SECRET, new Uint8Array([9, 9, 9]));
+    const [, iv, ct] = stored.split(":") as [string, string, string];
+    const flipped = `${ct.slice(0, -2)}${ct.endsWith("AA") ? "BA" : "AA"}`;
+    await expect(decryptSecret(SECRET, `v1:${iv}:${flipped}`)).rejects.toThrow();
+    await expect(decryptSecret(`${SECRET}x`, stored)).rejects.toThrow();
+    await expect(decryptSecret(SECRET, stored.replace("v1:", "v2:"))).rejects.toThrow(
+      "Unknown secret format",
+    );
   });
 });

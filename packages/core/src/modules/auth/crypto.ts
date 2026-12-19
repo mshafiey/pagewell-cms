@@ -88,3 +88,26 @@ export const newOneTimeCode = () => (base32Encode(randomBytes(10)).match(/.{4}/g
 
 /** A typed one-time code with case and dashes ignored, ready to hash. */
 export const normalizeOneTimeCode = (code: string) => code.toUpperCase().replace(/[^A-Z2-7]/g, "");
+
+async function aesKey(secret: string) {
+  const raw = new Uint8Array(await hmac(utf8(secret), utf8("pagewell:totp-enc-v1")));
+  return crypto.subtle.importKey("raw", raw, { name: "AES-GCM" }, false, ["encrypt", "decrypt"]);
+}
+
+/** AES-GCM with a key from the server secret, stored as `v1:<iv>:<ciphertext>` (version for key rotation). */
+export async function encryptSecret(secret: string, plain: Uint8Array<ArrayBuffer>): Promise<string> {
+  const iv = randomBytes(12);
+  const ct = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, await aesKey(secret), plain);
+  return `v1:${toBase64Url(iv)}:${toBase64Url(new Uint8Array(ct))}`;
+}
+
+export async function decryptSecret(secret: string, stored: string): Promise<Uint8Array<ArrayBuffer>> {
+  const [version, iv, ct] = stored.split(":");
+  if (version !== "v1" || !iv || !ct) throw new Error("Unknown secret format");
+  const plain = await crypto.subtle.decrypt(
+    { name: "AES-GCM", iv: fromBase64Url(iv) },
+    await aesKey(secret),
+    fromBase64Url(ct),
+  );
+  return new Uint8Array(plain);
+}

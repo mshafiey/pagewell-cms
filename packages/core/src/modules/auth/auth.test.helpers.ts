@@ -5,6 +5,8 @@ import { auditLog, userRoles, users } from "../../db/schema/index.js";
 import type { Deps } from "../../deps.js";
 import { createTestDeps } from "../../testing/index.js";
 
+/** The server secret `createTestDeps` uses. */
+export const SECRET = "test-secret-not-for-production";
 export const T0 = "2026-01-01T00:00:00.000Z";
 export const USER = {
   id: "01JC00000000000000000000U1",
