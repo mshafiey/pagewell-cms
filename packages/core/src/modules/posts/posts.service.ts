@@ -14,6 +14,7 @@ import type { Deps } from "../../deps.js";
 import { AppError } from "../../errors.js";
 import { can, requireLiveRight, requirePermission } from "../../permissions/permissions.js";
 import { recordAudit } from "../audit/audit.service.js";
+import { assertMayAddContent } from "../content-guard.js";
 import { assertMediaExist, postMediaRefs } from "../media/media.refs.js";
 import { nextReviewNote, syncNotes } from "../review-note.js";
 import { assertBaseRevision, assertSeenRevision } from "../revision-check.js";
@@ -90,6 +91,7 @@ export async function getPost(deps: Deps, actor: Actor, id: string): Promise<Pos
 
 export async function createPost(deps: Deps, actor: Actor, input: CreatePostInput): Promise<Post> {
   requirePermission(actor, "posts:create");
+  await assertMayAddContent(deps);
   const now = deps.clock.now();
   const post: Post = {
     id: deps.ids.newId(),

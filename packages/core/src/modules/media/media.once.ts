@@ -4,6 +4,7 @@ import type { Deps } from "../../deps.js";
 import { AppError } from "../../errors.js";
 import { requirePermission } from "../../permissions/permissions.js";
 import { aiCreatedIds } from "../audit/audit.repo.js";
+import { assertMayAddContent } from "../content-guard.js";
 import { tryFixOwnAlt } from "./media.alt.js";
 import { findMediaByHash } from "./media.repo.js";
 import { checkFile, normalizeAlt, uploadMedia } from "./media.service.js";
@@ -38,6 +39,7 @@ export async function uploadMediaOnce(
   body: ArrayBuffer,
 ): Promise<UploadOnce> {
   requirePermission(actor, "media:create");
+  await assertMayAddContent(deps);
   // The earlier media is shown to the caller, so the caller must be allowed to read the library.
   requirePermission(actor, "media:read");
   if (body.byteLength > MCP_MAX_UPLOAD_BYTES) throw new AppError("payload_too_large", "File too large");

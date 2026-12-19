@@ -14,6 +14,7 @@ import type { Deps } from "../../deps.js";
 import { AppError } from "../../errors.js";
 import { requirePermission } from "../../permissions/permissions.js";
 import { recordAudit } from "../audit/audit.service.js";
+import { assertMayAddContent } from "../content-guard.js";
 import { emitSiteChanged, requireHumanPermission } from "../site-changed.js";
 import {
   claimVariantWidth,
@@ -93,6 +94,7 @@ export async function uploadMedia(
   contentHash: string | null = null,
 ): Promise<Media> {
   requirePermission(actor, "media:create");
+  await assertMayAddContent(deps);
   checkFile(body, input.mimeType, input.size);
   await checkQuota(deps, actor, body.byteLength);
   const id = deps.ids.newId();

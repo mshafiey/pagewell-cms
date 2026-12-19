@@ -60,12 +60,13 @@
   },
   "dependencies": {
     "@pagewell/i18n": "workspace:*",
+    "@pagewell/render": "workspace:*",
     "@pagewell/schemas": "workspace:*",
     "@simplewebauthn/server": "14.2.1",
     "drizzle-orm": "0.45.4"
   },
   "pagewell": {
-    "gzipBudget": 167936
+    "gzipBudget": 204800
   },
   "devDependencies": {
     "drizzle-kit": "0.31.11"

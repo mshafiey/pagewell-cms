@@ -25,3 +25,4 @@ Each lasting design choice has one short record here (ADR 0001). Copy
 | [0018](0018-owner-setup-and-recovery-without-email.md)      | Owner setup and account recovery without email               | proposed |
 | [0019](0019-external-one-time-login-link.md)                | External one-time sign-in link for a linked identity         | proposed |
 | [0020](0020-password-cost-and-guessing-limits.md)           | Password hash cost and limits on guessing                    | proposed |
+| [0021](0021-one-site-preview-applied-in-one-batch.md)       | One site preview, applied in one batch                       | proposed |

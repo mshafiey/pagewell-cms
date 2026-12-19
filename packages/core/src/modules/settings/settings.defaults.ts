@@ -22,3 +22,6 @@ export const DEFAULT_SETTINGS: Settings = {
   aiAccess: DEFAULT_AI_ACCESS,
   pluginSettings: {},
 };
+
+/** The brand visitors see: the stored one, else the default look. */
+export const liveBrand = ({ brand }: Settings): Brand => brand ?? DEFAULT_BRAND;

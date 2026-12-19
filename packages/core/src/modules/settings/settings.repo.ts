@@ -1,4 +1,4 @@
-import { eq, sql } from "drizzle-orm";
+import { eq, not, type SQL, sql } from "drizzle-orm";
 import type { Db } from "../../db/db.js";
 import { settings } from "../../db/schema/index.js";
 
@@ -33,8 +33,8 @@ export async function readSettingValue<T>(db: Db, key: string): Promise<T | null
 }
 
 /** Batch statement: remember how far a job is, under its own key. */
-export const jobStateStatement = (db: Db, key: string, value: object) =>
+export const jobStateStatement = (db: Db, key: string, value: object, { unless }: { unless?: SQL } = {}) =>
   db
     .insert(settings)
     .values({ key, value, updatedAt: JOB_AT, updatedBy: null })
-    .onConflictDoUpdate({ target: settings.key, set: { value } });
+    .onConflictDoUpdate({ target: settings.key, set: { value }, ...(unless && { setWhere: not(unless) }) });

@@ -48,7 +48,7 @@ export async function getSettings(deps: Deps): Promise<SettingsSnapshot> {
   return (await readCache(deps)) ?? (await loadStoredSettings(deps));
 }
 
-async function cacheSettings(deps: Deps, snapshot: SettingsSnapshot): Promise<void> {
+export async function cacheSettings(deps: Deps, snapshot: SettingsSnapshot): Promise<void> {
   try {
     await deps.kv.put(SETTINGS_CACHE_KEY, JSON.stringify(snapshot), { expirationTtl: CACHE_TTL_SECONDS });
   } catch (error) {

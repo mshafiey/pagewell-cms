@@ -13,6 +13,7 @@ import type { Deps } from "../../deps.js";
 import { AppError } from "../../errors.js";
 import { requirePermission } from "../../permissions/permissions.js";
 import { recordAudit } from "../audit/audit.service.js";
+import { assertMayAddContent } from "../content-guard.js";
 import { assertMediaExist, pageMediaRefs } from "../media/media.refs.js";
 import { canTransition, needsPublishRight } from "../posts/posts.rules.js";
 import { nextReviewNote, syncNotes } from "../review-note.js";
@@ -65,6 +66,7 @@ export async function createPage(
 ): Promise<Page> {
   requirePermission(actor, "pages:create");
   if (opts.publish) requirePermission(actor, "pages:publish");
+  await assertMayAddContent(deps);
   const now = deps.clock.now();
   const translations = prepareTranslations(input.translations, actor.type === "ai");
   const page: Page = {
