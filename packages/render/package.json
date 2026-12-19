@@ -1,7 +1,7 @@
 {
   "name": "@pagewell/render",
   "version": "0.0.0",
-  "description": "Pure HTML rendering for Pagewell: rich text, Markdown in and out, and the safe theme template engine.",
+  "description": "Pure HTML rendering for Pagewell: rich text, Markdown in and out, the safe theme engine and the themed page renderer.",
   "license": "AGPL-3.0-only",
   "type": "module",
   "exports": {
@@ -33,9 +33,10 @@
     "access": "public"
   },
   "dependencies": {
+    "@pagewell/i18n": "workspace:*",
     "@pagewell/schemas": "workspace:*"
   },
   "pagewell": {
-    "gzipBudget": 24576
+    "gzipBudget": 73728
   }
 }

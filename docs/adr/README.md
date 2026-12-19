@@ -27,3 +27,4 @@ Each lasting design choice has one short record here (ADR 0001). Copy
 | [0020](0020-password-cost-and-guessing-limits.md)           | Password hash cost and limits on guessing                    | proposed |
 | [0021](0021-one-site-preview-applied-in-one-batch.md)       | One site preview, applied in one batch                       | proposed |
 | [0022](0022-sandbox-samples-in-list-form.md)                | Sandbox samples live in core, written in list form           | proposed |
+| [0023](0023-page-renderer-without-hono-html.md)             | The page renderer: pure, in `render`, with its own HTML tag  | proposed |

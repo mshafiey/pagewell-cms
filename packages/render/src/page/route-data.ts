@@ -1,0 +1,128 @@
+import type { Block, RichTextDoc, SiteDataList } from "@pagewell/schemas";
+import { renderRichText } from "../rich-text.js";
+import type { ShownList } from "./lists.js";
+import { pickedPage } from "./pick-page.js";
+import { platformPieces } from "./platform.js";
+import { type SectionMore, sectionPosts } from "./section-posts.js";
+import { photoOf, sectionsData, withKindFields, withOwnFields } from "./sections.js";
+import { postData, siteBase, withoutHtml } from "./site-data.js";
+import type { CardRow, MediaRef, SiteView } from "./types.js";
+
+// The site data of one route: `siteBase` and the route's own part, made from the rows the caller
+// already read. A request never builds the whole site.
+
+const richTextOf = (site: SiteView) => (doc: RichTextDoc) => renderRichText(doc, { media: site.ctx.media });
+
+/** A page as `pageData` takes it. */
+export type PageInput = { id: string; title: string; url: string; isHome: boolean; blocks: readonly Block[] };
+
+/** A list as a page shows it: its words, and each entry's photo, link, email and stars. */
+function shownListData(id: string, list: ShownList, media: Readonly<Record<string, MediaRef>>): SiteDataList {
+  return {
+    id,
+    type: list.type,
+    name: list.name,
+    ...(list.text && { text: list.text }),
+    entries: list.entries.map(({ id: entry, words, mediaId, link, email, stars }) => {
+      const photo = photoOf(mediaId ? media[mediaId] : undefined);
+      return {
+        id: entry,
+        ...withoutHtml(words),
+        ...(photo && { photo }),
+        ...(link && { url: link.href, ...(link.label && { linkLabel: link.label }) }),
+        ...(email && { email }),
+        ...(stars && { stars }),
+      };
+    }),
+  };
+}
+
+/**
+ * A page (or the home page) with its sections. The caller loads the page's lists into `site.ctx.lists`
+ * first (else list sections are empty) and passes the newest posts its post sections asked for
+ * (`postsWanted`). In the editor's preview (`site.ctx.pick`) every word gets its address and hidden
+ * sections stay.
+ */
+export function pageData(
+  site: SiteView,
+  page: PageInput,
+  newest: ReadonlyMap<string, readonly CardRow[]> = new Map(),
+) {
+  const { ctx } = site;
+  const picked = ctx.pick ? pickedPage(page, ctx) : undefined;
+  const media = picked?.media ?? ctx.media;
+  const shown = Object.entries(ctx.lists ?? {}).filter(([, l]) => !l.off);
+  const lists = Object.fromEntries(shown.map(([id, l]) => [id, shownListData(id, l, media)]));
+  const blocks = picked?.blocks ?? page.blocks;
+  // A section is a post kind or a platform kind, never both.
+  const more: SectionMore = new Map([
+    ...sectionPosts(site, page.blocks, newest),
+    ...platformPieces(page.blocks, ctx),
+  ]);
+  const richText = picked?.richText ?? richTextOf(site);
+  const sections = sectionsData(blocks, { media, lists, richText, more });
+  for (const section of sections) {
+    withKindFields(section);
+    withOwnFields(section);
+  }
+  const { blocks: _, ...own } = page;
+  return { ...siteBase(site), page: { ...own, title: picked?.title ?? own.title, sections } };
+}
+
+/** A post with its body, tags, author, the posts before and after it and a few more of its category. */
+export function postRouteData(
+  site: SiteView,
+  post: CardRow & { body: RichTextDoc; authorName?: string | null },
+  more: {
+    tags: { name: string; url?: string }[];
+    cards: readonly CardRow[];
+    older?: CardRow | undefined;
+    newer?: CardRow | undefined;
+  },
+) {
+  return {
+    ...siteBase(site),
+    post: {
+      ...postData(site, post),
+      bodyHtml: richTextOf(site)(post.body),
+      tags: more.tags,
+      ...(post.authorName && { author: post.authorName }),
+      ...(more.older && { older: postData(site, more.older) }),
+      ...(more.newer && { newer: postData(site, more.newer) }),
+      more: more.cards
+        .filter((r) => r.id !== post.id)
+        .slice(0, 3)
+        .map((r) => postData(site, r)),
+    },
+  };
+}
+
+type Link = { href: string };
+
+/** A category page: its posts of this page, its tags, and the page numbers (`{{>pw.pager}}`). */
+export function categoryRouteData(
+  site: SiteView,
+  category: { id: string; name: string; url: string; description?: string | null },
+  rows: readonly CardRow[],
+  total: number,
+  view: {
+    tags: (Link & { name: string; active: boolean })[];
+    pages: (Link & { n: number; current: boolean })[];
+    newerHref?: string;
+    olderHref?: string;
+  },
+) {
+  const { description, ...own } = category;
+  return {
+    ...siteBase(site),
+    category: { ...own, ...(description && { description }) },
+    posts: rows.map((r) => postData(site, r)),
+    total,
+    tags: view.tags.map((t) => ({ name: t.name, url: t.href, active: t.active })),
+    pager: {
+      pages: view.pages.map((p) => ({ n: p.n, url: p.href, current: p.current })),
+      ...(view.newerHref && { newer: view.newerHref }),
+      ...(view.olderHref && { older: view.olderHref }),
+    },
+  };
+}
