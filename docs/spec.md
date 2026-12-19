@@ -171,7 +171,7 @@ clean-words check passes.
       OAuth for AI apps, `/mcp` with the stateless revision's headers, upload links and media files.
       Part C done: the public app (live pages, page cache, feeds, `/api/public`, page CSP),
       previews and `McpRender`, `runJobs`, `createServer` on one host, the biggest-site query budget.
-- [ ] P17: `@pagewell/adapter-node` (`node:sqlite`, disk storage, timer jobs,
+- [x] P17: `@pagewell/adapter-node` (`node:sqlite`, disk storage, timer jobs,
       `@hono/node-server`) — done when: E2E starts the server on Node and passes a smoke run.
       The SSRF guard of URL fetches (media from an https address) also blocks private and
       loopback addresses after DNS resolution.

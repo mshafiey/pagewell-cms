@@ -1,0 +1,45 @@
+# @pagewell/adapter-node
+
+Runs a Pagewell site on Node 22.16 or newer: the whole site, `/admin`, the admin API and MCP on
+one port. It fills core's ports (ADR 0004, 0027) and serves `createServer` from `@pagewell/server`
+through `@hono/node-server`.
+
+```ts
+import { startNode } from "@pagewell/adapter-node";
+
+const site = await startNode(
+  { env: "production", adminOrigin: "https://example.com", authSecret: process.env.AUTH_SECRET! },
+  { dataDir: "./data", assetsDir: "./assets", port: 3000, captcha },
+);
+// On shutdown: stops the jobs timer and the server, waits for background work, closes the database.
+process.on("SIGTERM", () => void site.close());
+```
+
+## What it builds
+
+| Port            | On Node                                                                                         |
+| --------------- | ----------------------------------------------------------------------------------------------- |
+| `Db`            | `node:sqlite` file `<dataDir>/pagewell.db` (WAL, foreign keys, busy timeout), migrated at start |
+| `Storage`       | `diskStorage(dataDir)`: one file per key plus `.meta.json`; only `isStorageKey` keys            |
+| `Kv`            | `adapter_kv` table in the same SQLite file                                                      |
+| `PageCache`     | `lruPageCache()`: in memory, at most 2000 pages and 64 MiB                                      |
+| `Background`    | Promise set, drained by `close()`                                                               |
+| `RateLimiter`   | Core's `memoryRateLimiter` (one process)                                                        |
+| `OutgoingFetch` | `guardedFetch()`: https only, public addresses only after DNS, never follows a redirect         |
+| `Assets`        | `diskAssets(assetsDir)`: `samples/`, `ui.js`, `forms.js`, `fonts/`                              |
+| `Captcha`       | Given in options; required in `production`, off elsewhere                                       |
+| `EmailSender`   | Given in options; none by default (setup and recovery need no email)                            |
+
+Jobs run every 5 minutes on a timer (`scheduler: "external"` turns it off). The caller's address
+comes from the socket; behind a reverse proxy, set `proxyHeader` to the header it sets.
+
+## Exports (`.`)
+
+| Export                                                  | What it does                                         |
+| ------------------------------------------------------- | ---------------------------------------------------- |
+| `startNode(config, options)`                            | Builds the platform and listens; returns `NodeSite`  |
+| `createNodePlatform(config, options)`                   | The ports only, for a custom server or a CLI         |
+| `openDatabase`, `sqliteKv`, `diskStorage`, `diskAssets` | The ports one by one                                 |
+| `lruPageCache`, `nodeBackground`                        | Page cache and background work                       |
+| `guardedFetch`, `publicOnlyLookup`, `isPublicAddress`   | The outgoing-request guard                           |
+| `serveStatic`, `clientIpOf`                             | Static files before the server; the caller's address |

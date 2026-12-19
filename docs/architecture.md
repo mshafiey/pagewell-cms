@@ -71,19 +71,20 @@ Arrows point from user to used. Nothing points down the list.
 Core declares the ports as TypeScript types (ADR 0004). Exact shapes are documented with
 `@pagewell/core` when it lands.
 
-| Port           | Used for                                                              | Node adapter             | Cloudflare adapter  |
-| -------------- | --------------------------------------------------------------------- | ------------------------ | ------------------- |
-| `Db`           | Drizzle SQLite database + all-or-nothing `batch`                      | SQLite file              | D1                  |
-| `Storage`      | Media files                                                           | Disk or S3               | R2                  |
-| `Kv`           | Short-lived keys with TTL (OAuth codes, upload links, settings cache) | SQLite table or memory   | KV                  |
-| `PageCache`    | Public page cache                                                     | Memory LRU               | `caches.default`    |
-| `Background`   | Work after the reply                                                  | Promise queue            | `waitUntil`         |
-| `Scheduler`    | Timed jobs (scheduled publish, cleanup)                               | Timer                    | Cron Triggers       |
-| `RateLimiter`  | Per-key limits                                                        | Memory or SQLite counter | Rate-limit bindings |
-| `Captcha`      | Bot check on public forms and login                                   | Optional provider or off | Turnstile           |
-| `EmailSender`  | Sign-in links, invites                                                | SMTP or a provider       | A provider          |
-| `Assets`       | Sample photos, admin static files                                     | Disk                     | Workers assets      |
-| `Clock`, `Ids` | Time and ULIDs                                                        | Built in                 | Built in            |
+| Port            | Used for                                                              | Node adapter                        | Cloudflare adapter  |
+| --------------- | --------------------------------------------------------------------- | ----------------------------------- | ------------------- |
+| `Db`            | Drizzle SQLite database + all-or-nothing `batch`                      | SQLite file                         | D1                  |
+| `Storage`       | Media files                                                           | Disk or S3                          | R2                  |
+| `Kv`            | Short-lived keys with TTL (OAuth codes, upload links, settings cache) | SQLite table or memory              | KV                  |
+| `PageCache`     | Public page cache                                                     | Memory LRU                          | `caches.default`    |
+| `Background`    | Work after the reply                                                  | Promise queue                       | `waitUntil`         |
+| `Scheduler`     | Timed jobs (scheduled publish, cleanup)                               | Timer                               | Cron Triggers       |
+| `RateLimiter`   | Per-key limits                                                        | Memory or SQLite counter            | Rate-limit bindings |
+| `Captcha`       | Bot check on public forms and login                                   | Optional provider or off            | Turnstile           |
+| `EmailSender`   | Sign-in links, invites                                                | SMTP or a provider                  | A provider          |
+| `Assets`        | Sample photos, admin static files                                     | Disk                                | Workers assets      |
+| `OutgoingFetch` | Requests to other servers (a photo from an https address)             | `node:https`, public addresses only | `fetch`             |
+| `Clock`, `Ids`  | Time and ULIDs                                                        | Built in                            | Built in            |
 
 All ports are bundled in one `Platform` object that the adapter builds once at start (or per
 request on Workers) and passes to `createServer(platform, config)`.

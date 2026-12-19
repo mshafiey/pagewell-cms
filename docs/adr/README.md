@@ -31,3 +31,4 @@ Each lasting design choice has one short record here (ADR 0001). Copy
 | [0024](0024-mcp-protocol-versions-and-stateless-handler.md) | MCP protocol versions and a stateless handler                 | proposed |
 | [0025](0025-server-apps-and-request-info.md)                | Server apps, request info and HTTP security                   | proposed |
 | [0026](0026-http-security-review-fixes.md)                  | HTTP security review: site origin, caller address, plain http | proposed |
+| [0027](0027-node-adapter-and-outgoing-fetch.md)             | Node adapter and the outgoing-fetch port                      | proposed |

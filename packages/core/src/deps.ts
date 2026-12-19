@@ -7,7 +7,7 @@ import { assertCoreConfig, type Platform } from "./ports/platform.js";
  * from the platform's ports, so the logger carries that request's id. Fields come with their
  * first caller.
  */
-export type Deps = Pick<Platform, "db" | "kv" | "storage" | "clock" | "ids" | "config"> & {
+export type Deps = Pick<Platform, "db" | "kv" | "storage" | "fetch" | "clock" | "ids" | "config"> & {
   hooks: Hooks;
   log: Logger;
 };
@@ -16,6 +16,6 @@ export type Deps = Pick<Platform, "db" | "kv" | "storage" | "clock" | "ids" | "c
 export function createDeps(platform: Platform, requestId: string): Deps {
   assertCoreConfig(platform.config);
   const log = createLogger(requestId, platform.log);
-  const { db, kv, storage, clock, ids, config } = platform;
-  return { db, kv, storage, clock, ids, config, hooks: createHooks(log), log };
+  const { db, kv, storage, fetch, clock, ids, config } = platform;
+  return { db, kv, storage, fetch, clock, ids, config, hooks: createHooks(log), log };
 }

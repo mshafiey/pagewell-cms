@@ -69,3 +69,11 @@ export function mediaKeyFromPath(rawPath: string): string | null {
   const key = rawPath.slice(1);
   return MEDIA_KEY.test(key) ? key : null;
 }
+
+// The weekly backup slots (`backupKey`): the only key core writes outside `media/`.
+const BACKUP_KEY = /^backups\/weekly-\d\.json$/;
+
+/** True for a key core writes to storage (a media file or a backup slot). File stores refuse any other. */
+export function isStorageKey(key: string): boolean {
+  return MEDIA_KEY.test(key) || BACKUP_KEY.test(key);
+}

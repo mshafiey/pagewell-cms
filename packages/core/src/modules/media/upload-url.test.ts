@@ -43,6 +43,22 @@ describe("uploadMediaFromUrl", () => {
     expect(media).toMatchObject({ uploadedBy: USER, width: 800, height: 600, filename: "photo.png" });
   });
 
+  it("asks the platform's outgoing fetch for every redirect hop", async () => {
+    const t = await mediaTestDeps();
+    const asked: string[] = [];
+    const deps = {
+      ...t.deps,
+      fetch: async (url: URL) => {
+        asked.push(url.href);
+        return url.pathname === "/a"
+          ? new Response(null, { status: 302, headers: { location: "https://cdn.example.com/b.png" } })
+          : new Response(wholePng(1), { headers: { "content-type": "image/png" } });
+      },
+    };
+    await uploadMediaFromUrl(deps, ai, "https://photos.example.com/a");
+    expect(asked).toEqual(["https://photos.example.com/a", "https://cdn.example.com/b.png"]);
+  });
+
   it("refuses a redirect to a local address and a page that is not a photo", async () => {
     const t = await mediaTestDeps();
     const toLocal = new Response(null, { status: 302, headers: { location: "https://localhost/a.png" } });

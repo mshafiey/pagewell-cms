@@ -121,7 +121,7 @@ export { fixOwnMediaAlt } from "./modules/media/media.alt.js";
 export { type UploadOnce, uploadMediaOnce } from "./modules/media/media.once.js";
 export { listMediaWithOrigin } from "./modules/media/media.origin.js";
 export { replaceMediaFile } from "./modules/media/media.replace.js";
-export { httpMetadataFor, mediaKeyFromPath } from "./modules/media/media.rules.js";
+export { httpMetadataFor, isStorageKey, mediaKeyFromPath } from "./modules/media/media.rules.js";
 export {
   addMediaVariant,
   deleteMedia,
