@@ -25,7 +25,7 @@ export interface LocaleInfo {
   og: string;
 }
 
-// Must list the same codes as `LocaleSchema` in @pagewell/schemas.
+// Must list the same codes as `LocaleSchema` in @pagewell/schemas (a test there checks it).
 // Adding a language = one entry here + tests.
 export const LOCALES = {
   en: {

@@ -17,3 +17,4 @@ Each lasting design choice has one short record here (ADR 0001). Copy
 | [0010](0010-rtl-safe-styling-and-no-hard-coded-language.md) | RTL-safe styling and no hard-coded language                 | proposed |
 | [0011](0011-release-and-versioning.md)                      | Build, release and versioning                               | proposed |
 | [0012](0012-security-baseline.md)                           | Security baseline                                           | proposed |
+| [0013](0013-workspace-source-condition.md)                  | Workspace packages resolve to source in tests               | proposed |
