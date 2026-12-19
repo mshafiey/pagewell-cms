@@ -1,0 +1,14 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "rootDir": "src",
+    "outDir": "dist",
+    "tsBuildInfoFile": "dist/.tsbuildinfo",
+    // Web-standard globals only (fetch, Request, Response, streams, Web Crypto): they exist on
+    // Node and on Workers. No Node or Worker types, so core cannot lean on either (ADR 0014).
+    "lib": ["ES2023", "WebWorker"],
+    "types": []
+  },
+  "include": ["src"],
+  "references": [{ "path": "../schemas" }]
+}

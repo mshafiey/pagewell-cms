@@ -21,5 +21,40 @@
       "complexity": { "noExcessiveCognitiveComplexity": "warn" }
     }
   },
-  "javascript": { "formatter": { "quoteStyle": "double", "semicolons": "always" } }
+  "javascript": { "formatter": { "quoteStyle": "double", "semicolons": "always" } },
+  "overrides": [
+    {
+      "includes": [
+        "packages/i18n/src/**",
+        "packages/schemas/src/**",
+        "packages/render/src/**",
+        "packages/core/src/**"
+      ],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": [
+                      "node:*",
+                      "hono",
+                      "hono/*",
+                      "@hono/*",
+                      "@cloudflare/*",
+                      "@pagewell/server",
+                      "@pagewell/adapter-*"
+                    ],
+                    "message": "Packages below the server layer use no platform code: talk to the outside through ports (ADR 0004, 0014)."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
 }
