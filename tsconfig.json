@@ -10,6 +10,6 @@
     "checkJs": true,
     "types": ["node"]
   },
-  "include": ["vitest.config.ts", ".claude/hooks/*.mjs"],
-  "references": []
+  "include": ["vitest.config.ts", ".claude/hooks/*.mjs", "scripts/*.mjs"],
+  "references": [{ "path": "packages/i18n" }]
 }
