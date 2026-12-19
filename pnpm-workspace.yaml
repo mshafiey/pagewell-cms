@@ -1,3 +1,7 @@
 packages:
   - packages/*
   - plugins/*
+
+# esbuild ships its binary as an optional package; its install script is not needed.
+allowBuilds:
+  esbuild: false
