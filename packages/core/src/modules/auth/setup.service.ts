@@ -25,7 +25,8 @@ export async function hasActiveOwner(deps: Deps): Promise<boolean> {
 
 /**
  * A new setup link (30 minutes) while no active owner exists, replacing any older one; null once
- * an owner exists. The adapter prints `url` to the server log or the terminal, never to a page.
+ * an owner exists. Returned to the caller only: the command-line tool prints `url` to the
+ * operator's terminal. Never write it to a log (logs are kept and shared) or to a page.
  */
 export async function createSetupLink(deps: Deps): Promise<IssuedLink | null> {
   if (await hasActiveOwner(deps)) return null;

@@ -4,7 +4,7 @@ import { expect } from "vitest";
 import type { Actor } from "../../actor.js";
 import { oauthClients, oauthGrants } from "../../db/schema/index.js";
 import { memoryKv } from "../../ports/kv.js";
-import { type createAuthTestEnv, SECRET, T0, USER } from "../auth/auth.test.helpers.js";
+import { type createAuthTestEnv, freshSession, SECRET, T0, USER } from "../auth/auth.test.helpers.js";
 import { sha256Base64Url } from "../auth/crypto.js";
 import { registerClient } from "./oauth-client.js";
 import { decideConsent } from "./oauth-consent.service.js";
@@ -46,7 +46,10 @@ export function oauthFlow(env: () => AuthEnv) {
   const connect = async () => {
     const client = await register();
     const request = await requestFor(client.clientId);
-    const { redirectTo } = await decideConsent(env().deps, person, { ...request, approve: true });
+    const { redirectTo } = await decideConsent(env().deps, person, freshSession(env().deps), {
+      ...request,
+      approve: true,
+    });
     return { client, request, code: codeOf(redirectTo), redirectTo };
   };
   const redeem = (clientId: string, code: string, verifier = VERIFIER) =>

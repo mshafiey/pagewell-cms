@@ -4,7 +4,7 @@ import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import type { Actor } from "../../actor.js";
 import { auditLog, oauthClients } from "../../db/schema/index.js";
 import type { MemoryKv } from "../../ports/kv.js";
-import { createAuthTestEnv, SECRET, T0, USER } from "../auth/auth.test.helpers.js";
+import { createAuthTestEnv, freshSession, SECRET, T0, USER } from "../auth/auth.test.helpers.js";
 import { codeOf, ORIGIN, oauthFlow, person, REDIRECT, resetOAuth } from "./oauth.test.helpers.js";
 import { readClient, registerClient } from "./oauth-client.js";
 import {
@@ -78,7 +78,9 @@ describe("consent", () => {
     const client = await register();
     const request = { ...(await requestFor(client.clientId)), redirect_uri: "https://evil.example/cb" };
     await expect(previewConsent(env.deps, request)).rejects.toMatchObject({ code: "validation" });
-    await expect(decideConsent(env.deps, person, { ...request, approve: true })).rejects.toMatchObject({
+    await expect(
+      decideConsent(env.deps, person, freshSession(env.deps), { ...request, approve: true }),
+    ).rejects.toMatchObject({
       code: "validation",
     });
   });
@@ -107,7 +109,7 @@ describe("consent", () => {
 
   it("approving the same client again keeps one client row and one grant", async () => {
     const { request } = await connect();
-    await decideConsent(env.deps, person, { ...request, approve: true });
+    await decideConsent(env.deps, person, freshSession(env.deps), { ...request, approve: true });
     expect(await clientRows()).toHaveLength(1);
     expect(await listGrants(env.deps, USER.id)).toHaveLength(1);
   });
@@ -115,18 +117,28 @@ describe("consent", () => {
   it("deny: goes back with access_denied and stores nothing", async () => {
     const client = await register();
     const input = { ...(await requestFor(client.clientId)), approve: false };
-    const url = new URL((await decideConsent(env.deps, person, input)).redirectTo);
+    const url = new URL((await decideConsent(env.deps, person, freshSession(env.deps), input)).redirectTo);
     expect(url.searchParams.get("error")).toBe("access_denied");
     expect(url.searchParams.get("code")).toBeNull();
     expect(await clientRows()).toEqual([]);
     expect(kv.stats.writes).toBe(0);
   });
 
+  it("approving needs a recent sign-in; saying no does not", async () => {
+    const client = await register();
+    const request = await requestFor(client.clientId);
+    const old = { userId: USER.id, createdAt: "2025-12-31T00:00:00.000Z" };
+    const approve = decideConsent(env.deps, person, old, { ...request, approve: true });
+    await expect(approve).rejects.toMatchObject({ code: "forbidden" });
+    const deny = await decideConsent(env.deps, person, old, { ...request, approve: false });
+    expect(new URL(deny.redirectTo).searchParams.get("error")).toBe("access_denied");
+  });
+
   it("an AI actor cannot approve or revoke", async () => {
     const { request } = await connect();
     const ai: Actor = { type: "ai", userId: USER.id, role: "editor", clientId: "c" };
     const [grant] = await listGrants(env.deps, USER.id);
-    const approve = decideConsent(env.deps, ai, { ...request, approve: true });
+    const approve = decideConsent(env.deps, ai, freshSession(env.deps), { ...request, approve: true });
     await expect(approve).rejects.toMatchObject({ code: "forbidden" });
     await expect(revokeGrant(env.deps, ai, grant?.id as string)).rejects.toMatchObject({ code: "forbidden" });
     await expect(revokeAllGrants(env.deps, ai)).rejects.toMatchObject({ code: "forbidden" });

@@ -24,10 +24,12 @@ Option 2.
 - A person links an identity `(provider, subject)` to their own account (`linkExternalIdentity`,
   people only, audited); one identity belongs to one user. They can unlink it.
 - `issueExternalLoginLink(deps, secret, request)` checks `signature` = HMAC-SHA256 (hex) of
-  `pagewell-external-login-v1\n<provider>\n<subject>\n<issuedAt>` with a secret the plugin
+  `pagewell-external-login-v2\n<admin origin>\n<provider>\n<subject>\n<issuedAt>` with a secret the plugin
   and the site share (at least 32 characters; the plugin passes it from its own config).
   `signExternalLoginRequest` makes the signature for the sending side.
-- A request older than 5 minutes, or more than 1 minute ahead, is refused. It is taken only if
+  The admin origin binds a request to one site, even when two sites share the secret.
+- A request older than 5 minutes, or more than 5 seconds ahead, is refused (a time far ahead
+  would block the identity's later requests until then). It is taken only if
   `issuedAt` is newer than the last one taken for that identity (a guarded update of
   `external_identities.last_request_at`), so a copied request cannot get a second link.
 - It issues a `login_links` row with purpose `external`: single use, 10 minutes, token only as

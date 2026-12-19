@@ -6,7 +6,7 @@ import type { Deps } from "../../deps.js";
 import { createTestDeps } from "../../testing/index.js";
 
 /** The server secret `createTestDeps` uses. */
-export const SECRET = "test-secret-not-for-production";
+export const SECRET = "test-secret-not-for-production-use";
 export const T0 = "2026-01-01T00:00:00.000Z";
 export const USER = {
   id: "01JC00000000000000000000U1",
@@ -35,3 +35,13 @@ export async function createAuthTestEnv() {
 
 export const audited = (deps: Deps, action: string) =>
   deps.db.select().from(auditLog).where(eq(auditLog.action, action));
+
+/** `USER` acting as themself. */
+export const PERSON = { type: "user" as const, userId: USER.id, role: "editor" as const };
+/** `USER`'s session, signed in just now (fresh). */
+export const freshSession = (deps: Deps) => ({
+  userId: USER.id,
+  username: USER.username,
+  email: USER.email,
+  createdAt: deps.clock.now(),
+});

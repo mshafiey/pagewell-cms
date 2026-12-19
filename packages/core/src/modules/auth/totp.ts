@@ -1,3 +1,5 @@
+import { safeEqual } from "./crypto.js";
+
 // TOTP (RFC 6238): HMAC-SHA1, 6 digits, 30 s steps, ±1 step window. WebCrypto only.
 
 export const TOTP_STEP_SECONDS = 30;
@@ -17,7 +19,8 @@ export async function totpCode(secret: Uint8Array<ArrayBuffer>, step: number): P
 
 /**
  * Returns the matched step, or null. A step at or before `lastUsedStep` is refused, so a code
- * works once (no replay inside its window).
+ * works once (no replay inside its window). Every step of the window is computed and compared in
+ * constant time, so the timing tells nothing about which step (or digit) matched.
  */
 export async function verifyTotp(
   secret: Uint8Array<ArrayBuffer>,
@@ -27,11 +30,13 @@ export async function verifyTotp(
 ): Promise<number | null> {
   if (!/^\d{6}$/.test(code)) return null;
   const now = stepAt(nowMs);
+  let matched: number | null = null;
   for (let step = now - WINDOW; step <= now + WINDOW; step++) {
-    if (lastUsedStep !== null && step <= lastUsedStep) continue;
-    if ((await totpCode(secret, step)) === code) return step;
+    const same = safeEqual(await totpCode(secret, step), code);
+    const unused = lastUsedStep === null || step > lastUsedStep;
+    if (same && unused && matched === null) matched = step;
   }
-  return null;
+  return matched;
 }
 
 export function otpauthUrl(issuer: string, account: string, secretB32: string): string {

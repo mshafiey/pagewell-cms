@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import { beforeAll, describe, expect, it } from "vitest";
 import { auditLog, totpSecrets } from "../../db/schema/index.js";
-import { createAuthTestEnv, T0, USER } from "./auth.test.helpers.js";
+import { createAuthTestEnv, freshSession, PERSON, T0, USER } from "./auth.test.helpers.js";
 import { base32Encode } from "./crypto.js";
 import { stepAt, totpCode } from "./totp.js";
 import { confirmTotp, enrollTotp, verifyTotpLogin } from "./totp.service.js";
@@ -12,7 +12,7 @@ let backupCodes: string[];
 beforeAll(async () => {
   env = await createAuthTestEnv();
   env.clock.set(T0);
-  ({ secret: secretB32, backupCodes } = await enrollTotp(env.deps, USER));
+  ({ secret: secretB32, backupCodes } = await enrollTotp(env.deps, PERSON, freshSession(env.deps)));
 });
 
 // Decode the shown secret back to bytes, like an authenticator app does.
@@ -41,13 +41,15 @@ describe("totp service", () => {
   });
 
   it("confirms with a valid code, then refuses a second setup", async () => {
-    await expect(confirmTotp(env.deps, USER.id, "000000")).rejects.toMatchObject({
+    await expect(confirmTotp(env.deps, PERSON, freshSession(env.deps), "000000")).rejects.toMatchObject({
       code: "unauthenticated",
     });
-    await confirmTotp(env.deps, USER.id, await codeNow());
+    await confirmTotp(env.deps, PERSON, freshSession(env.deps), await codeNow());
     const enabled = await env.deps.db.select().from(auditLog).where(eq(auditLog.action, "user.totp_enabled"));
     expect(enabled.map((e) => e.targetId)).toEqual([USER.id]);
-    await expect(enrollTotp(env.deps, USER)).rejects.toMatchObject({ code: "conflict" });
+    await expect(enrollTotp(env.deps, PERSON, freshSession(env.deps))).rejects.toMatchObject({
+      code: "conflict",
+    });
   });
 
   it("accepts a code once (no replay), then the next step's code", async () => {
@@ -100,5 +102,41 @@ describe("totp service", () => {
     });
     env.clock.advance(15 * 60 * 1000);
     await verifyTotpLogin(env.deps, USER.id, await codeNow());
+  });
+});
+
+describe("totp service guards", () => {
+  beforeAll(async () => {
+    env = await createAuthTestEnv();
+    env.clock.set(T0);
+  });
+
+  it("refuses setup for an AI client, for someone else and in an old sign-in", async () => {
+    const ai = { ...PERSON, type: "ai" as const, clientId: "c" };
+    await expect(enrollTotp(env.deps, ai, freshSession(env.deps))).rejects.toMatchObject({
+      code: "forbidden",
+    });
+    const other = { ...PERSON, userId: "01JC00000000000000000000U9" };
+    await expect(enrollTotp(env.deps, other, freshSession(env.deps))).rejects.toMatchObject({
+      code: "forbidden",
+    });
+    const old = { ...freshSession(env.deps), createdAt: "2025-12-31T00:00:00.000Z" };
+    await expect(enrollTotp(env.deps, PERSON, old)).rejects.toMatchObject({ code: "forbidden" });
+    await expect(confirmTotp(env.deps, PERSON, old, "000000")).rejects.toMatchObject({ code: "forbidden" });
+  });
+
+  it("checks at most 5 of many parallel wrong codes, then locks", async () => {
+    ({ secret: secretB32 } = await enrollTotp(env.deps, PERSON, freshSession(env.deps)));
+    await confirmTotp(env.deps, PERSON, freshSession(env.deps), await codeNow());
+    env.clock.advance(30_000);
+    const tries = Array.from({ length: 20 }, () => verifyTotpLogin(env.deps, USER.id, "000000"));
+    const codes = (await Promise.allSettled(tries)).map((r) =>
+      r.status === "rejected" ? r.reason.code : "ok",
+    );
+    expect(codes.filter((c) => c === "unauthenticated")).toHaveLength(5);
+    expect(codes.filter((c) => c === "rate_limited")).toHaveLength(15);
+    await expect(verifyTotpLogin(env.deps, USER.id, await codeNow())).rejects.toMatchObject({
+      code: "rate_limited",
+    });
   });
 });

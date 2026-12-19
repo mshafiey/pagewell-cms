@@ -55,6 +55,15 @@ describe("sessions", () => {
     await expect(getSession(env.deps, token)).rejects.toMatchObject({ code: "unauthenticated" });
   });
 
+  it("writes one audit row per sign-out", async () => {
+    const { token } = await login();
+    const { sessionId } = await getSession(env.deps, token);
+    await revokeSession(env.deps, sessionId);
+    await revokeSession(env.deps, sessionId);
+    const rows = await audited(env.deps, "auth.logout");
+    expect(rows.map((r) => r.targetId)).toEqual([USER.id]);
+  });
+
   it("expires after 12 h idle, but use keeps it alive", async () => {
     const { token } = await login();
     advance(SESSION_IDLE_MS - HOUR);

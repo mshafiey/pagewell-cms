@@ -1,5 +1,6 @@
 import { type Role, RoleSchema, type SecurityNotice } from "@pagewell/schemas";
 import { and, eq, isNull, ne } from "drizzle-orm";
+import type { Actor } from "../../actor.js";
 import { sessions, userRoles, users } from "../../db/schema/index.js";
 import type { Deps } from "../../deps.js";
 import { AppError } from "../../errors.js";
@@ -130,11 +131,32 @@ export function requireFreshSession(
   if (!isFreshSession(deps, session)) throw new AppError("forbidden", message);
 }
 
+/**
+ * The person themself, in a recent sign-in: never an AI client, never for someone else's session.
+ * For adding a sign-in method or an AI app, and for a new password.
+ */
+export function requireOwnFreshSession(
+  deps: Pick<Deps, "clock">,
+  actor: Actor,
+  session: Pick<CurrentSession, "userId" | "createdAt">,
+  message?: string,
+): void {
+  if (actor.type !== "user" || actor.userId !== session.userId) {
+    throw new AppError("forbidden", "Only the signed-in person can do this for their own account");
+  }
+  requireFreshSession(deps, session, message);
+}
+
+/** Sign-out of one session; in the audit log when it ended one. */
 export async function revokeSession(deps: Deps, sessionId: string): Promise<void> {
-  await deps.db
+  const [ended] = await deps.db
     .update(sessions)
     .set({ revokedAt: deps.clock.now() })
-    .where(and(eq(sessions.id, sessionId), isNull(sessions.revokedAt)));
+    .where(and(eq(sessions.id, sessionId), isNull(sessions.revokedAt)))
+    .returning({ userId: sessions.userId });
+  if (ended) {
+    await recordAudit(deps, null, { action: "auth.logout", targetType: "user", targetId: ended.userId });
+  }
 }
 
 /**

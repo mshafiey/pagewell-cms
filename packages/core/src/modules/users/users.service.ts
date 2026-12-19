@@ -40,7 +40,7 @@ function assertCanGrant(actor: Actor, role: Role) {
 }
 
 /** The target exists, is not the actor, and ranks below the actor (an admin cannot touch an owner). */
-async function manageableUser(deps: Deps, actor: Actor, userId: string): Promise<User> {
+export async function manageableUser(deps: Deps, actor: Actor, userId: string): Promise<User> {
   if (userId === actor.userId) throw forbidden("You cannot change your own account here");
   const user = await findUserRow(deps.db, userId);
   if (!user) throw new AppError("not_found", "User not found");

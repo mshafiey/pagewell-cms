@@ -2,7 +2,7 @@ import { eq } from "drizzle-orm";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { auditLog, oauthClients, oauthGrants, users } from "../../db/schema/index.js";
 import type { MemoryKv } from "../../ports/kv.js";
-import { createAuthTestEnv, T0, USER } from "../auth/auth.test.helpers.js";
+import { createAuthTestEnv, freshSession, T0, USER } from "../auth/auth.test.helpers.js";
 import { signAccessToken } from "./access-token.js";
 import {
   codeOf,
@@ -260,7 +260,7 @@ describe("access token", () => {
     const { client, access_token, refresh_token } = await tokens();
     await revokeGrant(env.deps, person, await grantId());
     const again = { ...(await requestFor(client.clientId)), approve: true };
-    const { redirectTo } = await decideConsent(env.deps, person, again);
+    const { redirectTo } = await decideConsent(env.deps, person, freshSession(env.deps), again);
     await expect(verify(access_token)).rejects.toEqual(refused("invalid_token"));
     await expect(refreshWith(client.clientId, refresh_token)).rejects.toEqual(refused("invalid_grant"));
     await verify((await redeem(client.clientId, codeOf(redirectTo))).access_token);

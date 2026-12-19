@@ -1,10 +1,13 @@
 import { and, eq, gt, sql } from "drizzle-orm";
+import type { Actor } from "../../actor.js";
 import { loginLinks, users } from "../../db/schema/index.js";
 import type { Deps } from "../../deps.js";
+import { requirePermission } from "../../permissions/permissions.js";
 import type { EmailSender } from "../../ports/email.js";
+import { manageableUser } from "../users/users.service.js";
 import { type NoticeKind, renderEmail } from "./email-templates.js";
-import { consumeLink, type IssuedLink, issueLink, type LinkUser } from "./links.js";
-import { assertNotLoginName, setPassword } from "./password.service.js";
+import { consumeLink, type IssuedLink, invalidLink, issueLink, type LinkUser } from "./links.js";
+import { assertNotLoginName, setFirstPassword, setPassword } from "./password.service.js";
 import { finishReset } from "./reset.js";
 
 // Links sent by email (for users who have one), invite links, and setting a password from a link.
@@ -57,13 +60,17 @@ export async function requestLoginLink(
 
 /**
  * An invite link for a user just added (72 hours): returned to the inviter to pass on, and emailed
- * too when the user has an email. A new invite replaces the old one.
+ * too when the user has an email. A new invite replaces the old one. Only for a user the actor may
+ * manage (a lower role), and it works only while the user has no password.
  */
 export async function issueInviteLink(
   deps: Deps,
+  actor: Actor,
   email: EmailSender,
-  user: { id: string; email: string | null },
+  userId: string,
 ): Promise<IssuedLink & { emailed: boolean }> {
+  requirePermission(actor, "users:manage");
+  const user = await manageableUser(deps, actor, userId);
   const link = await issueLink(deps, user.id, "invite");
   const emailed = user.email ? await email.send(renderEmail("invite", user.email, link.url)) : false;
   return { ...link, emailed };
@@ -79,16 +86,20 @@ export async function signInWithLink(
 }
 
 /**
- * Invite, reset or hosting-reset link + the new password, in one request. A reset ends every
- * session and AI app of the person and is audited (ADR 0018). Returns the user id.
+ * Invite, reset or hosting-reset link + the new password, in one request. An invite only sets a
+ * first password (a user who has one gets "invalid link"). A reset ends every session, link and AI
+ * app of the person and is audited (ADR 0018). Returns the user id.
  */
 export async function setPasswordWithLink(deps: Deps, token: string, password: string): Promise<string> {
   const user = await consumeLink(deps, token, ["invite", "reset", "host_reset"], (u) =>
     assertNotLoginName(password, u),
   );
+  if (user.purpose === "invite") {
+    if (!(await setFirstPassword(deps, user, password))) throw invalidLink();
+    return user.id;
+  }
   await setPassword(deps, user, password, null);
-  if (user.purpose !== "invite")
-    await finishReset(deps, user.id, user.purpose === "reset" ? "email_link" : "hosting");
+  await finishReset(deps, user.id, user.purpose === "reset" ? "email_link" : "hosting");
   return user.id;
 }
 

@@ -10,6 +10,7 @@ import type { Deps } from "../../deps.js";
 import { AppError } from "../../errors.js";
 import { recordAudit } from "../audit/audit.service.js";
 import { randomToken } from "../auth/crypto.js";
+import { type CurrentSession, requireOwnFreshSession } from "../auth/sessions.service.js";
 import { listLiveGrants, revokeGrantRows, saveConsent } from "./oauth.repo.js";
 import { readClient } from "./oauth-client.js";
 import { isMcpResource } from "./oauth-config.js";
@@ -37,13 +38,20 @@ export async function previewConsent(
   return { clientName: client.name, redirectHost: new URL(request.redirect_uri).host, scopes: [MCP_SCOPE] };
 }
 
-/** The person's answer. Approve = a new grant and a one-time code; both answers go back to the client. */
+/**
+ * The person's answer. Approve = a new grant and a one-time code; both answers go back to the
+ * client. Approving needs the person themself in a recent sign-in (a stolen cookie must not add
+ * its own AI app); saying no does not.
+ */
 export async function decideConsent(
   deps: Deps,
   actor: Actor,
+  session: Pick<CurrentSession, "userId" | "createdAt">,
   input: OAuthConsentInput,
 ): Promise<{ redirectTo: string }> {
   if (actor.type !== "user") throw new AppError("forbidden", "Only a person can connect an app");
+  if (input.approve)
+    requireOwnFreshSession(deps, actor, session, "Sign out and sign in again to connect an app");
   const client = await requireKnownClient(deps, input);
   const redirect = new URL(input.redirect_uri);
   if (input.state !== undefined) redirect.searchParams.set("state", input.state);

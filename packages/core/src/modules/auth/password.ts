@@ -4,9 +4,11 @@ import { fromBase64Url, hmac, randomBytes, safeEqual, toBase64Url, utf8 } from "
 // the server secret (never in the database). Stored as one string:
 // `pbkdf2-sha256$p1$<iterations>$<salt>$<hash>` (salt and hash base64url).
 
-// Low enough for the CPU limit of a free Worker request; the pepper makes up for it, since a
-// stolen database alone cannot be attacked offline. The cost is in each hash, so it can grow.
-export const PASSWORD_ITERATIONS = 20_000;
+// As high as the CPU limit of a free Worker request allows with two hashes in one request (a
+// password change, or a sign-in that upgrades an older hash): see ADR 0020. The pepper makes up
+// for the rest, since a stolen database alone cannot be attacked offline. Each stored hash names
+// its own count, and a sign-in with an older count stores a new hash, so the number can grow.
+export const PASSWORD_ITERATIONS = 30_000;
 const ALGORITHM = "pbkdf2-sha256";
 const PEPPER_VERSION = "p1";
 // The label must not start with `pagewell:` (that prefix belongs to `keyedHash` / `signBlob`).
