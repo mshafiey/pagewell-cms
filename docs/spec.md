@@ -126,8 +126,9 @@ clean-words check passes.
       in-memory database with all tables and a guarded batch rolls back, with no `wrangler`.
 - [x] P7: Permissions and roles — done when: role tests green, including "AI cannot
       publish, delete or change settings".
-- [ ] P8: Modules `settings`, `audit`, slugs, `trash`, old rows — done when: module tests
-      green on the Node test driver; queries per request recorded.
+- [x] P8: Modules `settings`, `audit`, slugs, `trash`, old rows — done when: module tests
+      green on the Node test driver; queries per request recorded. Old rows: a fresh install
+      has none, so nothing was ported; the data-move script converts them.
 - [ ] P9: Modules `users`, `auth` (password, links, TOTP, setup link, recovery codes,
       hosting reset, external login link), `oauth` — done when: tests green; email and
       captcha only through ports; reset ends all sessions in a test.
