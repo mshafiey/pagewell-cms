@@ -7,9 +7,9 @@ import type { ServerEnv } from "../env.js";
 import { notFound, onError } from "../internal/errors.js";
 import { serveMediaFile } from "../internal/media-file.js";
 import { noForeignOrigin, sameOrigin } from "../internal/origin.js";
-import { rateLimit } from "../internal/rate-limit.js";
+import { authKey, rateLimit } from "../internal/rate-limit.js";
 import { requestContext } from "../internal/request-context.js";
-import { apiHeaders } from "../internal/security-headers.js";
+import { apiHeaders, fallbackApiHeaders } from "../internal/security-headers.js";
 import { mcpRender } from "../site/mcp-render.js";
 import { accountRoutes } from "./account.routes.js";
 import { loginRoutes } from "./login.routes.js";
@@ -77,7 +77,10 @@ const ROUTES: readonly [string, Hono<ServerEnv>][] = [
   ["/api/admin/oauth", oauthAdminRoutes],
 ];
 
-/** Pages and files with their own headers, mounted before the API headers: media files, upload and preview links. */
+/**
+ * Pages and files with their own headers, mounted before the API headers: media files, upload and
+ * preview links. The links' errors still get the API headers.
+ */
 function ownHeaderRoutes(app: Hono<ServerEnv>) {
   // Images in admin pages (admin CSP `img-src 'self'`): the same files the public site serves openly.
   app.on(["GET", "HEAD"], "/media/*", async (c, next) => {
@@ -85,10 +88,10 @@ function ownHeaderRoutes(app: Hono<ServerEnv>) {
     if (file) return file;
     await next();
   });
-  app.use("/upload/*", rateLimit("admin"));
+  app.use("/upload/*", fallbackApiHeaders, rateLimit("open"));
   app.post("/upload/*", sameOrigin, uploadLimit);
   app.route("/upload", uploadRoutes);
-  app.use("/preview/*", rateLimit("open"));
+  app.use("/preview/*", fallbackApiHeaders, rateLimit("open"));
   app.route("/preview", previewRoutes);
 }
 
@@ -105,7 +108,7 @@ export function createAdminApp(options: AdminOptions = {}) {
   app.use("*", apiHeaders, requestContext);
   app.use("/api/admin/*", rateLimit("admin"));
   // Sign-in forms get a tighter count; reads (the session, the login settings) do not.
-  const authLimit = rateLimit("auth");
+  const authLimit = rateLimit("auth", authKey);
   app.use("/api/admin/auth/*", (c, next) => (c.req.method === "GET" ? next() : authLimit(c, next)));
   app.use("/api/admin/*", (c, next) => (isUpload(c) ? uploadLimit : jsonLimit)(c, next));
 
@@ -119,6 +122,8 @@ export function createAdminApp(options: AdminOptions = {}) {
 
   // AI apps: OAuth is their only lock.
   app.use("/oauth/*", rateLimit("open"));
+  app.use("/oauth/token", noForeignOrigin);
+  app.use("/oauth/register", noForeignOrigin);
   app.use("/.well-known/*", rateLimit("open"));
   app.route("/", oauthMachineRoutes);
   // One shared count per connected app and person, after the token; no per-address count before it, so

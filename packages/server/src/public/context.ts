@@ -15,13 +15,18 @@ export const apiHeaders = secureHeaders({
   xFrameOptions: "DENY",
 });
 
-/** Per request: a fresh id and the public services (no hooks, no admin services). */
-export const withDeps = createMiddleware<PublicEnv>(async (c, next) => {
-  const requestId = crypto.randomUUID();
-  c.set("requestId", requestId);
-  c.set("deps", createPublicDeps(c.env.platform, requestId));
-  await next();
-});
+/**
+ * Per request: a fresh id, the public services (no hooks, no admin services) and the site's origin:
+ * `siteOrigin` if given, else the admin's (one host). A forged `Host` header changes nothing.
+ */
+export const withDeps = (siteOrigin?: string) =>
+  createMiddleware<PublicEnv>(async (c, next) => {
+    const requestId = crypto.randomUUID();
+    c.set("requestId", requestId);
+    c.set("deps", createPublicDeps(c.env.platform, requestId));
+    c.set("siteOrigin", new URL(siteOrigin ?? c.env.platform.config.adminOrigin).origin);
+    await next();
+  });
 
 /** A safe answer: JSON for the API, a short text for a page. A 5xx is logged, never shown. */
 export function onError(err: Error, c: Context<PublicEnv>) {

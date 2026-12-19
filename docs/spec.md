@@ -173,6 +173,8 @@ clean-words check passes.
       previews and `McpRender`, `runJobs`, `createServer` on one host, the biggest-site query budget.
 - [ ] P17: `@pagewell/adapter-node` (`node:sqlite`, disk storage, timer jobs,
       `@hono/node-server`) — done when: E2E starts the server on Node and passes a smoke run.
+      The SSRF guard of URL fetches (media from an https address) also blocks private and
+      loopback addresses after DNS resolution.
 - [ ] P18: `@pagewell/admin` — done when: login, page edit and draft approval pass E2E
       on adapter-node.
 - [ ] P19: Plugin contract v2, `plugin-sdk`, `plugin-analytics` — done when: the example

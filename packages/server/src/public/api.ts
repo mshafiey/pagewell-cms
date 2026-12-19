@@ -56,15 +56,15 @@ const apiRules = createMiddleware<PublicEnv>(async (c, next) => {
  */
 async function checkSender(c: Context<PublicEnv>, captchaToken: string) {
   const origin = c.req.header("origin");
-  const here = new URL(c.req.url);
-  // An unparsable Origin (e.g. "null") is refused too.
-  if (origin !== undefined && (!URL.canParse(origin) || new URL(origin).host !== here.host)) {
+  // The configured site, not the `Host` header, which the sender chooses.
+  const site = new URL(c.get("siteOrigin"));
+  if (origin !== undefined && origin !== site.origin) {
     throw new AppError("forbidden", "Forbidden");
   }
   const ip = c.env.clientIp;
   await requireHuman(c.env.platform.captcha, {
     token: captchaToken,
-    hostname: here.hostname,
+    hostname: site.hostname,
     ...(ip && { ip }),
   });
   return { ip };

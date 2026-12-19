@@ -36,11 +36,18 @@ export const MIN_AUTH_SECRET_LENGTH = 32;
 // A secret with so few different characters is a placeholder, not random bytes.
 const MIN_DISTINCT_CHARACTERS = 8;
 
+const LOOPBACK = /^(?:localhost|127(?:\.\d{1,3}){3}|\[::1\])$/;
+
 /**
  * Refuses settings core cannot run safely with. The adapter calls it at start, so a site with a
- * weak secret never starts; `createDeps` calls it too, so no request runs with one.
+ * weak secret or a plain-http admin never starts; `createDeps` calls it too, so no request runs with one.
  */
 export function assertCoreConfig(config: CoreConfig): void {
+  // Plain http sends the session cookie without `Secure`: only for development on this machine.
+  const admin = URL.canParse(config.adminOrigin) ? new URL(config.adminOrigin) : null;
+  if (admin?.protocol !== "https:" && !(admin?.protocol === "http:" && LOOPBACK.test(admin.hostname))) {
+    throw new Error("adminOrigin must be https (plain http only on localhost)");
+  }
   const secret = config.authSecret;
   if (secret.length < MIN_AUTH_SECRET_LENGTH || new Set(secret).size < MIN_DISTINCT_CHARACTERS) {
     throw new Error(

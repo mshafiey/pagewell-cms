@@ -24,9 +24,8 @@ export async function loadSite(c: C, locale: Locale | undefined, extraMedia: rea
   const [{ settings }, themeRow] = await Promise.all([settingsOf(c), findLiveTheme(deps)]);
   const rows = liveSiteRows(deps, settings);
   const captchaSiteKey = c.env.platform.captcha.siteKey;
-  const origin = new URL(c.req.url).origin;
   const { site, localeOk } = await buildSiteView(deps, locale, rows, {
-    origin,
+    origin: c.get("siteOrigin"),
     extraMedia,
     ...(captchaSiteKey && { captchaSiteKey }),
   });

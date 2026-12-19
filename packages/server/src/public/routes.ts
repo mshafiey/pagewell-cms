@@ -45,14 +45,14 @@ function slashTarget(c: C): string | null {
   return target.origin === here.origin && !/^\/[/\\]/.test(path) ? target.pathname : null;
 }
 
-/** Not a page: a stored redirect, the missing trailing slash, or the 404 page (rate limited: a miss costs queries). */
+/** Not a page: a stored redirect, the missing trailing slash, or the 404 page. Counted first: a miss costs queries. */
 async function missing(c: C) {
+  const { success } = await c.env.platform.rateLimit.limit("public", clientIp(c));
+  if (!success) return c.text("Not found", 404, NOT_FOUND);
   const found = await lookupRedirect(c.get("deps"), c.req.path);
   if (found) return c.redirect(found.to, found.status as 301 | 302);
   const slash = slashTarget(c);
   if (slash) return c.body(null, 301, { location: slash, "cache-control": "public, max-age=300" });
-  const { success } = await c.env.platform.rateLimit.limit("public", clientIp(c));
-  if (!success) return c.text("Not found", 404, NOT_FOUND);
   const locale = LOCALE_PATH.exec(c.req.path)?.[1] as Locale | undefined;
   return c.html(await notFoundPage(c, locale), 404, { "cache-control": BROWSER_CACHE });
 }
@@ -102,9 +102,9 @@ const page = (c: C, html: string | null) =>
   html === null ? c.notFound() : c.html(html, 200, { "cache-control": BROWSER_CACHE });
 const localeOf = (c: C) => c.req.param("locale") as Locale;
 
-export function liveRoutes(csp: string): Hono<PublicEnv> {
+export function liveRoutes(csp: string, siteOrigin?: string): Hono<PublicEnv> {
   const app = new Hono<PublicEnv>({ strict: true });
-  app.use("*", pageHeaders(csp), fileGuard, withDeps, pageCache);
+  app.use("*", pageHeaders(csp), fileGuard, withDeps(siteOrigin), pageCache);
   app.get("/", async (c) => {
     const { settings } = await settingsOf(c);
     const to = await preferredLocale(c, settings.locales, settings.defaultLocale);

@@ -10,7 +10,7 @@ export type RequestInfo = {
   platform: Platform;
   /**
    * The caller's address, found by the adapter (socket address, or a proxy header it trusts).
-   * Missing: every caller shares one rate-limit key.
+   * Missing: sign-in is refused and every other caller shares one rate-limit key.
    */
   clientIp?: string;
 };
@@ -31,5 +31,10 @@ export type ServerEnv = {
 /** Hono's environment of the public site: published rows only, no session, no hooks. */
 export type PublicEnv = {
   Bindings: RequestInfo;
-  Variables: { requestId: string; deps: PublicDeps };
+  Variables: {
+    requestId: string;
+    deps: PublicDeps;
+    /** The site's configured origin, for absolute links and origin checks; never the `Host` header. */
+    siteOrigin: string;
+  };
 };

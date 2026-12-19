@@ -25,7 +25,9 @@ export function createServer(options: ServerOptions = {}): PagewellServer {
   // Real content cannot be added while the sample site is on.
   registerContentGuard(assertNoSandbox);
   const admin = createAdminApp(options.admin);
-  const site = createPublicApp(options.public);
+  // Links the AI gives and links on the site use one address.
+  const siteOrigin = options.admin?.siteOrigin ?? undefined;
+  const site = createPublicApp({ ...(siteOrigin && { siteOrigin }), ...options.public });
   return {
     fetch: async (request, info) => {
       const app = ADMIN_PATH.test(new URL(request.url).pathname) ? admin : site;

@@ -17,18 +17,23 @@ function send(c: Context<ServerEnv>, err: unknown) {
   return { status, response: c.json(body, status as ContentfulStatusCode) };
 }
 
+// Upload and theme preview links carry their key in the path: the log gets the route, never the key.
+const SIGNED_LINK = /^\/(upload|preview\/theme)\/[^/]+/;
+const loggedPath = (path: string) => path.replace(SIGNED_LINK, "/$1/:token");
+
 // Refused sign-ins, missing sessions, failed permission and origin checks, rate limits.
 const REFUSED = new Set([401, 403, 429]);
 
 /**
  * The error handler: a safe JSON body (see `toErrorResponse`). A 5xx is logged as an error; a refused
- * request as one warning line (status, method, path, the signed-in user id if any; never the body).
+ * request as one warning line (status, method, path without a link's key, the signed-in user id if
+ * any; never the body).
  */
 export function onError(err: Error, c: Context<ServerEnv>) {
   const { status, response } = send(c, err instanceof HTTPException ? fromHttpException(err) : err);
   if (status >= 500 || REFUSED.has(status)) {
     const log = c.get("deps")?.log ?? createLogger(c.get("requestId") ?? "none", c.env.platform.log);
-    const where = { method: c.req.method, path: c.req.path };
+    const where = { method: c.req.method, path: loggedPath(c.req.path) };
     if (status >= 500) log.error("request failed", { error: err, ...where });
     else log.warn("request refused", { status, userId: c.get("actor")?.userId, ...where });
   }

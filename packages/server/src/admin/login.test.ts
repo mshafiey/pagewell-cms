@@ -58,7 +58,7 @@ describe("admin API: first owner", () => {
         headers: { "content-type": "application/json", origin: "http://localhost:3000" },
         body: JSON.stringify({ token: link?.token, ...OWNER }),
       },
-      { platform },
+      { platform, clientIp: "127.0.0.1" },
     );
     const cookie = res.headers.get("set-cookie") ?? "";
     expect(cookie).toMatch(/^pw_session=/);

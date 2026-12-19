@@ -18,6 +18,16 @@ export async function enforceLimit(c: WithInfo, rule: RateRule, key: string): Pr
 /** The caller's address as the adapter found it, IPv6 grouped by /64. */
 export const clientIp = (c: WithInfo): string => ipRateKey(c.env.clientIp);
 
+/**
+ * The sign-in count's key. Without the caller's address every sign-in would share one count (one
+ * attacker locks everyone out, or guesses under one shared limit), so sign-in fails closed instead:
+ * the error is logged as a server failure that the operator fixes in the adapter.
+ */
+export const authKey = (c: WithInfo): string => {
+  if (!c.env.clientIp) throw new Error("The adapter passed no clientIp: sign-in is refused");
+  return clientIp(c);
+};
+
 /** Middleware: one count per request on `rule`, keyed by the caller's address unless `key` says else. */
 export const rateLimit = (rule: RateRule, key: (c: Context<ServerEnv>) => string = clientIp) =>
   createMiddleware<ServerEnv>(async (c, next) => {

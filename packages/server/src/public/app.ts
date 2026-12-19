@@ -10,6 +10,8 @@ import { liveRoutes } from "./routes.js";
 export type PublicOptions = {
   /** Origins the captcha widget loads its script and frame from (e.g. `https://captcha.example`). */
   captchaHosts?: readonly string[];
+  /** The public site's origin (`https://example.com`). Missing: the admin origin, as on one host. */
+  siteOrigin?: string;
 };
 
 /**
@@ -24,13 +26,13 @@ export function createPublicApp(options: PublicOptions = {}): Hono<PublicEnv> {
     const file = await serveMediaFile(c.env.platform.storage, new URL(c.req.url).pathname, c.req.method);
     return file ?? c.text("Not found", 404, { "cache-control": "no-store" });
   });
-  app.use("/api/*", apiHeaders, withDeps);
+  app.use("/api/*", apiHeaders, withDeps(options.siteOrigin));
   app.route("/api/public", publicApi);
   app.all("/api/*", () => {
     throw new AppError("not_found", "Not found");
   });
   // Everything else is a page or a feed: its own app, so its 404 page and headers stay its own.
-  const live = liveRoutes(pageCsp(options.captchaHosts));
+  const live = liveRoutes(pageCsp(options.captchaHosts), options.siteOrigin);
   app.all("*", (c) => live.fetch(c.req.raw, c.env));
   app.onError(onError);
   return app;
