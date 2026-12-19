@@ -3,8 +3,10 @@ import { buildGuides, type Guide } from "@pagewell/knowledge";
 import { toJsonSchema } from "@pagewell/schemas";
 import { callTool } from "./call-tool.js";
 import { getPrompt, instructionsFor, listPrompts, listResources, readResource } from "./guidance.js";
+import { PREVIEW_VIEW_URI, previewView } from "./internal/preview-view.js";
 import type { McpCall, McpTool } from "./tool.js";
 import { CORE_TOOLS } from "./tools/index.js";
+import { type McpRender, renderTools } from "./tools/render.js";
 import {
   handshakeVersion,
   requestVersion,
@@ -13,22 +15,13 @@ import {
   UNSUPPORTED_PROTOCOL_VERSION,
 } from "./versions.js";
 
-/** A fixed resource an extra tool needs, such as the page of an MCP Apps view. */
-export type StaticResource = {
-  uri: string;
-  name: string;
-  mimeType: string;
-  text: string;
-  description?: string;
-  _meta?: Record<string, unknown>;
-};
-
 export type McpOptions = {
-  /** Tools beyond core: tools the server builds (they need a renderer) and plugin tools. Names are unique. */
+  /** The page renderer: with it the server also offers `get_site_data` and `preview_theme`. */
+  render?: McpRender;
+  /** Tools beyond core, such as plugin tools. Names are unique. */
   tools?: readonly McpTool[];
   /** Guides beyond core and the page-block guide, such as plugin guides and packs. */
   guides?: readonly Guide[];
-  resources?: readonly StaticResource[];
   /** Reported as `serverInfo.version`. */
   serverVersion?: string;
 };
@@ -77,8 +70,9 @@ function isMessage(v: unknown): v is Message {
 }
 
 /** Every tool once, by name: a plugin cannot replace a core tool or another plugin's tool. */
-function uniqueTools(extra: readonly McpTool[]): McpTool[] {
-  const all = [...CORE_TOOLS, ...extra];
+function uniqueTools(options: McpOptions): McpTool[] {
+  const rendered = options.render ? renderTools(options.render) : [];
+  const all = [...CORE_TOOLS, ...rendered, ...(options.tools ?? [])];
   const seen = new Set<string>();
   for (const t of all) {
     if (seen.has(t.name)) throw new Error(`MCP tool "${t.name}" is registered twice`);
@@ -95,9 +89,9 @@ function hintsOf(t: McpTool) {
 
 /** Builds the MCP server once at startup; `handle` is then called per request and keeps no state. */
 export function createMcpServer(options: McpOptions = {}): McpServer {
-  const tools = uniqueTools(options.tools ?? []);
+  const tools = uniqueTools(options);
   const guides = buildGuides([PAGES_GUIDE, ...(options.guides ?? [])]);
-  const resources = options.resources ?? [];
+  const hasView = options.render !== undefined;
   const serverInfo = { name: "pagewell", version: options.serverVersion ?? "0.0.0" };
   const toolNames = tools.map((t) => t.name);
   const toolList = tools.map((t) => ({
@@ -117,14 +111,15 @@ export function createMcpServer(options: McpOptions = {}): McpServer {
     guides,
   });
 
-  const context = { tools, guides, resources, serverInfo, toolList, callOf };
+  const context = { tools, guides, hasView, serverInfo, toolList, callOf };
   return { tools, handle: (message, request) => handleMessage(context, message, request) };
 }
 
 type Context = {
   tools: readonly McpTool[];
   guides: Readonly<Record<string, Guide>>;
-  resources: readonly StaticResource[];
+  /** The preview tool's chat view is served as a resource. */
+  hasView: boolean;
   serverInfo: { name: string; version: string };
   toolList: unknown[];
   callOf(req: McpRequest): McpCall;
@@ -155,14 +150,6 @@ async function handleMessage(ctx: Context, raw: unknown, req: McpRequest): Promi
   const reply = await dispatch(ctx, { ...raw, id }, req, stateless);
   return stateless && reply.result !== undefined ? statelessReply(ctx, raw.method, reply) : reply;
 }
-
-const listedResource = ({ uri, name, mimeType, description, _meta }: StaticResource) => ({
-  uri,
-  name,
-  mimeType,
-  ...(description && { description }),
-  ...(_meta && { _meta }),
-});
 
 /** Results the stateless revision lets clients cache. */
 const CACHEABLE = new Set([
@@ -222,7 +209,7 @@ async function dispatch(ctx: Context, raw: Message & { id: Id }, req: McpRequest
       return prompt ? ok(id, prompt) : rpcError(id, -32602, "Unknown prompt");
     }
     case "resources/list":
-      return ok(id, { resources: [...listResources(ctx), ...ctx.resources.map(listedResource)] });
+      return ok(id, { resources: resourceList(ctx, req) });
     case "resources/read":
       return guarded(id, () => readOne(ctx, req, id, params?.uri, stateless));
     case "tools/list":
@@ -233,13 +220,16 @@ async function dispatch(ctx: Context, raw: Message & { id: Id }, req: McpRequest
   return rpcError(id, -32601, "Method not found");
 }
 
+function resourceList(ctx: Context, req: McpRequest) {
+  const view = ctx.hasView ? [previewView(ctx.callOf(req).adminUrl).listed] : [];
+  return [...listResources(ctx), ...view];
+}
+
 async function readOne(ctx: Context, req: McpRequest, id: Id, uri: unknown, stateless: boolean) {
-  const fixed = ctx.resources.find((r) => r.uri === uri);
-  if (fixed) {
-    const { uri: at, mimeType, text, _meta } = fixed;
-    return ok(id, { contents: [{ uri: at, mimeType, text, ...(_meta && { _meta }) }] });
-  }
-  const resource = await readResource(ctx.callOf(req), uri);
+  const call = ctx.callOf(req);
+  if (ctx.hasView && uri === PREVIEW_VIEW_URI)
+    return ok(id, { contents: [previewView(call.adminUrl).content] });
+  const resource = await readResource(call, uri);
   // The stateless revision moved "not found" to Invalid Params.
   return resource ? ok(id, resource) : rpcError(id, stateless ? -32602 : -32002, "Resource not found");
 }

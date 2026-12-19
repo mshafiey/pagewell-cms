@@ -15,7 +15,7 @@ import { isWholeFile } from "./media.whole.js";
 const TIMEOUT_MS = 10_000;
 const MAX_REDIRECTS = 3;
 /** The photo types the AI may bring in, by their content type (never a PDF). */
-const PHOTO_TYPES: Partial<Record<string, { mime: MediaMimeType; ext: string }>> = {
+export const PHOTO_TYPES: Partial<Record<string, { mime: MediaMimeType; ext: string }>> = {
   "image/jpeg": { mime: "image/jpeg", ext: "jpg" },
   "image/png": { mime: "image/png", ext: "png" },
   "image/webp": { mime: "image/webp", ext: "webp" },
@@ -88,7 +88,7 @@ async function readCapped(res: Response, max: number): Promise<ArrayBuffer> {
 }
 
 /** The create input of a photo that came whole, with its size read from the file. */
-function photoInput(bytes: ArrayBuffer, mimeType: MediaMimeType, ext: string) {
+export function photoInput(bytes: ArrayBuffer, mimeType: MediaMimeType, ext: string) {
   const size = bytes.byteLength ? readPixelSize(bytes, mimeType) : null;
   if (!size || !isWholeFile(bytes, mimeType)) throw new AppError("validation", NOT_PHOTO);
   return CreateMediaInputSchema.parse({

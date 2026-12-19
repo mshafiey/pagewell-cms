@@ -8,7 +8,8 @@ settings (ADR 0007).
 ```ts
 import { createMcpServer } from "@pagewell/mcp";
 
-const mcp = createMcpServer({ tools: pluginTools, guides: pluginGuides }); // once, at startup
+// Once, at startup. `render` comes from the page renderer; plugins bring their own tools and guides.
+const mcp = createMcpServer({ render, tools: pluginTools, guides: pluginGuides });
 
 // Per HTTP request, after the access token gave the AI actor:
 const reply = await mcp.handle(await request.json(), { deps, actor, siteOrigin: "https://example.com" });
@@ -17,15 +18,16 @@ const reply = await mcp.handle(await request.json(), { deps, actor, siteOrigin: 
 
 ## Exports (`.`)
 
-| Export                                                          | What it does                                                                     |
-| --------------------------------------------------------------- | -------------------------------------------------------------------------------- |
-| `createMcpServer(options)`, `McpServer`, `McpOptions`           | The server: tools, guides and fixed resources checked once; `handle` per request |
-| `McpRequest`, `McpReply`                                        | What `handle` takes besides the message, and what it answers                     |
-| `tool(def)`, `McpTool`, `McpCall`, `ViewAnswer`, `ParseIssue`   | Write a tool (plugins and the server use the same type)                          |
-| `CORE_TOOLS`                                                    | The tools every site has, in their fixed order                                   |
-| `REFUSAL`, `TOOL_FAILED`                                        | The texts an AI gets for a forbidden tool and for a bug inside a tool            |
-| `STATELESS_VERSION`, `HANDSHAKE_VERSIONS`, `SUPPORTED_VERSIONS` | The protocol versions (ADR 0024)                                                 |
-| `UNSUPPORTED_PROTOCOL_VERSION`                                  | The error code the server answers with HTTP 400                                  |
+| Export                                                          | What it does                                                          |
+| --------------------------------------------------------------- | --------------------------------------------------------------------- |
+| `createMcpServer(options)`, `McpServer`, `McpOptions`           | The server: tools and guides checked once; `handle` per request       |
+| `McpRender`                                                     | What `get_site_data` and `preview_theme` need from the page renderer  |
+| `McpRequest`, `McpReply`                                        | What `handle` takes besides the message, and what it answers          |
+| `tool(def)`, `McpTool`, `McpCall`, `ViewAnswer`, `ParseIssue`   | Write a tool (plugins and the server use the same type)               |
+| `CORE_TOOLS`                                                    | The tools every site has, in their fixed order                        |
+| `REFUSAL`, `TOOL_FAILED`                                        | The texts an AI gets for a forbidden tool and for a bug inside a tool |
+| `STATELESS_VERSION`, `HANDSHAKE_VERSIONS`, `SUPPORTED_VERSIONS` | The protocol versions (ADR 0024)                                      |
+| `UNSUPPORTED_PROTOCOL_VERSION`                                  | The error code the server answers with HTTP 400                       |
 
 ## Protocol
 

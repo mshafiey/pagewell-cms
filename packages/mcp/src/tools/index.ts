@@ -1,9 +1,12 @@
 import type { McpTool } from "../tool.js";
+import { MEDIA_TOOLS } from "./media.js";
 import { PAGE_TOOLS } from "./pages.js";
 import { POST_TOOLS } from "./posts.js";
 import { PROPOSAL_TOOLS } from "./proposals.js";
 import { REVIEW_TOOLS } from "./review.js";
 import { SITE_TOOLS } from "./site.js";
+import { THEME_TOOLS } from "./theme.js";
+import { WEBSITE_TOOLS } from "./website.js";
 
 /**
  * The tools core offers every site, in a fixed order (AI apps cache the list). Each one only maps input to a
@@ -15,4 +18,7 @@ export const CORE_TOOLS: readonly McpTool[] = [
   ...PAGE_TOOLS,
   ...REVIEW_TOOLS,
   ...PROPOSAL_TOOLS,
+  ...MEDIA_TOOLS,
+  ...WEBSITE_TOOLS,
+  ...THEME_TOOLS,
 ];

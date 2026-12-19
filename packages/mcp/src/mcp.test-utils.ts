@@ -1,5 +1,6 @@
 import {
   type Actor,
+  AppError,
   registerSearchIndex,
   transitionPage,
   transitionPost,
@@ -10,6 +11,7 @@ import { createTestDeps, type TestDeps } from "@pagewell/core/testing";
 import type { Role } from "@pagewell/schemas";
 import { expect } from "vitest";
 import { createMcpServer, type McpOptions, type McpServer } from "./server.js";
+import type { McpRender } from "./tools/render.js";
 
 // Test-only helpers: a site on the in-memory database with one person, their AI and an MCP server.
 
@@ -109,4 +111,16 @@ export async function publish(site: TestSite, type: "post" | "page", id: string)
   const to = { to: "published" as const };
   if (type === "post") await transitionPost(site.deps, person(), id, to);
   else await transitionPage(site.deps, person(), id, to);
+}
+
+/** A page renderer stand-in: draws a tiny page and reads a one-route site map. */
+export function fakeRender(): McpRender {
+  return {
+    drawThemePage: async (_deps, theme, path) =>
+      `<!doctype html><html><head><title>${theme.name}</title></head><body>${path}</body></html>`,
+    readSiteData: async (_call, { language = "en", route }) => {
+      if (route && route !== `/${language}/`) throw new AppError("not_found", "No such address");
+      return route ? { route, type: "home" } : { routes: [{ path: `/${language}/`, type: "home" }] };
+    },
+  };
 }

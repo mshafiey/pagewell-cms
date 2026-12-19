@@ -41,6 +41,6 @@
     "@pagewell/schemas": "workspace:*"
   },
   "pagewell": {
-    "gzipBudget": 32768
+    "gzipBudget": 40960
   }
 }
