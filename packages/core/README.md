@@ -93,6 +93,33 @@ await updateSettings(deps, actor, { featureFlags: { comments: true } }); // peop
 `Platform` bundles every port with the `CoreConfig`; the adapter builds it. Why ports and
 fakes live here: ADR 0014.
 
+## Exports (`./public`)
+
+Everything the public site may use (ADR 0008). Reads return published, untrashed rows only;
+the only writes are the contact and newsletter forms. No sessions, drafts or admin services:
+a test fails when a write is added to this entry.
+
+```ts
+import { createPublicDeps, findLivePost, readSiteVersion } from "@pagewell/core/public";
+
+const deps = createPublicDeps(platform, requestId);
+const version = await readSiteVersion(deps); // part of the page cache key
+const post = await findLivePost(deps, "en", "hello"); // undefined for a draft
+```
+
+| Export                                                                                                                                                       | What it does                                                                                                                          |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `createPublicDeps`, `PublicDeps`                                                                                                                             | The database, clock, ids, config and a logger for one request; no hooks                                                               |
+| `listLiveCards`, `countLiveCards`, `listLiveCardsPerCategory`, `listCategoryTags`, `listLiveNeighbours`                                                      | Live post lists: by category or tag, paged, newest per category, previous and next                                                    |
+| `findLivePost`, `findLivePage`, `findLiveHomePage`, `findCategory`, `listLiveTags`, `listLiveSlugs`, `listCategoryNames`                                     | One live item, its tags and its slug in every language                                                                                |
+| `listLiveMedia`, `findSiteMenus`, `listContentSlugs`, `listLiveAddresses`, `listLivePages`, `listTagNames`, `findLiveTheme`, `findLiveLists`, `allLiveLists` | Photos with alt text (another language's as fallback), menus, menu links to live content, sitemap addresses, the live theme and lists |
+| `pageBlocks`, `bodyMediaIds`                                                                                                                                 | The blocks a visitor sees (valid and not hidden) and every photo they show, for one media query                                       |
+| `listPublicPosts`, `lookupRedirect`, `searchContent`, `readSiteVersion`, `loadStoredSettings`                                                                | The public post list with a cursor, redirects, search, the cache key and the settings                                                 |
+| `submitContact`, `submitNewsletter`, `requireHuman`                                                                                                          | The two public forms; check the captcha with `requireHuman` first                                                                     |
+| `AppError`, `toErrorResponse`, `createLogger`, `ipRateKey`, `mediaKeyFromPath`                                                                               | Errors, logging, rate-limit keys and media paths                                                                                      |
+
+A post page reads 8 statements: version, settings, post, tags, slugs, menus and the two neighbours.
+
 ## Exports (`./db`)
 
 ```ts

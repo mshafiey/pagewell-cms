@@ -25,7 +25,7 @@ export async function listsOn(db: Db, entities: readonly (Post | Page)[]): Promi
   const ids = entities.flatMap((e) => e.translations.flatMap(listIdsOf));
   if (ids.length === 0) return NO_LISTS;
   const [rows, main] = await Promise.all([
-    findLiveLists(db, [...new Set(ids)]),
+    findLiveLists({ db }, [...new Set(ids)]),
     readSettingValue<Locale>(db, "defaultLocale"),
   ]);
   return { byId: new Map(rows.map((l) => [l.id, l.data])), main: main ?? NO_LISTS.main };

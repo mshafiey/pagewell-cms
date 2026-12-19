@@ -1,0 +1,59 @@
+// `@pagewell/core/public`: everything the public site may use. Reads return published,
+// untrashed rows only; the only writes are the contact and newsletter forms. No sessions,
+// no drafts, no admin services (ADR 0008). A test keeps this list read-only.
+export { AppError, type ErrorCode, toErrorResponse } from "../errors.js";
+export { createLogger, type Logger } from "../logger.js";
+export { requireHuman } from "../modules/auth/captcha.js";
+export {
+  FORM_LIMIT_PER_HOUR,
+  type FormSender,
+  submitContact,
+  submitNewsletter,
+} from "../modules/forms/forms.service.js";
+export { allLiveLists, findLiveLists } from "../modules/live/lists.repo.js";
+export {
+  type CardFilter,
+  countLiveCards,
+  listCategoryTags,
+  listLiveCards,
+  listLiveCardsPerCategory,
+  listLiveNeighbours,
+} from "../modules/live/live.cards.js";
+export {
+  findCategory,
+  findLiveHomePage,
+  findLivePage,
+  findLivePost,
+  type LivePost,
+  listCategoryNames,
+  listLiveSlugs,
+  listLiveTags,
+} from "../modules/live/live.items.js";
+export type { LiveCardRow, ReadDeps } from "../modules/live/live.rules.js";
+export {
+  findLiveTheme,
+  findSiteMenus,
+  listContentSlugs,
+  listLiveAddresses,
+  listLiveMedia,
+  listLivePages,
+  listTagNames,
+} from "../modules/live/live.site.js";
+export { bodyMediaIds, pageBlocks } from "../modules/live/page-doc.js";
+export {
+  listPublicPosts,
+  lookupRedirect,
+  type PublicPost,
+  type PublicPostPage,
+} from "../modules/live/public-posts.js";
+export { readSiteVersion } from "../modules/live/site-version.js";
+export { mediaKeyFromPath } from "../modules/media/media.rules.js";
+export {
+  type SearchHit,
+  type SearchQuery,
+  type SearchResult,
+  searchContent,
+} from "../modules/search/search.service.js";
+export { loadStoredSettings, type SettingsSnapshot } from "../modules/settings/settings.load.js";
+export { ipRateKey } from "../rate-key.js";
+export { createPublicDeps, type PublicDeps } from "./public-deps.js";
