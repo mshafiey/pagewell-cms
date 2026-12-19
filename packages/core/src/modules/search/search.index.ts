@@ -43,7 +43,15 @@ function listWords(list: List | undefined, locale: Locale, defaultLocale: Locale
 /** The search rows of a post or page: none unless published and not in the trash. */
 export function indexRows(entity: Post | Page | undefined, lists: ShownLists = NO_LISTS): IndexRow[] {
   if (entity?.status !== "published" || entity.trashedAt) return [];
-  return entity.translations.map((t) => {
+  return translationRows(entity.translations, lists);
+}
+
+/** One search row per language: the title, the text and the words of the lists it shows. */
+export function translationRows(
+  translations: readonly Translation[],
+  lists: ShownLists = NO_LISTS,
+): IndexRow[] {
+  return translations.map((t) => {
     const locale = t.locale as Locale;
     const content = "body" in t ? [t.summary ?? "", ...collectText(t.body)] : collectText(shownBlocks(t));
     const words = listIdsOf(t).flatMap((id) => listWords(lists.byId.get(id), locale, lists.main));
