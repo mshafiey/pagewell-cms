@@ -66,6 +66,15 @@ export {
 } from "./modules/media/media.service.js";
 export { getMediaUsage, getMediaUses } from "./modules/media/media.usage.js";
 export { uploadMediaFromUrl } from "./modules/media/upload-url.js";
+export { createMenu, listMenus, updateMenu } from "./modules/menus/menus.service.js";
+export { MAX_REDIRECTS } from "./modules/redirects/redirects.repo.js";
+export {
+  createRedirect,
+  deleteRedirect,
+  listRedirects,
+  type RedirectPage,
+  updateRedirect,
+} from "./modules/redirects/redirects.service.js";
 export { DEFAULT_BRAND, DEFAULT_SETTINGS } from "./modules/settings/settings.defaults.js";
 export {
   loadStoredSettings,
@@ -75,6 +84,17 @@ export {
 export { getSettings, SETTINGS_CACHE_KEY, updateSettings } from "./modules/settings/settings.service.js";
 export { emitSiteChanged, requireHumanPermission, type SiteArea } from "./modules/site-changed.js";
 export { assertSlugsFree, type LocaleSlug } from "./modules/slugs.js";
+export { MAX_CATEGORY_DEPTH } from "./modules/taxonomy/taxonomy.rules.js";
+export {
+  createCategory,
+  createTag,
+  listCategoryTree,
+  listTagList,
+  removeCategory,
+  removeTag,
+  updateCategory,
+  updateTag,
+} from "./modules/taxonomy/taxonomy.service.js";
 export type { TrashKind } from "./modules/trash/trash.repo.js";
 export {
   deleteForever,
