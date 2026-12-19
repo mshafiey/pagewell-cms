@@ -4,7 +4,7 @@ The domain core of Pagewell. It knows no hosting platform: it talks to the outsi
 small **ports** (TypeScript types) that an adapter fills for Node or Cloudflare Workers.
 It holds the kernel (errors, logger, hooks bus, roles and permissions), the port types
 with an in-memory fake for each, and the database (Drizzle schema, migrations, batch
-helpers). Services and repos follow.
+helpers), and the modules: services and repos that take `Deps` (ADR 0017).
 
 ```ts
 import { AppError, createHooks, createLogger, toErrorResponse } from "@pagewell/core";
@@ -35,6 +35,26 @@ await kv.get("link:1"); // null: the TTL has passed
 | `BUILTIN_ROLES`, `CORE_PERMISSIONS`     | The built-in roles with their rank and permissions (ADR 0016)                                        |
 | `registerPermissions(defs)`, `isAiSafe` | Plugin permissions, registered once at startup; only AI-safe ones may go to `ai_assistant`           |
 | `ipRateKey(ip)`                         | Rate-limit key for an IP: IPv4 as is, IPv6 by its /64 prefix                                         |
+| `Deps`, `createDeps(platform, id)`      | What a service needs for one request, built from the `Platform` (ADR 0017)                           |
+
+## Modules (`.`)
+
+```ts
+import { createDeps, getSettings, updateSettings } from "@pagewell/core";
+
+const deps = createDeps(platform, requestId);
+await getSettings(deps); // the cache first, the database on a miss
+await updateSettings(deps, actor, { featureFlags: { comments: true } }); // people only, audited
+```
+
+| Module       | Exports                                                                   | Rules                                                                                  |
+| ------------ | ------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
+| settings     | `getSettings`, `updateSettings`, `loadStoredSettings`, `DEFAULT_SETTINGS` | Only changed keys are saved, with the audit row in one batch; the AI is always refused |
+| plugins      | `isPluginOn`, `mayHavePlugin`, `onlyAllowedPlugins`                       | `CoreConfig.allowedPlugins` wins over stored states; a plugin not on the list is off   |
+| audit        | `recordAudit`, `listAudit`, `purgeOldAudit`                               | Append-only; IP hashes are never listed; entries are kept at least one year            |
+| slugs        | `assertSlugsFree`                                                         | Pages and posts share `/{locale}/{slug}`; trashed items keep their slugs               |
+| trash        | `deleteForever`, `emptyTrash`, `purgeOldTrash`                            | Only trashed rows go, with their revisions; people only; the job purges after 30 days  |
+| site-changed | `emitSiteChanged`, `requireHumanPermission`                               | `site:changed` tells caches the live site changed; human-only checks refuse the AI     |
 
 ## Exports (`./ports`)
 
@@ -79,8 +99,11 @@ await runGuarded(db, [batchGuard(db, sql`1 = 0`), added]); // false: nothing was
 
 ## Exports (`./testing`)
 
-`createTestDb()`: a fresh in-memory database with the core migrations applied and foreign
-keys on. Node only (it uses `node:sqlite`). Driver and migration decisions: ADR 0015.
+`createTestDb({ onQuery? })`: a fresh in-memory database with the core migrations applied and
+foreign keys on; `onQuery` sees each statement after the migrations. `createTestDeps(config?)`:
+`Deps` over such a database with a fixed clock, sequential ids and in-memory fakes, plus the
+`queries` list for budget tests. Node only (it uses `node:sqlite`). Driver and migration
+decisions: ADR 0015.
 
 ## Database changes
 

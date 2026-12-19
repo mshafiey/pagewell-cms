@@ -1,0 +1,20 @@
+import { createHooks, type Hooks } from "./hooks.js";
+import { createLogger, type Logger } from "./logger.js";
+import type { Platform } from "./ports/platform.js";
+
+/**
+ * What a service needs, passed as its first parameter (no container). Built once per request
+ * from the platform's ports, so the logger carries that request's id. Fields come with their
+ * first caller.
+ */
+export type Deps = Pick<Platform, "db" | "kv" | "clock" | "ids" | "config"> & {
+  hooks: Hooks;
+  log: Logger;
+};
+
+/** The services' view of the platform for one request. */
+export function createDeps(platform: Platform, requestId: string): Deps {
+  const log = createLogger(requestId, platform.log);
+  const { db, kv, clock, ids, config } = platform;
+  return { db, kv, clock, ids, config, hooks: createHooks(log), log };
+}

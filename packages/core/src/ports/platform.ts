@@ -21,6 +21,11 @@ export type CoreConfig = {
   adminOrigin: string;
   /** Server secret for keyed hashes, token signing and encryption at rest. Never logged. */
   authSecret: string;
+  /**
+   * Ids of the plugins this site may turn on. Missing: every installed plugin. The operator
+   * sets it in the adapter's config; it wins over the stored plugin states.
+   */
+  allowedPlugins?: readonly string[];
 };
 
 /** Every port in one object: the adapter builds it and hands it to the server. */

@@ -85,3 +85,13 @@ describe("createTestDb", () => {
     expect(await db.$count(auditLog)).toBe(0);
   });
 });
+
+describe("createTestDb with onQuery", () => {
+  it("reports each statement after the migrations, batch parts included", async () => {
+    const seen: string[] = [];
+    const db = await createTestDb({ onQuery: (q) => seen.push(q) });
+    expect(seen).toHaveLength(0);
+    await db.batch([db.select().from(users), db.select().from(roles)]);
+    expect(seen).toHaveLength(2);
+  });
+});
