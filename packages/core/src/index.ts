@@ -82,6 +82,13 @@ export { completeSetup, createSetupLink, hasActiveOwner } from "./modules/auth/s
 export { confirmTotp, enrollTotp, verifyTotpLogin } from "./modules/auth/totp.service.js";
 export { afterFirstFactor, secondFactors, userFromTicket } from "./modules/auth/two-factor.js";
 export { type AuthUser, requireActiveUser } from "./modules/auth/users.js";
+export {
+  FORM_LIMIT_PER_HOUR,
+  type FormSender,
+  submitContact,
+  submitNewsletter,
+} from "./modules/forms/forms.service.js";
+export { deleteMessage, listMessages, updateMessageStatus } from "./modules/forms/messages.service.js";
 export { readSiteVersion, registerSiteVersion } from "./modules/live/site-version.js";
 export { fixOwnMediaAlt } from "./modules/media/media.alt.js";
 export { type UploadOnce, uploadMediaOnce } from "./modules/media/media.once.js";
@@ -171,6 +178,8 @@ export {
   type SearchResult,
   searchContent,
 } from "./modules/search/search.service.js";
+export { type SeoFacts, type SeoLevel, seoLevel, seoScore } from "./modules/seo/seo.rules.js";
+export { getSeoHealth, type SeoHealth } from "./modules/seo/seo.service.js";
 export { DEFAULT_BRAND, DEFAULT_SETTINGS } from "./modules/settings/settings.defaults.js";
 export {
   loadStoredSettings,
