@@ -2,8 +2,9 @@
 
 The domain core of Pagewell. It knows no hosting platform: it talks to the outside through
 small **ports** (TypeScript types) that an adapter fills for Node or Cloudflare Workers.
-It holds the kernel (errors, logger, hooks bus), the port types with an in-memory fake for
-each, and the database (Drizzle schema, migrations, batch helpers). Services and repos follow.
+It holds the kernel (errors, logger, hooks bus, roles and permissions), the port types
+with an in-memory fake for each, and the database (Drizzle schema, migrations, batch
+helpers). Services and repos follow.
 
 ```ts
 import { AppError, createHooks, createLogger, toErrorResponse } from "@pagewell/core";
@@ -29,6 +30,10 @@ await kv.get("link:1"); // null: the TTL has passed
 | `redact`, `scrub`                       | The redaction the logger uses                                                                        |
 | `createHooks(log)`, `HookEvents`        | Typed observer bus; a failing handler is logged and skipped. Events are added by declaration merging |
 | `Actor`                                 | Who performs an action: a user, or an AI client acting for a user (drafts only)                      |
+| `can`, `requirePermission(actor, p)`    | Permission checks for services; an AI actor gets only what its user's role and `ai_assistant` allow  |
+| `requireLiveRight(actor, p, item)`      | Changing a live post or page: always refused for the AI, with a "drafts only" message                |
+| `BUILTIN_ROLES`, `CORE_PERMISSIONS`     | The built-in roles with their rank and permissions (ADR 0016)                                        |
+| `registerPermissions(defs)`, `isAiSafe` | Plugin permissions, registered once at startup; only AI-safe ones may go to `ai_assistant`           |
 | `ipRateKey(ip)`                         | Rate-limit key for an IP: IPv4 as is, IPv6 by its /64 prefix                                         |
 
 ## Exports (`./ports`)

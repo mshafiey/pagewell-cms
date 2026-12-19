@@ -18,4 +18,15 @@ export {
   redact,
   scrub,
 } from "./logger.js";
+export {
+  aiDraftsOnly,
+  can,
+  isAiSafe,
+  type LiveItem,
+  type PluginPermission,
+  registerPermissions,
+  requireLiveRight,
+  requirePermission,
+} from "./permissions/permissions.js";
+export { BUILTIN_ROLES, CORE_PERMISSIONS, type CorePermission, roleRank } from "./permissions/roles.js";
 export { ipRateKey } from "./rate-key.js";
