@@ -12,6 +12,7 @@ import { AppError } from "../../errors.js";
 import { requirePermission } from "../../permissions/permissions.js";
 import { insertAuditRow } from "../audit/audit.repo.js";
 import { auditRow } from "../audit/audit.service.js";
+import { assertMayAddContent } from "../content-guard.js";
 import { emitSiteChanged, requireHumanPermission } from "../site-changed.js";
 import {
   categorySlugTaken,
@@ -61,6 +62,7 @@ export async function createCategory(
   input: CreateCategoryInput,
 ): Promise<Category> {
   requireHumanPermission(actor, "taxonomy:create");
+  await assertMayAddContent(deps);
   const category: Category = {
     id: deps.ids.newId(),
     parentId: input.parentId ?? null,
@@ -122,6 +124,7 @@ export async function listTagList(deps: Deps, actor: Actor): Promise<Tag[]> {
 
 export async function createTag(deps: Deps, actor: Actor, input: CreateTagInput): Promise<Tag> {
   requireHumanPermission(actor, "taxonomy:create");
+  await assertMayAddContent(deps);
   if ((await listTags(deps.db)).length >= MAX_TAGS)
     throw new AppError("conflict", "Too many tags, delete some first");
   const tag: Tag = { id: deps.ids.newId(), translations: terms(input.translations) };

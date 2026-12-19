@@ -206,6 +206,9 @@ importers:
       '@pagewell/i18n':
         specifier: workspace:*
         version: link:../i18n
+      '@pagewell/render':
+        specifier: workspace:*
+        version: link:../render
       '@pagewell/schemas':
         specifier: workspace:*
         version: link:../schemas

@@ -4,6 +4,7 @@ import type { Deps } from "../../deps.js";
 import { AppError } from "../../errors.js";
 import { requirePermission } from "../../permissions/permissions.js";
 import { recordAudit } from "../audit/audit.service.js";
+import { assertMayAddContent } from "../content-guard.js";
 import { emitSiteChanged, requireHumanPermission } from "../site-changed.js";
 import {
   deleteRedirectRow,
@@ -38,6 +39,7 @@ export async function createRedirect(
   input: CreateRedirectInput,
 ): Promise<Redirect> {
   requireHumanPermission(actor, "taxonomy:create");
+  await assertMayAddContent(deps);
   const existing = await loadRedirectMap(deps.db);
   if (existing.size >= MAX_REDIRECTS) throw new AppError("conflict", "Too many redirects, delete some first");
   if (createsLoop(existing, input.from, input.to)) throw loopError();

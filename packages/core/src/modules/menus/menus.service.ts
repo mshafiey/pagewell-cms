@@ -5,6 +5,7 @@ import type { Deps } from "../../deps.js";
 import { AppError } from "../../errors.js";
 import { requirePermission } from "../../permissions/permissions.js";
 import { recordAudit } from "../audit/audit.service.js";
+import { assertMayAddContent } from "../content-guard.js";
 import { emitSiteChanged, requireHumanPermission } from "../site-changed.js";
 import { existingTargetIds, findMenu, insertMenu, listMenuRows, updateMenuItems } from "./menus.repo.js";
 
@@ -14,15 +15,20 @@ type Kind = "page" | "post" | "category";
 export const menuTargets = (items: MenuItem[]): MenuTarget[] =>
   items.flatMap((i) => [i, ...i.children].map((link) => link.target));
 
-/** Menus link by id: each id must exist and not be in the trash. At most 3 queries, however many links. */
+/**
+ * Menus link by id: each id must exist and not be in the trash. At most 3 queries, however many
+ * links. `known`: ids that exist only in the site preview, so a link may lead to them.
+ */
 export async function assertTargetsExist(
   deps: Pick<Deps, "db">,
   targets: MenuTarget[],
   what = "A menu link",
+  known: ReadonlySet<string> = new Set(),
 ) {
   const wanted = new Map<Kind, Set<string>>();
   for (const target of targets) {
-    if (target.kind !== "url") wanted.set(target.kind, (wanted.get(target.kind) ?? new Set()).add(target.id));
+    if (target.kind === "url" || known.has(target.id)) continue;
+    wanted.set(target.kind, (wanted.get(target.kind) ?? new Set()).add(target.id));
   }
   await Promise.all(
     [...wanted].map(async ([kind, ids]) => {
@@ -63,6 +69,7 @@ export async function listMenus(deps: Deps, actor: Actor): Promise<Menu[]> {
 
 export async function createMenu(deps: Deps, actor: Actor, input: CreateMenuInput): Promise<Menu> {
   requireHumanPermission(actor, "taxonomy:create");
+  await assertMayAddContent(deps);
   const menu: Menu = { id: deps.ids.newId(), ...input, items: normalizeMenuItems(input.items, input.locale) };
   await assertTargetsExist(deps, menuTargets(menu.items));
   if (!(await insertMenu(deps.db, menu, deps.clock.now()))) {

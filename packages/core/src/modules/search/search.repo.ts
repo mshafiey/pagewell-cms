@@ -1,7 +1,7 @@
-import { and, asc, eq, gt, isNull, sql } from "drizzle-orm";
+import { and, asc, eq, gt, isNull, type SQLWrapper, sql } from "drizzle-orm";
 import { sqliteTable, text } from "drizzle-orm/sqlite-core";
 import { type Db, runBatch } from "../../db/db.js";
-import { pages, posts } from "../../db/schema/index.js";
+import { pages, posts, settings, siteDraft } from "../../db/schema/index.js";
 import { jobStateStatement, readSettingValue } from "../settings/settings.repo.js";
 import { MARK_END, MARK_START } from "./search.text.js";
 
@@ -47,6 +47,27 @@ function indexInsertStatements(db: Db, entries: readonly IndexEntry[]) {
   }
   return out;
 }
+
+/**
+ * Batch statements for applying the site preview: the pages of `ids` get the search rows that were
+ * made when they were changed in the preview (`site_draft.search`). A removed page gets none.
+ */
+export const searchRowsOfDraft = (db: Db, ids: SQLWrapper) => [
+  db.delete(searchIndex).where(sql`${searchIndex.entityType} = 'page' AND ${searchIndex.entityId} IN ${ids}`),
+  db.insert(searchIndex).select(
+    db
+      .select({
+        entityType: sql<string>`'page'`.as("entity_type"),
+        entityId: sql<string>`substr(${siteDraft.key}, 6)`.as("entity_id"),
+        locale: sql<string>`r.value->>'locale'`.as("locale"),
+        title: sql<string>`r.value->>'title'`.as("title"),
+        body: sql<string>`r.value->>'body'`.as("body"),
+      })
+      .from(siteDraft)
+      .innerJoin(sql`json_each(${siteDraft.search}) r`, sql`true`)
+      .where(sql`${siteDraft.key} LIKE 'page:%' AND ${siteDraft.search} IS NOT NULL`),
+  ),
+];
 
 export type RawHit = {
   /** The index row: to read its whole text when the snippet shows no found word. */
@@ -114,3 +135,12 @@ export async function listLiveIds(db: Db, type: "post" | "page", after: string |
     .limit(limit);
   return rows.map((r) => r.id);
 }
+
+/**
+ * Batch statement: the job builds the rows of all live pages again, because the words of a list
+ * belong to the pages that show it. A rebuild that is still at the posts reaches the pages anyway.
+ */
+export const reindexPagesStatement = (db: Db) =>
+  jobStateStatement(db, STATE_KEY, { done: 0, type: "page" } satisfies IndexState, {
+    unless: sql`${settings.value}->>'$.type' IS 'post'`,
+  });
