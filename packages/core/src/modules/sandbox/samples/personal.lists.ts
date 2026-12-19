@@ -93,23 +93,27 @@ export const PERSONAL_LISTS: SampleList[] = [
   {
     type: "timeline",
     t: {
-      en: { name: "From Isfahan to the Black Forest" },
-      fa: { name: "از اصفهان تا جنگل سیاه" },
-      de: { name: "Von Isfahan in den Schwarzwald" },
+      en: { name: "From the coast to the Black Forest" },
+      fa: { name: "از ساحل تا جنگل سیاه" },
+      de: { name: "Von der Küste in den Schwarzwald" },
     },
     entries: [
       {
         t: {
           en: {
-            when: "1999",
+            when: "2005",
             title: "First summit",
-            body: "Kuh-e Soffeh with my father, age nine, with a bag of dried mulberries.",
+            body: "The hill above my town with my grandmother, age nine, with a bag of apples.",
           },
-          fa: { when: "۱۳۷۸", title: "اولین قله", body: "کوه صفه با پدرم، نه‌ساله، با یک کیسه توت خشک." },
+          fa: {
+            when: "۱۳۸۴",
+            title: "اولین قله",
+            body: "تپه بالای شهرمان با مادربزرگم، نه‌ساله، با یک کیسه سیب.",
+          },
           de: {
-            when: "1999",
+            when: "2005",
             title: "Der erste Gipfel",
-            body: "Der Kuh-e Soffeh mit meinem Vater, neun Jahre alt, mit einer Tüte getrockneter Maulbeeren.",
+            body: "Der Hügel über meiner Stadt mit meiner Großmutter, neun Jahre alt, mit einer Tüte Äpfel.",
           },
         },
       },
@@ -117,18 +121,18 @@ export const PERSONAL_LISTS: SampleList[] = [
         t: {
           en: {
             when: "2012",
-            title: "Move to Germany",
-            body: "Studied translation in Heidelberg. Learned that Germans walk in all weather.",
+            title: "Move inland",
+            body: "Studied library science far from the sea. Learned that people here walk in all weather.",
           },
           fa: {
             when: "۱۳۹۱",
-            title: "رفتن به آلمان",
-            body: "در هایدلبرگ ترجمه خواندم. فهمیدم آلمانی‌ها در هر هوایی راه می‌روند.",
+            title: "رفتن به خشکی",
+            body: "دور از دریا کتابداری خواندم. فهمیدم مردم اینجا در هر هوایی راه می‌روند.",
           },
           de: {
             when: "2012",
-            title: "Umzug nach Deutschland",
-            body: "Übersetzen studiert in Heidelberg. Gelernt, dass die Deutschen bei jedem Wetter wandern.",
+            title: "Weg von der Küste",
+            body: "Bibliothekswesen studiert, weit weg vom Meer. Gelernt, dass man hier bei jedem Wetter wandert.",
           },
         },
       },
@@ -167,17 +171,17 @@ export const PERSONAL_LISTS: SampleList[] = [
           en: {
             when: "2026",
             title: "A book of my own",
-            body: "Writing a small book of walks, in Persian and German. Slowly.",
+            body: "Writing a small book of walks. Slowly.",
           },
           fa: {
             when: "۱۴۰۵",
             title: "کتابی از خودم",
-            body: "نوشتن کتابی کوچک از مسیرها، به فارسی و آلمانی. آرام.",
+            body: "نوشتن کتابی کوچک از مسیرها. آرام.",
           },
           de: {
             when: "2026",
             title: "Ein eigenes Buch",
-            body: "Ich schreibe ein kleines Buch über Wanderungen, auf Persisch und Deutsch. Langsam.",
+            body: "Ich schreibe ein kleines Buch über Wanderungen. Langsam.",
           },
         },
       },
