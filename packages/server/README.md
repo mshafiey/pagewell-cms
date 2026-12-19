@@ -5,23 +5,33 @@ admin API, MCP, OAuth and the public site. It holds no platform code: an adapter
 `Platform` of ports and passes it with each request (ADR 0025).
 
 ```ts
-import { createAdminApp } from "@pagewell/server";
+import { createServer } from "@pagewell/server";
 
 // Once, at startup. Plugins bring their MCP tools and guides.
-const admin = createAdminApp({ mcp: { tools, guides }, siteOrigin: "https://example.com" });
+const server = createServer({
+  admin: { mcp: { tools, guides }, siteOrigin: "https://example.com" },
+});
 
 // Per request: the adapter's platform and the caller's address.
-const response = await admin.fetch(request, { platform, clientIp });
+const response = await server.fetch(request, { platform, clientIp });
+
+// Every 5 minutes (`JOBS_EVERY_MINUTES`): scheduled posts, search index, weekly backup and clean-ups.
+await server.runJobs(platform);
 ```
 
 ## Exports (`.`)
 
-| Export             | What it does                                                    |
-| ------------------ | --------------------------------------------------------------- |
-| `createAdminApp()` | The admin API under `/api/admin`                                |
-| `RequestInfo`      | What each request brings: `platform` and `clientIp`             |
-| `ServerEnv`        | Hono's environment of every route (for routes added by plugins) |
-| `MAX_JSON_BYTES`   | The largest JSON body the admin API reads                       |
+| Export                                 | What it does                                                           |
+| -------------------------------------- | ---------------------------------------------------------------------- |
+| `createServer()`                       | Both apps on one host, plus `runJobs`                                  |
+| `createAdminApp()`                     | The admin API under `/api/admin`, MCP, OAuth, upload and preview links |
+| `createPublicApp()`                    | The public site: live pages, feeds, media files, `/api/public`         |
+| `runJobs()`                            | The background work (also on the server object)                        |
+| `mcpRender`                            | The page renderer the MCP server gets by default                       |
+| `drawThemePage()`, `drawSitePreview()` | Pages drawn with changes that are not live yet                         |
+| `RequestInfo`                          | What each request brings: `platform` and `clientIp`                    |
+| `ServerEnv`                            | Hono's environment of every route (for routes added by plugins)        |
+| `MAX_JSON_BYTES`                       | The largest JSON body the admin API reads                              |
 
 ## Admin API
 
@@ -33,6 +43,23 @@ const response = await admin.fetch(request, { platform, clientIp });
 | `/api/admin/users`          | People: list, invite (the link is returned), name, role, (de)activate   |
 | `/api/admin/settings`       | Read and change the site settings                                       |
 | `/api/admin/audit`          | The audit log                                                           |
+
+## Public site
+
+| Path                                    | What                                                        |
+| --------------------------------------- | ----------------------------------------------------------- |
+| `GET /`                                 | To the visitor's language (cookie, then `Accept-Language`)  |
+| `GET /{locale}/`, `/{locale}/{slug}/`   | Home, a post or a page (published rows only)                |
+| `GET /{locale}/category/{slug}/[n/]`    | A category's posts, 12 a page, `?tag=` filter               |
+| `GET /{locale}/search/?q=`              | Search (rate limited, never stored)                         |
+| `GET /lang/{locale}?next=`              | Language switch (a path on this site only)                  |
+| `robots.txt`, `llms.txt`, sitemaps, RSS | Feeds, by the owner's AI switches                           |
+| `GET /media/...`                        | Media files with file headers (no query)                    |
+| `/api/public/*`                         | `posts`, `search`, `redirect`; `POST contact`, `newsletter` |
+
+Every page and feed is kept in the `PageCache` port by site version, so a hit costs one query;
+any published change bumps the version. A test keeps every page under 50 queries on the biggest
+site we plan for.
 
 ## Rules
 

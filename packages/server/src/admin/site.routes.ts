@@ -25,6 +25,7 @@ import {
   GoBackInputSchema,
   SandboxInputSchema,
   SitePartInputSchema,
+  SitePreviewQuerySchema,
   SiteSetupInputSchema,
   SiteStepInputSchema,
   ThrowAwayInputSchema,
@@ -33,6 +34,7 @@ import { Hono } from "hono";
 import type { ServerEnv } from "../env.js";
 import { requireSession } from "../internal/session.js";
 import { validate } from "../internal/validate.js";
+import { drawSitePreview } from "../site/preview.js";
 
 const step = validate("json", SiteStepInputSchema);
 
@@ -43,6 +45,9 @@ export const siteDraftRoutes: Hono<ServerEnv> = new Hono<ServerEnv>()
   .get("/", async (c) => c.json(await getSiteDraft(c.get("deps"), c.get("actor"))))
   .get("/theme", async (c) => c.json(await getTheme(c.get("deps"), c.get("actor"), true)))
   .get("/lists", async (c) => c.json(await getSiteLists(c.get("deps"), c.get("actor"))))
+  .get("/preview", validate("query", SitePreviewQuerySchema), async (c) =>
+    c.json(await drawSitePreview(c.get("deps"), c.get("actor"), c.req.valid("query"))),
+  )
   .get("/part", validate("query", SitePartInputSchema), async (c) =>
     c.json(await getSitePart(c.get("deps"), c.get("actor"), c.req.valid("query").key)),
   )

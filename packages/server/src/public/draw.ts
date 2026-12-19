@@ -1,0 +1,55 @@
+import type { Logger } from "@pagewell/core/public";
+import {
+  type EachItem,
+  href,
+  type LiveTheme,
+  platformData,
+  renderPage,
+  renderUnderConstruction,
+  type Seo,
+  type SiteView,
+  STARTER_LIVE,
+  TemplateError,
+} from "@pagewell/render";
+import type { RouteType } from "@pagewell/schemas";
+
+/** What every drawn page needs: the shared site part and the site's live theme (none: the starter theme). */
+export type DrawSite = { site: SiteView; theme: LiveTheme | undefined };
+/** A route's data and the site it was made with (a page's sections add their lists and photos to it). */
+export type RouteData = { site: SiteView; data: Record<string, unknown> };
+
+/** One page drawn with `theme`, with the platform's own data (`pw`); throws when the theme cannot draw it. */
+export function drawWith(
+  theme: LiveTheme,
+  { site, data }: RouteData,
+  seo: Seo,
+  type: RouteType,
+  options: { query?: string; each?: EachItem } = {},
+): string {
+  const pw = platformData(site.ctx, href(site.ctx.locale, ["search"]), options.query ?? "");
+  return renderPage(theme, site, seo, type, { ...data, pw }, options.each);
+}
+
+/**
+ * One page drawn with the theme, or "under construction": for a new site before its first theme, and
+ * when the theme fails on this page (parts used too often for this data), so the site stays up.
+ * `data` is made only when it is needed: its reads cost queries.
+ */
+export async function drawPage(
+  { site, theme }: DrawSite,
+  seo: Seo,
+  type: RouteType,
+  data: () => Promise<RouteData> | RouteData,
+  log: Logger,
+  query = "",
+): Promise<string> {
+  if (!theme && site.settings.construction) return renderUnderConstruction(site.ctx, seo);
+  const made = await data();
+  try {
+    return drawWith(theme ?? STARTER_LIVE, made, seo, type, { query });
+  } catch (e) {
+    if (!(e instanceof TemplateError)) throw e;
+    log.warn("theme failed to render", { route: type, reason: e.message });
+    return renderUnderConstruction(site.ctx, seo);
+  }
+}

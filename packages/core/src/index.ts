@@ -278,6 +278,7 @@ export {
   isUnderConstruction,
   readThemePreviewToken,
   THEME_PREVIEW_MS,
+  themeNow,
   themePreviewToken,
 } from "./modules/site-draft/theme.service.js";
 export { changeWebsite, getWebsiteMap } from "./modules/site-draft/website.service.js";

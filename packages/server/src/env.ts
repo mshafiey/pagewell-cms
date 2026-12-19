@@ -1,5 +1,6 @@
 import type { Actor, CurrentSession, Deps } from "@pagewell/core";
 import type { Platform } from "@pagewell/core/ports";
+import type { PublicDeps } from "@pagewell/core/public";
 
 /**
  * What the adapter hands to each request. The apps are built once; the platform comes per request,
@@ -25,4 +26,10 @@ export type ServerEnv = {
     /** Set by `requireSession` (a person) or the MCP token check (an AI app). */
     actor: Actor;
   };
+};
+
+/** Hono's environment of the public site: published rows only, no session, no hooks. */
+export type PublicEnv = {
+  Bindings: RequestInfo;
+  Variables: { requestId: string; deps: PublicDeps };
 };

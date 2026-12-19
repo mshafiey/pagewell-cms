@@ -1,0 +1,70 @@
+import { listCategoryNames, listLiveAddresses, listLiveCards } from "@pagewell/core/public";
+import { href } from "@pagewell/render";
+import { DEFAULT_AI_ACCESS, type Locale, type Settings } from "@pagewell/schemas";
+import type { Context } from "hono";
+import type { PublicEnv } from "../env.js";
+import { BROWSER_CACHE } from "./cache.js";
+import { buildLlms, buildRobots, buildRss, buildSitemap, buildSitemapIndex } from "./feeds.js";
+import { settingsOf } from "./site.js";
+
+// robots.txt, llms.txt, the sitemaps and RSS. Kept in the page cache like pages (version + path).
+
+type C = Context<PublicEnv>;
+const SITEMAP_LIMIT = 5000;
+const RSS_ITEMS = 20;
+const LLMS_ITEMS = 50;
+
+const ok = (c: C, body: string, type: string) =>
+  c.body(body, 200, { "content-type": `${type}; charset=utf-8`, "cache-control": BROWSER_CACHE });
+const originOf = (c: C) => new URL(c.req.url).origin;
+const nameIn = (settings: Settings, locale: Locale) =>
+  settings.siteName.find((n) => n.locale === locale)?.name ?? "";
+
+export async function robotsTxt(c: C) {
+  const { settings } = await settingsOf(c);
+  return ok(c, buildRobots(originOf(c), settings.aiAccess ?? DEFAULT_AI_ACCESS), "text/plain");
+}
+
+/** `/llms.txt`: the latest published posts of every language, only while AI search is allowed. */
+export async function llmsTxt(c: C) {
+  const { settings } = await settingsOf(c);
+  if (!(settings.aiAccess ?? DEFAULT_AI_ACCESS).search) return c.notFound();
+  const lists = await Promise.all(
+    settings.locales.map((locale) => listLiveCards(c.get("deps"), locale, { limit: LLMS_ITEMS })),
+  );
+  const items = settings.locales.flatMap((locale, i) =>
+    (lists[i] ?? []).map((r) => ({
+      title: r.title,
+      summary: r.summary,
+      url: new URL(href(locale, [r.slug]), originOf(c)).href,
+    })),
+  );
+  return ok(c, buildLlms(nameIn(settings, settings.defaultLocale), items), "text/plain");
+}
+
+export async function sitemapIndex(c: C) {
+  const { settings } = await settingsOf(c);
+  return ok(c, buildSitemapIndex(originOf(c), settings.locales), "application/xml");
+}
+
+/** `/sitemap-{locale}.xml` and `/rss-{locale}.xml`, for a language the site uses. */
+export async function localeFeed(c: C) {
+  const [kind, rest = ""] = (c.req.param("file") ?? "").split("-");
+  const locale = rest.split(".")[0] as Locale;
+  const { settings } = await settingsOf(c);
+  if (!settings.locales.includes(locale)) return c.notFound();
+  const deps = c.get("deps");
+  const url = (parts: string[]) => new URL(href(locale, parts), originOf(c)).href;
+  if (kind === "sitemap") {
+    const [rows, cats] = await Promise.all([
+      listLiveAddresses(deps, locale, SITEMAP_LIMIT),
+      listCategoryNames(deps, locale),
+    ]);
+    const addresses = rows.map((r) => url([r.slug]));
+    const catUrls = cats.map((r) => url(["category", r.slug]));
+    return ok(c, buildSitemap([url([]), ...catUrls, ...addresses]), "application/xml");
+  }
+  const rows = await listLiveCards(deps, locale, { limit: RSS_ITEMS });
+  const items = rows.map((r) => ({ ...r, url: url([r.slug]) }));
+  return ok(c, buildRss(originOf(c), locale, nameIn(settings, locale), items), "application/rss+xml");
+}

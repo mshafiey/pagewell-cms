@@ -163,12 +163,14 @@ clean-words check passes.
       Part B done: media tools with the upload link moved into core, website and theme tools,
       `get_site_data` and `preview_theme` through a renderer the server passes in (`McpRender`),
       and a test that every tool the guides name is registered.
-- [ ] P16: `@pagewell/server` (admin API, `/mcp`, OAuth, public app) — done when: HTTP
+- [x] P16: `@pagewell/server` (admin API, `/mcp`, OAuth, public app) — done when: HTTP
       contract tests green with fakes; public app imports only `core/public` (lint).
       Part A done: the admin API app with sign-in (password, links, recovery code, setup link),
       second factor, account, people, settings and audit; request info and HTTP rules (ADR 0025).
       Part B done: content, structure, media, review, site preview, setup, sandbox and export routes;
       OAuth for AI apps, `/mcp` with the stateless revision's headers, upload links and media files.
+      Part C done: the public app (live pages, page cache, feeds, `/api/public`, page CSP),
+      previews and `McpRender`, `runJobs`, `createServer` on one host, the biggest-site query budget.
 - [ ] P17: `@pagewell/adapter-node` (`node:sqlite`, disk storage, timer jobs,
       `@hono/node-server`) — done when: E2E starts the server on Node and passes a smoke run.
 - [ ] P18: `@pagewell/admin` — done when: login, page edit and draft approval pass E2E
