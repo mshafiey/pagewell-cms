@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import { beforeAll, describe, expect, it } from "vitest";
 import { auditLog, totpSecrets } from "../../db/schema/index.js";
-import { createAuthTestEnv, SECRET, T0, USER } from "./auth.test.helpers.js";
+import { createAuthTestEnv, T0, USER } from "./auth.test.helpers.js";
 import { base32Encode } from "./crypto.js";
 import { stepAt, totpCode } from "./totp.js";
 import { confirmTotp, enrollTotp, verifyTotpLogin } from "./totp.service.js";
