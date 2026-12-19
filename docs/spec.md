@@ -138,7 +138,7 @@ clean-words check passes.
 - [ ] P12: Modules `proposals`, `approvals`, `review`, site draft and setup, `business`,
       `backup`; then blocks, widgets and sandbox samples (personal, company) — done when:
       tests green; AI proposals stay drafts only; samples checked for real names.
-- [ ] P13: `@pagewell/knowledge` — done when: tests green; texts generic; plugin texts
+- [x] P13: `@pagewell/knowledge` — done when: tests green; texts generic; plugin texts
       come from plugins.
 - [ ] P14: `@pagewell/render` page renderer — done when: HTML snapshot tests green for
       the personal and company sites in one RTL and one LTR locale.
