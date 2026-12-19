@@ -273,6 +273,9 @@ importers:
       '@pagewell/core':
         specifier: workspace:*
         version: link:../core
+      '@pagewell/mcp':
+        specifier: workspace:*
+        version: link:../mcp
       '@pagewell/schemas':
         specifier: workspace:*
         version: link:../schemas

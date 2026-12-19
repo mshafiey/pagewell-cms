@@ -1,53 +1,130 @@
 import { AppError, readSiteVersion } from "@pagewell/core";
-import { Hono } from "hono";
+import { createMcpServer, type McpOptions } from "@pagewell/mcp";
+import { MAX_MEDIA_BYTES } from "@pagewell/schemas";
+import { type Context, Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import type { ServerEnv } from "../env.js";
 import { notFound, onError } from "../internal/errors.js";
-import { sameOrigin } from "../internal/origin.js";
+import { serveMediaFile } from "../internal/media-file.js";
+import { noForeignOrigin, sameOrigin } from "../internal/origin.js";
 import { rateLimit } from "../internal/rate-limit.js";
 import { requestContext } from "../internal/request-context.js";
 import { apiHeaders } from "../internal/security-headers.js";
 import { accountRoutes } from "./account.routes.js";
 import { loginRoutes } from "./login.routes.js";
+import { mcpRoutes, mcpToken } from "./mcp.routes.js";
+import { mediaRoutes, UPLOAD_PATH } from "./media.routes.js";
+import { oauthAdminRoutes, oauthMachineRoutes } from "./oauth.routes.js";
 import { passkeyRoutes } from "./passkey.routes.js";
+import { pagesRoutes, postsRoutes } from "./posts.routes.js";
+import {
+  aiNotesRoutes,
+  approvalsRoutes,
+  businessRoutes,
+  messagesRoutes,
+  proposalsRoutes,
+} from "./review.routes.js";
 import { auditRoutes, settingsRoutes } from "./settings.routes.js";
+import { exportRoutes, sandboxRoutes, seoRoutes, siteDraftRoutes, siteSetupRoutes } from "./site.routes.js";
+import { categoriesRoutes, menusRoutes, redirectsRoutes, tagsRoutes } from "./structure.routes.js";
+import { uploadRoutes } from "./upload.routes.js";
 import { usersRoutes } from "./users.routes.js";
 
 /** The largest JSON body the admin API reads; checked before any parse. */
 export const MAX_JSON_BYTES = 1024 * 1024;
 
-export const tooLarge = (): never => {
+const tooLarge = (): never => {
   throw new AppError("payload_too_large", "Request body too large");
 };
+const jsonLimit = bodyLimit({ maxSize: MAX_JSON_BYTES, onError: tooLarge });
+// Raw file uploads get the media cap; the media service then applies the per-type limit.
+const uploadLimit = bodyLimit({ maxSize: MAX_MEDIA_BYTES, onError: tooLarge });
+const isUpload = (c: Context<ServerEnv>) => c.req.method !== "GET" && UPLOAD_PATH.test(c.req.path);
+
+export type AdminOptions = {
+  /** The MCP server's tools, guides and page renderer (plugins add theirs here). */
+  mcp?: McpOptions;
+  /** The public site's address for links the AI gives, or null when it is not known. */
+  siteOrigin?: string | null;
+};
+
+const ROUTES: readonly [string, Hono<ServerEnv>][] = [
+  ["/api/admin/auth", loginRoutes],
+  ["/api/admin/auth", accountRoutes],
+  ["/api/admin/auth/passkey", passkeyRoutes],
+  ["/api/admin/users", usersRoutes],
+  ["/api/admin/settings", settingsRoutes],
+  ["/api/admin/audit", auditRoutes],
+  ["/api/admin/posts", postsRoutes],
+  ["/api/admin/pages", pagesRoutes],
+  ["/api/admin/categories", categoriesRoutes],
+  ["/api/admin/tags", tagsRoutes],
+  ["/api/admin/menus", menusRoutes],
+  ["/api/admin/redirects", redirectsRoutes],
+  ["/api/admin/media", mediaRoutes],
+  ["/api/admin/messages", messagesRoutes],
+  ["/api/admin/approvals", approvalsRoutes],
+  ["/api/admin/proposals", proposalsRoutes],
+  ["/api/admin/business", businessRoutes],
+  ["/api/admin/ai-notes", aiNotesRoutes],
+  ["/api/admin/site-draft", siteDraftRoutes],
+  ["/api/admin/site-setup", siteSetupRoutes],
+  ["/api/admin/sandbox", sandboxRoutes],
+  ["/api/admin/seo", seoRoutes],
+  ["/api/admin/export", exportRoutes],
+  ["/api/admin/oauth", oauthAdminRoutes],
+];
+
+/** Pages and files with their own headers, mounted before the API headers: media files and upload links. */
+function ownHeaderRoutes(app: Hono<ServerEnv>) {
+  // Images in admin pages (admin CSP `img-src 'self'`): the same files the public site serves openly.
+  app.on(["GET", "HEAD"], "/media/*", async (c, next) => {
+    const file = await serveMediaFile(c.env.platform.storage, new URL(c.req.url).pathname, c.req.method);
+    if (file) return file;
+    await next();
+  });
+  app.use("/upload/*", rateLimit("admin"));
+  app.post("/upload/*", sameOrigin, uploadLimit);
+  app.route("/upload", uploadRoutes);
+}
 
 /**
- * The admin API under `/api/admin`: sign-in, the person's account, people, settings and the audit log.
- * Built once; the platform comes with each request. Every request gets the API headers, a request id,
- * a per-address count and a body cap before anything else; every state change needs the admin origin.
- * The session and the role are checked per route and in the services.
+ * The admin side of a site: the admin API under `/api/admin`, MCP at `/mcp`, OAuth for AI apps,
+ * upload links and media files. Built once; the platform comes with each request (ADR 0025). Every API
+ * request gets the API headers, a request id, a per-address count and a body cap before anything else;
+ * every state change needs the admin origin. Sessions and roles are checked per route and in the services.
  */
-export function createAdminApp() {
+export function createAdminApp(options: AdminOptions = {}) {
+  const mcp = createMcpServer(options.mcp);
   const app = new Hono<ServerEnv>();
+  ownHeaderRoutes(app);
   app.use("*", apiHeaders, requestContext);
   app.use("/api/admin/*", rateLimit("admin"));
   // Sign-in forms get a tighter count; reads (the session, the login settings) do not.
   const authLimit = rateLimit("auth");
   app.use("/api/admin/auth/*", (c, next) => (c.req.method === "GET" ? next() : authLimit(c, next)));
-  app.use("/api/admin/*", bodyLimit({ maxSize: MAX_JSON_BYTES, onError: tooLarge }));
+  app.use("/api/admin/*", (c, next) => (isUpload(c) ? uploadLimit : jsonLimit)(c, next));
 
   // Health answers before the origin check and reveals nothing.
   app.get("/api/admin/health", async (c) => {
     await readSiteVersion(c.get("deps"));
     return c.json({ status: "ok" });
   });
-
   app.use("/api/admin/*", sameOrigin);
-  app.route("/api/admin/auth", loginRoutes);
-  app.route("/api/admin/auth", accountRoutes);
-  app.route("/api/admin/auth/passkey", passkeyRoutes);
-  app.route("/api/admin/users", usersRoutes);
-  app.route("/api/admin/settings", settingsRoutes);
-  app.route("/api/admin/audit", auditRoutes);
+  for (const [path, routes] of ROUTES) app.route(path, routes);
+
+  // AI apps: OAuth is their only lock.
+  app.use("/oauth/*", rateLimit("open"));
+  app.use("/.well-known/*", rateLimit("open"));
+  app.route("/", oauthMachineRoutes);
+  // One shared count per connected app and person, after the token; no per-address count before it, so
+  // the open limit never caps a busy AI app below its own.
+  const mcpLimit = rateLimit("mcp", (c) => {
+    const actor = c.get("actor");
+    return `${actor.userId}:${actor.type === "ai" ? actor.clientId : ""}`;
+  });
+  app.use("/mcp", noForeignOrigin, mcpToken, mcpLimit, jsonLimit);
+  app.route("/mcp", mcpRoutes(mcp, options.siteOrigin ?? null));
 
   app.notFound(notFound);
   app.onError(onError);
