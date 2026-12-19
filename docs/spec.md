@@ -1,0 +1,152 @@
+# Spec 001: Pagewell CMS core v1
+
+## Goal
+An MCP-first headless CMS core, published as `@pagewell/*` npm packages. An owner's AI
+writes drafts over MCP, a person approves them in the admin panel, and visitors see pages
+rendered live from published rows only. The core knows no hosting platform: adapters run
+it on Node first and on Cloudflare second. Tested code from an earlier private codebase
+is ported piece by piece, cleaned and reviewed. Design: `docs/architecture.md`.
+
+## User stories
+- As a site owner, I want my AI assistant to write drafts of posts and pages, so that I
+  only check and approve instead of writing everything myself.
+- As a site owner, I want to approve every draft in the admin panel, so that nothing goes
+  live without my yes.
+- As a visitor, I want fast public pages in my language (RTL or LTR), so that I can read
+  the site on any device.
+- As a developer, I want `npm create pagewell` and `npm run dev`, so that I have a working
+  site with admin and MCP in a few minutes.
+- As a developer, I want to run the same site on Node or on Cloudflare, so that I can pick
+  the host that fits my budget.
+- As a plugin author, I want a versioned plugin contract, so that I can add content types,
+  routes and MCP tools without forking the core.
+- As an owner without email, I want to get back into my site with recovery codes or a
+  hosting reset, so that a lost password does not lock me out.
+- As a contributor, I want clear rules and green checks on every PR, so that I know my
+  change is safe to merge.
+
+## Acceptance criteria
+- Given an AI client with a valid MCP token, When it calls a tool to publish, delete or
+  change settings, Then the core refuses it and writes nothing (ADR 0007).
+- Given an AI client, When it creates a draft, Then the draft is stored with an audit row
+  marked "via AI" and the reply holds a review link for a person.
+- Given a draft and a published version of a page, When a visitor opens the page, Then
+  only the published version is rendered (ADR 0008).
+- Given any input to an API, MCP tool or form, When it is not valid for its Zod schema,
+  Then it is refused with a clear error and never stored or rendered raw (ADR 0009).
+- Given a fresh project, When `npm run dev` starts, Then it runs on Node with a local
+  SQLite file and prints a one-time setup link (30 minutes, single use) to make the owner.
+- Given the first setup, When the owner is made, Then 10 one-time recovery codes are shown
+  once and only their hashes are stored.
+- Given hosting access, When the reset command runs, Then it prints a reset link that
+  works once for 15 minutes; any reset ends all sessions and is written to the audit log.
+- Given a plugin, When it asks for a one-time login link for a linked external identity,
+  Then the core issues a signed, single-use link (about 10 minutes) and logs it.
+- Given the same seed data, When the test suite runs on the Node driver and on local D1,
+  Then the database contract suite passes on both (ADR 0005).
+- Given a scheduled job, When it runs twice or after a missed run, Then the result is the
+  same (jobs are idempotent and catch up).
+- Given the Cloudflare adapter, When the budget check runs, Then the Worker is < 2.5 MB
+  gzip, < 10 ms CPU and < 50 database queries per request.
+- Given a pull request, When CI runs, Then types, lint, tests, build, public API, size,
+  clean words, licence scan, secret scan, CodeQL and dependency review are green.
+- Given a core package, When it is built, Then it has no `node:*` import, no Worker type
+  and no adapter import below `server` (lint rule).
+- Given any UI or rendered page, When the language is RTL, Then layout uses logical CSS
+  properties and no rule names a language (ADR 0010).
+
+## Out of scope
+- Business-type features (news sections, tip form, gallery content). They live in
+  separate business repos as plugins.
+- Cafe features of the earlier codebase (no user today).
+- Hosting operator tools: onboarding CLI, customer files, deploy workflows.
+- Postgres, S3 storage and SMTP email in v1 (added only on a real need).
+- A plugin sandbox. Plugins run with full trust; the docs say so.
+- Passkeys for owner reset (maybe later).
+
+## Open questions
+- How live sites of the earlier codebase move to the new baseline migration (parity suite
+  first, then one data move per site; the move script is not planned yet).
+- Are the personal and company sample texts and photos free of real names? Check file
+  by file in P12.
+- Does `@pagewell/render` keep `hono/html` as a small dependency? Decide in P14.
+- Which MCP protocol versions to support at launch? Check the current spec in P15.
+- Must an npm package exist before a trusted publisher can be added? Check before P20.
+- Plugin content: a generic core store or the plugin's own tables, per case? Decide in P19.
+
+---
+
+# Plan
+- Parts: layers from the inside out (ADR 0006): `schemas`, `i18n` → `render` → `core`
+  (services, repos, ports, plugin registry) → `knowledge`, `mcp` → `server` (Hono) →
+  `adapter-node`, `adapter-cloudflare`. Plus `admin` (static Angular SPA), `cli`,
+  `create-pagewell`, `plugin-sdk`. Ports (ADR 0004): `Db`, `Storage`, `Kv`, `PageCache`,
+  `Background`, `Scheduler`, `RateLimiter`, `Captcha`, `EmailSender`, `Assets`, `Clock`,
+  `Ids`, bundled in one `Platform` object.
+- Tests: Vitest unit tests come with each piece; core tests run on the Node SQLite test
+  driver (no `wrangler`); a database contract suite runs on `node:sqlite` and on local D1;
+  HTML snapshot tests for the default sites in one RTL and one LTR locale; HTTP contract
+  tests with fakes; Playwright E2E on adapter-node from P16; parity tests against the
+  earlier codebase before any live site moves.
+- Risks: `node:sqlite` is still experimental (one small driver file + contract suite);
+  D1 and Node SQLite drift (contract suite on both); plugin bundles push the Worker over
+  free-plan limits (split entry points, budget check per plugin); plugin migrations clash
+  with core tables (prefix rule, `pw_*` reserved); route clashes between plugins and page
+  slugs (registry check); draft data leaking into themes (published-only reader + SDK tests).
+- ADRs needed: public API snapshot check (P0 follow-up); database baseline and batch
+  semantics (P6); roles and permissions (P7); owner setup and reset without email (P9);
+  external one-time login link (P9); `hono/html` in render (P14); MCP protocol versions
+  (P15); `Platform` ports final shape (P16/P17); plugin contract v2 and content store (P19);
+  project config and CLI (P20); `1.0.0` criteria (after P21).
+
+# Tasks (1 task = 1 PR)
+Each piece: new design first, then the tested code that fits; each file read and cleaned
+before it lands; `pnpm check` green; package builds to `.js` + `.d.ts`; changeset added;
+clean-words check passes.
+
+- [x] P0: Repo skeleton — done when: first commit on `main`, CI green.
+- [x] P1: `@pagewell/i18n` (locales, normalize, slugify, dates) — done when: tests green
+  with Persian and English cases; size budget set.
+- [x] P2: `@pagewell/schemas` base (common, rich text, embed, media, user, auth, audit) —
+  done when: tests green; `zod` is the only dependency.
+- [x] P3: `@pagewell/schemas` content and site (pages, posts, blocks, menus, theme,
+  settings, review, MCP) — done when: tests green; no business-type words.
+- [ ] P4 (in progress): `@pagewell/render` pure renderer (rich text, markdown, embeds,
+  theme engine) — done when: render tests green; no `core` dependency.
+- [ ] P5: Core kernel and port types — done when: `@pagewell/core/ports` exports all
+  port types and in-memory fakes, tested.
+- [ ] P6: Database schema, baseline migration, test driver — done when: a test opens an
+  in-memory database with all tables and a guarded batch rolls back, with no `wrangler`.
+- [ ] P7: Permissions and roles — done when: role tests green, including "AI cannot
+  publish, delete or change settings".
+- [ ] P8: Modules `settings`, `audit`, slugs, `trash`, old rows — done when: module tests
+  green on the Node test driver; queries per request recorded.
+- [ ] P9: Modules `users`, `auth` (password, links, TOTP, setup link, recovery codes,
+  hosting reset, external login link), `oauth` — done when: tests green; email and
+  captcha only through ports; reset ends all sessions in a test.
+- [ ] P10: Modules `media`, `pages`, `posts`, `taxonomy`, `menus`, `redirects` — done
+  when: tests green; storage only through the `Storage` port; revisions tested.
+- [ ] P11: Modules `search`, `seo`, `forms` (contact, newsletter), `public`, `live` —
+  done when: tests green; `core/public` reads published rows only.
+- [ ] P12: Modules `proposals`, `approvals`, `review`, site draft and setup, `business`,
+  `backup`; then blocks, widgets and sandbox samples (personal, company) — done when:
+  tests green; AI proposals stay drafts only; samples checked for real names.
+- [ ] P13: `@pagewell/knowledge` — done when: tests green; texts generic; plugin texts
+  come from plugins.
+- [ ] P14: `@pagewell/render` page renderer — done when: HTML snapshot tests green for
+  the personal and company sites in one RTL and one LTR locale.
+- [ ] P15: `@pagewell/mcp` (transport-free JSON-RPC handler, core tools) — done when:
+  tool tests with fakes green; "AI tool cannot publish" test passes.
+- [ ] P16: `@pagewell/server` (admin API, `/mcp`, OAuth, public app) — done when: HTTP
+  contract tests green with fakes; public app imports only `core/public` (lint).
+- [ ] P17: `@pagewell/adapter-node` (`node:sqlite`, disk storage, timer jobs,
+  `@hono/node-server`) — done when: E2E starts the server on Node and passes a smoke run.
+- [ ] P18: `@pagewell/admin` — done when: login, page edit and draft approval pass E2E
+  on adapter-node.
+- [ ] P19: Plugin contract v2, `plugin-sdk`, `plugin-analytics` — done when: the example
+  plugin adds a content type, a route and an MCP draft tool, with SDK tests green.
+- [ ] P20: `create-pagewell` + `@pagewell/cli` (`dev`, `doctor`, `migrate`, owner reset,
+  jobs run) — done when: a generated project starts with `npm run dev`; `doctor` prints
+  only "set" or "missing"; first `0.x` release.
+- [ ] P21: `@pagewell/adapter-cloudflare` + budget check — done when: the contract suite
+  passes on local D1 and the budget check is green.
