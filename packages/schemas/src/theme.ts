@@ -1,0 +1,85 @@
+import { z } from "zod";
+
+// A theme: logic-less templates + one CSS file, written by the owner's AI or by hand. The shape and the size caps
+// live here; what a file may contain is checked in `@pagewell/render` (`checkTheme`).
+
+/** Template files every theme has; `home.html` is optional (the home page uses `page.html` without it). */
+export const THEME_REQUIRED_FILES = [
+  "layout.html",
+  "page.html",
+  "post.html",
+  "category.html",
+  "search.html",
+  "not-found.html",
+  "theme.css",
+] as const;
+/** Room for a part per kind of section (core and plugin sections) and the frame. */
+export const THEME_FILES_MAX = 100;
+export const THEME_FILE_SIZE_MAX = 60_000;
+/** Below the test preview's 200 KB per part, with room for the JSON around it. */
+export const THEME_SIZE_MAX = 180_000;
+
+/** `page.html`, `section-hero.html`, `theme.css`: lower case, a dash between words. */
+export const ThemeFileNameSchema = z
+  .string()
+  .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*\.(?:html|css)$/, "A file name like section-hero.html or theme.css");
+
+export const ThemeFilesSchema = z
+  .record(
+    ThemeFileNameSchema,
+    z.string().max(THEME_FILE_SIZE_MAX, `At most ${THEME_FILE_SIZE_MAX} characters in one file`),
+  )
+  .refine((f) => Object.keys(f).length <= THEME_FILES_MAX, `At most ${THEME_FILES_MAX} files`)
+  .refine(
+    (f) => Object.values(f).reduce((n, s) => n + s.length, 0) <= THEME_SIZE_MAX,
+    `At most ${THEME_SIZE_MAX} characters in all files together`,
+  )
+  .refine(
+    (f) =>
+      Object.keys(f)
+        .filter((n) => n.endsWith(".css"))
+        .every((n) => n === "theme.css"),
+    "The CSS is theme.css only",
+  );
+export type ThemeFiles = z.infer<typeof ThemeFilesSchema>;
+
+export const ThemeSchema = z.strictObject({
+  /** The owner's name for the theme ("Bold tiles"). */
+  name: z.string().min(1).max(80),
+  files: ThemeFilesSchema,
+});
+export type Theme = z.infer<typeof ThemeSchema>;
+
+/** A small theme fix sends only the files it changes. */
+export const ThemeFileChangesSchema = z
+  .record(ThemeFileNameSchema, z.string().max(THEME_FILE_SIZE_MAX).nullable())
+  .refine((f) => Object.keys(f).length > 0, "At least one file")
+  .describe("Only the files that change, each with its whole new text; null = take the file out");
+
+/** One finding of `checkTheme`: an error stops Apply; a note is shown to the owner and the AI. */
+export type ThemeIssue = { file: string; level: "error" | "note"; message: string; at?: number };
+
+/** What `get_theme` and the editor's Theme tab read: `code` only when asked. */
+export type ThemeView = {
+  state: "draft" | "live" | "none";
+  theme: { name: string; files: { name: string; size: number }[]; code?: ThemeFiles } | null;
+  issues: ThemeIssue[];
+};
+
+/** MCP `get_theme`. */
+export const McpGetThemeInputSchema = z.strictObject({
+  files: z.boolean().optional().describe("Add the code of every file"),
+});
+
+/** A page of the preview: a language's home or one address below it. Which languages there are is the site's;
+ *  an unknown one shows the main language. */
+export const PREVIEW_PATH = /^\/[^/?#\s]{1,20}\/(?:[^/?#\s]{1,100}\/)?$/u;
+
+/** MCP `preview_theme`. */
+export const McpPreviewThemeInputSchema = z.strictObject({
+  path: z
+    .string()
+    .max(130)
+    .regex(PREVIEW_PATH, "A page address: a language and at most one more part, each ending in /")
+    .optional(),
+});

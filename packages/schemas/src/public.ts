@@ -1,0 +1,51 @@
+import { z } from "zod";
+import { LocaleSchema, PathSchema, requiredText } from "./common.js";
+import { MAX_PAGE_SIZE } from "./pagination.js";
+
+// Query strings of the public read API (`/api/public/*`). Strict caps: anyone on the internet can call these.
+
+export const PublicSearchQuerySchema = z.object({
+  q: z.string().trim().min(1).max(100),
+  locale: LocaleSchema.optional(),
+  limit: z.coerce.number().int().min(1).max(MAX_PAGE_SIZE).default(10),
+  offset: z.coerce.number().int().min(0).max(500).default(0),
+});
+export type PublicSearchQuery = z.infer<typeof PublicSearchQuerySchema>;
+
+/** Cursor is `<publishedAt>|<id>`, made by the list itself. */
+export const PublicPostsQuerySchema = z.object({
+  locale: LocaleSchema,
+  limit: z.coerce.number().int().min(1).max(MAX_PAGE_SIZE).default(10),
+  cursor: z
+    .string()
+    .regex(/^[0-9T:.-]+Z\|[0-9A-HJKMNP-TV-Z]{26}$/, "Invalid cursor")
+    .optional(),
+});
+export type PublicPostsQuery = z.infer<typeof PublicPostsQuerySchema>;
+
+export const PublicRedirectQuerySchema = z.object({ path: PathSchema });
+export type PublicRedirectQuery = z.infer<typeof PublicRedirectQuerySchema>;
+
+// Body of `POST /api/public/contact`. `website` is a honeypot: real visitors never fill it (hidden field).
+// Control characters other than tab, line feed and carriage return, and bidi overrides (they can spoof the admin view).
+export const hasControlChars = (s: string) =>
+  Array.from(s).some((ch) => {
+    const code = ch.charCodeAt(0);
+    const bidi = (code >= 0x202a && code <= 0x202e) || (code >= 0x2066 && code <= 0x2069);
+    return (code < 32 && code !== 9 && code !== 10 && code !== 13) || code === 127 || bidi;
+  });
+
+export const ContactSubmitSchema = z.object({
+  name: requiredText(100),
+  email: z.string().trim().toLowerCase().max(254).email(),
+  message: z
+    .string()
+    .trim()
+    .min(1)
+    .max(2000)
+    .refine((s) => !hasControlChars(s), "Contains control characters"),
+  locale: LocaleSchema,
+  captchaToken: z.string().min(1).max(2048),
+  website: z.string().max(200).optional(),
+});
+export type ContactSubmit = z.infer<typeof ContactSubmitSchema>;
