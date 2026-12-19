@@ -1,5 +1,5 @@
 import type { AuditEntry, AuditListQuery } from "@pagewell/schemas";
-import { and, desc, eq, gte, lt, lte, or } from "drizzle-orm";
+import { and, desc, eq, gte, inArray, lt, lte, or } from "drizzle-orm";
 import type { Db } from "../../db/db.js";
 import { auditLog } from "../../db/schema/index.js";
 
@@ -51,4 +51,24 @@ export async function listAuditRows(db: Db, query: AuditListQuery, limit: number
 export async function deleteAuditBefore(db: Db, cutoff: string): Promise<number> {
   const rows = await db.delete(auditLog).where(lt(auditLog.createdAt, cutoff)).returning({ id: auditLog.id });
   return rows.length;
+}
+
+/**
+ * Ids among `ids` that an AI client created (a `<type>.create` row marked via AI). A hint for the
+ * AI's own view and for its own-upload rules; never a reason to give a person less. One query.
+ */
+export async function aiCreatedIds(db: Db, targetType: string, ids: readonly string[]): Promise<Set<string>> {
+  if (ids.length === 0) return new Set();
+  const rows = await db
+    .select({ id: auditLog.targetId })
+    .from(auditLog)
+    .where(
+      and(
+        eq(auditLog.action, `${targetType}.create`),
+        eq(auditLog.viaAi, true),
+        eq(auditLog.targetType, targetType),
+        inArray(auditLog.targetId, [...ids]),
+      ),
+    );
+  return new Set(rows.flatMap((r) => (r.id ? [r.id] : [])));
 }

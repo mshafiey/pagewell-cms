@@ -31,7 +31,9 @@
     "src",
     "!dist/.tsbuildinfo",
     "!dist/**/*.test.*",
+    "!dist/**/*.test-utils.*",
     "!src/**/*.test.ts",
+    "!src/**/*.test-utils.ts",
     "README.md",
     "LICENSE"
   ],
@@ -52,11 +54,12 @@
     "db:embed": "node scripts/embed-migrations.mjs"
   },
   "dependencies": {
+    "@pagewell/i18n": "workspace:*",
     "@pagewell/schemas": "workspace:*",
     "drizzle-orm": "0.45.4"
   },
   "pagewell": {
-    "gzipBudget": 57344
+    "gzipBudget": 76800
   },
   "devDependencies": {
     "drizzle-kit": "0.31.11"
