@@ -74,6 +74,7 @@ export async function createTestPlatform(
 }
 
 export type CallOptions = {
+  /** JSON, or the raw bytes of a file upload, or a form (`FormData` or URL-encoded fields). */
   body?: unknown;
   cookie?: string;
   /** `null`: send no `Origin` header. Default: the admin origin. */
@@ -82,15 +83,23 @@ export type CallOptions = {
   clientIp?: string;
 };
 
+function encode(body: unknown): { body?: BodyInit; type?: string } {
+  if (body === undefined) return {};
+  if (body instanceof ArrayBuffer) return { body, type: "application/octet-stream" };
+  if (body instanceof FormData) return { body };
+  if (body instanceof URLSearchParams) return { body, type: "application/x-www-form-urlencoded" };
+  return { body: JSON.stringify(body), type: "application/json" };
+}
+
 export type Client = (method: string, path: string, options?: CallOptions) => Promise<Response>;
 
 /** Calls `app` with `platform`, as the admin in a browser would. */
 export function clientFor(app: Hono<ServerEnv>, platform: Platform): Client {
   return (method, path, options = {}) => {
-    const headers: Record<string, string> = { "content-type": "application/json", ...options.headers };
+    const { body, type } = encode(options.body);
+    const headers: Record<string, string> = { ...(type && { "content-type": type }), ...options.headers };
     if (options.origin !== null) headers.origin = options.origin ?? ADMIN_ORIGIN;
     if (options.cookie) headers.cookie = options.cookie;
-    const body = options.body === undefined ? undefined : JSON.stringify(options.body);
     const info: RequestInfo = { platform, clientIp: options.clientIp ?? "192.0.2.1" };
     return Promise.resolve(
       app.request(new URL(path, ADMIN_ORIGIN).toString(), { method, headers, body }, info),
@@ -135,4 +144,68 @@ export async function totpCodeAt(secretB32: string, now: string): Promise<string
   const mac = new Uint8Array(await crypto.subtle.sign("HMAC", key, counter));
   const offset = (mac[19] as number) & 0xf;
   return String((new DataView(mac.buffer).getUint32(offset) & 0x7fffffff) % 1_000_000).padStart(6, "0");
+}
+
+/** A whole PNG that says 800×600 (enough for the media checks); `fill` makes two files differ. */
+export function pngFile(fill = 1): ArrayBuffer {
+  const parts: (string | number[])[] = [
+    [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0x0d],
+    "IHDR",
+    [0, 0, 3, 0x20, 0, 0, 2, 0x58, 8, 6, 0, 0, 0, 0, 0, 0, 0],
+    [0, 0, 0, 10],
+    "IDAT",
+    [0x78, 0x9c, fill, ...new Array(11).fill(0)],
+    [0, 0, 0, 0],
+    "IEND",
+    [0xae, 0x42, 0x60, 0x82],
+  ];
+  const bytes = parts.flatMap((p) => (typeof p === "string" ? [...p].map((ch) => ch.charCodeAt(0)) : p));
+  return new Uint8Array(bytes).buffer;
+}
+
+async function pkcePair() {
+  const verifier = "v".repeat(20) + crypto.randomUUID().replaceAll("-", "");
+  const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(verifier)));
+  const challenge = btoa(String.fromCharCode(...digest))
+    .replace(/\+/g, "-")
+    .replace(/\//g, "_")
+    .replace(/=+$/, "");
+  return { verifier, challenge };
+}
+
+/**
+ * An AI app connected the real way: it registers, the signed-in person allows it on the consent page,
+ * and the app swaps the code for tokens. Returns the access token.
+ */
+export async function connectAiApp(call: Client, cookie: string): Promise<string> {
+  const redirectUri = "https://ai-app.example.test/callback";
+  const reg = await call("POST", "/oauth/register", {
+    origin: null,
+    body: { client_name: "Test AI", redirect_uris: [redirectUri] },
+  });
+  const { client_id } = (await reg.json()) as { client_id: string };
+  const { verifier, challenge } = await pkcePair();
+  const ask = {
+    response_type: "code",
+    client_id,
+    redirect_uri: redirectUri,
+    code_challenge: challenge,
+    code_challenge_method: "S256",
+  };
+  const consent = await call("POST", "/api/admin/oauth/authorize", {
+    cookie,
+    body: { ...ask, approve: true },
+  });
+  const { redirectTo } = (await consent.json()) as { redirectTo: string };
+  const code = new URL(redirectTo).searchParams.get("code") ?? "";
+  const form = new URLSearchParams({
+    grant_type: "authorization_code",
+    code,
+    client_id,
+    redirect_uri: redirectUri,
+    code_verifier: verifier,
+  });
+  const token = await call("POST", "/oauth/token", { origin: null, body: form });
+  const { access_token } = (await token.json()) as { access_token: string };
+  return access_token;
 }

@@ -7,8 +7,8 @@ admin API, MCP, OAuth and the public site. It holds no platform code: an adapter
 ```ts
 import { createAdminApp } from "@pagewell/server";
 
-// Once, at startup.
-const admin = createAdminApp();
+// Once, at startup. Plugins bring their MCP tools and guides.
+const admin = createAdminApp({ mcp: { tools, guides }, siteOrigin: "https://example.com" });
 
 // Per request: the adapter's platform and the caller's address.
 const response = await admin.fetch(request, { platform, clientIp });

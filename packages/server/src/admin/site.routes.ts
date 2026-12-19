@@ -1,0 +1,106 @@
+import {
+  applySiteDraft,
+  changeSite,
+  exportSitePart,
+  getSandbox,
+  getSeoHealth,
+  getSiteDraft,
+  getSiteLists,
+  getSitePart,
+  getTheme,
+  goBackToBefore,
+  keepMySiteChange,
+  redoSiteChange,
+  sampleStarter,
+  setupSite,
+  startSandbox,
+  stopSandbox,
+  switchSandbox,
+  throwAwaySiteChanges,
+  undoSiteChange,
+} from "@pagewell/core";
+import {
+  ChangeSiteInputSchema,
+  ExportPartQuerySchema,
+  GoBackInputSchema,
+  SandboxInputSchema,
+  SitePartInputSchema,
+  SiteSetupInputSchema,
+  SiteStepInputSchema,
+  ThrowAwayInputSchema,
+} from "@pagewell/schemas";
+import { Hono } from "hono";
+import type { ServerEnv } from "../env.js";
+import { requireSession } from "../internal/session.js";
+import { validate } from "../internal/validate.js";
+
+const step = validate("json", SiteStepInputSchema);
+
+// The site preview (ADR 0021). Working in it needs `pages:edit`; apply, keep and go back also need the
+// rights to publish pages and change the look, people only. The services check them.
+export const siteDraftRoutes: Hono<ServerEnv> = new Hono<ServerEnv>()
+  .use(requireSession)
+  .get("/", async (c) => c.json(await getSiteDraft(c.get("deps"), c.get("actor"))))
+  .get("/theme", async (c) => c.json(await getTheme(c.get("deps"), c.get("actor"), true)))
+  .get("/lists", async (c) => c.json(await getSiteLists(c.get("deps"), c.get("actor"))))
+  .get("/part", validate("query", SitePartInputSchema), async (c) =>
+    c.json(await getSitePart(c.get("deps"), c.get("actor"), c.req.valid("query").key)),
+  )
+  .post("/changes", validate("json", ChangeSiteInputSchema), async (c) =>
+    c.json(await changeSite(c.get("deps"), c.get("actor"), c.req.valid("json"))),
+  )
+  .post("/undo", step, async (c) => {
+    await undoSiteChange(c.get("deps"), c.get("actor"), c.req.valid("json").step);
+    return c.body(null, 204);
+  })
+  .post("/redo", step, async (c) => {
+    await redoSiteChange(c.get("deps"), c.get("actor"), c.req.valid("json").step);
+    return c.body(null, 204);
+  })
+  .post("/throw-away", validate("json", ThrowAwayInputSchema), async (c) => {
+    await throwAwaySiteChanges(c.get("deps"), c.get("actor"), c.req.valid("json").key);
+    return c.body(null, 204);
+  })
+  .post("/keep", validate("json", SitePartInputSchema), async (c) => {
+    await keepMySiteChange(c.get("deps"), c.get("actor"), c.req.valid("json").key);
+    return c.body(null, 204);
+  })
+  .post("/apply", step, async (c) =>
+    c.json(await applySiteDraft(c.get("deps"), c.get("actor"), c.req.valid("json").step)),
+  )
+  .post("/go-back", validate("json", GoBackInputSchema), async (c) =>
+    c.json(await goBackToBefore(c.get("deps"), c.get("actor"), c.req.valid("json").applied)),
+  );
+
+// The first setup and the sandbox: the owner only, never the AI. Sample photos come from the `Assets` port.
+export const siteSetupRoutes: Hono<ServerEnv> = new Hono<ServerEnv>()
+  .use(requireSession)
+  .post("/", validate("json", SiteSetupInputSchema), async (c) => {
+    const starter = sampleStarter(c.env.platform.assets);
+    await setupSite(c.get("deps"), c.get("actor"), c.req.valid("json"), starter);
+    return c.body(null, 204);
+  });
+
+export const sandboxRoutes: Hono<ServerEnv> = new Hono<ServerEnv>()
+  .use(requireSession)
+  .get("/", async (c) => c.json(await getSandbox(c.get("deps"), c.get("actor"))))
+  .post("/start", validate("json", SandboxInputSchema), async (c) => {
+    const { preset } = c.req.valid("json");
+    return c.json(await startSandbox(c.get("deps"), c.get("actor"), preset, c.env.platform.assets));
+  })
+  .post("/switch", validate("json", SandboxInputSchema), async (c) => {
+    const { preset } = c.req.valid("json");
+    return c.json(await switchSandbox(c.get("deps"), c.get("actor"), preset, c.env.platform.assets));
+  })
+  .post("/stop", async (c) => c.json(await stopSandbox(c.get("deps"), c.get("actor"))));
+
+// Read-only views: search health and "export all" (one part per request; the admin joins them).
+export const seoRoutes: Hono<ServerEnv> = new Hono<ServerEnv>()
+  .use(requireSession)
+  .get("/health", async (c) => c.json(await getSeoHealth(c.get("deps"), c.get("actor"))));
+
+export const exportRoutes: Hono<ServerEnv> = new Hono<ServerEnv>()
+  .use(requireSession)
+  .get("/", validate("query", ExportPartQuerySchema), async (c) =>
+    c.json(await exportSitePart(c.get("deps"), c.get("actor"), c.req.valid("query").part)),
+  );

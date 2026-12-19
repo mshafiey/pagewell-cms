@@ -44,6 +44,12 @@ Option 2.
   DENY`, `nosniff`, `no-referrer`, HSTS, same-origin CORP and COOP, and `cache-control: no-store`.
 - Bodies are capped before any parse (1 MiB of JSON). Errors use one JSON shape; a 5xx is logged as
   an error, a refused request (401, 403, 429) as one warning line without the body.
+- **MCP over HTTP**: a request of the stateless revision must repeat its version, method and name
+  (tool, prompt or resource) in `MCP-Protocol-Version`, `Mcp-Method` and `Mcp-Name`; a missing or
+  different header is HTTP 400 with JSON-RPC `-32600`, so a gateway and the server never read one
+  request two ways. An unsupported version (in `_meta` or the header) is HTTP 400.
+- `/oauth/authorize` sends the browser to the admin's consent page (`/admin/oauth/authorize`) with
+  the same query; the admin SPA asks the person.
 - A reset (email or hosting link, recovery code) is a first factor like a password: the answer is
   the second-factor ticket when the person has one, never a session.
 
