@@ -118,9 +118,9 @@ clean-words check passes.
       done when: tests green; `zod` is the only dependency.
 - [x] P3: `@pagewell/schemas` content and site (pages, posts, blocks, menus, theme,
       settings, review, MCP) — done when: tests green; no business-type words.
-- [ ] P4 (in progress): `@pagewell/render` pure renderer (rich text, markdown, embeds,
+- [x] P4: `@pagewell/render` pure renderer (rich text, markdown, embeds,
       theme engine) — done when: render tests green; no `core` dependency.
-- [ ] P5: Core kernel and port types — done when: `@pagewell/core/ports` exports all
+- [x] P5: Core kernel and port types — done when: `@pagewell/core/ports` exports all
       port types and in-memory fakes, tested.
 - [ ] P6: Database schema, baseline migration, test driver — done when: a test opens an
       in-memory database with all tables and a guarded batch rolls back, with no `wrangler`.
