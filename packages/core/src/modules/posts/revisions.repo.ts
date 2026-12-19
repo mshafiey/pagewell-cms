@@ -48,3 +48,26 @@ export async function findRevisionSnapshot(db: Db, type: RevisionType, id: strin
     .limit(1);
   return row?.snapshot;
 }
+
+/**
+ * The content that was last live, as far as the kept revisions know: the newest snapshot taken while the
+ * entry was published, else the oldest snapshot (the content before the first kept change). At most 2 queries.
+ */
+export async function findLastLiveSnapshot(db: Db, type: RevisionType, id: string) {
+  const of = and(eq(revisions.entityType, type), eq(revisions.entityId, id));
+  const pick = { snapshot: revisions.snapshot };
+  const [live] = await db
+    .select(pick)
+    .from(revisions)
+    .where(and(of, sql`json_extract(${revisions.snapshot}, '$.status') = 'published'`))
+    .orderBy(desc(revisions.createdAt), desc(revisions.id))
+    .limit(1);
+  if (live) return live.snapshot;
+  const [oldest] = await db
+    .select(pick)
+    .from(revisions)
+    .where(of)
+    .orderBy(revisions.createdAt, revisions.id)
+    .limit(1);
+  return oldest?.snapshot;
+}
