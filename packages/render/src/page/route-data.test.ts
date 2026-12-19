@@ -1,0 +1,44 @@
+import type { Block } from "@pagewell/schemas";
+import { describe, expect, it } from "vitest";
+import { showList } from "./lists.js";
+import { pageData } from "./route-data.js";
+import { row, siteOf } from "./site.test-utils.js";
+
+const BLOCKS = [
+  { id: "B1", type: "hero", data: { heading: "Hi" } },
+  { id: "B2", type: "hero", hidden: true, data: { heading: "Later" } },
+  { id: "B3", type: "list-people", data: { listId: "L1" } },
+  { id: "B4", type: "latest-posts", data: { count: 1 } },
+] as unknown as Block[];
+const page = { id: "PG1", title: "About", url: "/en/about/", isHome: false, blocks: BLOCKS };
+
+function siteWithList(pick = false) {
+  const site = siteOf("en");
+  const list = {
+    type: "people",
+    texts: [{ locale: "en", name: "Team" }],
+    entries: [{ id: "e1", texts: [{ locale: "en", name: "Ana", role: "Cook" }] }],
+  } as never;
+  const shown = showList("L1", list, { locale: "en", defaultLocale: "en", hrefOf: () => undefined });
+  return { ...site, ctx: { ...site.ctx, lists: { L1: shown }, ...(pick && { pick }) } };
+}
+
+describe("pageData", () => {
+  it("leaves hidden sections out, gives list sections their list and post sections their posts", () => {
+    const data = pageData(siteWithList(), page, new Map([["", [row(1), row(2)]]]));
+    const sections = data.page.sections;
+    expect(sections.map((s) => s.id)).toEqual(["B1", "B3", "B4"]);
+    expect(sections[1]?.list).toMatchObject({
+      name: "Team",
+      entries: [{ id: "e1", name: "Ana", role: "Cook" }],
+    });
+    expect(sections[2]?.posts).toHaveLength(1);
+  });
+
+  it("keeps hidden sections and marks every word in the editor's preview", () => {
+    const data = pageData(siteWithList(true), page);
+    expect(data.page.sections.map((s) => s.id)).toEqual(["B1", "B2", "B3", "B4"]);
+    expect(data.page.title).not.toBe("About");
+    expect(data.page.title).toContain("About");
+  });
+});

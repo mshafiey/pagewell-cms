@@ -72,7 +72,6 @@ is ported piece by piece, cleaned and reviewed. Design: `docs/architecture.md`.
 
 - How live sites of the earlier codebase move to the new baseline migration (parity suite
   first, then one data move per site; the move script is not planned yet).
-- Does `@pagewell/render` keep `hono/html` as a small dependency? Decide in P14.
 - Which MCP protocol versions to support at launch? Check the current spec in P15.
 - Must an npm package exist before a trusted publisher can be added? Check before P20.
 - Plugin content: a generic core store or the plugin's own tables, per case? Decide in P19.
@@ -152,6 +151,9 @@ clean-words check passes.
       come from plugins.
 - [ ] P14: `@pagewell/render` page renderer — done when: HTML snapshot tests green for
       the personal and company sites in one RTL and one LTR locale.
+      Part A done: the pure page renderer in `render` (themed page, starter theme, platform
+      parts, brand, pick mode, route data from given rows), own HTML tag instead of `hono/html`
+      (ADR 0023). Part B: core reads the rows for it; snapshot tests of the default sites.
 - [ ] P15: `@pagewell/mcp` (transport-free JSON-RPC handler, core tools) — done when:
       tool tests with fakes green; "AI tool cannot publish" test passes.
 - [ ] P16: `@pagewell/server` (admin API, `/mcp`, OAuth, public app) — done when: HTTP
