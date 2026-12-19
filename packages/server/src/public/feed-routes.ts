@@ -16,7 +16,7 @@ const LLMS_ITEMS = 50;
 
 const ok = (c: C, body: string, type: string) =>
   c.body(body, 200, { "content-type": `${type}; charset=utf-8`, "cache-control": BROWSER_CACHE });
-const originOf = (c: C) => new URL(c.req.url).origin;
+const originOf = (c: C) => c.get("siteOrigin");
 const nameIn = (settings: Settings, locale: Locale) =>
   settings.siteName.find((n) => n.locale === locale)?.name ?? "";
 

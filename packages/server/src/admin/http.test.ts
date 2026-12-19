@@ -65,7 +65,7 @@ describe("admin API: HTTP rules", () => {
         body: "{not json",
         headers: { "content-type": "application/json", origin: "https://admin.example.test" },
       },
-      { platform },
+      { platform, clientIp: "192.0.2.1" },
     );
     expect(res.status).toBe(400);
     expect(((await res.json()) as { error: { code: string } }).error.code).toBe("validation");

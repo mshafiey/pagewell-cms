@@ -50,6 +50,19 @@ describe("createDeps", () => {
     }
   });
 
+  it("refuses a plain-http admin origin unless it is this machine", async () => {
+    const platform = await testPlatform();
+    const withOrigin = (adminOrigin: string) => () =>
+      createDeps({ ...platform, config: { ...platform.config, adminOrigin } }, "r");
+    for (const origin of ["http://admin.example.test", "http://192.168.1.5:3000", "not a url"]) {
+      expect(withOrigin(origin)).toThrow(/adminOrigin/);
+    }
+    for (const origin of ["https://admin.example.test", "http://localhost:3000", "http://127.0.0.1:8787"]) {
+      expect(withOrigin(origin)).not.toThrow();
+    }
+    expect(withOrigin("http://[::1]:3000")).not.toThrow();
+  });
+
   it("hands the services the platform's ports and config", async () => {
     const platform = await testPlatform();
     const deps = createDeps(platform, "req-1");

@@ -15,10 +15,10 @@ export const tagParam = (raw: string | null | undefined) =>
 const SEARCH = /\/search\/$/;
 
 /**
- * Live pages kept by site version + host + path. One query per request: a hit returns the stored page
+ * Live pages kept by site version + path. One query per request: a hit returns the stored page
  * with no other work, a miss draws it and stores it after the answer is sent. Any change to the
- * published site bumps the version, so an old page is never served. The host is in the key because
- * pages carry absolute links. Query strings never change a page (except `?tag=` on a category), so
+ * published site bumps the version, so an old page is never served. Absolute links come from the configured site
+ * origin, never the `Host` header, so one key serves every host name. Query strings never change a page (except `?tag=` on a category), so
  * they do not split the cache. Pages and 404 pages are stored; redirects and `no-store` answers never.
  */
 export const pageCache = createMiddleware<PublicEnv>(async (c, next) => {
@@ -28,7 +28,7 @@ export const pageCache = createMiddleware<PublicEnv>(async (c, next) => {
   const url = new URL(c.req.url);
   const tag = url.pathname.includes("/category/") ? tagParam(url.searchParams.get("tag")) : undefined;
   const filter = tag ? `?tag=${encodeURIComponent(tag)}` : "";
-  const key = new Request(`https://page-cache.local/v${version}/${url.host}${url.pathname}${filter}`);
+  const key = new Request(`https://page-cache.local/v${version}${url.pathname}${filter}`);
   const hit = await cache.match(key);
   if (hit) {
     const res = new Response(c.req.method === "HEAD" ? null : hit.body, hit);

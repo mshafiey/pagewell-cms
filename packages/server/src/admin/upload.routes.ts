@@ -15,7 +15,7 @@ const HEADERS = {
   "x-content-type-options": "nosniff",
   "x-frame-options": "DENY",
   "cross-origin-opener-policy": "same-origin",
-  "strict-transport-security": "max-age=63072000; includeSubDomains",
+  "strict-transport-security": "max-age=63072000",
   "content-security-policy":
     "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'",
 };
@@ -44,6 +44,10 @@ export const uploadRoutes: Hono<ServerEnv> = new Hono<ServerEnv>()
     return open ? page("Send a photo", form) : page("Link not valid", html`<p>${OLD}</p>`, 410);
   })
   .post("/:token", async (c) => {
+    // An old or wrong link is refused before the body is read.
+    if (!(await openUploadLink(depsOf(c), c.req.param("token")))) {
+      return page("Link not valid", html`<p>${OLD}</p>`, 410);
+    }
     const body = await c.req.parseBody().catch(() => ({}) as Record<string, unknown>);
     const file = body.file;
     if (!(file instanceof File) || file.size === 0) {

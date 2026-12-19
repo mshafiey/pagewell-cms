@@ -3,30 +3,31 @@
 Each lasting design choice has one short record here (ADR 0001). Copy
 [`0000-template.md`](0000-template.md) and take the next free number.
 
-| ADR                                                         | Title                                                        | Status   |
-| ----------------------------------------------------------- | ------------------------------------------------------------ | -------- |
-| [0001](0001-record-decisions-as-adrs.md)                    | Record decisions as ADRs                                     | proposed |
-| [0002](0002-licence-agpl-and-cla.md)                        | Licence AGPL-3.0 with a CLA                                  | proposed |
-| [0003](0003-mcp-first-scope.md)                             | MCP-first CMS core: scope                                    | proposed |
-| [0004](0004-ports-and-adapters.md)                          | Ports and adapters: no platform in core                      | proposed |
-| [0005](0005-sqlite-only-v1.md)                              | SQLite dialect only in v1                                    | proposed |
-| [0006](0006-package-layout.md)                              | Package layout and public API                                | proposed |
-| [0007](0007-ai-drafts-only.md)                              | AI can create and edit drafts only                           | proposed |
-| [0008](0008-published-only-public-rendering.md)             | Public pages from published rows only                        | proposed |
-| [0009](0009-validation-with-zod.md)                         | Validate all input with Zod; never store or render raw HTML  | proposed |
-| [0010](0010-rtl-safe-styling-and-no-hard-coded-language.md) | RTL-safe styling and no hard-coded language                  | proposed |
-| [0011](0011-release-and-versioning.md)                      | Build, release and versioning                                | proposed |
-| [0012](0012-security-baseline.md)                           | Security baseline                                            | proposed |
-| [0013](0013-workspace-source-condition.md)                  | Workspace packages resolve to source in tests                | proposed |
-| [0014](0014-core-ports-and-fakes.md)                        | Core ports: where they live and how core stays platform-free | proposed |
-| [0015](0015-database-driver-and-baseline.md)                | Database: Node driver, batch contract and baseline migration | proposed |
-| [0016](0016-roles-and-permissions-in-code.md)               | Roles and permissions live in code                           | proposed |
-| [0017](0017-services-take-deps.md)                          | Services take `Deps` built from the platform                 | proposed |
-| [0018](0018-owner-setup-and-recovery-without-email.md)      | Owner setup and account recovery without email               | proposed |
-| [0019](0019-external-one-time-login-link.md)                | External one-time sign-in link for a linked identity         | proposed |
-| [0020](0020-password-cost-and-guessing-limits.md)           | Password hash cost and limits on guessing                    | proposed |
-| [0021](0021-one-site-preview-applied-in-one-batch.md)       | One site preview, applied in one batch                       | proposed |
-| [0022](0022-sandbox-samples-in-list-form.md)                | Sandbox samples live in core, written in list form           | proposed |
-| [0023](0023-page-renderer-without-hono-html.md)             | The page renderer: pure, in `render`, with its own HTML tag  | proposed |
-| [0024](0024-mcp-protocol-versions-and-stateless-handler.md) | MCP protocol versions and a stateless handler                | proposed |
-| [0025](0025-server-apps-and-request-info.md)                | Server apps, request info and HTTP security                  | proposed |
+| ADR                                                         | Title                                                         | Status   |
+| ----------------------------------------------------------- | ------------------------------------------------------------- | -------- |
+| [0001](0001-record-decisions-as-adrs.md)                    | Record decisions as ADRs                                      | proposed |
+| [0002](0002-licence-agpl-and-cla.md)                        | Licence AGPL-3.0 with a CLA                                   | proposed |
+| [0003](0003-mcp-first-scope.md)                             | MCP-first CMS core: scope                                     | proposed |
+| [0004](0004-ports-and-adapters.md)                          | Ports and adapters: no platform in core                       | proposed |
+| [0005](0005-sqlite-only-v1.md)                              | SQLite dialect only in v1                                     | proposed |
+| [0006](0006-package-layout.md)                              | Package layout and public API                                 | proposed |
+| [0007](0007-ai-drafts-only.md)                              | AI can create and edit drafts only                            | proposed |
+| [0008](0008-published-only-public-rendering.md)             | Public pages from published rows only                         | proposed |
+| [0009](0009-validation-with-zod.md)                         | Validate all input with Zod; never store or render raw HTML   | proposed |
+| [0010](0010-rtl-safe-styling-and-no-hard-coded-language.md) | RTL-safe styling and no hard-coded language                   | proposed |
+| [0011](0011-release-and-versioning.md)                      | Build, release and versioning                                 | proposed |
+| [0012](0012-security-baseline.md)                           | Security baseline                                             | proposed |
+| [0013](0013-workspace-source-condition.md)                  | Workspace packages resolve to source in tests                 | proposed |
+| [0014](0014-core-ports-and-fakes.md)                        | Core ports: where they live and how core stays platform-free  | proposed |
+| [0015](0015-database-driver-and-baseline.md)                | Database: Node driver, batch contract and baseline migration  | proposed |
+| [0016](0016-roles-and-permissions-in-code.md)               | Roles and permissions live in code                            | proposed |
+| [0017](0017-services-take-deps.md)                          | Services take `Deps` built from the platform                  | proposed |
+| [0018](0018-owner-setup-and-recovery-without-email.md)      | Owner setup and account recovery without email                | proposed |
+| [0019](0019-external-one-time-login-link.md)                | External one-time sign-in link for a linked identity          | proposed |
+| [0020](0020-password-cost-and-guessing-limits.md)           | Password hash cost and limits on guessing                     | proposed |
+| [0021](0021-one-site-preview-applied-in-one-batch.md)       | One site preview, applied in one batch                        | proposed |
+| [0022](0022-sandbox-samples-in-list-form.md)                | Sandbox samples live in core, written in list form            | proposed |
+| [0023](0023-page-renderer-without-hono-html.md)             | The page renderer: pure, in `render`, with its own HTML tag   | proposed |
+| [0024](0024-mcp-protocol-versions-and-stateless-handler.md) | MCP protocol versions and a stateless handler                 | proposed |
+| [0025](0025-server-apps-and-request-info.md)                | Server apps, request info and HTTP security                   | proposed |
+| [0026](0026-http-security-review-fixes.md)                  | HTTP security review: site origin, caller address, plain http | proposed |
