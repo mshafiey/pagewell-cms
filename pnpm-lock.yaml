@@ -234,6 +234,21 @@ importers:
         specifier: workspace:*
         version: link:../schemas
 
+  packages/mcp:
+    dependencies:
+      '@pagewell/core':
+        specifier: workspace:*
+        version: link:../core
+      '@pagewell/knowledge':
+        specifier: workspace:*
+        version: link:../knowledge
+      '@pagewell/render':
+        specifier: workspace:*
+        version: link:../render
+      '@pagewell/schemas':
+        specifier: workspace:*
+        version: link:../schemas
+
   packages/render:
     dependencies:
       '@pagewell/i18n':

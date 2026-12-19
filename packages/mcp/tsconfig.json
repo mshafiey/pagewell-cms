@@ -1,0 +1,18 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "rootDir": "src",
+    "outDir": "dist",
+    "tsBuildInfoFile": "dist/.tsbuildinfo",
+    // Web-standard globals only, like core: the handler runs on Node and on Workers.
+    "lib": ["ES2023", "WebWorker"],
+    "types": []
+  },
+  "include": ["src"],
+  "references": [
+    { "path": "../core" },
+    { "path": "../knowledge" },
+    { "path": "../render" },
+    { "path": "../schemas" }
+  ]
+}

@@ -1,0 +1,46 @@
+{
+  "name": "@pagewell/mcp",
+  "version": "0.0.0",
+  "description": "Pagewell MCP server: the owner's AI tools on top of the core services, as a stateless, transport-free JSON-RPC handler.",
+  "license": "AGPL-3.0-only",
+  "type": "module",
+  "exports": {
+    ".": {
+      "@pagewell/source": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "src",
+    "!dist/.tsbuildinfo",
+    "!dist/**/*.test.*",
+    "!dist/**/*.test-utils.*",
+    "!src/**/*.test.ts",
+    "!src/**/*.test-utils.ts",
+    "README.md",
+    "LICENSE"
+  ],
+  "sideEffects": false,
+  "engines": {
+    "node": ">=22.13"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/mshafiey/pagewell-cms.git",
+    "directory": "packages/mcp"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "dependencies": {
+    "@pagewell/core": "workspace:*",
+    "@pagewell/knowledge": "workspace:*",
+    "@pagewell/render": "workspace:*",
+    "@pagewell/schemas": "workspace:*"
+  },
+  "pagewell": {
+    "gzipBudget": 32768
+  }
+}

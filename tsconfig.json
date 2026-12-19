@@ -16,6 +16,7 @@
     { "path": "packages/schemas" },
     { "path": "packages/render" },
     { "path": "packages/core" },
-    { "path": "packages/knowledge" }
+    { "path": "packages/knowledge" },
+    { "path": "packages/mcp" }
   ]
 }
