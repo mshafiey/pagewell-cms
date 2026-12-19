@@ -2,7 +2,7 @@ import { sql } from "drizzle-orm";
 import { beforeAll, describe, expect, it } from "vitest";
 import { passkeys } from "../../db/schema/index.js";
 import { accountOverview } from "./account.service.js";
-import { createAuthTestEnv, SECRET, USER } from "./auth.test.helpers.js";
+import { createAuthTestEnv, USER } from "./auth.test.helpers.js";
 import { createSession, getSession, revokeSession } from "./sessions.service.js";
 import { enrollTotp } from "./totp.service.js";
 

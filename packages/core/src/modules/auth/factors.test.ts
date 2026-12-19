@@ -1,7 +1,7 @@
 import { eq, sql } from "drizzle-orm";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { auditLog, passkeys, sessions, totpSecrets, userPasswords } from "../../db/schema/index.js";
-import { createAuthTestEnv, SECRET, USER } from "./auth.test.helpers.js";
+import { createAuthTestEnv, USER } from "./auth.test.helpers.js";
 import { disableOwnTotp, type FactorSession, removeOwnPasskey } from "./factors.service.js";
 import { setPassword } from "./password.service.js";
 import { createSession, getSession } from "./sessions.service.js";
