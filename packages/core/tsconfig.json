@@ -10,5 +10,5 @@
     "types": []
   },
   "include": ["src"],
-  "references": [{ "path": "../schemas" }]
+  "references": [{ "path": "../i18n" }, { "path": "../schemas" }]
 }

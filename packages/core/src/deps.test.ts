@@ -41,6 +41,7 @@ describe("createDeps", () => {
     const deps = createDeps(platform, "req-1");
     expect(deps.db).toBe(platform.db);
     expect(deps.kv).toBe(platform.kv);
+    expect(deps.storage).toBe(platform.storage);
     expect(deps.clock).toBe(platform.clock);
     expect(deps.config.allowedPlugins).toEqual([]);
   });

@@ -45,6 +45,27 @@ export {
   revokeSession,
   type SessionMeta,
 } from "./modules/auth/sessions.service.js";
+export { fixOwnMediaAlt } from "./modules/media/media.alt.js";
+export { type UploadOnce, uploadMediaOnce } from "./modules/media/media.once.js";
+export { listMediaWithOrigin } from "./modules/media/media.origin.js";
+export { replaceMediaFile } from "./modules/media/media.replace.js";
+export { httpMetadataFor, mediaKeyFromPath } from "./modules/media/media.rules.js";
+export {
+  addMediaVariant,
+  deleteMedia,
+  getMedia,
+  listMedia,
+  MEDIA_DAILY_BYTES_PER_PERSON,
+  MEDIA_PURGE_AFTER_DAYS,
+  MEDIA_SITE_QUOTA_BYTES,
+  type MediaPage,
+  purgeDeletedMedia,
+  updateMedia,
+  uploadMedia,
+  VARIANT_WINDOW_MINUTES,
+} from "./modules/media/media.service.js";
+export { getMediaUsage, getMediaUses } from "./modules/media/media.usage.js";
+export { uploadMediaFromUrl } from "./modules/media/upload-url.js";
 export { DEFAULT_BRAND, DEFAULT_SETTINGS } from "./modules/settings/settings.defaults.js";
 export {
   loadStoredSettings,

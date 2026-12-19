@@ -134,6 +134,7 @@ clean-words check passes.
       captcha only through ports; reset ends all sessions in a test.
 - [ ] P10: Modules `media`, `pages`, `posts`, `taxonomy`, `menus`, `redirects` — done
       when: tests green; storage only through the `Storage` port; revisions tested.
+      Media landed first (link and file serving wait for P9 and P16; the sandbox guard for P12).
 - [ ] P11: Modules `search`, `seo`, `forms` (contact, newsletter), `public`, `live` —
       done when: tests green; `core/public` reads published rows only.
 - [ ] P12: Modules `proposals`, `approvals`, `review`, site draft and setup, `business`,

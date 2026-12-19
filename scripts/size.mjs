@@ -8,7 +8,7 @@ import { gzipSync } from "node:zlib";
 function gzipSizeOfJs(dir) {
   let total = 0;
   for (const file of readdirSync(dir, { recursive: true, encoding: "utf8" })) {
-    if (file.endsWith(".js") && !file.includes(".test.")) {
+    if (file.endsWith(".js") && !file.includes(".test.") && !file.includes(".test-utils.")) {
       total += gzipSync(readFileSync(join(dir, file))).length;
     }
   }

@@ -13,6 +13,7 @@ import { seqIds } from "../ports/ids.js";
 import { type MemoryKv, memoryKv } from "../ports/kv.js";
 import { type LogEntry, memoryLogSink } from "../ports/log-sink.js";
 import type { CoreConfig } from "../ports/platform.js";
+import { type MemoryStorage, memoryStorage } from "../ports/storage.js";
 
 type NodeSqlite = { DatabaseSync: new (path: string) => SyncSqlite };
 type NodeProcess = { getBuiltinModule?(id: string): unknown };
@@ -51,6 +52,7 @@ export type TestDeps = {
   deps: Deps;
   clock: FixedClock;
   kv: MemoryKv;
+  storage: MemoryStorage;
   /** SQL of each query since the database was made. Empty it (`length = 0`) before a request. */
   queries: string[];
   logs: readonly LogEntry[];
@@ -62,6 +64,7 @@ export async function createTestDeps(config: Partial<CoreConfig> = {}): Promise<
   const db = await createTestDb({ onQuery: (sql) => queries.push(sql) });
   const clock = fixedClock();
   const kv = memoryKv(clock);
+  const storage = memoryStorage({ clock });
   const { sink, entries } = memoryLogSink();
   const log = createLogger("test", sink);
   const fullConfig: CoreConfig = {
@@ -70,6 +73,15 @@ export async function createTestDeps(config: Partial<CoreConfig> = {}): Promise<
     authSecret: "test-secret-not-for-production",
     ...config,
   };
-  const deps: Deps = { db, kv, clock, ids: seqIds(), config: fullConfig, hooks: createHooks(log), log };
-  return { deps, clock, kv, queries, logs: entries };
+  const deps: Deps = {
+    db,
+    kv,
+    storage,
+    clock,
+    ids: seqIds(),
+    config: fullConfig,
+    hooks: createHooks(log),
+    log,
+  };
+  return { deps, clock, kv, storage, queries, logs: entries };
 }
