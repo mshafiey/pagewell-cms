@@ -1,0 +1,178 @@
+import type { ContentStatus, Post, PostCounts, PostListQuery, ReviewNote } from "@pagewell/schemas";
+import { and, desc, eq, exists, inArray, isNotNull, isNull, lt, or, type SQL, sql } from "drizzle-orm";
+import type { BatchItem } from "drizzle-orm/batch";
+import { type Db, guardedUpdatedAt, runBatch, runGuarded } from "../../db/db.js";
+import { posts, postTags, postTranslations } from "../../db/schema/index.js";
+import { aiTouched, countEntries } from "../entry-queries.js";
+
+type PostRow = typeof posts.$inferSelect;
+
+function toPost(row: PostRow, translations: Post["translations"], tagIds: string[]): Post {
+  const { type: _type, ...rest } = row;
+  return { ...rest, tagIds, translations };
+}
+
+type TranslationRow = typeof postTranslations.$inferSelect;
+
+function toTranslation({ postId: _postId, ...t }: TranslationRow) {
+  return {
+    ...t,
+    summary: t.summary ?? undefined,
+    seoTitle: t.seoTitle ?? undefined,
+    seoDescription: t.seoDescription ?? undefined,
+  };
+}
+
+/** Posts with translations and tags: 3 queries for any number of ids. Order follows `ids`. */
+export async function loadPosts(db: Db, ids: string[]): Promise<Post[]> {
+  if (ids.length === 0) return [];
+  const [rows, trs, tags] = await Promise.all([
+    db
+      .select()
+      .from(posts)
+      .where(and(inArray(posts.id, ids), eq(posts.type, "post"))),
+    db.select().from(postTranslations).where(inArray(postTranslations.postId, ids)),
+    db.select().from(postTags).where(inArray(postTags.postId, ids)),
+  ]);
+  const byId = new Map(rows.map((r) => [r.id, r]));
+  return ids.flatMap((id) => {
+    const row = byId.get(id);
+    if (!row) return [];
+    const translations = trs
+      .filter((t) => t.postId === id)
+      .map(toTranslation)
+      .sort((a, b) => a.locale.localeCompare(b.locale)) as Post["translations"];
+    const tagIds = tags
+      .filter((t) => t.postId === id)
+      .map((t) => t.tagId)
+      .sort();
+    return [toPost(row, translations, tagIds)];
+  });
+}
+
+export async function findPost(db: Db, id: string): Promise<Post | undefined> {
+  return (await loadPosts(db, [id]))[0];
+}
+
+// `!` is the LIKE escape character (declared with ESCAPE below): SQLite has no default one.
+const escapeLike = (s: string) => s.replace(/[!%_]/g, (c) => `!${c}`);
+
+/** Title or summary contains `q` (both stored normalized). */
+function matchesText(q: string): SQL {
+  const like = `%${escapeLike(q)}%`;
+  return sql`(${postTranslations.title} LIKE ${like} ESCAPE '!' OR ${postTranslations.summary} LIKE ${like} ESCAPE '!')`;
+}
+
+/** Newest update first. Cursor `<updatedAt>|<id>`. Returns up to `limit` rows (one query). */
+export async function listPostIds(db: Db, query: PostListQuery, q: string | undefined, limit: number) {
+  const [cursorAt, cursorId] = query.cursor?.split("|") ?? [];
+  const translation = (extra: SQL | undefined) =>
+    db
+      .select({ one: postTranslations.postId })
+      .from(postTranslations)
+      .where(and(eq(postTranslations.postId, posts.id), extra));
+  const where = and(
+    eq(posts.type, "post"),
+    query.trashed === "true" ? isNotNull(posts.trashedAt) : isNull(posts.trashedAt),
+    query.status ? eq(posts.status, query.status) : undefined,
+    query.categoryId ? eq(posts.categoryId, query.categoryId) : undefined,
+    query.authorId ? eq(posts.authorId, query.authorId) : undefined,
+    query.locale ? exists(translation(eq(postTranslations.locale, query.locale))) : undefined,
+    query.ai === "true" ? aiTouched(db, posts, "post") : undefined,
+    q ? exists(translation(matchesText(q))) : undefined,
+    cursorAt && cursorId
+      ? or(lt(posts.updatedAt, cursorAt), and(eq(posts.updatedAt, cursorAt), lt(posts.id, cursorId)))
+      : undefined,
+  );
+  return db
+    .select({ id: posts.id, updatedAt: posts.updatedAt })
+    .from(posts)
+    .where(where)
+    .orderBy(desc(posts.updatedAt), desc(posts.id))
+    .limit(limit);
+}
+
+/** Counts for the posts list tabs (one query). */
+export function countPostTabs(db: Db): Promise<PostCounts> {
+  return countEntries(db, posts, "post", eq(posts.type, "post"));
+}
+
+function childStatements(db: Db, post: Post): BatchItem<"sqlite">[] {
+  const trs = post.translations.map((t) => ({ ...t, postId: post.id }));
+  const tags = post.tagIds.map((tagId) => ({ postId: post.id, tagId }));
+  return [
+    db.insert(postTranslations).values(trs),
+    ...(tags.length ? [db.insert(postTags).values(tags)] : []),
+  ];
+}
+
+const contentColumns = (p: Post) => ({
+  categoryId: p.categoryId,
+  coverMediaId: p.coverMediaId,
+  updatedAt: p.updatedAt,
+});
+
+export async function insertPost(db: Db, post: Post) {
+  const { translations: _t, tagIds: _g, ...row } = post;
+  await runBatch(db, [db.insert(posts).values({ ...row, type: "post" }), ...childStatements(db, post)]);
+}
+
+/**
+ * Replaces content (columns, translations, tags). `before` statements run first in the same batch
+ * (the revision snapshot), so a failed save never leaves a stray revision.
+ */
+export function replacePostContent(db: Db, post: Post, seen: Post, before: BatchItem<"sqlite">[]) {
+  // False when the post changed since the service read `seen` (status or updatedAt): nothing is written.
+  return runGuarded(db, [
+    ...before,
+    db
+      .update(posts)
+      .set({ ...contentColumns(post), updatedAt: guardedUpdatedAt(seen, post.updatedAt) })
+      .where(and(eq(posts.id, post.id), eq(posts.type, "post"))),
+    db.delete(postTranslations).where(eq(postTranslations.postId, post.id)),
+    db.delete(postTags).where(eq(postTags.postId, post.id)),
+    ...childStatements(db, post),
+  ]);
+}
+
+type Workflow = {
+  status: ContentStatus;
+  publishAt: string | null;
+  publishedAt: string | null;
+  updatedAt: string;
+  reviewNote: ReviewNote | null;
+};
+
+/** Changes status only if it is still `from` (the status the rules read). False = changed meanwhile. */
+export async function updateWorkflow(db: Db, id: string, from: ContentStatus, to: Workflow) {
+  const rows = await db
+    .update(posts)
+    .set(to)
+    .where(and(eq(posts.id, id), eq(posts.type, "post"), eq(posts.status, from), isNull(posts.trashedAt)))
+    .returning({ id: posts.id });
+  return rows.length > 0;
+}
+
+/** Moves a draft or in-review post to the trash. False = it was published or trashed meanwhile. */
+export async function trashDraft(db: Db, id: string, now: string) {
+  const rows = await db
+    .update(posts)
+    .set({ trashedAt: now, updatedAt: now })
+    .where(
+      and(
+        eq(posts.id, id),
+        eq(posts.type, "post"),
+        isNull(posts.trashedAt),
+        inArray(posts.status, ["draft", "in_review"]),
+      ),
+    )
+    .returning({ id: posts.id });
+  return rows.length > 0;
+}
+
+export async function untrash(db: Db, id: string, now: string) {
+  await db
+    .update(posts)
+    .set({ trashedAt: null, updatedAt: now })
+    .where(and(eq(posts.id, id), eq(posts.type, "post")));
+}

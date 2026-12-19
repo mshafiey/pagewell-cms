@@ -1,4 +1,5 @@
 export type { Actor } from "./actor.js";
+export { type BlockIssue, parseBlocks } from "./blocks/registry.js";
 export { createDeps, type Deps } from "./deps.js";
 export {
   AppError,
@@ -121,6 +122,37 @@ export {
   type TokenResponse,
   verifyAccessToken,
 } from "./modules/oauth/oauth-tokens.service.js";
+export {
+  listPageRevisions,
+  restorePage,
+  restorePageRevision,
+  trashPage,
+} from "./modules/pages/pages.history.js";
+export {
+  changePageBlocks,
+  countPages,
+  createPage,
+  getPage,
+  listPages,
+  type PagePage,
+  setHomePage,
+  transitionPage,
+  updatePage,
+} from "./modules/pages/pages.service.js";
+export {
+  canEditPost,
+  countPosts,
+  createPost,
+  getPost,
+  listPostRevisions,
+  listPosts,
+  type PostPage,
+  restorePost,
+  restorePostRevision,
+  transitionPost,
+  trashPost,
+  updatePost,
+} from "./modules/posts/posts.service.js";
 export { MAX_REDIRECTS } from "./modules/redirects/redirects.repo.js";
 export {
   createRedirect,
@@ -136,7 +168,12 @@ export {
   type SettingsSnapshot,
 } from "./modules/settings/settings.load.js";
 export { getSettings, SETTINGS_CACHE_KEY, updateSettings } from "./modules/settings/settings.service.js";
-export { emitSiteChanged, requireHumanPermission, type SiteArea } from "./modules/site-changed.js";
+export {
+  type ContentEvent,
+  emitSiteChanged,
+  requireHumanPermission,
+  type SiteArea,
+} from "./modules/site-changed.js";
 export { assertSlugsFree, type LocaleSlug } from "./modules/slugs.js";
 export { MAX_CATEGORY_DEPTH } from "./modules/taxonomy/taxonomy.rules.js";
 export {

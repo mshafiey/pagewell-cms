@@ -132,9 +132,10 @@ clean-words check passes.
       hosting reset, external login link), `oauth` — done when: tests green; email and
       captcha only through ports; reset ends all sessions in a test. Every user has a
       username, email is optional (ADR 0018); external link (ADR 0019); passkeys kept.
-- [ ] P10: Modules `media`, `pages`, `posts`, `taxonomy`, `menus`, `redirects` — done
+- [x] P10: Modules `media`, `pages`, `posts`, `taxonomy`, `menus`, `redirects` — done
       when: tests green; storage only through the `Storage` port; revisions tested.
-      Media landed first (link and file serving wait for P9 and P16; the sandbox guard for P12).
+      Come with their callers: the upload link (P15), file serving (P16), scheduled publish (P11),
+      review-note sync and the sandbox guard (P12).
 - [ ] P11: Modules `search`, `seo`, `forms` (contact, newsletter), `public`, `live` —
       done when: tests green; `core/public` reads published rows only.
 - [ ] P12: Modules `proposals`, `approvals`, `review`, site draft and setup, `business`,
