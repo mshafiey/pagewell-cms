@@ -1,10 +1,11 @@
-import { type Role, RoleSchema } from "@pagewell/schemas";
+import { type Role, RoleSchema, type SecurityNotice } from "@pagewell/schemas";
 import { and, eq, isNull, ne } from "drizzle-orm";
 import { sessions, userRoles, users } from "../../db/schema/index.js";
 import type { Deps } from "../../deps.js";
 import { AppError } from "../../errors.js";
 import { recordAudit } from "../audit/audit.service.js";
 import { hashIp, randomToken, sha256Hex } from "./crypto.js";
+import { pendingNotice } from "./notice.js";
 
 // 12 h idle, 7 days at most; only the SHA-256 of the token is stored.
 export const SESSION_IDLE_MS = 12 * 60 * 60 * 1000;
@@ -32,14 +33,15 @@ const unauthenticated = () => new AppError("unauthenticated", "Sign in required"
 /**
  * A new session for a user who just proved a login factor. `replacesToken` (the old cookie, if
  * any) is revoked in the same batch: the session id always rotates on login. Every sign-in is in
- * the audit log (`auth.login`).
+ * the audit log (`auth.login`). `notice`: a password reset since the last sign-in, to show once.
  */
 export async function createSession(
   deps: Deps,
   userId: string,
   meta: SessionMeta,
   replacesToken?: string,
-): Promise<{ token: string; expiresAt: string }> {
+): Promise<{ token: string; expiresAt: string; notice: SecurityNotice | null }> {
+  const notice = await pendingNotice(deps, userId);
   const now = deps.clock.now();
   const token = randomToken();
   const expiresAt = plusMs(now, SESSION_MAX_MS);
@@ -73,7 +75,7 @@ export async function createSession(
     meta: { method: meta.method },
     ...(ipHash && { ipHash }),
   });
-  return { token, expiresAt };
+  return { token, expiresAt, notice };
 }
 
 /** The session behind a cookie token, or `unauthenticated` (unknown, revoked, idle, expired, user disabled). */

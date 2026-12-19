@@ -23,3 +23,4 @@ Each lasting design choice has one short record here (ADR 0001). Copy
 | [0016](0016-roles-and-permissions-in-code.md)               | Roles and permissions live in code                           | proposed |
 | [0017](0017-services-take-deps.md)                          | Services take `Deps` built from the platform                 | proposed |
 | [0018](0018-owner-setup-and-recovery-without-email.md)      | Owner setup and account recovery without email               | proposed |
+| [0019](0019-external-one-time-login-link.md)                | External one-time sign-in link for a linked identity         | proposed |
