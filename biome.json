@@ -10,6 +10,7 @@
       "!CODE_OF_CONDUCT.md",
       "!.changeset/*.md",
       "!**/*.gen.ts",
+      "!**/__snapshots__",
       "!packages/core/migrations/meta"
     ]
   },

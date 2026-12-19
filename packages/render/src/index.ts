@@ -18,7 +18,7 @@ export {
 export { isDrawn, postsWanted, type SectionMore } from "./page/section-posts.js";
 export { sectionsData } from "./page/sections.js";
 export { NO_SCRIPTS } from "./page/seo.js";
-export { cardOf, listsData, postData, siteBase } from "./page/site-data.js";
+export { cardOf, listsData, postData, type SiteLink, siteBase } from "./page/site-data.js";
 export { type PostBody, routeData, siteMap } from "./page/site-map.js";
 export { STARTER_LIVE, STARTER_THEME } from "./page/starter/index.js";
 export type {

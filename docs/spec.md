@@ -148,11 +148,13 @@ clean-words check passes.
       were replaced with made-up ones; photos are Pexels stock with no names.
 - [x] P13: `@pagewell/knowledge` — done when: tests green; texts generic; plugin texts
       come from plugins.
-- [ ] P14: `@pagewell/render` page renderer — done when: HTML snapshot tests green for
+- [x] P14: `@pagewell/render` page renderer — done when: HTML snapshot tests green for
       the personal and company sites in one RTL and one LTR locale.
-      Part A done: the pure page renderer in `render` (themed page, starter theme, platform
-      parts, brand, pick mode, route data from given rows), own HTML tag instead of `hono/html`
-      (ADR 0023). Part B: core reads the rows for it; snapshot tests of the default sites.
+      The pure page renderer lives in `render` (themed page, starter theme, platform parts,
+      brand, pick mode, route data from given rows) with its own HTML tag instead of
+      `hono/html` (ADR 0023). Core's public side reads the rows for it (`buildSiteView`,
+      `livePageData`, `buildSiteData`); the home pages of both samples in `fa` and `en` are
+      file snapshots.
 - [x] P15: `@pagewell/mcp` (transport-free JSON-RPC handler, core tools) — done when:
       tool tests with fakes green; "AI tool cannot publish" test passes.
       Part A done: `createMcpServer` with the stateless `2026-07-28` revision and the handshake
