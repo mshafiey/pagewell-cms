@@ -136,8 +136,9 @@ clean-words check passes.
       when: tests green; storage only through the `Storage` port; revisions tested.
       Come with their callers: the upload link (P15), file serving (P16), scheduled publish (P11),
       review-note sync and the sandbox guard (P12).
-- [ ] P11: Modules `search`, `seo`, `forms` (contact, newsletter), `public`, `live` —
-      done when: tests green; `core/public` reads published rows only.
+- [x] P11: Modules `search`, `seo`, `forms` (contact, newsletter), `public`, `live` —
+      done when: tests green; `core/public` reads published rows only. Scheduled publish
+      covers posts and pages; the old blocks-as-rich-text fallback was not ported.
 - [ ] P12: Modules `proposals`, `approvals`, `review`, site draft and setup, `business`,
       `backup`; then blocks, widgets and sandbox samples (personal, company) — done when:
       tests green; AI proposals stay drafts only; samples checked for real names.

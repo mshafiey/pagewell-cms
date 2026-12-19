@@ -15,6 +15,11 @@
       "types": "./dist/ports/index.d.ts",
       "import": "./dist/ports/index.js"
     },
+    "./public": {
+      "@pagewell/source": "./src/public/index.ts",
+      "types": "./dist/public/index.d.ts",
+      "import": "./dist/public/index.js"
+    },
     "./db": {
       "@pagewell/source": "./src/db/index.ts",
       "types": "./dist/db/index.d.ts",
@@ -60,7 +65,7 @@
     "drizzle-orm": "0.45.4"
   },
   "pagewell": {
-    "gzipBudget": 155648
+    "gzipBudget": 159744
   },
   "devDependencies": {
     "drizzle-kit": "0.31.11"

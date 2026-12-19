@@ -1,0 +1,47 @@
+import { and, eq, isNotNull, isNull } from "drizzle-orm";
+import { media, pages, posts, postTranslations } from "../../db/schema/index.js";
+import type { Deps } from "../../deps.js";
+
+// The conditions every public read shares: published and not in the trash. Drafts, items in
+// review, scheduled items and trashed items never match.
+
+/** What the public read side needs: the database only. */
+export type ReadDeps = Pick<Deps, "db">;
+
+export const livePost = and(
+  eq(posts.type, "post"),
+  eq(posts.status, "published"),
+  isNull(posts.trashedAt),
+  isNotNull(posts.publishedAt),
+);
+export const livePage = and(eq(pages.status, "published"), isNull(pages.trashedAt));
+export const coverJoin = and(eq(media.id, posts.coverMediaId), isNull(media.deletedAt));
+
+/** Post translations in one language, for an inner join. */
+export const postIn = (locale: string) =>
+  and(eq(postTranslations.postId, posts.id), eq(postTranslations.locale, locale));
+
+export const cardColumns = {
+  id: posts.id,
+  slug: postTranslations.slug,
+  title: postTranslations.title,
+  summary: postTranslations.summary,
+  publishedAt: posts.publishedAt,
+  categoryId: posts.categoryId,
+  coverKey: media.key,
+  coverWidth: media.width,
+  coverHeight: media.height,
+};
+
+/** A post as a list shows it. */
+export type LiveCardRow = {
+  id: string;
+  slug: string;
+  title: string;
+  summary: string | null;
+  publishedAt: string;
+  categoryId: string | null;
+  coverKey: string | null;
+  coverWidth: number | null;
+  coverHeight: number | null;
+};
