@@ -1,0 +1,45 @@
+{
+  "name": "@pagewell/server",
+  "version": "0.0.0",
+  "description": "Pagewell HTTP layer: the Hono apps for the admin API, MCP, OAuth and the public site, built from a Platform of ports.",
+  "license": "AGPL-3.0-only",
+  "type": "module",
+  "exports": {
+    ".": {
+      "@pagewell/source": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "src",
+    "!dist/.tsbuildinfo",
+    "!dist/**/*.test.*",
+    "!dist/**/*.test-utils.*",
+    "!src/**/*.test.ts",
+    "!src/**/*.test-utils.ts",
+    "README.md",
+    "LICENSE"
+  ],
+  "sideEffects": false,
+  "engines": {
+    "node": ">=22.13"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/mshafiey/pagewell-cms.git",
+    "directory": "packages/server"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "dependencies": {
+    "@pagewell/core": "workspace:*",
+    "@pagewell/schemas": "workspace:*",
+    "hono": "4.13.27"
+  },
+  "pagewell": {
+    "gzipBudget": 30720
+  }
+}

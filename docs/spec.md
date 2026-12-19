@@ -165,6 +165,8 @@ clean-words check passes.
       and a test that every tool the guides name is registered.
 - [ ] P16: `@pagewell/server` (admin API, `/mcp`, OAuth, public app) — done when: HTTP
       contract tests green with fakes; public app imports only `core/public` (lint).
+      Part A done: the admin API app with sign-in (password, links, recovery code, setup link),
+      second factor, account, people, settings and audit; request info and HTTP rules (ADR 0025).
 - [ ] P17: `@pagewell/adapter-node` (`node:sqlite`, disk storage, timer jobs,
       `@hono/node-server`) — done when: E2E starts the server on Node and passes a smoke run.
 - [ ] P18: `@pagewell/admin` — done when: login, page edit and draft approval pass E2E

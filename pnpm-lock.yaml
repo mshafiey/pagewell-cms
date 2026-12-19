@@ -268,6 +268,18 @@ importers:
         specifier: workspace:*
         version: link:../i18n
 
+  packages/server:
+    dependencies:
+      '@pagewell/core':
+        specifier: workspace:*
+        version: link:../core
+      '@pagewell/schemas':
+        specifier: workspace:*
+        version: link:../schemas
+      hono:
+        specifier: 4.13.27
+        version: 4.13.27
+
 packages:
 
   '@biomejs/biome@2.6.11':
@@ -1389,6 +1401,10 @@ packages:
 
   get-tsconfig@4.14.8:
     resolution: {integrity: sha512-aqQA2jGYL4N1yJe7hVWK/XqClvOfnRf5xfUU/cvML3TSVv57LBHrpJmFjnH/6WjNYY8K94nwD51VdtpSmIAfLg==}
+
+  hono@4.13.27:
+    resolution: {integrity: sha512-5C6wX4P3eIpQpE7bLNu5ED904q9OrKPP4DkXBlu/PAW20332ttTi/bbZF9j5PC60g7jkSxe6BOzkB6XLciq2mQ==}
+    engines: {node: '>=16.9.0'}
 
   human-id@4.2.2:
     resolution: {integrity: sha512-Z+8unD6em/MJwyrkWQ2M3wygRGI1+MztbutiNwk1DCuEPXOZRWGjtcMPZYP1exY9iNZMhd7ZOSMQSo9WYtiQRw==}
@@ -2522,6 +2538,8 @@ snapshots:
   get-tsconfig@4.14.8:
     dependencies:
       resolve-pkg-maps: 1.0.0
+
+  hono@4.13.27: {}
 
   human-id@4.2.2: {}
 
