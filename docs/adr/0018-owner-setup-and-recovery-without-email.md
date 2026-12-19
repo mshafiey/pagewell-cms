@@ -26,7 +26,8 @@ Option 2.
   A password may not equal the username or the email.
 - **Setup link.** While no active owner exists, the server makes a one-time setup link
   (`login_links` row with purpose `setup` and no user; only the SHA-256 of the token is
-  stored; 30 minutes) and prints it. A new link replaces the old one. Using it creates the
+  stored; 30 minutes) and returns it; the command-line tool prints it to the operator's
+  terminal, never to a log. A new link replaces the old one. Using it creates the
   owner, the password and the recovery codes in one batch guarded by "no active owner" and
   "the link still exists", so two tabs cannot make two owners. After that no link is made.
 - **Recovery codes.** At setup the owner gets 10 one-time codes, shown once (16 base32

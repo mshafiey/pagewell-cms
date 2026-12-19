@@ -19,7 +19,10 @@ export type CoreConfig = {
   env: "local" | "test" | "production";
   /** Origin of the admin (CSRF checks, WebAuthn relying party, OAuth issuer). */
   adminOrigin: string;
-  /** Server secret for keyed hashes, token signing and encryption at rest. Never logged. */
+  /**
+   * Server secret for keyed hashes, token signing and encryption at rest. Never logged. Made from
+   * at least 32 random bytes (for example `openssl rand -base64 32`); `assertCoreConfig` checks it.
+   */
   authSecret: string;
   /**
    * Ids of the plugins this site may turn on. Missing: every installed plugin. The operator
@@ -27,6 +30,24 @@ export type CoreConfig = {
    */
   allowedPlugins?: readonly string[];
 };
+
+/** The shortest server secret core accepts (32 random bytes encode to more than this). */
+export const MIN_AUTH_SECRET_LENGTH = 32;
+// A secret with so few different characters is a placeholder, not random bytes.
+const MIN_DISTINCT_CHARACTERS = 8;
+
+/**
+ * Refuses settings core cannot run safely with. The adapter calls it at start, so a site with a
+ * weak secret never starts; `createDeps` calls it too, so no request runs with one.
+ */
+export function assertCoreConfig(config: CoreConfig): void {
+  const secret = config.authSecret;
+  if (secret.length < MIN_AUTH_SECRET_LENGTH || new Set(secret).size < MIN_DISTINCT_CHARACTERS) {
+    throw new Error(
+      `authSecret must be at least ${MIN_AUTH_SECRET_LENGTH} characters made from random bytes`,
+    );
+  }
+}
 
 /** Every port in one object: the adapter builds it and hands it to the server. */
 export type Platform = {

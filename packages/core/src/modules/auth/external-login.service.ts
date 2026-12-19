@@ -12,9 +12,9 @@ import { type IssuedLink, issueLink } from "./links.js";
 // a user's linked identity on another service. Core knows no such service. The request is signed
 // with a secret the plugin and the site share; the link works once, for 10 minutes.
 
-/** How old a signed request may be, and how far ahead of our clock. */
+/** How old a signed request may be, and how far ahead of our clock (a time far ahead would block later requests). */
 const MAX_AGE_MS = 5 * 60 * 1000;
-const MAX_SKEW_MS = 60 * 1000;
+const MAX_SKEW_MS = 5 * 1000;
 const MIN_SECRET_LENGTH = 32;
 const refused = () => new AppError("unauthenticated", "This sign-in request is not valid");
 
@@ -25,11 +25,20 @@ function assertSecret(secret: string) {
     throw new Error(`external login secret needs ${MIN_SECRET_LENGTH}+ characters`);
 }
 
-/** The signature of a request: HMAC-SHA256 (hex) with the shared secret over a versioned message. */
-export async function signExternalLoginRequest(secret: string, claims: Claims): Promise<string> {
+/**
+ * The signature of a request: HMAC-SHA256 (hex) with the shared secret over a versioned message.
+ * The message names the site's admin origin, so a request signed for one site never works on
+ * another site that shares the secret.
+ */
+export async function signExternalLoginRequest(
+  secret: string,
+  adminOrigin: string,
+  claims: Claims,
+): Promise<string> {
   assertSecret(secret);
-  const message = ["pagewell-external-login-v1", claims.provider, claims.subject, claims.issuedAt].join("\n");
-  const mac = new Uint8Array(await hmac(utf8(secret), utf8(message)));
+  const origin = new URL(adminOrigin).origin;
+  const message = ["pagewell-external-login-v2", origin, claims.provider, claims.subject, claims.issuedAt];
+  const mac = new Uint8Array(await hmac(utf8(secret), utf8(message.join("\n"))));
   return [...mac].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
 
@@ -88,7 +97,7 @@ export async function issueExternalLoginLink(
   request: ExternalLoginRequest,
 ): Promise<IssuedLink> {
   const { signature, ...claims } = request;
-  if (!safeEqual(signature, await signExternalLoginRequest(secret, claims))) {
+  if (!safeEqual(signature, await signExternalLoginRequest(secret, deps.config.adminOrigin, claims))) {
     deps.log.warn("auth.external_refused", { reason: "signature", provider: claims.provider });
     throw refused();
   }

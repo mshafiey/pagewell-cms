@@ -1,4 +1,5 @@
-import { and, eq, isNotNull, isNull, lt, or, sql } from "drizzle-orm";
+import { and, eq, isNotNull, isNull, lt, lte, or, sql } from "drizzle-orm";
+import type { Actor } from "../../actor.js";
 import { totpSecrets } from "../../db/schema/index.js";
 import type { Deps } from "../../deps.js";
 import { AppError } from "../../errors.js";
@@ -12,6 +13,7 @@ import {
   normalizeOneTimeCode,
   randomBytes,
 } from "./crypto.js";
+import { type CurrentSession, requireOwnFreshSession } from "./sessions.service.js";
 import { otpauthUrl, verifyTotp } from "./totp.js";
 
 const BACKUP_CODES = 10;
@@ -28,11 +30,20 @@ async function findSecret(deps: Deps, userId: string) {
   return row;
 }
 
+const NOT_FRESH = "Sign out and sign in again to set up the authenticator app";
+
 /**
  * Starts (or restarts) TOTP enrolment. The secret and backup codes are shown once; only the encrypted
- * secret and HMACs of the codes are stored. A confirmed TOTP cannot be replaced here.
+ * secret and HMACs of the codes are stored. A confirmed TOTP cannot be replaced here. The person
+ * themself, in a recent sign-in.
  */
-export async function enrollTotp(deps: Deps, user: { id: string; username: string }) {
+export async function enrollTotp(
+  deps: Deps,
+  actor: Actor,
+  session: Pick<CurrentSession, "userId" | "username" | "createdAt">,
+) {
+  requireOwnFreshSession(deps, actor, session, NOT_FRESH);
+  const user = { id: session.userId, username: session.username };
   const existing = await findSecret(deps, user.id);
   if (existing?.confirmedAt) throw new AppError("conflict", "TOTP is already set up");
   const raw = randomBytes(20);
@@ -73,8 +84,15 @@ async function useTotpCode(deps: Deps, row: typeof totpSecrets.$inferSelect, cod
   if (updated.length === 0) throw invalidCode();
 }
 
-/** Finishes enrolment with the first valid code from the app. */
-export async function confirmTotp(deps: Deps, userId: string, code: string) {
+/** Finishes enrolment with the first valid code from the app (the person, in a recent sign-in). */
+export async function confirmTotp(
+  deps: Deps,
+  actor: Actor,
+  session: Pick<CurrentSession, "userId" | "createdAt">,
+  code: string,
+) {
+  requireOwnFreshSession(deps, actor, session, NOT_FRESH);
+  const userId = session.userId;
   const row = await findSecret(deps, userId);
   if (!row) throw new AppError("not_found", "Start TOTP setup first");
   if (row.confirmedAt) throw new AppError("conflict", "TOTP is already set up");
@@ -100,46 +118,52 @@ async function useBackupCode(deps: Deps, row: typeof totpSecrets.$inferSelect, c
   if (updated.length === 0) throw invalidCode();
 }
 
-/** One more wrong code; the 5th in a row locks login codes for 15 minutes (counter starts again). */
-async function recordFailure(deps: Deps, userId: string) {
-  const lockedUntil = new Date(Date.parse(deps.clock.now()) + LOCK_MS).toISOString();
+/**
+ * Counts one try before the code is checked (a guarded update, so parallel guesses cannot pass
+ * before the count lands). The 5th try in a row locks login codes for 15 minutes and the count
+ * starts again. Null while locked. `locked`: this try set the lock.
+ */
+async function reserveTry(deps: Deps, userId: string): Promise<{ locked: boolean } | null> {
+  const now = deps.clock.now();
+  const lockedUntil = new Date(Date.parse(now) + LOCK_MS).toISOString();
   const locks = sql`${totpSecrets.failedAttempts} + 1 >= ${MAX_FAILED_ATTEMPTS}`;
-  const updated = await deps.db
+  const [row] = await deps.db
     .update(totpSecrets)
     .set({
       failedAttempts: sql`CASE WHEN ${locks} THEN 0 ELSE ${totpSecrets.failedAttempts} + 1 END`,
       lockedUntil: sql`CASE WHEN ${locks} THEN ${lockedUntil} ELSE ${totpSecrets.lockedUntil} END`,
     })
-    .where(eq(totpSecrets.userId, userId))
+    .where(
+      and(
+        eq(totpSecrets.userId, userId),
+        or(isNull(totpSecrets.lockedUntil), lte(totpSecrets.lockedUntil, now)),
+      ),
+    )
     .returning({ lockedUntil: totpSecrets.lockedUntil });
-  if (updated[0]?.lockedUntil === lockedUntil) {
-    await recordAudit(deps, null, {
-      action: "auth.lockout",
-      targetType: "user",
-      targetId: userId,
-      meta: { factor: "totp" },
-    });
-  }
+  return row ? { locked: row.lockedUntil === lockedUntil } : null;
 }
 
 /**
  * Login step with a TOTP code or a backup code (each backup code works once).
- * Wrong codes count per user; while locked every code is refused with `rate_limited`.
+ * Tries count per user; while locked every code is refused with `rate_limited`.
  */
 export async function verifyTotpLogin(deps: Deps, userId: string, code: string) {
   const row = await findSecret(deps, userId);
   if (!row?.confirmedAt) throw invalidCode();
-  if (row.lockedUntil && row.lockedUntil > deps.clock.now()) {
-    throw new AppError("rate_limited", "Too many wrong codes. Try again later");
-  }
+  const reserved = await reserveTry(deps, userId);
+  if (!reserved) throw new AppError("rate_limited", "Too many wrong codes. Try again later");
   try {
     if (/^\d{6}$/.test(code)) await useTotpCode(deps, row, code);
     else await useBackupCode(deps, row, code);
   } catch (err) {
-    await recordFailure(deps, userId);
+    if (reserved.locked) {
+      const meta = { factor: "totp" };
+      await recordAudit(deps, null, { action: "auth.lockout", targetType: "user", targetId: userId, meta });
+    }
     throw err;
   }
-  if (row.failedAttempts > 0) {
-    await deps.db.update(totpSecrets).set({ failedAttempts: 0 }).where(eq(totpSecrets.userId, userId));
-  }
+  await deps.db
+    .update(totpSecrets)
+    .set({ failedAttempts: 0, lockedUntil: null })
+    .where(eq(totpSecrets.userId, userId));
 }

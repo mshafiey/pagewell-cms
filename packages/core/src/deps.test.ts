@@ -31,11 +31,25 @@ async function testPlatform(sink = memoryLogSink()): Promise<Platform> {
     clock,
     ids: seqIds(),
     log: sink.sink,
-    config: { env: "test", adminOrigin: "https://admin.example.test", authSecret: "x", allowedPlugins: [] },
+    config: {
+      env: "test",
+      adminOrigin: "https://admin.example.test",
+      authSecret: "a-test-secret-of-32-or-more-chars",
+      allowedPlugins: [],
+    },
   };
 }
 
 describe("createDeps", () => {
+  it("refuses a short or placeholder server secret", async () => {
+    const platform = await testPlatform();
+    for (const authSecret of ["too-short", "a".repeat(64), "abababababababababababababababab"]) {
+      expect(() => createDeps({ ...platform, config: { ...platform.config, authSecret } }, "r")).toThrow(
+        /authSecret/,
+      );
+    }
+  });
+
   it("hands the services the platform's ports and config", async () => {
     const platform = await testPlatform();
     const deps = createDeps(platform, "req-1");

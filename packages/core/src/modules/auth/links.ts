@@ -105,3 +105,11 @@ export async function consumeLink(
   if (used.length === 0) throw invalidLink();
   return { ...link.user, purpose };
 }
+
+/**
+ * Ends every one-time link of the user (after a reset or a password change): a sign-in or reset
+ * link sent before must not open the account the person just secured.
+ */
+export async function deleteUserLinks(deps: Deps, userId: string): Promise<void> {
+  await deps.db.delete(loginLinks).where(eq(loginLinks.userId, userId));
+}

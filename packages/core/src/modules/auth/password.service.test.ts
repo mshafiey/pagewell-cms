@@ -1,13 +1,23 @@
 import { eq } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { oauthClients, oauthGrants, sessions, userPasswords, users } from "../../db/schema/index.js";
-import { audited, createAuthTestEnv, T0, USER } from "./auth.test.helpers.js";
+import {
+  loginLinks,
+  oauthClients,
+  oauthGrants,
+  sessions,
+  userPasswords,
+  users,
+} from "../../db/schema/index.js";
+import { audited, createAuthTestEnv, PERSON, T0, USER } from "./auth.test.helpers.js";
+import { issueLink } from "./links.js";
 import { hashPassword } from "./password.js";
 import { changePassword, confirmPassword, loginWithPassword, setPassword } from "./password.service.js";
+import { FREE_TRIES, IP_MAX_FAILURES, IP_WINDOW_MS } from "./password-limits.js";
 import { createSession } from "./sessions.service.js";
 
 const PASSWORD = "a long good password";
-const actor = { type: "user" as const, userId: USER.id, role: "editor" as const };
+const actor = PERSON;
+const plus = (ms: number) => new Date(Date.parse(env.deps.clock.now()) + ms).toISOString();
 const login = (password = PASSWORD, name = USER.username) =>
   loginWithPassword(env.deps, { login: name, password });
 const derives = () => vi.spyOn(crypto.subtle, "deriveBits");
@@ -29,6 +39,12 @@ const addAiGrant = async (clientId: string, grantId: string) => {
 const row = async () =>
   (await env.deps.db.select().from(userPasswords).where(eq(userPasswords.userId, USER.id)))[0];
 const withPassword = () => setPassword(env.deps, USER, PASSWORD, null);
+const signedIn = () => ({
+  userId: USER.id,
+  username: USER.username,
+  email: USER.email,
+  createdAt: env.deps.clock.now(),
+});
 
 describe("loginWithPassword", () => {
   it("answers like a wrong password, with one hash, when no password is set yet", async () => {
@@ -60,19 +76,45 @@ describe("loginWithPassword", () => {
     expect(spy).toHaveBeenCalledTimes(1);
   });
 
-  it("locks after 5 wrong passwords for 15 minutes, without saying so, then works again", async () => {
+  it("makes each try after 5 wrong ones wait longer, without saying so, never more than a minute", async () => {
     await withPassword();
-    for (let i = 0; i < 5; i++)
+    for (let i = 0; i < FREE_TRIES; i++)
       await expect(login("wrong password!")).rejects.toMatchObject({ code: "unauthenticated" });
-    expect((await row())?.lockedUntil).not.toBeNull();
-    const locks = await audited(env.deps, "auth.lockout");
-    expect(locks).toHaveLength(1);
-    expect(locks[0]).toMatchObject({ targetId: USER.id, meta: { factor: "password" } });
+    expect((await row())?.lockedUntil).toBe(plus(1000));
+    const delayed = await audited(env.deps, "auth.login_delayed");
+    expect(delayed).toHaveLength(1);
+    expect(delayed[0]).toMatchObject({ targetId: USER.id, meta: { factor: "password" } });
     const spy = derives();
     await expect(login()).rejects.toMatchObject({ message: "Wrong username or password" });
     expect(spy).toHaveBeenCalledTimes(1);
-    env.clock.advance(15 * 60 * 1000);
+    for (const wait of [1, 2, 4, 8, 15, 30, 60, 60]) {
+      env.clock.advance(wait * 1000);
+      await expect(login("wrong password!")).rejects.toMatchObject({ code: "unauthenticated" });
+    }
+    expect((await row())?.lockedUntil).toBe(plus(60_000));
+    env.clock.advance(60_000);
     expect(await login()).toBe(USER.id);
+    expect(await row()).toMatchObject({ failedAttempts: 0, lockedUntil: null });
+  });
+
+  it("checks at most 5 of many parallel guesses (the try is counted before the hash)", async () => {
+    await withPassword();
+    await Promise.allSettled(Array.from({ length: 20 }, () => login("wrong password!")));
+    expect(await row()).toMatchObject({ failedAttempts: FREE_TRIES, lockedUntil: plus(1000) });
+  });
+
+  it("stops password sign-in from a network after too many failures in an hour", async () => {
+    await withPassword();
+    const from = (ip: string, password = "wrong password!", name = "nobody") =>
+      loginWithPassword(env.deps, { login: name, password, ip });
+    for (let i = 0; i < IP_MAX_FAILURES; i++)
+      await expect(from("203.0.113.7")).rejects.toMatchObject({ code: "unauthenticated" });
+    await expect(from("203.0.113.7", PASSWORD, USER.username)).rejects.toMatchObject({
+      code: "rate_limited",
+    });
+    expect(await from("198.51.100.1", PASSWORD, USER.username)).toBe(USER.id);
+    env.clock.advance(IP_WINDOW_MS);
+    expect(await from("203.0.113.7", PASSWORD, USER.username)).toBe(USER.id);
   });
 
   it("resets the wrong-password counter after a correct sign-in", async () => {
@@ -85,12 +127,12 @@ describe("loginWithPassword", () => {
 
   it("hashes again after a correct sign-in with an older setting (two hashes)", async () => {
     await withPassword();
-    const old = await hashPassword(env.deps.config.authSecret, PASSWORD, 10_000);
+    const old = await hashPassword(env.deps.config.authSecret, PASSWORD, 20_000);
     await env.deps.db.update(userPasswords).set({ hash: old }).where(eq(userPasswords.userId, USER.id));
     const spy = derives();
     expect(await login()).toBe(USER.id);
     expect(spy).toHaveBeenCalledTimes(2);
-    expect((await row())?.hash).toMatch(/^pbkdf2-sha256\$p1\$20000\$/);
+    expect((await row())?.hash).toMatch(/^pbkdf2-sha256\$p1\$30000\$/);
   });
 
   it("refuses a disabled user", async () => {
@@ -108,7 +150,7 @@ describe("changePassword", () => {
     await createSession(env.deps, USER.id, { method: "password" });
     const all = await env.deps.db.select().from(sessions).where(eq(sessions.userId, USER.id));
     const currentId = all.at(-1)?.id as string;
-    const session = { userId: USER.id, username: USER.username, email: USER.email, sessionId: currentId };
+    const session = { ...signedIn(), sessionId: currentId };
     const input = { currentPassword: "wrong password!", newPassword: "another good password" };
     await expect(changePassword(env.deps, actor, session, input)).rejects.toMatchObject({
       code: "validation",
@@ -128,12 +170,34 @@ describe("changePassword", () => {
 
   it("refuses the username as the new password before any hash", async () => {
     const spy = derives();
-    const session = { userId: USER.id, username: USER.username, email: null, sessionId: "s" };
+    const session = { ...signedIn(), email: null, sessionId: "s" };
     const input = { currentPassword: PASSWORD, newPassword: USER.username };
     await expect(changePassword(env.deps, actor, session, input)).rejects.toMatchObject({
       code: "validation",
     });
     expect(spy).not.toHaveBeenCalled();
+  });
+});
+
+describe("changePassword guards", () => {
+  const input = { currentPassword: PASSWORD, newPassword: "another good password" };
+
+  it("needs the person themself in a recent sign-in", async () => {
+    await withPassword();
+    const old = { ...signedIn(), sessionId: "s" };
+    env.clock.advance(16 * 60 * 1000);
+    await expect(changePassword(env.deps, actor, old, input)).rejects.toMatchObject({ code: "forbidden" });
+    const ai = { ...actor, type: "ai" as const, clientId: "c" };
+    const now = { ...signedIn(), sessionId: "s" };
+    await expect(changePassword(env.deps, ai, now, input)).rejects.toMatchObject({ code: "forbidden" });
+  });
+
+  it("ends every one-time link of the person", async () => {
+    await withPassword();
+    await issueLink(env.deps, USER.id, "login");
+    await issueLink(env.deps, USER.id, "reset");
+    await changePassword(env.deps, actor, { ...signedIn(), sessionId: "s" }, input);
+    expect(await env.deps.db.select().from(loginLinks).where(eq(loginLinks.userId, USER.id))).toEqual([]);
   });
 });
 

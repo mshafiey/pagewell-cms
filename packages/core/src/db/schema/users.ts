@@ -106,7 +106,10 @@ export const userPasswords = sqliteTable("user_passwords", {
     .primaryKey()
     .references(() => users.id, { onDelete: "cascade" }),
   hash: text("hash").notNull(),
-  /** Wrong passwords in a row, reset on success; too many set `locked_until` (the reply stays the same). */
+  /**
+   * Password tries since the last success (counted before the hash, reset on success). After a few,
+   * `locked_until` makes the next try wait a little longer each time; never a long lock.
+   */
   failedAttempts: integer("failed_attempts").notNull().default(0),
   lockedUntil: text("locked_until"),
   updatedAt: text("updated_at").notNull(),
@@ -164,4 +167,19 @@ export const externalIdentities = sqliteTable(
     lastRequestAt: text("last_request_at"),
   },
   (t) => [primaryKey({ columns: [t.provider, t.subject] }), index("external_identities_user").on(t.userId)],
+);
+
+/**
+ * Failed password sign-ins per client network (keyed hash of the IP, IPv6 by /64) in a fixed
+ * window. Past the limit that network gets no password sign-in until the window ends; the delay
+ * per account stays short, so a stranger cannot keep the real owner out.
+ */
+export const loginFailures = sqliteTable(
+  "login_failures",
+  {
+    ipHash: text("ip_hash").primaryKey(),
+    failures: integer("failures").notNull(),
+    windowStart: text("window_start").notNull(),
+  },
+  (t) => [index("login_failures_window").on(t.windowStart)],
 );

@@ -8,12 +8,14 @@ import {
   verifyRegistrationResponse,
 } from "@simplewebauthn/server";
 import { and, eq, sql } from "drizzle-orm";
+import type { Actor } from "../../actor.js";
 import { passkeys } from "../../db/schema/index.js";
 import type { Deps } from "../../deps.js";
 import { AppError } from "../../errors.js";
 import { recordAudit } from "../audit/audit.service.js";
 import { consumeChallenge, saveChallenge } from "./challenges.js";
-import type { AuthUser } from "./users.js";
+import { type CurrentSession, requireOwnFreshSession } from "./sessions.service.js";
+import { type AuthUser, requireActiveUser } from "./users.js";
 
 /** Relying party: the admin origin and its host name as RP id. */
 export type RelyingParty = { name: string; id: string; origin: string };
@@ -45,7 +47,22 @@ async function verified<T>(run: () => Promise<T>): Promise<T> {
   }
 }
 
-export async function passkeyRegisterOptions(deps: Deps, rp: RelyingParty, user: AuthUser) {
+/** Who adds a passkey: the person themself, in a recent sign-in. */
+export type PasskeySession = Pick<CurrentSession, "userId" | "createdAt">;
+const NOT_FRESH = "Sign out and sign in again to add a passkey";
+
+async function registeringUser(deps: Deps, actor: Actor, session: PasskeySession): Promise<AuthUser> {
+  requireOwnFreshSession(deps, actor, session, NOT_FRESH);
+  return requireActiveUser(deps, session.userId);
+}
+
+export async function passkeyRegisterOptions(
+  deps: Deps,
+  rp: RelyingParty,
+  actor: Actor,
+  session: PasskeySession,
+) {
+  const user = await registeringUser(deps, actor, session);
   const options = await generateRegistrationOptions({
     rpName: rp.name,
     rpID: rp.id,
@@ -65,9 +82,11 @@ export type RegisterInput = { challengeId: string; name: string; response: Regis
 export async function passkeyRegisterVerify(
   deps: Deps,
   rp: RelyingParty,
-  user: AuthUser,
+  actor: Actor,
+  session: PasskeySession,
   input: RegisterInput,
 ) {
+  const user = await registeringUser(deps, actor, session);
   const expectedChallenge = await consumeChallenge(deps, "register", user.id, input.challengeId);
   const result = await verified(() =>
     verifyRegistrationResponse({

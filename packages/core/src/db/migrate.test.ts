@@ -44,7 +44,7 @@ describe("migrate", () => {
 
   it("keeps each scope's log apart", async () => {
     await migrate(db, [first], { scope: "demo" });
-    expect((await logged("core")).map((r) => r.id)).toEqual(["0000_baseline"]);
+    expect((await logged("core")).map((r) => r.id)).toEqual(coreMigrations.map((m) => m.id));
     expect((await logged("demo")).map((r) => r.id)).toEqual(["0001_notes"]);
   });
 

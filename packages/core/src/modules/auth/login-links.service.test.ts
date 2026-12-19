@@ -12,7 +12,7 @@ import {
   setPasswordWithLink,
   signInWithLink,
 } from "./login-links.service.js";
-import { loginWithPassword } from "./password.service.js";
+import { loginWithPassword, setPassword } from "./password.service.js";
 import { createSession, getSession } from "./sessions.service.js";
 
 let env: Awaited<ReturnType<typeof createAuthTestEnv>>;
@@ -45,15 +45,28 @@ describe("requestLoginLink", () => {
 });
 
 describe("issueInviteLink", () => {
+  const admin = { type: "user" as const, userId: "01JC000000000000000000ADM1", role: "admin" as const };
+
   it("returns the link to pass on, and emails it only when the user has an email", async () => {
     await addUser(env.deps, { id: "01JC000000000000000000NOML", username: "nomail" });
-    const quiet = await issueInviteLink(env.deps, email, { id: "01JC000000000000000000NOML", email: null });
+    const quiet = await issueInviteLink(env.deps, admin, email, "01JC000000000000000000NOML");
     expect(quiet.emailed).toBe(false);
     expect(quiet.url).toContain("/admin/login/set-password#token=");
     expect(email.outbox).toHaveLength(0);
-    const sent = await issueInviteLink(env.deps, email, USER);
+    const sent = await issueInviteLink(env.deps, admin, email, USER.id);
     expect(sent.emailed).toBe(true);
     expect(lastToken()).toBe(sent.token);
+  });
+
+  it("refuses a user at or above the actor's role, and people without user management", async () => {
+    await addUser(env.deps, OWNER, "owner");
+    await expect(issueInviteLink(env.deps, admin, email, OWNER.id)).rejects.toMatchObject({
+      code: "forbidden",
+    });
+    const editor = { ...admin, role: "editor" as const };
+    await expect(issueInviteLink(env.deps, editor, email, USER.id)).rejects.toMatchObject({
+      code: "forbidden",
+    });
   });
 });
 
@@ -73,6 +86,24 @@ describe("setPasswordWithLink", () => {
     const invite = await issueLink(env.deps, USER.id, "invite");
     expect(await setPasswordWithLink(env.deps, invite.token, "a long good password")).toBe(USER.id);
     expect(await audited(env.deps, "auth.password_reset")).toHaveLength(0);
+  });
+
+  it("refuses an invite link for a user who already has a password", async () => {
+    await setPassword(env.deps, USER, "the first good password", null);
+    const invite = await issueLink(env.deps, USER.id, "invite");
+    await expect(setPasswordWithLink(env.deps, invite.token, "a long good password")).rejects.toMatchObject({
+      code: "unauthenticated",
+    });
+    expect(
+      await loginWithPassword(env.deps, { login: USER.username, password: "the first good password" }),
+    ).toBe(USER.id);
+  });
+
+  it("ends the person's other one-time links on a reset", async () => {
+    const login = await issueLink(env.deps, USER.id, "login");
+    const reset = await issueLink(env.deps, USER.id, "reset");
+    await setPasswordWithLink(env.deps, reset.token, "a long good password");
+    await expect(signInWithLink(env.deps, login.token)).rejects.toMatchObject({ code: "unauthenticated" });
   });
 
   it("resets from an email link once, keeps the link on a bad password, ends every session, notices once", async () => {

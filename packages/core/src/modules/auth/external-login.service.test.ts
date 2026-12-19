@@ -18,13 +18,15 @@ beforeEach(async () => {
   await linkExternalIdentity(env.deps, me, { provider: "chat", subject: "12345" });
 });
 
-async function request(over: { subject?: string; issuedAt?: string; secret?: string } = {}) {
+type Over = { subject?: string; issuedAt?: string; secret?: string; origin?: string };
+async function request(over: Over = {}) {
   const claims = {
     provider: "chat",
     subject: over.subject ?? "12345",
     issuedAt: over.issuedAt ?? env.clock.now(),
   };
-  return { ...claims, signature: await signExternalLoginRequest(over.secret ?? SECRET, claims) };
+  const origin = over.origin ?? env.deps.config.adminOrigin;
+  return { ...claims, signature: await signExternalLoginRequest(over.secret ?? SECRET, origin, claims) };
 }
 const issue = async (over: Parameters<typeof request>[0] = {}) =>
   issueExternalLoginLink(env.deps, SECRET, await request(over));
@@ -54,17 +56,26 @@ describe("external one-time sign-in link", () => {
   it("refuses a wrong signature, an old or future request, an unknown identity and a disabled user", async () => {
     await expect(issue({ secret: `${SECRET}x` })).rejects.toMatchObject(refused);
     await expect(issue({ issuedAt: "2025-12-31T23:54:59.000Z" })).rejects.toMatchObject(refused);
-    await expect(issue({ issuedAt: "2026-01-01T00:01:01.000Z" })).rejects.toMatchObject(refused);
+    await expect(issue({ issuedAt: "2026-01-01T00:00:06.000Z" })).rejects.toMatchObject(refused);
     await expect(issue({ subject: "999" })).rejects.toMatchObject(refused);
     await env.deps.db.update(users).set({ status: "disabled" });
     await expect(issue()).rejects.toMatchObject(refused);
     expect(await audited(env.deps, "auth.external_link")).toHaveLength(0);
   });
 
+  it("refuses a request signed for another site that shares the secret", async () => {
+    await expect(issue({ origin: "https://other-site.example.test" })).rejects.toMatchObject(refused);
+  });
+
+  it("accepts a clock a few seconds ahead", async () => {
+    await expect(issue({ issuedAt: "2026-01-01T00:00:04.000Z" })).resolves.toMatchObject({
+      token: expect.any(String),
+    });
+  });
+
   it("needs a long shared secret", async () => {
-    await expect(
-      signExternalLoginRequest("short", { provider: "chat", subject: "1", issuedAt: env.clock.now() }),
-    ).rejects.toThrow();
+    const claims = { provider: "chat", subject: "1", issuedAt: env.clock.now() };
+    await expect(signExternalLoginRequest("short", env.deps.config.adminOrigin, claims)).rejects.toThrow();
   });
 });
 

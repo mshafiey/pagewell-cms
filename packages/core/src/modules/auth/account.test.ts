@@ -2,7 +2,7 @@ import { sql } from "drizzle-orm";
 import { beforeAll, describe, expect, it } from "vitest";
 import { passkeys } from "../../db/schema/index.js";
 import { accountOverview } from "./account.service.js";
-import { createAuthTestEnv, USER } from "./auth.test.helpers.js";
+import { createAuthTestEnv, freshSession, PERSON, USER } from "./auth.test.helpers.js";
 import { createSession, getSession, revokeSession } from "./sessions.service.js";
 import { enrollTotp } from "./totp.service.js";
 
@@ -39,7 +39,7 @@ describe("accountOverview", () => {
   });
 
   it("totpEnabled only after confirmation", async () => {
-    await enrollTotp(env.deps, { id: USER.id, username: USER.username });
+    await enrollTotp(env.deps, PERSON, freshSession(env.deps));
     expect((await accountOverview(env.deps, USER.id, "x")).totpEnabled).toBe(false);
   });
 });

@@ -1,6 +1,6 @@
 import { createHooks, type Hooks } from "./hooks.js";
 import { createLogger, type Logger } from "./logger.js";
-import type { Platform } from "./ports/platform.js";
+import { assertCoreConfig, type Platform } from "./ports/platform.js";
 
 /**
  * What a service needs, passed as its first parameter (no container). Built once per request
@@ -14,6 +14,7 @@ export type Deps = Pick<Platform, "db" | "kv" | "storage" | "clock" | "ids" | "c
 
 /** The services' view of the platform for one request. */
 export function createDeps(platform: Platform, requestId: string): Deps {
+  assertCoreConfig(platform.config);
   const log = createLogger(requestId, platform.log);
   const { db, kv, storage, clock, ids, config } = platform;
   return { db, kv, storage, clock, ids, config, hooks: createHooks(log), log };

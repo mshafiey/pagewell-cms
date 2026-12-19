@@ -70,7 +70,7 @@ export async function createTestDeps(config: Partial<CoreConfig> = {}): Promise<
   const fullConfig: CoreConfig = {
     env: "test",
     adminOrigin: "https://admin.example.test",
-    authSecret: "test-secret-not-for-production",
+    authSecret: "test-secret-not-for-production-use",
     ...config,
   };
   const deps: Deps = {
