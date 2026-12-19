@@ -28,3 +28,4 @@ Each lasting design choice has one short record here (ADR 0001). Copy
 | [0021](0021-one-site-preview-applied-in-one-batch.md)       | One site preview, applied in one batch                       | proposed |
 | [0022](0022-sandbox-samples-in-list-form.md)                | Sandbox samples live in core, written in list form           | proposed |
 | [0023](0023-page-renderer-without-hono-html.md)             | The page renderer: pure, in `render`, with its own HTML tag  | proposed |
+| [0024](0024-mcp-protocol-versions-and-stateless-handler.md) | MCP protocol versions and a stateless handler                | proposed |

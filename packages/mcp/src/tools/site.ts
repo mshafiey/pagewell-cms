@@ -1,0 +1,141 @@
+import {
+  AppError,
+  can,
+  finishAiNote,
+  isUnderConstruction,
+  listAiNotes,
+  listPendingReviews,
+  saveBusinessDraft,
+} from "@pagewell/core";
+import {
+  BUSINESS_GUIDE,
+  composeWelcome,
+  DESIGN_GUIDE,
+  INTRO_ID,
+  TOOLS_NOTE,
+  welcomeState,
+} from "@pagewell/knowledge";
+import {
+  BusinessAiDraftSchema,
+  type BusinessProfile,
+  McpEmptyInputSchema,
+  McpGuideInputSchema,
+  McpIdInputSchema,
+  McpSiteInfoInputSchema,
+} from "@pagewell/schemas";
+import { businessUrl, inboxUrl } from "../internal/answers.js";
+import { siteInfo, siteSummary } from "../internal/site-info.js";
+import { type McpCall, type McpTool, tool } from "../tool.js";
+
+// Tools that let the AI explain itself, read the site and the owner's notes, and draft the profile.
+
+async function getStarted(call: McpCall) {
+  const site = await siteSummary(call);
+  const profileEmpty = site.businessProfile === "empty";
+  const interview = profileEmpty && can(call.actor, "business:edit_draft");
+  // A new site has no look until its first theme: the AI designs it in the chat.
+  const design = can(call.actor, "pages:edit") && (await isUnderConstruction(call.deps));
+  const pending = await listPendingReviews(call.deps, call.actor);
+  const waiting = pending.filter((item) => item.status === "waiting").length;
+  const facts = {
+    siteName: site.siteName,
+    state: welcomeState({ profileEmpty, canInterview: interview, waiting }),
+    waiting,
+    inboxUrl: inboxUrl(call.adminUrl),
+  };
+  return {
+    // The words for the owner, in each language of the site; the intro is for the AI itself.
+    welcome: Object.fromEntries(site.languages.map((l) => [l, composeWelcome(l, facts)])),
+    intro: call.guides[INTRO_ID]?.text,
+    // An AI app can hold an old tool list; with the real one the AI can tell the owner to reconnect.
+    tools: call.toolNames,
+    toolsNote: TOOLS_NOTE,
+    ...(interview && { businessInterview: BUSINESS_GUIDE.text }),
+    ...(design && { designWizard: DESIGN_GUIDE.text }),
+    site,
+  };
+}
+
+/** What the profile draft holds after a save, so the AI sees a list it replaced by mistake. */
+function draftContents(draft: BusinessProfile) {
+  return {
+    languages: draft.texts.map(({ locale, ...fields }) => ({
+      language: locale,
+      texts: Object.keys(fields).filter((key) => typeof fields[key as keyof typeof fields] === "string"),
+      listSizes: Object.fromEntries(
+        Object.entries(fields).flatMap(([key, v]) => (Array.isArray(v) ? [[key, v.length]] : [])),
+      ),
+    })),
+    documents: draft.documents.map((d) => d.title),
+  };
+}
+
+async function saveDraft(input: unknown, call: McpCall) {
+  const view = await saveBusinessDraft(call.deps, call.actor, input);
+  const shorter = view.shorter.map(
+    (l) =>
+      `${l.path}: ${l.from} → ${l.to} items. A list you send replaces the whole list; send all items again if you did not mean to remove ${l.from - l.to}.`,
+  );
+  return {
+    saved: "draft",
+    draftUpdatedAt: view.draftUpdatedAt,
+    draftNowHolds: view.draft && draftContents(view.draft),
+    ...(shorter.length > 0 && { warnings: shorter }),
+    reviewUrl: businessUrl(call.adminUrl),
+    tellTheOwner: "Open your site to check and approve it. Nothing is used until you approve.",
+  };
+}
+
+export const SITE_TOOLS: McpTool[] = [
+  tool({
+    name: "get_started",
+    readOnly: true,
+    description:
+      'Read first in a new chat, or when the owner asks what you can do. `welcome` is a short text for the owner, per site language: show it in their language. `intro` is for you: what you can do here, with examples. `designWizard` (a new site that visitors see as "under construction"): ask its questions and build the first theme draft.',
+    input: McpEmptyInputSchema,
+    handler: (_input, call) => getStarted(call),
+  }),
+  tool({
+    name: "get_site_info",
+    readOnly: true,
+    description:
+      'Facts about this site. part "summary" (default: languages, the public address and how page, post and category addresses are built), "profile" (Business and voice: read before you write), "brand" (tone, say / never say, example), "profileDraft" (the profile draft that waits for the owner: read it before you update it) or "menus" (the live site menus with their links; change them with change_website).',
+    input: McpSiteInfoInputSchema.strict(),
+    handler: ({ part }, call) => siteInfo(call, part),
+  }),
+  tool({
+    name: "get_guide",
+    readOnly: true,
+    description:
+      'Read one guide before you start: "write-post", "pages" (every page block and its fields), "content" (search first, lengths), "seo-review", "business", "design", or the writing pack for this kind of site ("pack-…"; the "get-started" guide lists them all).',
+    input: McpGuideInputSchema,
+    handler: async ({ id }, { guides }) => {
+      const guide = Object.hasOwn(guides, id) ? guides[id] : undefined;
+      if (!guide)
+        throw new AppError("not_found", `No guide "${id}". Guides: ${Object.keys(guides).join(", ")}`);
+      return guide.text;
+    },
+  }),
+  tool({
+    name: "save_business_draft",
+    description:
+      "Save all or part of Business and voice as a DRAFT (after the business interview, or for an update). Send only the parts you have; a list you send replaces that whole list (read the draft first: get_site_info part profileDraft), a document replaces the one with the same title (only the owner removes documents). The owner approves it in the admin panel: give them the link from the answer.",
+    input: BusinessAiDraftSchema,
+    handler: saveDraft,
+  }),
+  tool({
+    name: "list_ai_notes",
+    readOnly: true,
+    description:
+      'Notes the owner left for you, oldest first. Start with these before anything else. A note with targetType post or page and a targetId is about that draft (often: the owner sent it back with this note); targetType profile with targetId "draft" is about the Business and voice draft. Make the change, then send the draft again (submit_for_review, or save_business_draft for the profile): every open note about that draft then closes by itself.',
+    input: McpEmptyInputSchema,
+    handler: (_input, { deps, actor }) => listAiNotes(deps, actor, { status: "open" }),
+  }),
+  tool({
+    name: "mark_ai_note_done",
+    description:
+      "Mark one owner note done after you made the draft it asked for. A note about a sent-back proposal you will not send again: marking it done also takes that proposal off list_pending_reviews. Tell the owner what you did.",
+    input: McpIdInputSchema,
+    handler: ({ id }, { deps, actor }) => finishAiNote(deps, actor, id),
+  }),
+];
