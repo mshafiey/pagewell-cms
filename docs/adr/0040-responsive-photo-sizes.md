@@ -62,7 +62,8 @@ copies lose it on the canvas, but the original was stored as sent and is served 
   turned photo is never stored the wrong way round.
 - JPEG: APP1 (Exif, XMP), APP13 (IPTC) and COM are dropped up to the end marker, also between
   the scans of a progressive photo; APP0, APP2 (ICC colour profile), APP14, the tables and the
-  image data stay. Bytes after the end marker are kept as they are.
+  image data stay. Bytes after the end marker are dropped: phones put a second preview image or
+  a motion-photo video there, with its own Exif and GPS, and a page shows only the still photo.
 - PNG: eXIf, tEXt, zTXt, iTXt and tIME are dropped; the new eXIf goes after IHDR. WebP: EXIF and
   XMP are dropped, the new EXIF goes last with its VP8X flag kept, the XMP flag is cleared and
   the RIFF size fixed.

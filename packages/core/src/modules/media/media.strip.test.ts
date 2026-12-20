@@ -82,6 +82,14 @@ describe("stripMetadata: JPEG", () => {
     ]);
   });
 
+  it("drops the bytes after the end marker, such as a second image with its own Exif", () => {
+    const photo = bytes([0xff, 0xd8], APP0, SOF, SCAN);
+    const second = bytes([0xff, 0xd8], exif(1), SOF, SCAN);
+    const out = stripMetadata(bytes([...photo], [...second]).buffer as ArrayBuffer, "image/jpeg");
+    expect(has(out, "GPS")).toBe(false);
+    expect([...new Uint8Array(out)]).toEqual([...photo]);
+  });
+
   it("returns a file with no end marker unchanged", () => {
     const open = bytes([0xff, 0xd8], exif(1), SOF, [0xff, 0xda, 0, 4, 1, 2, 0x11, 0x22])
       .buffer as ArrayBuffer;

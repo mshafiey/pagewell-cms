@@ -66,14 +66,14 @@ function segmentEnd(b: Uint8Array, at: number, marker: number): number {
   return end > b.length || bare ? -1 : end;
 }
 
-/** The metadata segments ([start, end)) up to the end of the image, and the first Exif orientation. */
+/** The metadata segments ([start, end)), the first Exif orientation and where the image ends (after EOI). */
 function jpegMeta(b: Uint8Array, start: number) {
   const drops: [number, number][] = [];
   const budget = { left: MAX_SCAN_STEPS };
   let [at, orientation] = [start, 1];
   for (let step = 0; step < 1024 && at >= 0 && b[at] === 0xff; step++) {
     const marker = b[at + 1] ?? 0;
-    if (marker === 0xd9) return { drops, orientation };
+    if (marker === 0xd9) return { drops, orientation, end: at + 2 };
     const end = segmentEnd(b, at, marker);
     if (end < 0) return null;
     if (isJpegMeta(marker)) {
@@ -93,7 +93,7 @@ function jpegMeta(b: Uint8Array, start: number) {
 function stripJpeg(b: Uint8Array): ArrayBuffer | null {
   const start = b[3] === 0xe0 ? 4 + view(b).getUint16(4) : 2; // a new Exif goes after SOI and JFIF
   const meta = jpegMeta(b, start);
-  if (!meta || meta.drops.length === 0) return null;
+  if (!meta || (meta.drops.length === 0 && meta.end === b.length)) return null;
   const parts: Part[] = [b.subarray(0, start)];
   if (turned(meta.orientation)) {
     parts.push(
@@ -106,7 +106,8 @@ function stripJpeg(b: Uint8Array): ArrayBuffer | null {
     parts.push(b.subarray(from, at));
     from = end;
   }
-  return join([...parts, b.subarray(from)]);
+  // Bytes after EOI (a second preview or a video, with its own Exif) are dropped: a page shows the still photo.
+  return join([...parts, b.subarray(from, meta.end)]);
 }
 
 function crc32(bytes: Uint8Array): number {
