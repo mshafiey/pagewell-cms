@@ -73,7 +73,6 @@ is ported piece by piece, cleaned and reviewed. Design: `docs/architecture.md`.
 - How live sites of the earlier codebase move to the new baseline migration (parity suite
   first, then one data move per site; the move script is not planned yet).
 - Must an npm package exist before a trusted publisher can be added? Check before P20.
-- Plugin content: a generic core store or the plugin's own tables, per case? Decide in P19.
 
 ---
 
@@ -179,8 +178,11 @@ clean-words check passes.
       on adapter-node. The OAuth consent page is at `/admin/oauth/authorize`. Later: the section
       designer with blank-section templates, the captcha widget, email-link screens and the
       sample photos.
-- [ ] P19: Plugin contract v2, `plugin-sdk`, `plugin-analytics` — done when: the example
+- [x] P19: Plugin contract v2, `plugin-sdk`, `plugin-analytics` — done when: the example
       plugin adds a content type, a route and an MCP draft tool, with SDK tests green.
+      ADR 0029: content types in a generic core item store, private data in the plugin's own
+      `<prefix>_*` tables; guards wrapped by the registry; `@pagewell/plugin-sdk/testing`.
+      Mounting plugin routes, tools and guides in `@pagewell/server` is its own PR.
 - [ ] P20: `create-pagewell` + `@pagewell/cli` (`dev`, `doctor`, `migrate`, owner reset,
       jobs run) — done when: a generated project starts with `npm run dev`; `doctor` prints
       only "set" or "missing"; first `0.x` release.

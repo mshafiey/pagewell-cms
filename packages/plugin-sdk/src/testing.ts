@@ -1,0 +1,91 @@
+// `@pagewell/plugin-sdk/testing`: run a plugin against a real core in a test, with no server. Needs Node
+// (an in-memory `node:sqlite` database); not for production code.
+import type { Actor } from "@pagewell/core";
+import { updateSettings } from "@pagewell/core";
+import {
+  createPluginRegistry,
+  findPlugin,
+  type InstalledPlugin,
+  matchRoute,
+  migratePlugins,
+  type PluginDefinition,
+  type PluginRegistry,
+} from "@pagewell/core/plugins";
+import { createTestDeps, type TestDeps } from "@pagewell/core/testing";
+import type { Role } from "@pagewell/schemas";
+
+const TEST_USER = "01JT0000000000000000000001";
+
+/** A signed-in person with this role. */
+export const personAs = (role: Role): Actor => ({ type: "user", userId: TEST_USER, role });
+/** An AI client acting for a person with this role: drafts only. */
+export const aiAs = (role: Role = "editor"): Actor => ({
+  type: "ai",
+  userId: TEST_USER,
+  role,
+  clientId: "test",
+});
+
+type AdminCall = { actor: Actor; body?: unknown };
+
+export type PluginTest = TestDeps & {
+  registry: PluginRegistry;
+  plugin: InstalledPlugin;
+  /** Turns the plugin on, as an owner does on the Apps screen. A new plugin is off. */
+  turnOn(): Promise<void>;
+  /** Calls an admin route by method and path below `/api/admin/plugins/<id>`, with every guard. */
+  admin(method: string, path: string, call: AdminCall): Promise<unknown>;
+  /** Calls a public route by path below `/api/public/plugins/<id>`, as a visitor; `null` is a 404. */
+  visit(path: string, query?: Record<string, string>): Promise<unknown>;
+  /** Calls an MCP tool by the name clients see (`<prefix>_<name>`). */
+  tool(name: string, input: unknown, actor?: Actor): Promise<unknown>;
+};
+
+// Permissions are registered once per process, so each definition is installed once and reused.
+const installed = new WeakMap<PluginDefinition, PluginRegistry>();
+function install(definition: PluginDefinition): PluginRegistry {
+  const known = installed.get(definition);
+  if (known) return known;
+  const registry = createPluginRegistry([definition]);
+  installed.set(definition, registry);
+  return registry;
+}
+
+const missing = (what: string): never => {
+  throw new Error(`No such ${what}`);
+};
+
+/**
+ * Installs the plugin (the same start checks as a real app; once per test file), applies the core and plugin migrations
+ * to a fresh database, and gives helpers that call its routes and tools through the core guards.
+ */
+export async function testPlugin(definition: PluginDefinition): Promise<PluginTest> {
+  const registry = install(definition);
+  const plugin = findPlugin(registry, definition.id) ?? missing("plugin");
+  const t = await createTestDeps();
+  await migratePlugins(t.deps.db, registry);
+  const owner = personAs("owner");
+  return {
+    ...t,
+    registry,
+    plugin,
+    async turnOn() {
+      await updateSettings(t.deps, owner, { plugins: { [plugin.id]: "on" } });
+    },
+    async admin(method, path, { actor, body }) {
+      const found = matchRoute(plugin.adminRoutes, method, path) ?? missing(`admin route ${method} ${path}`);
+      return found.route.run({ body, params: found.params, deps: t.deps, actor });
+    },
+    async visit(path, query = {}) {
+      const found = matchRoute(plugin.publicRoutes, "GET", path) ?? missing(`public route ${path}`);
+      // A visitor's request gets the public deps: no hooks, storage or cache.
+      const { db, clock, ids, config, log } = t.deps;
+      const deps = { db, clock, ids, config, log };
+      return found.route.run({ params: found.params, query: new URLSearchParams(query), deps });
+    },
+    async tool(name, input, actor = aiAs()) {
+      const tool = plugin.mcpTools.find((x) => x.name === name) ?? missing(`tool ${name}`);
+      return tool.handler(input, { deps: t.deps, actor });
+    },
+  };
+}

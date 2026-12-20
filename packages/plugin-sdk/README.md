@@ -1,0 +1,80 @@
+# @pagewell/plugin-sdk
+
+What a Pagewell plugin imports. A business repo adds content types, routes, MCP tools, guides and
+hooks as a plugin, without changing core. The contract lives in `@pagewell/core/plugins`; this
+package re-exports it and adds test helpers (ADR 0029).
+
+```ts
+import { definePlugin, publishItem, saveItemDraft } from "@pagewell/plugin-sdk";
+import { LocaleSchema, SlugSchema } from "@pagewell/schemas";
+import { z } from "zod";
+
+const Fields = z.strictObject({ question: z.string().min(1), answer: z.string().min(1) });
+
+export const faq = definePlugin({
+  id: "faq",
+  version: "1.0.0",
+  requires: "^0.1.0",
+  plan: "free",
+  about: {
+    name: "Questions and answers",
+    what: "Common questions.",
+    adds: "a questions list.",
+    icon: "help",
+  },
+  permissions: [
+    { permission: "faq:edit_draft", roles: ["owner", "admin", "editor", "ai_assistant"] },
+    { permission: "faq:publish", roles: ["owner", "admin", "editor"] },
+  ],
+  setup(ctx) {
+    const question = ctx.contentTypes.register({
+      name: "question",
+      label: "Questions",
+      fields: Fields,
+      edit: "faq:edit_draft",
+      publish: "faq:publish",
+    });
+    ctx.routes.public({
+      path: "/questions",
+      async handler({ query, read }) {
+        const locale = LocaleSchema.safeParse(query.get("locale"));
+        return locale.success ? { items: await read.items(question, locale.data) } : null;
+      },
+    });
+    ctx.mcp.tool({
+      name: "create_question_draft", // clients see `faq_create_question_draft`
+      description: "Drafts a question with its answer. A person publishes it.",
+      input: z.strictObject({ locale: LocaleSchema, slug: SlugSchema, ...Fields.shape }),
+      permission: "faq:edit_draft",
+      handler: ({ locale, slug, ...data }, { deps, actor }) =>
+        saveItemDraft(deps, actor, question, { locale, slug, data }),
+    });
+  },
+});
+```
+
+The full example with an admin publish route and a guide is `src/faq-example.test-utils.ts`.
+
+## Exports
+
+| Export                                                                  | What it does                                             |
+| ----------------------------------------------------------------------- | -------------------------------------------------------- |
+| `definePlugin` and contract types                                       | The plugin definition and what `setup(ctx)` may register |
+| `saveItemDraft`, `publishItem`, `unpublishItem`, `getItem`, `listItems` | Items of the plugin's content types in the core store    |
+| `CORE_VERSION`                                                          | The plugin API version `requires` is checked against     |
+
+## Exports (`./testing`)
+
+Needs Node (an in-memory `node:sqlite` database). `testPlugin(definition)` installs the plugin with
+the real start checks, migrates core and the plugin, and returns helpers that go through the same
+guards as the server: `turnOn()`, `admin(method, path, { actor, body })`, `visit(path, query)`,
+`tool(name, input, actor)`. `personAs(role)` and `aiAs(role)` make actors.
+
+## Rules a plugin follows
+
+- Import only `@pagewell/core`, `@pagewell/schemas` and this package; never another plugin.
+- Names are namespaced: permissions `<prefix>:<action>`, tables `<prefix>_*`, tools
+  `<prefix>_<name>`, content types `<id>:<name>`, guides `<id>-*` (prefix = id with `-` as `_`).
+- MCP tools use an AI-safe permission (drafts only). A content type's `publish` permission is
+  never AI-safe. Handlers answer JSON; visitors' routes read published items only.
+- `setup` only registers. A new plugin is off until an owner turns it on.

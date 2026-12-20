@@ -147,9 +147,12 @@ trash older than 30 days, old rows cleanup) -> each job its own Db.batch
 
 ## 7. Plugins
 
-Core keeps a registry and a hooks bus. Plugins register routes, tables, MCP tools, admin
-screens and themes through the plugin contract. A plugin depends on `@pagewell/core` (and
-`schemas`), never on an adapter, so a plugin runs on every platform.
+Core keeps a registry and a hooks bus. Plugins register content types, their own tables,
+admin and public routes, MCP tools, guides and hooks through the plugin contract
+(`@pagewell/core/plugins`, re-exported by `@pagewell/plugin-sdk`; ADR 0029). Editorial items
+live in the core item store with one draft → publish workflow; private data lives in the
+plugin's own `<prefix>_*` tables. A plugin depends on `@pagewell/core` (and `schemas`), never on
+an adapter, so a plugin runs on every platform.
 
 ## 8. Errors and logging
 

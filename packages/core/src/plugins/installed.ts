@@ -1,0 +1,51 @@
+import type { Permission, PluginAbout, PluginAdminExtension, PluginManifest } from "@pagewell/schemas";
+import type { Actor } from "../actor.js";
+import type { Migration } from "../db/migrate.js";
+import type { Deps } from "../deps.js";
+import type { HookEvents } from "../hooks.js";
+import type { PublicDeps } from "../public/public-deps.js";
+import type { ContentType, JsonAnswer, Parser, PluginGuide, PluginHookHandler } from "./contract.js";
+
+/** An admin route with its guards wrapped in: plugin on, `permission`, then the body parse. */
+export type InstalledAdminRoute = {
+  method: "GET" | "POST" | "PUT" | "DELETE";
+  path: string;
+  permission: Permission;
+  run(call: { body: unknown; params: Record<string, string>; deps: Deps; actor: Actor }): Promise<JsonAnswer>;
+};
+
+/** A public route with the on-check wrapped in. `null` is a 404. */
+export type InstalledPublicRoute = {
+  path: string;
+  run(call: {
+    params: Record<string, string>;
+    query: URLSearchParams;
+    deps: PublicDeps;
+  }): Promise<JsonAnswer | null>;
+};
+
+/** An MCP tool as clients see it (`<prefix>_<name>`), with the on-check, permission and parse wrapped in. */
+export type InstalledMcpTool = {
+  name: string;
+  description: string;
+  readOnly?: boolean;
+  input: Parser;
+  permission: Permission;
+  handler(input: unknown, call: { deps: Deps; actor: Actor }): Promise<unknown>;
+};
+
+/** What one plugin registered in `setup`. */
+export type InstalledPlugin = PluginManifest & {
+  about: PluginAbout;
+  settings?: Parser;
+  migrations: readonly Migration[];
+  hooks: { event: keyof HookEvents & string; handler: PluginHookHandler<never> }[];
+  adminRoutes: InstalledAdminRoute[];
+  publicRoutes: InstalledPublicRoute[];
+  contentTypes: ContentType[];
+  mcpTools: InstalledMcpTool[];
+  guides: PluginGuide[];
+  adminExtensions: PluginAdminExtension[];
+};
+
+export type PluginRegistry = readonly InstalledPlugin[];

@@ -1,0 +1,50 @@
+// `@pagewell/core/plugins`: the plugin contract (ADR 0029). What `@pagewell/plugin-sdk` re-exports for
+// plugin authors, plus what the server uses to mount plugins. Everything here is semver-covered.
+
+export { type ItemReader, itemReader, PUBLIC_ITEMS_MAX } from "../modules/items/items.public.js";
+export {
+  getItem,
+  ITEMS_LIST_MAX,
+  listItems,
+  publishItem,
+  saveItemDraft,
+  unpublishItem,
+} from "../modules/items/items.service.js";
+export type { PluginPermission } from "../permissions/permissions.js";
+export { pluginPrefix } from "./context.js";
+export {
+  type ContentType,
+  definePlugin,
+  type JsonAnswer,
+  type ParseIssue,
+  type Parser,
+  type PluginAdminRoute,
+  type PluginContentTypeDef,
+  type PluginContext,
+  type PluginDefinition,
+  type PluginGuide,
+  type PluginHookHandler,
+  type PluginMcpTool,
+  type PluginPublicRoute,
+} from "./contract.js";
+export type {
+  InstalledAdminRoute,
+  InstalledMcpTool,
+  InstalledPlugin,
+  InstalledPublicRoute,
+  PluginRegistry,
+} from "./installed.js";
+export { checkPluginMigrations, migratePlugins } from "./migrations.js";
+export { createPluginRegistry } from "./registry.js";
+export {
+  attachPluginHooks,
+  findPlugin,
+  listPlugins,
+  matchPath,
+  matchRoute,
+  PLUGIN_HOOK_TIMEOUT_MS,
+  pluginGuides,
+  pluginTools,
+} from "./runtime.js";
+export { isPluginOn } from "./state.js";
+export { CORE_VERSION, satisfiesCaret } from "./version.js";
