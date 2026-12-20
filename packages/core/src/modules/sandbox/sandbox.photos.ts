@@ -1,5 +1,6 @@
 import type { Locale, MediaVariantWidth } from "@pagewell/schemas";
 import type { mediaTranslations as altTable, media as mediaTable } from "../../db/schema/index.js";
+import { AppError } from "../../errors.js";
 import type { Assets } from "../../ports/assets.js";
 import type { HttpMetadata, Storage } from "../../ports/storage.js";
 import { httpMetadataFor, mediaKey, sniffMimeType, variantKey } from "../media/media.rules.js";
@@ -50,11 +51,19 @@ export async function samplePhotos(files: Assets, photos: readonly SamplePhoto[]
 
 export type PhotoRows = Awaited<ReturnType<typeof samplePhotos>>["rows"];
 
-/** A shipped file; a missing or wrong one is a broken install, not a user error. */
+/**
+ * A shipped file. A missing or wrong one means the site runs without its asset files: say so plainly,
+ * so the owner can set up without the sample site.
+ */
 async function read(files: Assets, file: string): Promise<ArrayBuffer> {
   const body = await files.read(`samples/${file}`);
   const head = body && new Uint8Array(body, 0, Math.min(16, body.byteLength));
-  if (!body || !head || sniffMimeType(head) !== MIME) throw new Error(`Sample photo missing: ${file}`);
+  if (!body || !head || sniffMimeType(head) !== MIME) {
+    throw new AppError(
+      "conflict",
+      `Sample photo missing: ${file}. This site has no sample photos installed; set it up without the sample site.`,
+    );
+  }
   return body;
 }
 

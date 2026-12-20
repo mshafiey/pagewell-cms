@@ -51,6 +51,11 @@ describe("siteSettings", () => {
     expect(s.config.adminOrigin).toBe("http://localhost:3001");
   });
 
+  it("uses port 3000 for a blank PORT, as in .env.example", () => {
+    expect(siteSettings("/site", { PORT: "" }).port).toBe(3000);
+    expect(siteSettings("/site", { PORT: "  " }).port).toBe(3000);
+  });
+
   it("refuses a port that is not a number", () => {
     expect(() => siteSettings("/site", {}, { port: "abc" })).toThrow(/whole number/);
   });

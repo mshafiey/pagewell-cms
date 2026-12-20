@@ -35,8 +35,9 @@ export type SiteSettings = {
   notes: string[];
 };
 
+/** A blank value (like `PORT=` in `.env.example`) means the default. */
 function portOf(value: string | undefined): number {
-  const port = Number(value ?? 3000);
+  const port = value?.trim() ? Number(value) : 3000;
   if (!Number.isInteger(port) || port < 1 || port > 65535) {
     throw new CliError(2, "The port must be a whole number from 1 to 65535.");
   }

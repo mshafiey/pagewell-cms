@@ -1,4 +1,6 @@
+import { mkdir, writeFile } from "node:fs/promises";
 import { createServer } from "node:net";
+import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { lines, TEST_SECRET, tempProject } from "./cli.test-utils.js";
 import { dev } from "./dev.js";
@@ -34,6 +36,25 @@ describe("dev", () => {
     expect(printed.text()).toMatch(new RegExp(`localhost:${port}/admin/setup#token=\\S+`));
     const res = await fetch(`http://localhost:${port}/`);
     expect(res.status).toBeLessThan(500);
+    expect(printed.text()).toContain("No assets folder");
+  });
+
+  it("serves the project's assets folder: page scripts and sample photos", async () => {
+    const { dir, remove } = await tempProject();
+    cleanup.push(remove);
+    await mkdir(join(dir, "assets"));
+    await writeFile(join(dir, "assets", "ui.js"), "export {};\n");
+    const port = await freePort();
+    const printed = lines();
+    const site = await dev(dir, { PAGEWELL_SECRET: TEST_SECRET }, printed.out, {
+      port: String(port),
+      adminDir: null,
+    });
+    cleanup.push(() => site.close());
+    expect(printed.text()).not.toContain("No assets folder");
+    const res = await fetch(`http://localhost:${port}/ui.js`);
+    expect(res.status).toBe(200);
+    expect(await res.text()).toBe("export {};\n");
   });
 
   it("says which port to try when the port is taken", async () => {

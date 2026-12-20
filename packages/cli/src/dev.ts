@@ -1,3 +1,5 @@
+import { existsSync } from "node:fs";
+import { join } from "node:path";
 import { type NodeSite, startNode } from "@pagewell/adapter-node";
 import { createDeps, createSetupLink } from "@pagewell/core";
 import { createPluginRegistry } from "@pagewell/core/plugins";
@@ -9,7 +11,22 @@ export type DevOptions = {
   port?: string;
   /** The built admin app's folder; `null` turns it off. Default: the installed `@pagewell/admin`. */
   adminDir?: string | null;
+  /**
+   * The site's shipped files (`samples/`, `ui.js`, `forms.js`, `fonts/`); `null` turns them off.
+   * Default: the project's `assets` folder when it exists.
+   */
+  assetsDir?: string | null;
 };
+
+/** The assets folder to serve, or none. */
+export function assetsDirOf(dir: string, option: string | null | undefined): string | undefined {
+  if (option !== undefined) return option ?? undefined;
+  const folder = join(dir, "assets");
+  return existsSync(folder) ? folder : undefined;
+}
+
+const NO_ASSETS =
+  "No assets folder: page scripts, fonts and sample photos are off. Set up the site without the sample site.";
 
 async function listen(start: () => Promise<NodeSite>, port: number): Promise<NodeSite> {
   try {
@@ -28,12 +45,14 @@ export async function dev(dir: string, env: Env, out: Out, options: DevOptions =
   const { config } = await loadProjectConfig(dir);
   const settings = siteSettings(dir, env, { local: true, ...(options.port && { port: options.port }) });
   const plugins = createPluginRegistry(config.plugins);
+  const assetsDir = assetsDirOf(dir, options.assetsDir);
   const site = await listen(
     () =>
       startNode(settings.config, {
         dataDir: settings.dataDir,
         port: settings.port,
         hostname: "localhost",
+        ...(assetsDir && { assetsDir }),
         server: { plugins },
         ...(options.adminDir !== undefined && { adminDir: options.adminDir }),
       }),
@@ -45,6 +64,7 @@ export async function dev(dir: string, env: Env, out: Out, options: DevOptions =
   out(`  Admin:  ${origin}/admin`);
   out(`  MCP:    ${origin}/mcp`);
   for (const note of settings.notes) out(note);
+  if (!assetsDir) out(NO_ASSETS);
   const link = await createSetupLink(createDeps(site.platform, "cli"));
   if (link) {
     out("");
