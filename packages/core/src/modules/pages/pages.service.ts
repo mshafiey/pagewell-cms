@@ -16,6 +16,7 @@ import { recordAudit } from "../audit/audit.service.js";
 import { assertMayAddContent } from "../content-guard.js";
 import { assertMediaExist, pageMediaRefs } from "../media/media.refs.js";
 import { canTransition, needsPublishRight } from "../posts/posts.rules.js";
+import { endPreviewLinks } from "../preview-links/preview-links.end.js";
 import { nextReviewNote, syncNotes } from "../review-note.js";
 import { assertBaseRevision, assertSeenRevision } from "../revision-check.js";
 import { emitSiteChanged, emitTransition } from "../site-changed.js";
@@ -169,6 +170,7 @@ export async function transitionPage(deps: Deps, actor: Actor, id: string, input
     targetId: id,
     meta: { from: page.status, to, ...(next.reviewNote && { note: true }) },
   });
+  await endPreviewLinks(deps, { type: "page", id }, to);
   await emitTransition(deps, actor, { type: "page", id }, page.status, to);
   return { ...page, ...next };
 }

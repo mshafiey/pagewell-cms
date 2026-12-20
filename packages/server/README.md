@@ -30,6 +30,7 @@ await server.runJobs(platform);
 | `runJobs()`                            | The background work (also on the server object)                        |
 | `mcpRender`                            | The page renderer the MCP server gets by default                       |
 | `drawThemePage()`, `drawSitePreview()` | Pages drawn with changes that are not live yet                         |
+| `drawGuestPreview()`                   | One draft for a guest preview link (ADR 0041)                          |
 | `RequestInfo`                          | What each request brings: `platform` and `clientIp`                    |
 | `ServerEnv`                            | Hono's environment of every route (for routes added by plugins)        |
 | `MAX_JSON_BYTES`                       | The largest JSON body the admin API reads                              |

@@ -1,0 +1,145 @@
+import { ChangeDetectionStrategy, Component, inject, input, type OnInit, signal } from "@angular/core";
+import type { PreviewLink } from "@pagewell/schemas";
+import { Api, errorMessage } from "../core/api";
+import { localeName } from "../core/locale-name";
+import {
+  createPreviewLink,
+  listPreviewLinks,
+  type PreviewTarget,
+  previewAddress,
+  revokePreviewLink,
+} from "./preview-links.api";
+
+// Types only from `@pagewell/schemas`: a value import would bundle Zod into the admin. The server checks
+// the days again (1 to 30, `PREVIEW_LINK_MAX_DAYS`).
+/** The server's `PREVIEW_LINK_DEFAULT_DAYS`. */
+const DEFAULT_DAYS = 7;
+
+/** How long a new link lasts: whole options, never text built from pieces. */
+const EXPIRY = [
+  { days: 1, label: "1 day" },
+  { days: 3, label: "3 days" },
+  { days: 7, label: "7 days" },
+  { days: 14, label: "14 days" },
+  { days: 30, label: "30 days" },
+] as const;
+
+/**
+ * "Share preview link": a secret address that shows this draft to someone who is not signed in. The
+ * address is shown once, right after it is made; the list shows the links that still work, each with
+ * "Revoke". A link also ends when the draft is published or deleted (ADR 0041).
+ */
+@Component({
+  selector: "pw-preview-links",
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `
+    <section class="card stack" aria-labelledby="share-title">
+      <h2 id="share-title">Share preview link</h2>
+      <p class="muted">Anyone with the link can see this draft until it ends. Search engines never see it.</p>
+      <div class="row">
+        @if (locales().length > 1) {
+          <label class="field">Language
+            <select (change)="locale.set($any($event.target).value)">
+              @for (l of locales(); track l) { <option [value]="l" [selected]="l === locale()">{{ name(l) }}</option> }
+            </select>
+          </label>
+        }
+        <label class="field">Link works for
+          <select (change)="days.set(+$any($event.target).value)">
+            @for (o of expiry; track o.days) { <option [value]="o.days" [selected]="o.days === days()">{{ o.label }}</option> }
+          </select>
+        </label>
+      </div>
+      <button type="button" [disabled]="busy()" (click)="share()">Share preview link</button>
+      @if (made(); as address) {
+        <label class="field">Copy this link now. It is shown only once.
+          <input readonly dir="ltr" [value]="address" (focus)="$any($event.target).select()" />
+        </label>
+        <button type="button" class="secondary" (click)="copy(address)">Copy link</button>
+      }
+      @if (links().length) {
+        <table>
+          <thead><tr><th>Language</th><th>Ends</th><th></th></tr></thead>
+          <tbody>
+            @for (link of links(); track link.id) {
+              <tr>
+                <td>{{ name(link.locale) }}</td>
+                <td><time [attr.datetime]="link.expiresAt">{{ when(link.expiresAt) }}</time></td>
+                <td><button type="button" class="secondary" [disabled]="busy()" (click)="revoke(link)">Revoke</button></td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      } @else {
+        <p class="muted">No preview links are open.</p>
+      }
+      @if (notice()) { <p role="status" class="ok">{{ notice() }}</p> }
+      @if (error()) { <p role="alert" class="error">{{ error() }}</p> }
+    </section>
+  `,
+})
+export class PreviewLinks implements OnInit {
+  private readonly api = inject(Api);
+  readonly target = input.required<PreviewTarget>();
+  /** The draft's languages; the first is chosen first. */
+  readonly locales = input.required<readonly string[]>();
+  protected readonly expiry = EXPIRY;
+  protected readonly days = signal<number>(DEFAULT_DAYS);
+  protected readonly locale = signal("");
+  protected readonly links = signal<PreviewLink[]>([]);
+  protected readonly made = signal("");
+  protected readonly busy = signal(false);
+  protected readonly notice = signal("");
+  protected readonly error = signal("");
+
+  protected readonly name = (locale: string) => localeName(locale);
+  protected readonly when = (iso: string) => new Date(iso).toLocaleString(document.documentElement.lang);
+
+  ngOnInit(): void {
+    this.locale.set(this.locales()[0] ?? "");
+    void this.run(() => this.reload(), "Could not load the preview links.");
+  }
+
+  protected share(): Promise<void> {
+    return this.run(async () => {
+      const { path } = await createPreviewLink(this.api, this.target(), this.locale(), this.days());
+      this.made.set(previewAddress(path));
+      await this.reload();
+    }, "Could not make a preview link.");
+  }
+
+  protected async copy(address: string): Promise<void> {
+    try {
+      await navigator.clipboard.writeText(address);
+      this.notice.set("Link copied.");
+    } catch {
+      this.error.set("Could not copy. Select the link and copy it by hand.");
+    }
+  }
+
+  protected revoke(link: PreviewLink): Promise<void> {
+    return this.run(async () => {
+      await revokePreviewLink(this.api, link.id);
+      this.made.set("");
+      await this.reload();
+      this.notice.set("The link no longer works.");
+    }, "Could not revoke the link.");
+  }
+
+  private async reload(): Promise<void> {
+    this.links.set(await listPreviewLinks(this.api, this.target()));
+  }
+
+  private async run(action: () => Promise<void>, failure: string): Promise<void> {
+    this.busy.set(true);
+    this.notice.set("");
+    this.error.set("");
+    try {
+      await action();
+    } catch (err) {
+      this.error.set(errorMessage(err, failure));
+    } finally {
+      this.busy.set(false);
+    }
+  }
+}

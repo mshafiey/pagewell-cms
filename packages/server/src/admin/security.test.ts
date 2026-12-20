@@ -19,9 +19,11 @@ describe("admin API: security review fixes", () => {
     const { call, lines } = await setup({ limits: { open: { limit: 0, periodSeconds: 60 } } });
     expect((await call("GET", `/upload/${SECRET}`, { origin: null })).status).toBe(429);
     expect((await call("GET", `/preview/theme/${SECRET}`, { origin: null })).status).toBe(429);
+    expect((await call("GET", `/preview/draft/${SECRET}`, { origin: null })).status).toBe(429);
     const refused = lines.filter((l) => l.includes("request refused"));
     expect(refused.join("\n")).toContain("/upload/:token");
     expect(refused.join("\n")).toContain("/preview/theme/:token");
+    expect(refused.join("\n")).toContain("/preview/draft/:token");
     expect(lines.join("\n")).not.toContain(SECRET);
   });
 

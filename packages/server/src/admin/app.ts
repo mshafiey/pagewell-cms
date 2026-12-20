@@ -22,6 +22,7 @@ import { passkeyRoutes } from "./passkey.routes.js";
 import { offPluginNames, pluginAdminRoutes, pluginMcpOptions } from "./plugins.routes.js";
 import { pagesRoutes, postsRoutes } from "./posts.routes.js";
 import { previewRoutes } from "./preview.routes.js";
+import { previewLinksRoutes } from "./preview-links.routes.js";
 import {
   aiNotesRoutes,
   approvalsRoutes,
@@ -64,6 +65,7 @@ const ROUTES: readonly [string, Hono<ServerEnv>][] = [
   ["/api/admin/audit", auditRoutes],
   ["/api/admin/posts", postsRoutes],
   ["/api/admin/pages", pagesRoutes],
+  ["/api/admin/preview-links", previewLinksRoutes],
   ["/api/admin/categories", categoriesRoutes],
   ["/api/admin/tags", tagsRoutes],
   ["/api/admin/menus", menusRoutes],
