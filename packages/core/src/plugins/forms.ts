@@ -4,10 +4,22 @@ import type { Db } from "../db/db.js";
 import { AppError, type FieldErrors } from "../errors.js";
 import { FORM_LIMIT_PER_HOUR, senderHash } from "../modules/forms/forms.service.js";
 import { loadStoredSettings } from "../modules/settings/settings.load.js";
+import type { Storage } from "../ports/storage.js";
 import type { Collector } from "./context.js";
 import { fail, pluginPrefix } from "./context.js";
 import type { FormStore, PluginContext, PluginPublicForm } from "./contract.js";
+import {
+  checkFormPhotos,
+  checkPhotos,
+  deletePhotos,
+  type FormPhotos,
+  photoFolder,
+  photoNames,
+  readPhoto,
+  storePhotos,
+} from "./form-photos.js";
 import { checkInbox, inboxRoutes } from "./inbox.js";
+import type { InstalledPublicForm } from "./installed.js";
 import { parseOrThrow } from "./parse.js";
 import { pluginSettingsIn } from "./settings.js";
 import { isPluginOn } from "./state.js";
@@ -29,13 +41,21 @@ async function countSince(db: Db, table: string, ipHash: string, since: string):
 }
 
 type Row = { id: string; data: string; ipHash: string; createdAt: string };
-/** With an inbox, a new entry gets its first status. */
-const insertRow = (db: Db, table: string, row: Row, status: string | undefined) =>
-  status === undefined
-    ? db.run(sql`INSERT INTO ${tableOf(table)} (id, data, ip_hash, created_at)
-    VALUES (${row.id}, ${row.data}, ${row.ipHash}, ${row.createdAt})`)
-    : db.run(sql`INSERT INTO ${tableOf(table)} (id, data, ip_hash, created_at, status)
-    VALUES (${row.id}, ${row.data}, ${row.ipHash}, ${row.createdAt}, ${status})`);
+/** With an inbox, a new entry gets its first status; with photos, the row keeps their names (`photos`, JSON). */
+const insertRow = (
+  db: Db,
+  table: string,
+  row: Row,
+  extra: { status?: string; photos?: readonly string[] },
+) => {
+  const cols = [sql`id`, sql`data`, sql`ip_hash`, sql`created_at`];
+  const vals = [sql`${row.id}`, sql`${row.data}`, sql`${row.ipHash}`, sql`${row.createdAt}`];
+  if (extra.status !== undefined) cols.push(sql`status`), vals.push(sql`${extra.status}`);
+  if (extra.photos !== undefined) cols.push(sql`photos`), vals.push(sql`${JSON.stringify(extra.photos)}`);
+  return db.run(
+    sql`INSERT INTO ${tableOf(table)} (${sql.join(cols, sql`, `)}) VALUES (${sql.join(vals, sql`, `)})`,
+  );
+};
 
 /** Each string (at any depth) that holds markup, by its field path. */
 function markupFields(value: unknown, path: string, out: FieldErrors): FieldErrors {
@@ -56,6 +76,11 @@ function refuseMarkup(fields: unknown) {
 /** Most entries `listFormEntries` returns at once. */
 export const FORM_ENTRIES_MAX = 100;
 
+/** An entry as plugin code reads it; `photos` (their names) only for a form with photos. */
+export type FormEntry<I> = { id: string; data: I; createdAt: string; photos?: string[] };
+
+type EntryRow = { id: string; data: string; created_at: string; photos?: string | null };
+
 /**
  * A form's newest entries, for the plugin's admin routes and MCP tools. Each row is parsed again with
  * the form's schema; a row an older schema wrote that no longer fits is left out. One query.
@@ -64,31 +89,46 @@ export async function listFormEntries<I>(
   deps: { db: Db },
   form: FormStore<I>,
   limit = FORM_ENTRIES_MAX,
-): Promise<{ id: string; data: I; createdAt: string }[]> {
+): Promise<FormEntry<I>[]> {
   const n = Math.min(Math.max(1, Math.trunc(limit)), FORM_ENTRIES_MAX);
-  const rows = await deps.db.all<{ id: string; data: string; created_at: string }>(
-    sql`SELECT id, data, created_at FROM ${tableOf(form.table)} ORDER BY created_at DESC, id DESC LIMIT ${n}`,
+  const cols = form.photos ? sql`id, data, created_at, photos` : sql`id, data, created_at`;
+  const rows = await deps.db.all<EntryRow>(
+    sql`SELECT ${cols} FROM ${tableOf(form.table)} ORDER BY created_at DESC, id DESC LIMIT ${n}`,
   );
   return rows.flatMap((row) => {
     const parsed = form.fields.safeParse(JSON.parse(row.data));
-    return parsed.success ? [{ id: row.id, data: parsed.data, createdAt: row.created_at }] : [];
+    if (!parsed.success) return [];
+    const photos = form.photos ? { photos: photoNames(row.photos) } : {};
+    return [{ id: row.id, data: parsed.data, createdAt: row.created_at, ...photos }];
   });
 }
 
 const DAY_MS = 86_400_000;
 
 /**
- * Removes a form's entries older than `days` (at least 1), for a plugin's weekly job (ADR 0033).
- * Returns how many went. One query.
+ * Removes a form's entries older than `days` (at least 1), for a plugin's weekly job (ADR 0033), and
+ * their photos (ADR 0051; pass the job's deps, which hold `storage`). Returns how many went. One query,
+ * two with photos: photos go first, so when storage fails the rows stay and the next run tries again.
  */
 export async function purgeFormEntries(
-  deps: { db: Db; clock: { now(): string } },
+  deps: { db: Db; clock: { now(): string }; storage?: Storage },
   form: FormStore,
   days: number,
 ): Promise<number> {
   const before = new Date(
     Date.parse(deps.clock.now()) - Math.max(1, Math.trunc(days)) * DAY_MS,
   ).toISOString();
+  if (form.photos && !deps.storage) throw new Error(`Form ${form.name} has photos: purge it with storage`);
+  if (deps.storage && form.photos) {
+    const old = await deps.db.all<{ photos: string | null }>(
+      sql`SELECT photos FROM ${tableOf(form.table)} WHERE created_at < ${before}`,
+    );
+    await deletePhotos(
+      deps.storage,
+      form.photos.folder,
+      old.flatMap((r) => photoNames(r.photos)),
+    );
+  }
   const gone = await deps.db.all<{ id: string }>(
     sql`DELETE FROM ${tableOf(form.table)} WHERE created_at < ${before} RETURNING id`,
   );
@@ -137,10 +177,49 @@ function formSwitch(c: Collector, form: PluginPublicForm<unknown>): (pluginSetti
   return (pluginSettings) => (pluginSettings as Record<string, unknown> | null)?.[key] === true;
 }
 
+type Store = { photos?: FormPhotos; status?: string; perHour: number; isOpen: (own: unknown) => boolean };
+
+/** One entry from a visitor; see `forms` for the order of the checks. */
+async function submitEntry<I>(
+  c: Collector,
+  form: PluginPublicForm<I>,
+  store: Store,
+  call: Parameters<InstalledPublicForm["submit"]>[0],
+): Promise<void> {
+  const { plugin } = c;
+  const { deps, storage, human } = call;
+  const { settings } = await loadStoredSettings(deps);
+  const own = plugin.settings ? pluginSettingsIn(settings, plugin.id, plugin.settings) : undefined;
+  if (!isPluginOn(settings.plugins, plugin.id) || !store.isOpen(own)) throw offPluginRoute();
+  const body = await call.readBody();
+  const envelope = parseOrThrow(PluginFormSubmitSchema, body.json, "Invalid input");
+  const fields = parseOrThrow(form.fields, envelope.fields, "Invalid input");
+  refuseMarkup(fields);
+  const photos = checkPhotos(body.files, store.photos);
+  const sender = await human(envelope.captchaToken);
+  // A filled trap looks like success but stores nothing, so a bot learns nothing.
+  if (envelope.website) return;
+  const now = deps.clock.now();
+  const count = (ipHash: string, since: string) => countSince(deps.db, form.table, ipHash, since);
+  const ipHash = await senderHash(deps, sender, now, count, store.perHour);
+  const row = { id: deps.ids.newId(), data: JSON.stringify(fields), ipHash, createdAt: now };
+  const status = store.status;
+  if (!store.photos) return void (await insertRow(deps.db, form.table, row, { status }));
+  const folder = photoFolder(plugin.id, form.name);
+  const names = await storePhotos(storage, folder, row.id, photos);
+  try {
+    await insertRow(deps.db, form.table, row, { status, photos: names });
+  } catch (e) {
+    await deletePhotos(storage, folder, names);
+    throw e;
+  }
+}
+
 /**
  * `forms.public`: a visitor form that reuses the core form path. Order: plugin on and form switched on
- * (one settings query), body shape, the plugin's fields, no markup, Origin and captcha, the trap field,
- * the form's hourly limit, then one row in its table.
+ * (one settings query), body shape, the plugin's fields, no markup, the photos (count, size, type),
+ * Origin and captcha, the trap field, the form's hourly limit (one entry counts once, photos or not),
+ * then the photos in the plugin's storage and one row in its table.
  */
 export function forms(c: Collector): PluginContext["forms"] {
   const { plugin } = c;
@@ -151,39 +230,38 @@ export function forms(c: Collector): PluginContext["forms"] {
       checkForm(c, form.name, form.table, maxBytes);
       checkPerHour(plugin.id, form.name, perHour);
       const isOpen = formSwitch(c, form);
+      const photos = checkFormPhotos(c, form);
       const inbox = checkInbox(c, form);
       const store: FormStore<I> = {
         name: form.name,
         table: form.table,
         fields: form.fields,
         isOpen,
+        ...(photos && { photos: { max: photos.max, folder: photoFolder(plugin.id, form.name) } }),
         ...(inbox && { inbox: { statuses: inbox.statuses, post: inbox.post } }),
       };
       if (inbox) {
         plugin.inboxes.push({ ...inbox, permission: form.inbox?.permission ?? "" });
         plugin.adminRoutes.push(...inboxRoutes(c, store, form));
       }
-      const firstStatus = inbox?.statuses[0];
-      const schema = plugin.settings;
+      const status = inbox?.statuses[0];
       plugin.publicForms.push({
         name: form.name,
         maxBytes,
-        async submit({ readBody, deps, human }) {
-          const { settings } = await loadStoredSettings(deps);
-          const own = schema ? pluginSettingsIn(settings, plugin.id, schema) : undefined;
-          if (!isPluginOn(settings.plugins, plugin.id) || !isOpen(own)) throw offPluginRoute();
-          const envelope = parseOrThrow(PluginFormSubmitSchema, await readBody(), "Invalid input");
-          const fields = parseOrThrow(form.fields, envelope.fields, "Invalid input");
-          refuseMarkup(fields);
-          const sender = await human(envelope.captchaToken);
-          // A filled trap looks like success but stores nothing, so a bot learns nothing.
-          if (envelope.website) return;
-          const now = deps.clock.now();
-          const count = (ipHash: string, since: string) => countSince(deps.db, form.table, ipHash, since);
-          const ipHash = await senderHash(deps, sender, now, count, perHour);
-          const row = { id: deps.ids.newId(), data: JSON.stringify(fields), ipHash, createdAt: now };
-          await insertRow(deps.db, form.table, row, firstStatus);
-        },
+        ...(photos && {
+          photos: {
+            maxBytes: photos.max * photos.maxBytes,
+            permission: photos.permission,
+            read: (storage, name) => readPhoto(storage, photoFolder(plugin.id, form.name), name),
+          },
+        }),
+        submit: (call) =>
+          submitEntry(
+            c,
+            form,
+            { ...(photos && { photos }), ...(status && { status }), perHour, isOpen },
+            call,
+          ),
       });
       return store;
     },
