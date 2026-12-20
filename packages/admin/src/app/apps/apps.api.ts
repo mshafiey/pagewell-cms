@@ -1,4 +1,4 @@
-import type { Item, Locale, PluginInfo, PluginScreen } from "@pagewell/schemas";
+import type { InboxEntry, Item, Locale, PluginInbox, PluginInfo, PluginScreen } from "@pagewell/schemas";
 import type { Api } from "../core/api";
 
 /** A screen of an app that is on, with the app it belongs to: one menu entry. */
@@ -47,3 +47,21 @@ export const saveScreenItem = (api: Api, plugin: string, screen: string, draft: 
 /** Makes the item live (`publish`) or takes it off the site (`unpublish`). */
 export const setScreenItemLive = (api: Api, plugin: string, screen: string, id: string, live: boolean) =>
   api.post<Item>(`${base(plugin, screen)}/${enc(id)}/${live ? "publish" : "unpublish"}`);
+
+/** A form inbox of an app that is on: one menu entry (`/apps/<plugin>/inbox/<form>`). */
+export type InboxLink = { plugin: string; inbox: PluginInbox };
+
+export const inboxLinks = (apps: PluginInfo[]): InboxLink[] =>
+  apps.flatMap((p) => p.inboxes.map((inbox) => ({ plugin: p.id, inbox })));
+
+const inboxBase = (plugin: string, form: string) => `plugins/${enc(plugin)}/inbox/${enc(form)}/entries`;
+
+export const listInbox = (api: Api, plugin: string, form: string) =>
+  api.get<{ items: InboxEntry[] }>(inboxBase(plugin, form));
+
+export const setInboxStatus = (api: Api, plugin: string, form: string, id: string, status: string) =>
+  api.put<InboxEntry>(`${inboxBase(plugin, form)}/${enc(id)}`, { status });
+
+/** Makes a post draft from the entry; the entry comes back with its post id and new status. */
+export const makeInboxPost = (api: Api, plugin: string, form: string, id: string) =>
+  api.post<InboxEntry>(`${inboxBase(plugin, form)}/${enc(id)}/post`);

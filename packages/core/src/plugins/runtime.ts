@@ -1,4 +1,4 @@
-import type { PluginInfo, PluginState } from "@pagewell/schemas";
+import type { Permission, PluginInfo, PluginState } from "@pagewell/schemas";
 import type { Deps } from "../deps.js";
 import { pluginDeps } from "./context.js";
 import type { PluginGuide } from "./contract.js";
@@ -42,8 +42,15 @@ export function attachPluginHooks(registry: PluginRegistry, deps: Deps): void {
   }
 }
 
-/** Every installed plugin with its status, for the Apps screen. An off plugin shows no admin pages or screens. */
-export function listPlugins(registry: PluginRegistry, state: PluginState): PluginInfo[] {
+/**
+ * Every installed plugin with its status, for the Apps screen. An off plugin shows no admin pages or
+ * screens; an inbox shows only to those `may` open it (its permission).
+ */
+export function listPlugins(
+  registry: PluginRegistry,
+  state: PluginState,
+  may: (permission: Permission) => boolean = () => true,
+): PluginInfo[] {
   return registry.map((plugin) => {
     const on = isPluginOn(state, plugin.id);
     return {
@@ -55,6 +62,9 @@ export function listPlugins(registry: PluginRegistry, state: PluginState): Plugi
       admin: on ? plugin.adminExtensions : [],
       screens: on ? plugin.screens : [],
       settings: on ? plugin.settingsFields : [],
+      inboxes: on
+        ? plugin.inboxes.flatMap(({ permission, ...inbox }) => (may(permission) ? [inbox] : []))
+        : [],
     };
   });
 }

@@ -54,4 +54,5 @@ Each lasting design choice has one short record here (ADR 0001). Copy
 | [0047](0047-block-data-loaders.md)                          | Block-data loaders                                            | proposed |
 | [0048](0048-post-drafts-from-plugins.md)                    | Post drafts from plugins                                      | proposed |
 | [0049](0049-plugin-structured-data.md)                      | Plugin structured data (JSON-LD) on live pages                | proposed |
-| [0050](0050-plugin-sample-pages-and-posts.md)               | Plugin sample pages and posts                                 | proposed |
+| [0050](0050-plugin-form-inboxes.md)                         | Plugin form inboxes                                           | proposed |
+| [0052](0052-plugin-sample-pages-and-posts.md)               | Plugin sample pages and posts                                 | proposed |

@@ -12,7 +12,9 @@ export {
   definePlugin,
   FORM_ENTRIES_MAX,
   type FormStore,
+  getInboxEntry,
   getItem,
+  INBOX_ENTRIES_MAX,
   ITEM_VIEW_READS,
   type ItemFilter,
   type ItemFilterCall,
@@ -23,6 +25,7 @@ export {
   type ItemViewCall,
   type JsonAnswer,
   listFormEntries,
+  listInboxEntries,
   listItems,
   type Parser,
   type PluginAdminRoute,
@@ -32,6 +35,7 @@ export {
   type PluginContext,
   type PluginDefinition,
   type PluginDeps,
+  type PluginFormInbox,
   type PluginGuide,
   type PluginHeadDef,
   type PluginHookHandler,
@@ -53,6 +57,7 @@ export {
   readPluginSettings,
   type StructuredDataMaker,
   saveItemDraft,
+  setInboxStatus,
   unpublishItem,
 } from "@pagewell/core/plugins";
 export type { HeadTag, PluginPostDraft } from "@pagewell/schemas";

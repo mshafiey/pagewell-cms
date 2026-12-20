@@ -34,6 +34,7 @@ function install(def: PluginDefinition): InstalledPlugin {
     guides: [],
     adminExtensions: [],
     screens: [],
+    inboxes: [],
     samples: [],
     samplePages: [],
     samplePosts: [],

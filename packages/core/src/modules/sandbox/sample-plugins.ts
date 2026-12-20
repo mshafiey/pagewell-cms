@@ -1,7 +1,7 @@
 import type { PluginSamples } from "../../plugins/samples.js";
 import type { Sample, SampleMenuItem, SamplePage } from "./sample.js";
 
-// The pages and posts of the plugins that are on, added to a core sample (ADR 0050). Pure.
+// The pages and posts of the plugins that are on, added to a core sample (ADR 0052). Pure.
 
 /** Points menu links at `to` instead of the page `from` (the home page a plugin replaced). */
 const relink = (items: SampleMenuItem[], from: string, to: string): SampleMenuItem[] =>
