@@ -99,7 +99,7 @@ describe("plugin schema screens", () => {
     await expect(publish.run(t.deps, { id: made.id })).rejects.toMatchObject({ code: "forbidden" });
   });
 
-  it("refuse at start a bad screen, another plugin's type, repeated keys and choices without a choice", () => {
+  it("refuse at start a bad screen, another plugin's type, repeated keys and parts of the wrong kind", () => {
     const make = (screen: (ctx: PluginContext, id: string) => void) => {
       const id = `bad${Math.random().toString(36).slice(2, 8)}`;
       return () => createPluginRegistry([withScreen(id, (ctx) => screen(ctx, id))]);
@@ -114,6 +114,20 @@ describe("plugin schema screens", () => {
     expect(make(add([{ key: "a", label: "A", kind: "text", choices: ["x"] }]))).toThrow(
       /choices go with choice/,
     );
+    const list = { key: "tags", label: "Tags", kind: "list" };
+    expect(make(add([list]))).toThrow(/item goes with list/);
+    expect(make(add([{ ...list, item: "choice" }]))).toThrow(/choices go with choice/);
+    expect(make(add([{ key: "a", label: "A", kind: "text", maxItems: 2 }]))).toThrow(
+      /maxItems goes with list/,
+    );
+    expect(make(add([{ key: "a", label: "A", kind: "group" }]))).toThrow(/fields go with group/);
+    const pair = [
+      { key: "b", label: "B", kind: "text" },
+      { key: "b", label: "B", kind: "text" },
+    ];
+    expect(make(add([{ key: "a", label: "A", kind: "group", fields: pair }]))).toThrow(/used twice/);
+    const nested = [{ key: "b", label: "B", kind: "group", fields: [pair[0]] }];
+    expect(make(add([{ key: "a", label: "A", kind: "group", fields: nested }]))).toThrow(/invalid screen/);
     const foreign = {
       id: "other:thing",
       label: "X",

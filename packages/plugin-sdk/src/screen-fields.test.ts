@@ -22,10 +22,44 @@ describe("screenFields", () => {
     ]);
   });
 
-  it("refuses nested objects, lists and schemas that are not objects", () => {
-    expect(() => screenFields(z.strictObject({ tags: z.array(z.string()) }))).toThrow(
-      /cannot draw the field "tags"/,
+  it("makes a list of text, a list of choices and a group from lists and an object", () => {
+    const fields = z.strictObject({
+      currencies: z
+        .array(z.string().regex(/^[A-Z]{3}$/))
+        .min(1)
+        .max(5)
+        .default(["EUR"]),
+      days: z.array(z.enum(["Mon", "Tue"])),
+      account: z
+        .strictObject({
+          holder: z.string().max(70).describe("Account holder"),
+          code: z.string().transform((s) => s.toUpperCase()),
+        })
+        .optional(),
+    });
+    expect(screenFields(fields)).toEqual([
+      { key: "currencies", label: "Currencies", kind: "list", item: "text", maxItems: 5 },
+      { key: "days", label: "Days", kind: "list", item: "choice", choices: ["Mon", "Tue"] },
+      {
+        key: "account",
+        label: "Account",
+        kind: "group",
+        fields: [
+          { key: "holder", label: "Account holder", kind: "text", maxLength: 70 },
+          { key: "code", label: "Code", kind: "text" },
+        ],
+      },
+    ]);
+  });
+
+  it("refuses lists of objects, objects in objects and schemas that are not objects", () => {
+    expect(() => screenFields(z.strictObject({ rows: z.array(z.object({ a: z.string() })) }))).toThrow(
+      /cannot draw the field "rows"/,
     );
+    expect(() =>
+      screenFields(z.strictObject({ outer: z.object({ inner: z.object({ a: z.string() }) }) })),
+    ).toThrow(/cannot draw the field "outer.inner"/);
+    expect(() => screenFields(z.strictObject({ flags: z.array(z.boolean()) }))).toThrow(/"flags"/);
     expect(() => screenFields(z.string())).toThrow(/Zod object/);
   });
 });

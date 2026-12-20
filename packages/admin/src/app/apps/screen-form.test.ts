@@ -1,6 +1,6 @@
 import type { Item, PluginScreenField } from "@pagewell/schemas";
 import { describe, expect, it } from "vitest";
-import { formValues, itemData, itemShareLocales, itemTitle, settingsBody } from "./screen-form";
+import { formValues, itemData, itemShareLocales, itemTitle, listEntries, settingsBody } from "./screen-form";
 
 const fields: PluginScreenField[] = [
   { key: "question", label: "Question", kind: "text" },
@@ -49,6 +49,58 @@ describe("schema screen form", () => {
       featured: true,
       topic: "Other",
     });
+  });
+});
+
+describe("list and group inputs", () => {
+  const nested: PluginScreenField[] = [
+    { key: "currencies", label: "Currencies", kind: "list", item: "text", maxItems: 5 },
+    { key: "sizes", label: "Sizes", kind: "list", item: "number" },
+    {
+      key: "account",
+      label: "Account",
+      kind: "group",
+      fields: [
+        { key: "holder", label: "Holder", kind: "text" },
+        { key: "shared", label: "Shared", kind: "checkbox" },
+      ],
+    },
+  ];
+
+  it("shows a list one entry per line and a group as its own inputs", () => {
+    const data = { currencies: ["EUR", "USD"], sizes: [10], account: { holder: "Studio", shared: true } };
+    expect(formValues(nested, data)).toEqual({
+      currencies: "EUR\nUSD",
+      sizes: "10",
+      "account.holder": "Studio",
+      "account.shared": true,
+    });
+    expect(formValues(nested)).toEqual({
+      currencies: "",
+      sizes: "",
+      "account.holder": "",
+      "account.shared": false,
+    });
+  });
+
+  it("saves lists without empty lines, numbers as numbers and a filled group as an object", () => {
+    const values = {
+      currencies: " EUR\n\nUSD ",
+      sizes: "10\n12",
+      "account.holder": "Studio",
+      "account.shared": false,
+    };
+    expect(itemData(nested, values)).toEqual({
+      currencies: ["EUR", "USD"],
+      sizes: [10, 12],
+      account: { holder: "Studio", shared: false },
+    });
+  });
+
+  it("leaves an empty list and an empty group out, so the default or nothing is saved", () => {
+    const values = { currencies: "\n ", sizes: "", "account.holder": " ", "account.shared": false };
+    expect(itemData(nested, values)).toEqual({});
+    expect(listEntries(" a \n\n b")).toEqual(["a", "b"]);
   });
 });
 
