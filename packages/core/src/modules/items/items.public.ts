@@ -1,5 +1,5 @@
 import type { Locale, PublishedItem } from "@pagewell/schemas";
-import { and, desc, eq, isNotNull } from "drizzle-orm";
+import { and, count, desc, eq, inArray, isNotNull, type SQL, sql } from "drizzle-orm";
 import type { Db } from "../../db/db.js";
 import { items } from "../../db/schema/index.js";
 
@@ -8,15 +8,39 @@ export const PUBLIC_ITEMS_MAX = 50;
 
 type TypeRef = { readonly id: string };
 
+/** Items whose published top-level `field` equals `equals` (e.g. the items that name one other item). */
+export type ItemFilter = { field: string; equals: string | number | boolean };
+export type ItemQuery = { limit?: number; offset?: number; where?: ItemFilter };
+
 /** What public plugin routes read: published copies of items only, never drafts. One query per call. */
 export type ItemReader = {
   item(type: TypeRef, locale: Locale, slug: string): Promise<PublishedItem | null>;
   /** Newest first. */
   items(type: TypeRef, locale: Locale, limit?: number): Promise<PublishedItem[]>;
+  /** Newest first, from `offset`, optionally only those that match `where`. At most 50. */
+  list(type: TypeRef, locale: Locale, query?: ItemQuery): Promise<PublishedItem[]>;
+  /** How many `list` would find without a limit. */
+  count(type: TypeRef, locale: Locale, where?: ItemFilter): Promise<number>;
+  /** Items by id (any language), at most 50: e.g. the items another item names. */
+  byIds(type: TypeRef, ids: readonly string[]): Promise<PublishedItem[]>;
 };
 
-const live = (type: TypeRef, locale: Locale) =>
-  and(eq(items.type, type.id), eq(items.locale, locale), isNotNull(items.published));
+/** A plain field name: it becomes a JSON path, so nothing else may reach the SQL. */
+const FIELD = /^[A-Za-z_][A-Za-z0-9_]{0,40}$/;
+/** Largest offset a list reads from: deeper pages would only scan rows. */
+const MAX_OFFSET = 5000;
+
+function matches(where: ItemFilter | undefined): SQL | undefined {
+  if (!where) return undefined;
+  if (!FIELD.test(where.field)) throw new Error(`Not a field name: ${where.field}`);
+  const value = typeof where.equals === "boolean" ? Number(where.equals) : where.equals;
+  return sql`json_extract(${items.published}, ${`$.${where.field}`}) = ${value}`;
+}
+
+const live = (type: TypeRef, locale: Locale, where?: ItemFilter) =>
+  and(eq(items.type, type.id), eq(items.locale, locale), isNotNull(items.published), matches(where));
+
+const clamp = (n: number, min: number, max: number) => Math.min(Math.max(min, Math.trunc(n) || 0), max);
 
 type LiveRow = Pick<typeof items.$inferSelect, "id" | "locale" | "slug" | "published" | "publishedAt">;
 const columns = {
@@ -54,5 +78,42 @@ export function itemReader(db: Db): ItemReader {
         .limit(Math.min(Math.max(1, limit), PUBLIC_ITEMS_MAX));
       return rows.map(toPublished);
     },
+    async list(type, locale, query = {}) {
+      const rows = await db
+        .select(columns)
+        .from(items)
+        .where(live(type, locale, query.where))
+        .orderBy(desc(items.publishedAt), desc(items.id))
+        .limit(clamp(query.limit ?? PUBLIC_ITEMS_MAX, 1, PUBLIC_ITEMS_MAX))
+        .offset(clamp(query.offset ?? 0, 0, MAX_OFFSET));
+      return rows.map(toPublished);
+    },
+    async count(type, locale, where) {
+      const [row] = await db
+        .select({ n: count() })
+        .from(items)
+        .where(live(type, locale, where));
+      return row?.n ?? 0;
+    },
+    async byIds(type, ids) {
+      const wanted = [...new Set(ids)].slice(0, PUBLIC_ITEMS_MAX);
+      if (wanted.length === 0) return [];
+      const rows = await db
+        .select(columns)
+        .from(items)
+        .where(and(eq(items.type, type.id), inArray(items.id, wanted), isNotNull(items.published)));
+      return rows.map(toPublished);
+    },
   };
+}
+
+/** Slugs of a type's published items in one language, newest first: the sitemap. One query. */
+export async function listLiveItemSlugs(db: Db, type: TypeRef, locale: Locale, limit: number) {
+  const rows = await db
+    .select({ slug: items.slug })
+    .from(items)
+    .where(live(type, locale))
+    .orderBy(desc(items.publishedAt))
+    .limit(limit);
+  return rows.map((r) => r.slug);
 }

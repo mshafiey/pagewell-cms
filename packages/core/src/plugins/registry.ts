@@ -6,6 +6,7 @@ import { context, fail, pluginPrefix } from "./context.js";
 import type { PluginDefinition } from "./contract.js";
 import { registerPluginHead } from "./head.js";
 import type { InstalledPlugin, PluginRegistry } from "./installed.js";
+import { checkPageBases } from "./item-pages.js";
 import { checkPluginMigrations } from "./migrations.js";
 import { checkPluginSettings, settingsRoutes } from "./settings.js";
 import { CORE_VERSION, satisfiesCaret } from "./version.js";
@@ -82,12 +83,16 @@ export function createPluginRegistry(
   coreVersion = CORE_VERSION,
 ): PluginRegistry {
   const prefixes: string[] = [];
-  return definitions.map((def) => {
+  const registry: InstalledPlugin[] = [];
+  for (const def of definitions) {
     prefixes.push(checkManifest(def, prefixes, coreVersion));
     registerPermissions(def.permissions);
     const plugin = install(def);
+    // Before anything is kept for the process: a clash fails the start with nothing half-registered.
+    checkPageBases([...registry, plugin]);
     registerPluginBlocks(plugin.blocks);
     registerPluginHead(plugin);
-    return plugin;
-  });
+    registry.push(plugin);
+  }
+  return registry;
 }

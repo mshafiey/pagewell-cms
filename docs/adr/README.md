@@ -45,3 +45,4 @@ Each lasting design choice has one short record here (ADR 0001). Copy
 | [0038](0038-plugin-page-head-tags.md)                       | Plugin page-head tags                                         | proposed |
 | [0039](0039-plugin-settings.md)                             | Plugin settings                                               | proposed |
 | [0040](0040-responsive-photo-sizes.md)                      | Responsive photo sizes made in the browser                    | proposed |
+| [0042](0042-plugin-public-pages.md)                         | Public pages for plugin content types                         | proposed |

@@ -1,4 +1,12 @@
-import { listCategoryNames, listLiveAddresses, listLiveCards } from "@pagewell/core/public";
+import {
+  isPluginOn,
+  itemPages,
+  listCategoryNames,
+  listLiveAddresses,
+  listLiveCards,
+  listLiveItemSlugs,
+  type PluginRegistry,
+} from "@pagewell/core/public";
 import { href } from "@pagewell/render";
 import { DEFAULT_AI_ACCESS, type Locale, type Settings } from "@pagewell/schemas";
 import type { Context } from "hono";
@@ -47,8 +55,23 @@ export async function sitemapIndex(c: C) {
   return ok(c, buildSitemapIndex(originOf(c), settings.locales), "application/xml");
 }
 
+/** The pages of plugin items that opted in to the sitemap, while their plugin is on: one query per type. */
+async function itemAddresses(c: C, plugins: PluginRegistry, settings: Settings, locale: Locale) {
+  const entries = itemPages(plugins).filter(
+    (e) => e.page.sitemap && isPluginOn(settings.plugins, e.pluginId),
+  );
+  const lists = await Promise.all(
+    entries.map(async ({ type, page }) => {
+      const at = page.itemLocale === "main" ? settings.defaultLocale : locale;
+      const slugs = await listLiveItemSlugs(c.get("deps").db, type, at, SITEMAP_LIMIT);
+      return slugs.map((slug) => [page.base, slug]);
+    }),
+  );
+  return lists.flat();
+}
+
 /** `/sitemap-{locale}.xml` and `/rss-{locale}.xml`, for a language the site uses. */
-export async function localeFeed(c: C) {
+export async function localeFeed(c: C, plugins: PluginRegistry = []) {
   const [kind, rest = ""] = (c.req.param("file") ?? "").split("-");
   const locale = rest.split(".")[0] as Locale;
   const { settings } = await settingsOf(c);
@@ -56,13 +79,15 @@ export async function localeFeed(c: C) {
   const deps = c.get("deps");
   const url = (parts: string[]) => new URL(href(locale, parts), originOf(c)).href;
   if (kind === "sitemap") {
-    const [rows, cats] = await Promise.all([
+    const [rows, cats, items] = await Promise.all([
       listLiveAddresses(deps, locale, SITEMAP_LIMIT),
       listCategoryNames(deps, locale),
+      itemAddresses(c, plugins, settings, locale),
     ]);
     const addresses = rows.map((r) => url([r.slug]));
     const catUrls = cats.map((r) => url(["category", r.slug]));
-    return ok(c, buildSitemap([url([]), ...catUrls, ...addresses]), "application/xml");
+    const all = [url([]), ...catUrls, ...addresses, ...items.map(url)].slice(0, SITEMAP_LIMIT);
+    return ok(c, buildSitemap(all), "application/xml");
   }
   const rows = await listLiveCards(deps, locale, { limit: RSS_ITEMS });
   const items = rows.map((r) => ({ ...r, url: url([r.slug]) }));

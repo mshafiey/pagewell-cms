@@ -18,7 +18,8 @@ const searchIndex = sqliteTable("search_index", {
 });
 
 export type IndexRow = { locale: string; title: string; body: string };
-export type IndexEntry = { type: "post" | "page"; id: string; rows: IndexRow[] };
+/** `item`: a plugin content type item with public pages (ADR 0042). */
+export type IndexEntry = { type: "post" | "page" | "item"; id: string; rows: IndexRow[] };
 
 /** Replaces all index rows of one entity (one batch). No rows = removed from search. */
 export async function replaceIndex(db: Db, entry: IndexEntry) {
@@ -75,10 +76,12 @@ export const searchRowsOfDraft = (db: Db, ids: SQLWrapper) => [
 export type RawHit = {
   /** The index row: to read its whole text when the snippet shows no found word. */
   rowid: number;
-  entity_type: "post" | "page";
+  entity_type: "post" | "page" | "item";
   entity_id: string;
   locale: string;
   slug: string | null;
+  /** The content type of an item hit (`<plugin id>:<name>`), else null. */
+  item_type: string | null;
   title: string;
   snippet: string;
   /** The first 200 characters of the body: shown when the snippet window held only hidden words. */
@@ -89,11 +92,25 @@ export type RawHit = {
  * One query: ranked, only live content even if the index is stale, with highlight markers and
  * the slug. `bm25` weights follow the column order: the 3 unindexed columns 0, title 10, body 1.
  */
-export function searchRows(db: Db, match: string, locale: string | undefined, limit: number, offset: number) {
+export function searchRows(
+  db: Db,
+  match: string,
+  where: { locale?: string | undefined; itemTypes?: readonly string[] | undefined },
+  limit: number,
+  offset: number,
+) {
+  const { locale, itemTypes = [] } = where;
   const localeFilter = locale ? sql`AND s.locale = ${locale}` : sql``;
+  // Items only of the types the caller names: their plugin is on and their page opted in to search.
+  const itemFilter = itemTypes.length
+    ? sql`AND (s.entity_type <> 'item' OR i.type IN (${sql.join(
+        itemTypes.map((t) => sql`${t}`),
+        sql`, `,
+      )}))`
+    : sql`AND s.entity_type <> 'item'`;
   return db.all<RawHit>(sql`
     SELECT s.rowid, s.entity_type, s.entity_id, s.locale,
-      COALESCE(pt.slug, gt.slug) AS slug,
+      COALESCE(pt.slug, gt.slug, i.slug) AS slug, i.type AS item_type,
       highlight(search_index, 3, ${MARK_START}, ${MARK_END}) AS title,
       snippet(search_index, 4, ${MARK_START}, ${MARK_END}, '…', 24) AS snippet,
       substr(s.body, 1, 200) AS head
@@ -102,8 +119,10 @@ export function searchRows(db: Db, match: string, locale: string | undefined, li
     LEFT JOIN page_translations gt ON s.entity_type = 'page' AND gt.page_id = s.entity_id AND gt.locale = s.locale
     LEFT JOIN posts p ON s.entity_type = 'post' AND p.id = s.entity_id
     LEFT JOIN pages g ON s.entity_type = 'page' AND g.id = s.entity_id
-    WHERE search_index MATCH ${match} ${localeFilter}
-      AND COALESCE(p.status, g.status) = 'published' AND COALESCE(p.trashed_at, g.trashed_at) IS NULL
+    LEFT JOIN items i ON s.entity_type = 'item' AND i.id = s.entity_id
+    WHERE search_index MATCH ${match} ${localeFilter} ${itemFilter}
+      AND (i.published IS NOT NULL
+        OR (COALESCE(p.status, g.status) = 'published' AND COALESCE(p.trashed_at, g.trashed_at) IS NULL))
     ORDER BY bm25(search_index, 0, 0, 0, 10, 1)
     LIMIT ${limit} OFFSET ${offset}`);
 }

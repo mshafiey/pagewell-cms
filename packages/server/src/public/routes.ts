@@ -1,4 +1,10 @@
-import { findLiveHomePage, lookupRedirect } from "@pagewell/core/public";
+import {
+  findLiveHomePage,
+  type ItemPageEntry,
+  itemPages,
+  lookupRedirect,
+  type PluginRegistry,
+} from "@pagewell/core/public";
 import { href } from "@pagewell/render";
 import { type Locale, LocaleSchema } from "@pagewell/schemas";
 import { type Context, Hono, type Next } from "hono";
@@ -9,6 +15,7 @@ import { BROWSER_CACHE, pageCache } from "./cache.js";
 import { onError, withDeps } from "./context.js";
 import { llmsTxt, localeFeed, robotsTxt, sitemapIndex } from "./feed-routes.js";
 import { pageHeaders } from "./headers.js";
+import { itemListPage, itemPage } from "./item-pages.js";
 import { categoryPage, homePage, slugPage } from "./pages.js";
 import { notFoundPage, searchPage } from "./search.js";
 import { settingsOf } from "./site.js";
@@ -101,8 +108,28 @@ async function langSwitch(c: C) {
 const page = (c: C, html: string | null) =>
   html === null ? c.notFound() : c.html(html, 200, { "cache-control": BROWSER_CACHE });
 const localeOf = (c: C) => c.req.param("locale") as Locale;
+/** Page n of a list, as in a category. */
+const PAGE_N = /^(?:[2-9]|[1-9][0-9]{1,2})$/;
 
-export function liveRoutes(csp: string, siteOrigin?: string): Hono<PublicEnv> {
+/**
+ * A plugin content type's pages (ADR 0042). The list wins over a core page of the same slug while
+ * the plugin is on; off, the address is the core page again. `/<base>/2/` is page 2 of the list,
+ * else the item with that slug.
+ */
+function itemRoutes(app: Hono<PublicEnv>, entry: ItemPageEntry) {
+  const { base, list } = entry.page;
+  app.get(`/:locale${L}/${base}/`, async (c) => {
+    const locale = localeOf(c);
+    return page(c, (await itemListPage(c, entry, locale, 1)) ?? (await slugPage(c, locale, base)));
+  });
+  app.get(`/:locale${L}/${base}/:slug/`, async (c) => {
+    const [locale, slug] = [localeOf(c), c.req.param("slug")];
+    const listed = list && PAGE_N.test(slug) ? await itemListPage(c, entry, locale, Number(slug)) : null;
+    return page(c, listed ?? (await itemPage(c, entry, locale, slug)));
+  });
+}
+
+export function liveRoutes(csp: string, siteOrigin?: string, plugins: PluginRegistry = []): Hono<PublicEnv> {
   const app = new Hono<PublicEnv>({ strict: true });
   app.use("*", pageHeaders(csp), fileGuard, withDeps(siteOrigin), pageCache);
   app.get("/", async (c) => {
@@ -116,7 +143,7 @@ export function liveRoutes(csp: string, siteOrigin?: string): Hono<PublicEnv> {
   app.get("/robots.txt", robotsTxt);
   app.get("/llms.txt", llmsTxt);
   app.get("/sitemap.xml", sitemapIndex);
-  app.get(`/:file{(?:sitemap|rss)-(?:${ANY})\\.xml}`, localeFeed);
+  app.get(`/:file{(?:sitemap|rss)-(?:${ANY})\\.xml}`, (c) => localeFeed(c, plugins));
   app.get(`/:locale${L}/`, async (c) => page(c, await homePage(c, localeOf(c))));
   app.get(`/:locale${L}/category/:slug/`, async (c) =>
     page(c, await categoryPage(c, localeOf(c), c.req.param("slug"), 1)),
@@ -128,9 +155,10 @@ export function liveRoutes(csp: string, siteOrigin?: string): Hono<PublicEnv> {
     const { success } = await c.env.platform.rateLimit.limit("public", clientIp(c));
     if (!success)
       return c.text("Too many requests", 429, { "retry-after": "60", "cache-control": "no-store" });
-    const html = await searchPage(c, localeOf(c));
+    const html = await searchPage(c, localeOf(c), plugins);
     return html === null ? c.notFound() : c.html(html, 200, { "cache-control": "no-store" });
   });
+  for (const entry of itemPages(plugins)) itemRoutes(app, entry);
   app.get(`/:locale${L}/:slug/`, async (c) => page(c, await slugPage(c, localeOf(c), c.req.param("slug"))));
   app.notFound(missing);
   app.onError(onError);

@@ -17,11 +17,20 @@ const ZWNJ = "\u200c";
 const MAX_OFFSET = 500;
 const MAX_LIMIT = 50;
 
-export type SearchQuery = { q: string; locale?: Locale; limit?: number; offset?: number };
+export type SearchQuery = {
+  q: string;
+  locale?: Locale;
+  limit?: number;
+  offset?: number;
+  /** Item content types to find too (ADR 0042); none: posts and pages only. */
+  itemTypes?: readonly string[];
+};
 export type SearchHit = {
-  /** The post or page id (published content only). */
+  /** The post, page or item id (published content only). */
   id: string;
-  type: "post" | "page";
+  type: "post" | "page" | "item";
+  /** An item's content type: the server turns it into the address of its page. */
+  itemType?: string;
   locale: string;
   slug: string;
   /** HTML-safe: only `<mark>` tags, everything else escaped. */
@@ -90,13 +99,15 @@ export async function searchContent(deps: Pick<Deps, "db">, query: SearchQuery):
   const limit = clamp(query.limit ?? 10, 1, MAX_LIMIT);
   if (!match) return { items: [], hasMore: false };
   const offset = clamp(query.offset ?? 0, 0, MAX_OFFSET);
-  const rows = await searchRows(deps.db, match, query.locale, limit + 1, offset);
+  const where = { locale: query.locale, itemTypes: query.itemTypes };
+  const rows = await searchRows(deps.db, match, where, limit + 1, offset);
   const shown = rows.slice(0, limit).filter((r): r is RawHit & { slug: string } => r.slug !== null);
   const found = await foundInText(deps.db, shown, queryTokens(query.q, locale), queryWords(query.q, locale));
   const items = shown.map(
     (r): SearchHit => ({
       id: r.entity_id,
       type: r.entity_type,
+      ...(r.item_type && { itemType: r.item_type }),
       locale: r.locale,
       slug: r.slug,
       title: markToHtml(visibleText(r.title)),

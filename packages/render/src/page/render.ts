@@ -30,8 +30,11 @@ function partsOf(theme: LiveTheme): Parts {
   return parsed.parts;
 }
 
+/** A route type, or a plugin item page's own template (`item-<base>`, `items-<base>`, ADR 0042). */
+export type PageKind = RouteType | `item-${string}` | `items-${string}`;
+
 /** The template of a route: the home page uses `home.html`, or `page.html` without it. */
-const routeFile = (type: RouteType, parts: Parts) => (type === "home" && !parts.home ? "page" : type);
+const routeFile = (type: PageKind, parts: Parts) => (type === "home" && !parts.home ? "page" : type);
 
 function documentOf(c: RenderContext, seo: Seo, head: string, body: string): string {
   return toHtml(html`<!doctype html>
@@ -63,7 +66,7 @@ export function renderPage(
   theme: LiveTheme,
   site: { ctx: RenderContext; brand: Brand },
   seo: Seo,
-  type: RouteType,
+  type: PageKind,
   data: Record<string, unknown>,
   each?: EachItem,
 ): string {

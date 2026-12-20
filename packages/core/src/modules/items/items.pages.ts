@@ -1,0 +1,103 @@
+import type { Locale, PublishedItem, Settings } from "@pagewell/schemas";
+import type { ItemView } from "../../plugins/contract.js";
+import { DEFAULT_PER_PAGE, type ItemPageEntry } from "../../plugins/item-pages.js";
+import { pluginSettingsIn } from "../../plugins/settings.js";
+import { isPluginOn } from "../../plugins/state.js";
+import type { PublicDeps } from "../../public/public-deps.js";
+import { type ItemReader, itemReader } from "./items.public.js";
+
+// The reads of plugin item pages (ADR 0042): published items only, only while the plugin is on.
+
+/** The most reads one item view may make: its page stays a handful of queries. */
+export const ITEM_VIEW_READS = 4;
+
+/** A reader that fails after `max` calls, so a plugin cannot spend the request's query budget. */
+function cappedReader(read: ItemReader, max: number): ItemReader {
+  let used = 0;
+  const counted =
+    <A extends unknown[], R>(fn: (...a: A) => R) =>
+    (...a: A): R => {
+      if (++used > max) throw new Error(`An item page view may read at most ${max} times`);
+      return fn(...a);
+    };
+  const { item, items, list, count, byIds } = read;
+  return {
+    item: counted(item),
+    items: counted(items),
+    list: counted(list),
+    count: counted(count),
+    byIds: counted(byIds),
+  };
+}
+
+/** The page is served: a language of the site, and its plugin is on. */
+const served = (settings: Settings, entry: ItemPageEntry, locale: Locale) =>
+  settings.locales.includes(locale) && isPluginOn(settings.plugins, entry.pluginId);
+
+/** Where the items are saved: the page's language, or the main one for items of every language. */
+export const itemLocaleFor = (settings: Settings, entry: ItemPageEntry, locale: Locale): Locale =>
+  entry.page.itemLocale === "main" ? settings.defaultLocale : locale;
+
+export type ItemPageView = { item: PublishedItem; view: ItemView };
+
+/**
+ * One item as its page shows it. Takes the item it is given, so a later preview can pass a draft
+ * through the same view. `null`: the view refused it.
+ */
+export async function viewItem(
+  deps: Pick<PublicDeps, "db">,
+  settings: Settings,
+  entry: ItemPageEntry,
+  locale: Locale,
+  item: PublishedItem,
+): Promise<ItemPageView | null> {
+  const view = await entry.page.view({
+    item,
+    locale,
+    read: cappedReader(itemReader(deps.db), ITEM_VIEW_READS),
+    settings: (schema) => pluginSettingsIn(settings, entry.pluginId, schema),
+  });
+  return view ? { item, view } : null;
+}
+
+/** The published item at `/<locale>/<base>/<slug>/` with its view, or null (a 404). One query plus the view's. */
+export async function findLiveItemPage(
+  deps: Pick<PublicDeps, "db">,
+  settings: Settings,
+  entry: ItemPageEntry,
+  locale: Locale,
+  slug: string,
+): Promise<ItemPageView | null> {
+  if (!served(settings, entry, locale)) return null;
+  const item = await itemReader(deps.db).item(entry.type, itemLocaleFor(settings, entry, locale), slug);
+  return item && viewItem(deps, settings, entry, locale, item);
+}
+
+export type ItemListPage = {
+  title: string;
+  cards: { slug: string; data: Record<string, unknown> }[];
+  total: number;
+  perPage: number;
+};
+
+/** Page `n` of a type's list page, or null (no list, off, or past the last page). Two queries. */
+export async function findLiveItemList(
+  deps: Pick<PublicDeps, "db">,
+  settings: Settings,
+  entry: ItemPageEntry,
+  locale: Locale,
+  n: number,
+): Promise<ItemListPage | null> {
+  const list = entry.page.list;
+  if (!list || !served(settings, entry, locale)) return null;
+  const perPage = list.perPage ?? DEFAULT_PER_PAGE;
+  const at = itemLocaleFor(settings, entry, locale);
+  const read = itemReader(deps.db);
+  const [rows, total] = await Promise.all([
+    read.list(entry.type, at, { limit: perPage, offset: (n - 1) * perPage }),
+    read.count(entry.type, at),
+  ]);
+  if (n > 1 && rows.length === 0) return null;
+  const cards = rows.map((r) => ({ slug: r.slug, data: list.card(r, locale) }));
+  return { title: list.title(locale), cards, total, perPage };
+}

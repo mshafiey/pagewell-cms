@@ -39,6 +39,7 @@ export function createPublicApp(options: PublicOptions = {}): Hono<PublicEnv> {
   const live = liveRoutes(
     pageCsp(options.captchaHosts, pluginHeadHosts(options.plugins ?? [])),
     options.siteOrigin,
+    options.plugins,
   );
   app.all("*", (c) => live.fetch(c.req.raw, c.env));
   app.onError(onError);

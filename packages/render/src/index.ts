@@ -8,15 +8,18 @@ export { pageColours, SETS } from "./page/palette.js";
 export { type Mark, mark, markPhoto, placeMarks, plain } from "./page/pick.js";
 export { editorExtras, hiddenIds, sectionWrapper, withFirstAdd } from "./page/pick-page.js";
 export { PLATFORM_TEMPLATES, platformData } from "./page/platform.js";
-export { type LiveTheme, renderPage, renderUnderConstruction } from "./page/render.js";
+export { type LiveTheme, type PageKind, renderPage, renderUnderConstruction } from "./page/render.js";
 export {
   categoryRouteData,
+  type ItemInput,
+  itemListRouteData,
+  itemRouteData,
   type PageInput,
   pageData,
   postRouteData,
 } from "./page/route-data.js";
 export { isDrawn, postsWanted, type SectionMore } from "./page/section-posts.js";
-export { sectionsData } from "./page/sections.js";
+export { itemFields, sectionsData, viewMediaIds } from "./page/sections.js";
 export { NO_SCRIPTS } from "./page/seo.js";
 export { cardOf, listsData, postData, type SiteLink, siteBase } from "./page/site-data.js";
 export { type PostBody, routeData, siteMap } from "./page/site-map.js";

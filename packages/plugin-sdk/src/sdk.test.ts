@@ -36,6 +36,22 @@ describe("the example plugin", () => {
     expect(t.plugin.blocks.map((b) => b.kind)).toEqual(["faq-ask-us"]);
   });
 
+  it("gives each question a public page that shows only what visitors may see", async () => {
+    const page = t.plugin.contentTypes[0]?.page;
+    expect(page).toMatchObject({ base: "questions", sitemap: true, list: { perPage: 20 } });
+    const item = {
+      ...{ id: ID, locale: "en" as const, slug: "opening-hours", publishedAt: "2026-12-20T00:00:00.000Z" },
+      data: { question: "When are you open?", answer: "Every day." },
+    };
+    const call = { item, locale: "en" as const, read: {} as never, settings: () => ({}) as never };
+    expect(await page?.view(call)).toEqual({
+      title: "When are you open?",
+      description: "Every day.",
+      data: { question: "When are you open?", answer: "Every day.", topic: undefined },
+    });
+    expect(page?.list?.title("fa")).toBe("پرسش‌ها");
+  });
+
   it("a page block of the plugin passes the page check; one that does not fit its schema is refused", () => {
     const block = (data: Record<string, unknown>) => [{ id: ID, type: "faq-ask-us", data }];
     expect(parseBlocks(block({ heading: "Ask us" }), { strict: true }).ok).toBe(true);

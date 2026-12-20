@@ -6,6 +6,7 @@ import type {
   PluginAdminExtension,
   PluginManifest,
   PluginScreenField,
+  PublishedItem,
   Theme,
 } from "@pagewell/schemas";
 import type { Actor } from "../actor.js";
@@ -82,6 +83,67 @@ export type PluginMcpTool<I = unknown> = {
   handler(input: I, call: { deps: PluginDeps; actor: Actor }): Promise<unknown>;
 };
 
+/** What an item page's `view` gets: the published item, the page's language and read-only helpers. */
+export type ItemViewCall<T> = {
+  item: PublishedItem & { data: T };
+  /** The language of the page (with `itemLocale: "main"` the item itself is saved in the main one). */
+  locale: Locale;
+  /** Published items only, at most `ITEM_VIEW_READS` calls per page (each call is one query). */
+  read: ItemReader;
+  /** The plugin's settings parsed by `schema` (the defaults when unset). */
+  settings<S>(schema: Parser<S>): S;
+};
+
+/**
+ * What a visitor sees of one item. `data` goes to the template as `item` after the theme rules: every
+ * text is escaped, a field ending in `Html` is dropped, a rich-text field `x` becomes `xHtml` (the core
+ * rich-text renderer) and an object with a `mediaId` gets its `photo` (with `srcset`).
+ */
+export type ItemView = {
+  /** The page's `<title>` and Open Graph title. */
+  title: string;
+  description?: string;
+  /** Media id of the Open Graph image. */
+  image?: string;
+  data: Record<string, unknown>;
+};
+
+/**
+ * Public pages for a content type (ADR 0042): `/<locale>/<base>/<slug>/` for each published item,
+ * and with `list`, `/<locale>/<base>/` (page n at `/<locale>/<base>/<n>/`). Only published items,
+ * only while the plugin is on. The theme draws `item-<base>.html` (and `items-<base>.html`) inside
+ * its layout: its own file of that name if it has one, else the plugin's `template`.
+ */
+export type PluginItemPage<T> = {
+  /** `[a-z][a-z0-9-]*`, unique among plugins, not a core address word (`category`, `search`, …). */
+  base: string;
+  /**
+   * `page` (default): the item is saved in the page's language. `main`: one item holds every
+   * language and is saved in the site's main language; `view` picks the words for `locale`.
+   */
+  itemLocale?: "page" | "main";
+  /** Only what visitors may see; `null` is a 404. May read other published items (`read`). */
+  view(call: ItemViewCall<T>): ItemView | null | Promise<ItemView | null>;
+  /** A theme template (the theme engine's syntax), drawn with `item` and the site data. */
+  template: string;
+  /** CSS for the templates: logical properties only. */
+  css?: string;
+  /** The list page: `items` (each with its `url`), `total` and `pager` (`{{>pw.pager}}`). */
+  list?: {
+    /** The page's title in the page's language. */
+    title(locale: Locale): string;
+    /** One item as a list shows it: pure and quick, no reads. Fields as for `view`. */
+    card(item: PublishedItem & { data: T }, locale: Locale): Record<string, unknown>;
+    template: string;
+    /** Items per page, 1 to 50. Default 12. */
+    perPage?: number;
+  };
+  /** Lists the items in the sitemap. Default false. */
+  sitemap?: boolean;
+  /** The words site search finds the item by in `locale`, made when it is published. No function: not found. */
+  search?(data: T, locale: Locale): { title: string; text: string } | null;
+};
+
 /** A content type kept in the core item store: one draft → publish workflow for every type. */
 export type PluginContentTypeDef<T> = {
   /** `[a-z][a-z0-9-]*`; the type id is `<plugin id>:<name>`. */
@@ -93,6 +155,8 @@ export type PluginContentTypeDef<T> = {
   edit: Permission;
   /** Who may publish and unpublish. Never AI-safe: a person makes things live. */
   publish: Permission;
+  /** Public pages for its published items (ADR 0042). */
+  page?: PluginItemPage<T>;
 };
 
 /** What `contentTypes.register` returns: pass it to the item services and the reader. */
@@ -102,6 +166,7 @@ export type ContentType<T = unknown> = {
   readonly fields: Parser<T>;
   readonly edit: Permission;
   readonly publish: Permission;
+  readonly page?: PluginItemPage<T>;
 };
 
 /**

@@ -1,6 +1,12 @@
-import { searchContent } from "@pagewell/core/public";
+import {
+  isPluginOn,
+  itemPages,
+  type PluginRegistry,
+  type SearchHit,
+  searchContent,
+} from "@pagewell/core/public";
 import { href, type Seo, siteBase, UI } from "@pagewell/render";
-import type { Locale } from "@pagewell/schemas";
+import type { Locale, PluginState } from "@pagewell/schemas";
 import type { Context } from "hono";
 import type { PublicEnv } from "../env.js";
 import { drawPage } from "./draw.js";
@@ -22,15 +28,36 @@ const searchWords = (raw: string | undefined) =>
     .slice(0, MAX_QUERY)
     .join("");
 
+/** The page bases of item types that opted in to search, by type id, while their plugin is on. */
+const searchedBases = (plugins: PluginRegistry, on: PluginState) =>
+  new Map(
+    itemPages(plugins)
+      .filter((e) => e.page.search && isPluginOn(on, e.pluginId))
+      .map((e) => [e.type.id, e.page.base]),
+  );
+
+/** A hit's address: a post or page at `/{locale}/{slug}/`, an item at `/{locale}/{base}/{slug}/`. */
+const hitPath = (h: SearchHit, bases: ReadonlyMap<string, string>) => {
+  const base = h.itemType && bases.get(h.itemType);
+  return href(h.locale as Locale, base ? [base, h.slug] : [h.slug]);
+};
+
 /** `/{locale}/search/?q=`: ten hits a page (`?o=` is the offset), never cached, never indexed. */
-export async function searchPage(c: C, locale: Locale) {
+export async function searchPage(c: C, locale: Locale, plugins: PluginRegistry = []) {
   const live = await loadSite(c, locale);
   if (!live.localeOk) return null;
+  const bases = searchedBases(plugins, live.site.settings.plugins);
   const q = searchWords(c.req.query("q"));
   const asked = Number(c.req.query("o"));
   const offset = Number.isInteger(asked) && asked >= 0 && asked <= SEARCH_MAX_OFFSET ? asked : 0;
   const found = q
-    ? await searchContent(c.get("deps"), { q, locale, limit: SEARCH_PAGE_SIZE, offset })
+    ? await searchContent(c.get("deps"), {
+        q,
+        locale,
+        limit: SEARCH_PAGE_SIZE,
+        offset,
+        itemTypes: [...bases.keys()],
+      })
     : { items: [], hasMore: false };
   const action = href(locale, ["search"]);
   const next = offset + SEARCH_PAGE_SIZE;
@@ -47,7 +74,7 @@ export async function searchPage(c: C, locale: Locale) {
     hits: found.items.map((h) => ({
       titleHtml: h.title,
       snippetHtml: h.snippet,
-      url: href(h.locale as Locale, [h.slug]),
+      url: hitPath(h, bases),
     })),
     ...(found.hasMore &&
       next <= SEARCH_MAX_OFFSET && { more: { url: `${action}?q=${encodeURIComponent(q)}&o=${next}` } }),

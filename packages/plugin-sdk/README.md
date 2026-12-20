@@ -53,9 +53,39 @@ export const faq = definePlugin({
 });
 ```
 
-The full example with an admin publish route, a guide, a page block, a theme, a job, settings and a
-visitor form is
+The full example with public pages, an admin publish route, a guide, a page block, a theme, a job,
+settings and a visitor form is
 `src/faq-example.test-utils.ts`.
+
+## Public pages
+
+A content type gets visitor pages with `page` in `contentTypes.register` (ADR 0042):
+
+```ts
+page: {
+  base: "questions", // `/<locale>/questions/<slug>/`
+  view: ({ item }) => ({ title: item.data.question, data: { answer: item.data.answer } }),
+  template: `<article><h1>{{item.title}}</h1><p>{{item.answer}}</p></article>`,
+  list: { title: (locale) => TITLES[locale], card: (item) => ({ question: item.data.question }),
+    template: `<ul>{{#items}}<li><a href="{{url}}">{{question}}</a></li>{{/items}}</ul>{{>pw.pager}}` },
+  sitemap: true,
+  search: (data) => ({ title: data.question, text: data.answer }),
+},
+```
+
+- Only published items, only while the plugin is on; a draft is a 404. The page cache is cleared on
+  every publish and unpublish.
+- `view` returns only what visitors may see. The theme draws `item` with the theme rules: text is
+  escaped, a field ending in `Html` is dropped, a rich-text field `x` becomes `xHtml`, an object with
+  a `mediaId` gets its `photo` (with `srcset`), and a `url` or `href` stays only as a site path or an
+  http(s) link. `title`, `description` and `image` (a media id) fill the SEO and Open Graph tags.
+- `view` may read other published items with `read` (`item`, `list` with `where`, `count`, `byIds`),
+  at most 4 times. `itemLocale: "main"` is for items that hold every language, saved in the main one.
+- The theme's own `item-<base>.html` and `items-<base>.html` win over the plugin's templates. The list
+  shows `perPage` items (at most 50, default 12) at `/<locale>/<base>/` and `/<locale>/<base>/<n>/`.
+- `base` is lowercase letters, digits and hyphens, not a core word (`category`, `search`, …) and not
+  used by another content type; a clash fails the start. While the plugin is on, its list wins over a
+  core page with the same slug.
 
 ## Page blocks
 

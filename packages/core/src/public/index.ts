@@ -10,6 +10,15 @@ export {
   submitContact,
   submitNewsletter,
 } from "../modules/forms/forms.service.js";
+export {
+  findLiveItemList,
+  findLiveItemPage,
+  type ItemListPage,
+  type ItemPageView,
+  itemLocaleFor,
+  viewItem,
+} from "../modules/items/items.pages.js";
+export { listLiveItemSlugs } from "../modules/items/items.public.js";
 export { allLiveLists, findLiveLists } from "../modules/live/lists.repo.js";
 export {
   type CardFilter,
@@ -76,7 +85,9 @@ export { PLUGIN_FORM_MAX_BYTES } from "../plugins/forms.js";
 export { pluginHeadHosts, pluginHeadTags } from "../plugins/head.js";
 // Plugin public routes: finding them; their guards and the published-only reader are wrapped in at start.
 export type { InstalledPublicForm, InstalledPublicRoute, PluginRegistry } from "../plugins/installed.js";
+export { findItemPage, type ItemPageEntry, itemPages } from "../plugins/item-pages.js";
 export { findPlugin, matchRoute } from "../plugins/runtime.js";
+export { isPluginOn } from "../plugins/state.js";
 export { ipRateKey } from "../rate-key.js";
 export { type SiteTextValues, siteTextsOf } from "../widgets/site-texts.js";
 export { createPublicDeps, type PublicDeps } from "./public-deps.js";

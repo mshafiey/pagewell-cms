@@ -195,7 +195,8 @@ clean-words check passes.
       with the sample site while the plugin is on, ADR 0037). page-head tags (`head.add`, allow-listed tags, declared hosts in the page CSP, ADR 0038;
       `plugin-analytics` adds the Cloudflare counter); settings (`settings` with defaults, core
       `GET`/`PUT …/settings` for `settings:manage`, `readPluginSettings`, a form at
-      `/apps/<id>/settings`, ADR 0039). Not yet:
+      `/apps/<id>/settings`, ADR 0039); public pages (`page` on a content type: item and list pages
+      drawn by the theme, published only, opt-in sitemap and search, ADR 0042). Not yet:
       item trash and revisions, photos with a visitor form.
 - [x] P20: `create-pagewell` + `@pagewell/cli` (`dev`, `doctor`, `migrate`, owner reset,
       jobs run) — done when: a generated project starts with `npm run dev`; `doctor` prints
