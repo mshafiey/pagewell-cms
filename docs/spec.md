@@ -192,7 +192,8 @@ clean-words check passes.
       `runJobs`, only while the plugin is on); public forms (`forms.public`, core guards, entries in
       the plugin's own table; `purgeFormEntries` for a job); schema screens (`screens.add` with
       `screenFields`, a generic list and form in the admin, ADR 0036); sandbox samples (`samples.add`, loaded
-      with the sample site while the plugin is on, ADR 0037). Not yet: page-head tags,
+      with the sample site while the plugin is on, ADR 0037). page-head tags (`head.add`, allow-listed tags, declared hosts in the page CSP, ADR 0038;
+      `plugin-analytics` adds the Cloudflare counter). Not yet:
       item trash and revisions, photos with a visitor form.
 - [x] P20: `create-pagewell` + `@pagewell/cli` (`dev`, `doctor`, `migrate`, owner reset,
       jobs run) — done when: a generated project starts with `npm run dev`; `doctor` prints

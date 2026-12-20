@@ -11,15 +11,26 @@ const policy = (d: Record<string, readonly string[]>) =>
     .map(([name, sources]) => [name, ...sources].join(" "))
     .join("; ");
 
-/** The page CSP; `captchaHosts` (e.g. the captcha provider's origin) may load scripts and frames. */
-export function pageCsp(captchaHosts: readonly string[] = []): string {
+/** Hosts the installed plugins' head tags load scripts from and send to (`pluginHeadHosts`). */
+export type PluginHosts = { script: readonly string[]; connect: readonly string[] };
+
+const https = (hosts: readonly string[]) => hosts.map((h) => `https://${h}`);
+
+/**
+ * The page CSP; `captchaHosts` (e.g. the captcha provider's origin) may load scripts and frames, and
+ * the installed plugins' declared hosts may load scripts and take their requests (ADR 0038).
+ */
+export function pageCsp(
+  captchaHosts: readonly string[] = [],
+  plugins: PluginHosts = { script: [], connect: [] },
+): string {
   return policy({
     "default-src": ["'self'"],
-    "script-src": ["'self'", ...captchaHosts],
+    "script-src": ["'self'", ...captchaHosts, ...https(plugins.script)],
     "style-src": ["'self'", "'unsafe-inline'"],
     "img-src": ["'self'", "data:"],
     "font-src": ["'self'"],
-    "connect-src": ["'self'"],
+    "connect-src": ["'self'", ...https(plugins.connect)],
     "object-src": ["'none'"],
     "base-uri": ["'none'"],
     "form-action": ["'self'"],

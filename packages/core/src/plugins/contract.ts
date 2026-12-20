@@ -1,4 +1,5 @@
 import type {
+  HeadTag,
   Locale,
   Permission,
   PluginAbout,
@@ -175,6 +176,23 @@ export type PluginScreenDef = {
 /** One sample item for the sandbox: its address and data in every locale Pagewell supports. */
 export type PluginSampleItem<T = unknown> = Record<Locale, { slug: string; data: T }>;
 
+/**
+ * Tags for the <head> of live pages (`head.add`, ADR 0038), e.g. an analytics counter: only an
+ * external script file, a named meta tag or a preconnect hint, each checked on every page. Scripts
+ * load only from `scriptHosts`; the page CSP allows these hosts for every installed plugin.
+ */
+export type PluginHeadDef = {
+  /** Hosts its script files come from (`static.example.com`): no scheme, no wildcard. */
+  scriptHosts: readonly string[];
+  /** Hosts its scripts send to (CSP `connect-src`). */
+  connectHosts?: readonly string[];
+  /**
+   * The tags for this site, from the plugin's settings (parsed by its `settings` schema; `undefined`
+   * when unset or invalid). Runs for every page drawn: pure and quick, no I/O.
+   */
+  tags(settings: unknown): readonly HeadTag[];
+};
+
 /** A text the AI can read with `get_guide`. The id starts with `<plugin id>-`. */
 export type PluginGuide = { id: string; title: string; when: string; text: string };
 
@@ -206,6 +224,7 @@ export type PluginContext = {
    * Example items of one of the plugin's content types: the sandbox loads them, published, with the
    * sample site while the plugin is on, and removes them when the sandbox stops.
    */
+  head: { add(def: PluginHeadDef): void };
   samples: { add<T>(type: ContentType<T>, items: readonly PluginSampleItem<T>[]): void };
   admin: { extension(extension: PluginAdminExtension): void };
 };

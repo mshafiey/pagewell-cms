@@ -5,6 +5,7 @@ import { isAiSafe, requirePermission } from "../permissions/permissions.js";
 import { blocks } from "./blocks.js";
 import type { PluginConfig, PluginContext, PluginDeps, PluginHookHandler } from "./contract.js";
 import { forms } from "./forms.js";
+import { head } from "./head.js";
 import type { InstalledPlugin } from "./installed.js";
 import { jobs } from "./jobs.js";
 import { parseOrThrow } from "./parse.js";
@@ -145,6 +146,7 @@ export function context(c: Collector): PluginContext {
     jobs: jobs(c),
     screens: screens(c),
     samples: samples(c),
+    head: head(c),
     guides: {
       add(guide) {
         // Guide ids are lowercase letters and hyphens (the `get_guide` input); core checks the rest.

@@ -44,4 +44,24 @@ describe("analytics plugin", () => {
       await expect(t.admin("PUT", "/settings", { actor, body })).rejects.toMatchObject({ code: "forbidden" });
     }
   });
+
+  it("adds the Cloudflare counter script to live pages while it is on, and nothing for GA4", async () => {
+    const t = await setUp();
+    expect(await t.headTags()).toEqual([]);
+    const token = "0123456789abcdef0123456789abcdef";
+    await t.admin("PUT", "/settings", { actor: owner, body: { provider: "cloudflare", token } });
+    expect(await t.headTags()).toEqual([
+      {
+        kind: "script",
+        src: "https://static.cloudflareinsights.com/beacon.min.js",
+        defer: true,
+        data: { "data-cf-beacon": `{"token":"${token}"}` },
+      },
+    ]);
+    await t.admin("PUT", "/settings", {
+      actor: owner,
+      body: { provider: "ga4", measurementId: "G-ABC123XYZ9" },
+    });
+    expect(await t.headTags()).toEqual([]);
+  });
 });

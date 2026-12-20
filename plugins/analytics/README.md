@@ -2,8 +2,9 @@
 
 A first-party Pagewell plugin: visitor numbers from Cloudflare Web Analytics or Google Analytics 4.
 It keeps its settings (`settings.pluginSettings.analytics`), checked by `AnalyticsSettingsSchema`.
-The counter tag on public pages comes with the page-head extension point, which the plugin
-contract does not have yet (ADR 0029).
+While it is on, live pages get the Cloudflare counter script (`head.add`; the page CSP allows
+`static.cloudflareinsights.com` and `cloudflareinsights.com`). GA4 needs an inline setup script,
+which the page CSP does not allow, so it adds no tag yet (ADR 0038).
 
 ```ts
 import { analytics } from "@pagewell/plugin-analytics";

@@ -100,6 +100,14 @@ box), numbers number inputs, booleans checkboxes, string enums a choice; labels 
 `slug` and `data` in every locale Pagewell supports. When the owner tries the sandbox while your
 plugin is on, they load published with the sample site and leave with it (ADR 0037).
 
+## Page-head tags
+
+`ctx.head.add({ scriptHosts, connectHosts, tags(settings) })` adds tags to the <head> of live pages
+while your plugin is on, e.g. a counter script. Only three kinds exist: an `https:` script file (with
+`async`, `defer` and `data-*` attributes), a named `meta` and a `preconnect` link. Scripts load only
+from your declared hosts, which the page CSP allows; `tags` gets your parsed settings and runs for
+every page, so keep it pure (ADR 0038). `testPlugin(...).headTags()` shows what pages get.
+
 ## Exports
 
 | Export                                                                  | What it does                                             |

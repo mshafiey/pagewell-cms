@@ -73,6 +73,7 @@ export { liveBrand } from "../modules/settings/settings.defaults.js";
 export { loadStoredSettings, type SettingsSnapshot } from "../modules/settings/settings.load.js";
 export { themeWithBlocks } from "../plugins/blocks.js";
 export { PLUGIN_FORM_MAX_BYTES } from "../plugins/forms.js";
+export { pluginHeadHosts, pluginHeadTags } from "../plugins/head.js";
 // Plugin public routes: finding them; their guards and the published-only reader are wrapped in at start.
 export type { InstalledPublicForm, InstalledPublicRoute, PluginRegistry } from "../plugins/installed.js";
 export { findPlugin, matchRoute } from "../plugins/runtime.js";

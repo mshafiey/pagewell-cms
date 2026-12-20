@@ -20,6 +20,7 @@ import type {
   PluginHookHandler,
   PluginTheme,
 } from "./contract.js";
+import type { PluginHeadEntry } from "./head.js";
 import type { PluginSampleSet } from "./samples.js";
 
 /** An admin route with its guards wrapped in: plugin on, `permission`, then the body parse. */
@@ -81,6 +82,8 @@ export type InstalledPlugin = PluginManifest & {
   adminExtensions: PluginAdminExtension[];
   screens: PluginScreen[];
   samples: PluginSampleSet[];
+  /** Tags for live pages' <head>, once per plugin. */
+  head?: PluginHeadEntry;
 };
 
 export type PluginRegistry = readonly InstalledPlugin[];
