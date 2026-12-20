@@ -6,6 +6,7 @@ import {
   businessProfile,
   categories,
   categoryTranslations,
+  items,
   lists,
   media,
   mediaTranslations,
@@ -51,6 +52,8 @@ export type SampleLoad = {
   profile: BusinessProfile;
   state: SandboxState;
   userId: string;
+  /** Sample items of the plugins that are on, published. */
+  items: (typeof items.$inferInsert)[];
 };
 
 /** What the sandbox deletes on stop, children first. Form messages are visitors' and stay; media: only the sample photos. */
@@ -63,6 +66,7 @@ const CLEARED_TABLES: SQLiteTable[] = [
   pages,
   menus,
   lists,
+  items,
   themes,
   redirects,
   tagTranslations,
@@ -76,7 +80,7 @@ const CLEARED_TABLES: SQLiteTable[] = [
   siteApplied,
 ];
 /** A site with a row in any of these is not empty: the sandbox may not start. */
-const CONTENT = ["posts", "pages", "categories", "tags", "menus", "lists", "media", "redirects"];
+const CONTENT = ["posts", "pages", "categories", "tags", "menus", "lists", "items", "media", "redirects"];
 const hasContent = sql.raw(CONTENT.map((t) => `EXISTS (SELECT 1 FROM ${t})`).join(" OR "));
 // No bound values: some drivers cannot batch a raw statement with parameters.
 const sandboxOn = sql.raw(`EXISTS (SELECT 1 FROM settings WHERE key = '${KEY}')`);
@@ -188,7 +192,7 @@ function sampleMediaStatements(db: Db) {
 }
 
 /** Inserts in chunks under the bound-value limit (exported for the limit test). */
-export function loadStatements(db: Db, { rows, photos, brand, profile, state, userId }: SampleLoad) {
+export function loadStatements(db: Db, { rows, photos, brand, profile, state, userId, ...load }: SampleLoad) {
   const at = state.startedAt;
   return [
     ...chunks(db, media, photos.media),
@@ -205,6 +209,7 @@ export function loadStatements(db: Db, { rows, photos, brand, profile, state, us
     ...chunks(db, pageTranslations, rows.pageTranslations),
     ...chunks(db, menus, rows.menus),
     ...chunks(db, lists, rows.lists),
+    ...chunks(db, items, load.items),
     ...indexInsertStatements(db, rows.index),
     sampleProfileStatement(db, profile, at),
     db

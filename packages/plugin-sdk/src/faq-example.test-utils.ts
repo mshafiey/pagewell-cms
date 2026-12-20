@@ -10,7 +10,7 @@ import {
 } from "./index.js";
 
 // The example plugin of the README: a content type, a public route, admin routes, an MCP draft tool,
-// a schema screen, a page block, a theme, a weekly job and a visitor form whose entries go to the plugin's own table.
+// a schema screen, sandbox samples, a page block, a theme, a weekly job and a visitor form whose entries go to the plugin's own table.
 
 const QuestionFields = z.strictObject({
   question: z.string().trim().min(1).max(200),
@@ -72,6 +72,20 @@ export const faq = definePlugin({
       type: question,
       fields: screenFields(QuestionFields),
     });
+    // The sandbox shows these, published, with the sample site while the plugin is on.
+    ctx.samples.add(question, [
+      {
+        en: {
+          slug: "opening-hours",
+          data: { question: "When are you open?", answer: "Every day from nine to six." },
+        },
+        fa: { slug: "saat-kari", data: { question: "چه ساعتی باز هستید؟", answer: "هر روز از نه تا شش." } },
+        de: {
+          slug: "oeffnungszeiten",
+          data: { question: "Wann haben Sie geöffnet?", answer: "Jeden Tag von neun bis sechs." },
+        },
+      },
+    ]);
     ctx.routes.public({
       path: "/questions",
       async handler({ query, read }) {

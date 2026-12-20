@@ -76,7 +76,6 @@ const ROUTES: readonly [string, Hono<ServerEnv>][] = [
   ["/api/admin/ai-notes", aiNotesRoutes],
   ["/api/admin/site-draft", siteDraftRoutes],
   ["/api/admin/site-setup", siteSetupRoutes],
-  ["/api/admin/sandbox", sandboxRoutes],
   ["/api/admin/seo", seoRoutes],
   ["/api/admin/export", exportRoutes],
   ["/api/admin/oauth", oauthAdminRoutes],
@@ -139,6 +138,7 @@ export function createAdminApp(options: AdminOptions = {}) {
   });
   app.use("/api/admin/*", sameOrigin);
   for (const [path, routes] of ROUTES) app.route(path, routes);
+  app.route("/api/admin/sandbox", sandboxRoutes(plugins));
   app.route("/api/admin/plugins", pluginAdminRoutes(plugins));
 
   // AI apps: OAuth is their only lock.

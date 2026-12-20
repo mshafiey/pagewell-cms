@@ -9,6 +9,7 @@ import type { Actor } from "../../actor.js";
 import type { Deps } from "../../deps.js";
 import { AppError } from "../../errors.js";
 import { requirePermission } from "../../permissions/permissions.js";
+import { type PluginSampleSet, sampleItemRows } from "../../plugins/samples.js";
 import type { Assets } from "../../ports/assets.js";
 import { insertAuditRow } from "../audit/audit.repo.js";
 import { auditRow } from "../audit/audit.service.js";
@@ -56,14 +57,23 @@ export async function getSandbox(deps: Deps, actor: Actor): Promise<SandboxView>
   return view(null, !(await siteHasContent(deps.db)));
 }
 
-/** Loads a sample site. Only on a site with no content. */
-export async function startSandbox(deps: Deps, actor: Actor, preset: PresetId, files: Assets) {
+/**
+ * Loads a sample site, with the sample items of the plugins that are on (`pluginSamples`). Only on a
+ * site with no content.
+ */
+export async function startSandbox(
+  deps: Deps,
+  actor: Actor,
+  preset: PresetId,
+  files: Assets,
+  plugins: readonly PluginSampleSet[] = [],
+) {
   requireOwner(actor);
   if (await findSandbox(deps.db)) throw new AppError("conflict", "The sandbox is already on");
   if (await siteHasContent(deps.db)) {
     throw new AppError("conflict", "The sandbox is only for a site with no content yet");
   }
-  const prepared = await prepare(deps, actor, preset, files);
+  const prepared = await prepare(deps, actor, preset, files, plugins);
   await putAndBatch(deps, prepared, (load) => startBatch(deps.db, load, audit(deps, actor, "start", preset)));
   await done(deps, actor);
   return view(preset, false);
@@ -79,12 +89,18 @@ export const sampleStarter =
     await startSandbox(deps, actor, PRESET_OF[type], files);
   };
 
-/** Replaces the sample with another template's sample. */
-export async function switchSandbox(deps: Deps, actor: Actor, preset: PresetId, files: Assets) {
+/** Replaces the sample with another template's sample (and the plugins' samples again). */
+export async function switchSandbox(
+  deps: Deps,
+  actor: Actor,
+  preset: PresetId,
+  files: Assets,
+  plugins: readonly PluginSampleSet[] = [],
+) {
   requireOwner(actor);
   const state = await findSandbox(deps.db);
   if (!state) throw new AppError("conflict", "The sandbox is off");
-  const prepared = await prepare(deps, actor, preset, files);
+  const prepared = await prepare(deps, actor, preset, files, plugins);
   const old = await sampleMediaKeys(deps.db, state.media);
   await putAndBatch(deps, prepared, (load) =>
     switchBatch(deps.db, load, audit(deps, actor, "switch", preset)),
@@ -109,7 +125,13 @@ export async function stopSandbox(deps: Deps, actor: Actor): Promise<SandboxView
 type Prepared = { load: SampleLoad; uploads: PhotoUpload[] };
 
 /** The sample's rows, photos and brand, built in memory (reads the photo files; no writes). */
-async function prepare(deps: Deps, actor: Actor, preset: PresetId, files: Assets): Promise<Prepared> {
+async function prepare(
+  deps: Deps,
+  actor: Actor,
+  preset: PresetId,
+  files: Assets,
+  plugins: readonly PluginSampleSet[],
+): Promise<Prepared> {
   // The route checks the input too; a caller that skipped it gets a plain refusal, not a crash.
   if (!Object.hasOwn(SAMPLES, preset))
     throw new AppError("validation", "There is no sample for this template");
@@ -126,8 +148,9 @@ async function prepare(deps: Deps, actor: Actor, preset: PresetId, files: Assets
   });
   const state = { preset, startedAt: now, media: [...photos.ids.values()] };
   const brand = BrandSchema.parse(sample.brand);
+  const items = sampleItemRows(plugins, { ...base, userId: actor.userId });
   return {
-    load: { rows, photos: photos.rows, brand, profile, state, userId: actor.userId },
+    load: { rows, photos: photos.rows, brand, profile, state, userId: actor.userId, items },
     uploads: photos.uploads,
   };
 }
