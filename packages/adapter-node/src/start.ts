@@ -5,6 +5,8 @@ import { type Http2Bindings, type HttpBindings, serve } from "@hono/node-server"
 import { createLogger } from "@pagewell/core";
 import type { CoreConfig } from "@pagewell/core/ports";
 import { createServer, JOBS_EVERY_MINUTES, type PagewellServer, type ServerOptions } from "@pagewell/server";
+import { installedAdminDir } from "./admin.js";
+import { diskAssets } from "./assets.js";
 import { createNodePlatform, type NodePlatform, type NodePlatformOptions } from "./platform.js";
 import { serveStatic } from "./static.js";
 
@@ -22,6 +24,11 @@ export type NodeOptions = NodePlatformOptions & {
   proxyHeader?: string;
   /** `"external"`: no timer; an outside scheduler runs the jobs. Default `"timer"`. */
   scheduler?: "timer" | "external";
+  /**
+   * The built admin app's folder. Default: the `dist` folder of the installed `@pagewell/admin`;
+   * `null` turns the admin app off (`/admin` then shows a short note; the admin API still answers).
+   */
+  adminDir?: string | null;
   /** Server options (the MCP tools and guides plugins bring). */
   server?: ServerOptions;
 };
@@ -80,9 +87,11 @@ export async function startNode(config: CoreConfig, options: NodeOptions): Promi
     ...options.server,
     admin: { ...(siteOrigin && { siteOrigin }), ...options.server?.admin },
   });
+  const adminDir = options.adminDir === undefined ? installedAdminDir() : options.adminDir;
+  const admin = adminDir ? diskAssets(adminDir) : null;
   const stopJobs = options.scheduler === "external" ? () => {} : startJobs(server, platform);
   const fetch = async (request: Request, env: HttpBindings | Http2Bindings) =>
-    (await serveStatic(request, platform.assets)) ??
+    (await serveStatic(request, platform.assets, admin)) ??
     server.fetch(request, { platform, clientIp: clientIpOf(env.incoming, options.proxyHeader) });
   const http = await new Promise<ReturnType<typeof serve>>((resolve, reject) => {
     const listen = { port: options.port ?? 3000, ...(options.hostname && { hostname: options.hostname }) };

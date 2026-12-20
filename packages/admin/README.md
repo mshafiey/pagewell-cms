@@ -1,0 +1,27 @@
+# @pagewell/admin
+
+The Pagewell admin panel: an Angular app, shipped prebuilt as static files in `dist/`. An adapter
+serves them at `/admin`; the app talks only HTTP to the admin API (`/api/admin`) with the session
+cookie. It never imports core (ADR 0028).
+
+`@pagewell/adapter-node` serves it from the installed package; nothing to set up.
+
+## Screens
+
+| Path                    | Screen                                                              |
+| ----------------------- | ------------------------------------------------------------------- |
+| `/admin/setup#token=…`  | First owner from the one-time setup link; recovery codes shown once |
+| `/admin/login`          | Password, then the authenticator code when the account has one      |
+| `/admin/login/recovery` | A new password with a recovery code                                 |
+| `/admin/`               | Home (signed in)                                                    |
+
+## Develop
+
+```sh
+pnpm --filter @pagewell/admin build   # dist/ (Angular CLI, production)
+pnpm build && pnpm test:e2e           # the screens end to end on adapter-node
+```
+
+The admin uses TypeScript 6.0 for the Angular compiler; the other packages use TypeScript 7.
+Styles: `src/styles.css` and component styles, logical properties only (`margin-inline-start`,
+`padding-block`), so right-to-left sites work. The UI text is English.

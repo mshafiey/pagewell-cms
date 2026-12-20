@@ -30,6 +30,10 @@ process.on("SIGTERM", () => void site.close());
 | `Captcha`       | Given in options; required in `production`, off elsewhere                                       |
 | `EmailSender`   | Given in options; none by default (setup and recovery need no email)                            |
 
+The admin app comes from the installed `@pagewell/admin` (`adminDir` sets another folder, `null`
+turns it off): its hashed files with a one-year cache, and its page for every other `/admin/*`
+path with a CSP that allows only its own scripts (ADR 0028).
+
 Jobs run every 5 minutes on a timer (`scheduler: "external"` turns it off). The caller's address
 comes from the socket; behind a reverse proxy, set `proxyHeader` to the header it sets.
 
@@ -43,3 +47,4 @@ comes from the socket; behind a reverse proxy, set `proxyHeader` to the header i
 | `lruPageCache`, `nodeBackground`                        | Page cache and background work                       |
 | `guardedFetch`, `publicOnlyLookup`, `isPublicAddress`   | The outgoing-request guard                           |
 | `serveStatic`, `clientIpOf`                             | Static files before the server; the caller's address |
+| `installedAdminDir()`                                   | The `dist` folder of the installed admin app         |

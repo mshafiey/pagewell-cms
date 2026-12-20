@@ -11,14 +11,15 @@
   "scripts": {
     "check": "pnpm typecheck && pnpm lint && pnpm test",
     "check:changed": "pnpm --filter \"...[origin/main]\" --if-present run check",
-    "typecheck": "tsc -b",
+    "typecheck": "tsc -b && pnpm --filter @pagewell/admin typecheck",
     "lint": "biome check .",
     "format": "biome format --write .",
     "test": "vitest run --passWithNoTests",
-    "build": "tsc -b",
+    "build": "tsc -b && pnpm --filter @pagewell/admin build",
     "changeset": "changeset",
     "verify": "pnpm check && pnpm build && pnpm size && pnpm audit --prod --audit-level high",
-    "size": "node scripts/size.mjs"
+    "size": "node scripts/size.mjs",
+    "test:e2e": "node --test --test-concurrency=1 \"e2e/*.e2e.mjs\""
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.11",

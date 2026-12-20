@@ -1,4 +1,5 @@
 export { isPublicAddress } from "./addresses.js";
+export { installedAdminDir } from "./admin.js";
 export { diskAssets } from "./assets.js";
 export { type NodeBackground, nodeBackground } from "./background.js";
 export { BlockedAddressError, guardedFetch, publicOnlyLookup } from "./fetch.js";

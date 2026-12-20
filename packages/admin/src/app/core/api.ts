@@ -1,0 +1,63 @@
+/** An admin API answer that was not 2xx: the HTTP status and the server's safe code and message. */
+export class ApiError extends Error {
+  constructor(
+    readonly status: number,
+    readonly code: string,
+    message: string,
+  ) {
+    super(message);
+  }
+}
+
+type ErrorBody = { error?: { code?: unknown; message?: unknown } };
+
+/** The server's message when it sent one, else `fallback`. Network errors and 5xx get the fallback. */
+export function errorMessage(err: unknown, fallback: string): string {
+  return err instanceof ApiError && err.status < 500 && err.message ? err.message : fallback;
+}
+
+async function toApiError(response: Response): Promise<ApiError> {
+  const body = (await response.json().catch(() => ({}))) as ErrorBody;
+  const code = typeof body.error?.code === "string" ? body.error.code : "error";
+  const message = typeof body.error?.message === "string" ? body.error.message : "";
+  return new ApiError(response.status, code, message);
+}
+
+type Fetch = (input: string, init: RequestInit) => Promise<Response>;
+
+/**
+ * The only place that talks HTTP to the admin API: same origin, the session cookie, JSON both ways.
+ * `onUnauthorized` runs on a 401, so an ended session sends the person back to sign in.
+ */
+export class Api {
+  onUnauthorized: () => void = () => {};
+
+  constructor(private readonly fetcher: Fetch = (input, init) => fetch(input, init)) {}
+
+  get<T>(path: string): Promise<T> {
+    return this.send<T>("GET", path);
+  }
+
+  post<T>(path: string, body: unknown = {}): Promise<T> {
+    return this.send<T>("POST", path, body);
+  }
+
+  put<T>(path: string, body: unknown = {}): Promise<T> {
+    return this.send<T>("PUT", path, body);
+  }
+
+  private async send<T>(method: string, path: string, body?: unknown): Promise<T> {
+    const init: RequestInit = { method, credentials: "same-origin", headers: { accept: "application/json" } };
+    if (body !== undefined) {
+      init.headers = { ...init.headers, "content-type": "application/json" };
+      init.body = JSON.stringify(body);
+    }
+    const response = await this.fetcher(`/api/admin/${path.replace(/^\/+/, "")}`, init);
+    if (!response.ok) {
+      const error = await toApiError(response);
+      if (response.status === 401) this.onUnauthorized();
+      throw error;
+    }
+    return (response.status === 204 ? undefined : await response.json()) as T;
+  }
+}

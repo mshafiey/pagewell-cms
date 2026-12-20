@@ -2,6 +2,7 @@
 node_modules/
 dist/
 coverage/
+.angular/
 *.tsbuildinfo
 
 # Secrets: never commit them (see SECURITY.md)
