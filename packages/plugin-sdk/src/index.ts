@@ -1,8 +1,14 @@
 // `@pagewell/plugin-sdk`: what a plugin imports (ADR 0029). A thin layer: the contract lives in
 // `@pagewell/core/plugins`, so core and plugins can never disagree on it.
 export {
+  BLOCK_LOAD_READS,
+  BLOCK_POSTS_MAX,
+  type BlockLoadCall,
+  type BlockPost,
+  type BlockReader,
   CORE_VERSION,
   type ContentType,
+  createPostDraft,
   definePlugin,
   FORM_ENTRIES_MAX,
   type FormStore,
@@ -46,5 +52,5 @@ export {
   saveItemDraft,
   unpublishItem,
 } from "@pagewell/core/plugins";
-export type { HeadTag } from "@pagewell/schemas";
+export type { HeadTag, PluginPostDraft } from "@pagewell/schemas";
 export { type JsonSchemaSource, screenFields } from "./screen-fields.js";

@@ -67,6 +67,8 @@ export type DesignBlock = {
   fields: string;
   sample: Record<string, unknown>;
   plugin: string;
+  /** The fields its loader adds from published content when a page is drawn (ADR 0047); the AI does not set them. */
+  adds?: string;
 };
 
 /** A theme of a plugin that is on. A person puts it in the site preview from the admin. */

@@ -4,6 +4,7 @@ import {
   DateTimeSchema,
   IdSchema,
   LocaleSchema,
+  multilineText,
   optionalText,
   requiredText,
   SlugSchema,
@@ -50,6 +51,32 @@ export const CreatePostInputSchema = z.object({
   translations: translations(PostTranslationSchema),
 });
 export type CreatePostInput = z.infer<typeof CreatePostInputSchema>;
+
+/**
+ * One language of a post draft a plugin makes from its own data (a reader's tip, an enquiry).
+ * `bodyText` is plain text (blank lines part paragraphs), never markup; or send `body` as rich text.
+ * Without `slug`, core makes one from the title.
+ */
+export const PluginPostTranslationSchema = z
+  .strictObject({
+    locale: LocaleSchema,
+    title: requiredText(200),
+    slug: SlugSchema.optional(),
+    summary: optionalText(500),
+    body: RichTextDocSchema.optional(),
+    bodyText: multilineText(20_000),
+  })
+  .refine((t) => !(t.body && t.bodyText), { message: "Send body or bodyText, not both", path: ["bodyText"] });
+export type PluginPostTranslation = z.infer<typeof PluginPostTranslationSchema>;
+
+/** A post draft from a plugin (`createPostDraft`): always a draft; a person publishes it. */
+export const PluginPostDraftSchema = z.strictObject({
+  categoryId: IdSchema.nullable().optional(),
+  tagIds: uniqueIds(20).optional(),
+  coverMediaId: IdSchema.nullable().optional(),
+  translations: translations(PluginPostTranslationSchema),
+});
+export type PluginPostDraft = z.input<typeof PluginPostDraftSchema>;
 
 export const UpdatePostInputSchema = CreatePostInputSchema.partial();
 export type UpdatePostInput = z.infer<typeof UpdatePostInputSchema>;

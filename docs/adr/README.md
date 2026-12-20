@@ -51,4 +51,6 @@ Each lasting design choice has one short record here (ADR 0001). Copy
 | [0044](0044-ai-design-tools-know-plugin-blocks.md)          | AI design tools know plugin blocks and themes                 | proposed |
 | [0045](0045-list-and-group-inputs-in-schema-forms.md)       | List and group inputs in schema forms                         | proposed |
 | [0046](0046-plugin-page-filter-from-settings.md)            | A plugin page filter from settings                            | proposed |
-| [0047](0047-plugin-structured-data.md)                      | Plugin structured data (JSON-LD) on live pages                | proposed |
+| [0047](0047-block-data-loaders.md)                          | Block-data loaders                                            | proposed |
+| [0048](0048-post-drafts-from-plugins.md)                    | Post drafts from plugins                                      | proposed |
+| [0049](0049-plugin-structured-data.md)                      | Plugin structured data (JSON-LD) on live pages                | proposed |

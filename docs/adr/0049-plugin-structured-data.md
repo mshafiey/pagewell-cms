@@ -1,4 +1,4 @@
-# 0047 Plugin structured data (JSON-LD) on live pages
+# 0049 Plugin structured data (JSON-LD) on live pages
 
 - Status: proposed
 - Date: 2026-12-20

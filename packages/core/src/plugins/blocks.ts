@@ -2,7 +2,7 @@ import { checkTheme, type LiveTheme } from "@pagewell/render";
 import { BlockSchema, type PluginState } from "@pagewell/schemas";
 import { type PluginBlockEntry, pluginBlockEntries } from "../blocks/plugin-blocks.js";
 import { type Collector, fail } from "./context.js";
-import type { PluginContext } from "./contract.js";
+import type { PluginBlock, PluginContext } from "./contract.js";
 import { isPluginOn } from "./state.js";
 
 const BLOCK_NAME = /^[a-z][a-z0-9-]{0,30}$/;
@@ -48,6 +48,19 @@ function checkSample(
   return parsed.success && isRecord(parsed.data) ? sample : undefined;
 }
 
+/** A loader is a function with one line for the AI (plain JS may send anything). */
+function checkLoad(
+  id: string,
+  kind: string,
+  load: PluginBlock["load"],
+): Pick<PluginBlockEntry, "load" | "adds"> {
+  if (load === undefined) return {};
+  if (typeof load?.run !== "function") fail(id, `block ${kind}: load.run is not a function`);
+  if (!isOneLine(load.adds)) fail(id, `invalid block load.adds: ${kind}`);
+  const run = load.run as PluginBlockEntry["load"];
+  return { load: run, adds: load.adds };
+}
+
 /** `blocks.add`: a section kind `<plugin id>-<name>`, checked at start like a theme file. */
 export function blocks({ plugin, claim }: Collector): PluginContext["blocks"] {
   return {
@@ -60,6 +73,7 @@ export function blocks({ plugin, claim }: Collector): PluginContext["blocks"] {
       if (!isOneLine(block.description)) fail(plugin.id, `invalid block description: ${kind}`);
       const sample = checkSample(block.fields, block.sample);
       if (!sample) fail(plugin.id, `block ${kind}: the sample does not pass the block's fields`);
+      const load = checkLoad(plugin.id, kind, block.load);
       const css = block.css ?? "";
       checkLook(plugin.id, `section-${kind}`, block.template, css);
       claim(`block ${block.name}`);
@@ -72,6 +86,7 @@ export function blocks({ plugin, claim }: Collector): PluginContext["blocks"] {
         sample,
         template: block.template,
         css,
+        ...load,
       });
     },
   };
