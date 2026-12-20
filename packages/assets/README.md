@@ -1,0 +1,26 @@
+# @pagewell/assets
+
+The files a Pagewell site serves as they are, next to the pages the server renders:
+
+| Path                 | What it is                                                                          |
+| -------------------- | ----------------------------------------------------------------------------------- |
+| `site/ui.js`         | Small clicks on live pages: copy buttons, click-to-load players (`/ui.js`)          |
+| `site/forms.js`      | The visitor forms: bot check (Cloudflare Turnstile) and the JSON post (`/forms.js`) |
+| `site/fonts/*.woff2` | The self-hosted fonts of the site looks (`/fonts/<name>.woff2`)                     |
+
+```ts
+import { ASSETS_DIR } from "@pagewell/assets"; // absolute path of the `site/` folder
+```
+
+`pagewell dev` serves this folder unless the project has its own `assets` folder. The Cloudflare
+adapter uploads it as Workers static assets.
+
+Sample photos for the sample sites are not included yet: only photos with a clear public-domain
+or CC0 licence, or made by the project, may ship here. A project can add its own under
+`assets/samples/`.
+
+## Licences
+
+The scripts are AGPL-3.0-only, like the rest of Pagewell. The fonts are under the SIL Open Font
+License 1.1: see `site/fonts/README.md` for each font's copyright and `site/fonts/OFL.txt` for the
+licence text.

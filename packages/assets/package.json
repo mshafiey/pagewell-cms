@@ -1,0 +1,41 @@
+{
+  "name": "@pagewell/assets",
+  "version": "0.0.0",
+  "description": "The files a Pagewell site serves as they are: the page scripts (ui.js, forms.js) and the self-hosted fonts.",
+  "license": "AGPL-3.0-only",
+  "type": "module",
+  "exports": {
+    ".": {
+      "@pagewell/source": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./package.json": "./package.json",
+    "./site/*": "./site/*"
+  },
+  "files": [
+    "dist",
+    "src",
+    "site",
+    "!dist/.tsbuildinfo",
+    "!dist/**/*.test.*",
+    "!src/**/*.test.ts",
+    "README.md",
+    "LICENSE"
+  ],
+  "sideEffects": false,
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/mshafiey/pagewell-cms.git",
+    "directory": "packages/assets"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "devDependencies": {
+    "@pagewell/render": "workspace:*"
+  },
+  "pagewell": {
+    "gzipBudget": 512
+  }
+}

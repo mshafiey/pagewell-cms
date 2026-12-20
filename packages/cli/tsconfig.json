@@ -8,5 +8,10 @@
     "types": ["node"]
   },
   "include": ["src"],
-  "references": [{ "path": "../core" }, { "path": "../server" }, { "path": "../adapter-node" }]
+  "references": [
+    { "path": "../core" },
+    { "path": "../server" },
+    { "path": "../adapter-node" },
+    { "path": "../assets" }
+  ]
 }

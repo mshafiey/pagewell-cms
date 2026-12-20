@@ -36,7 +36,35 @@ describe("dev", () => {
     expect(printed.text()).toMatch(new RegExp(`localhost:${port}/admin/setup#token=\\S+`));
     const res = await fetch(`http://localhost:${port}/`);
     expect(res.status).toBeLessThan(500);
-    expect(printed.text()).toContain("No assets folder");
+    expect(printed.text()).not.toContain("Assets are off");
+  });
+
+  it("serves the page scripts and fonts of @pagewell/assets by default", async () => {
+    const { dir, remove } = await tempProject();
+    cleanup.push(remove);
+    const port = await freePort();
+    const site = await dev(dir, { PAGEWELL_SECRET: TEST_SECRET }, lines().out, {
+      port: String(port),
+      adminDir: null,
+    });
+    cleanup.push(() => site.close());
+    for (const path of ["/ui.js", "/forms.js", "/fonts/inter.woff2"]) {
+      expect((await fetch(`http://localhost:${port}${path}`)).status, path).toBe(200);
+    }
+  });
+
+  it("says so when assets are turned off", async () => {
+    const { dir, remove } = await tempProject();
+    cleanup.push(remove);
+    const port = await freePort();
+    const printed = lines();
+    const site = await dev(dir, { PAGEWELL_SECRET: TEST_SECRET }, printed.out, {
+      port: String(port),
+      adminDir: null,
+      assetsDir: null,
+    });
+    cleanup.push(() => site.close());
+    expect(printed.text()).toContain("Assets are off");
   });
 
   it("serves the project's assets folder: page scripts and sample photos", async () => {
@@ -51,7 +79,7 @@ describe("dev", () => {
       adminDir: null,
     });
     cleanup.push(() => site.close());
-    expect(printed.text()).not.toContain("No assets folder");
+    expect(printed.text()).not.toContain("Assets are off");
     const res = await fetch(`http://localhost:${port}/ui.js`);
     expect(res.status).toBe(200);
     expect(await res.text()).toBe("export {};\n");
