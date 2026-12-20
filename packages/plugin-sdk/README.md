@@ -95,6 +95,20 @@ page: {
   used by another content type; a clash fails the start. While the plugin is on, its list wins over a
   core page with the same slug.
 
+## Structured data
+
+`page.structuredData({ item, view, locale, url, imageUrl, settings })` on a content type, and
+`ctx.structuredData.posts(({ post, locale, url, imageUrl, settings }) => …)` for core posts (once
+per plugin), return a schema.org node such as `{ "@type": "VisualArtwork", artMedium: "Oil" }` or
+`null` (ADR 0049). It goes on the page's `Article` node: your `@type` and extra properties, while
+core's title, address, date, image and writer win. Only live pages get it, never a guest preview.
+
+- The node is plain data: a `@type`, property names (no `@context` or `@id`), text, numbers,
+  yes/no and lists, at most three levels and 8000 characters; addresses are absolute http(s).
+  A node that throws or does not fit is dropped and logged; the page keeps core's node.
+- Return only what the page shows: never a value a setting hides (a price, an account).
+- For posts, the first plugin that is on and returns a node is used.
+
 ## Page blocks
 
 `ctx.blocks.add({ name, label, description, fields, sample, template, css })` adds a section kind
@@ -148,6 +162,15 @@ it is false the form is a 404 and stores nothing, and `form.isOpen(call.settings
 page whether to show it. `perHour: 3` lowers the entries one sender may leave an hour (1 to 5, the core
 limit). The start fails for a field that is not a boolean setting or a `perHour` out of range.
 
+## Post drafts
+
+`createPostDraft(deps, actor, input)` makes a core post draft from the plugin's own data, e.g. a reader's
+tip (ADR 0048). `input` has `categoryId`, `tagIds`, `coverMediaId` (media library ids) and `translations`
+with `locale`, `title`, optional `slug` and `summary`, and `bodyText` (plain text; blank lines part
+paragraphs) or `body` (rich text). It is always a draft: the actor needs `posts:create`, and a person
+publishes it. Without `slug` one is made from the title (a short ending when it is taken). An MCP tool
+may call it; the AI then sees the post with `list_posts` and `get_post` like any draft.
+
 ## Schema screens
 
 `ctx.screens.add({ name, label, type, fields: screenFields(MyFields) })` gives one of your content
@@ -195,6 +218,7 @@ key, password or token that grants access. Plugin code gets no server secret eit
 | `definePlugin` and contract types                                       | The plugin definition and what `setup(ctx)` may register |
 | `saveItemDraft`, `publishItem`, `unpublishItem`, `getItem`, `listItems` | Items of the plugin's content types in the core store    |
 | `listFormEntries`                                                       | The newest entries of a visitor form                     |
+| `createPostDraft`                                                       | A core post draft from the plugin's data (never live)    |
 | `screenFields`                                                          | The form fields of a schema screen, from a Zod object    |
 | `readPluginSettings`                                                    | The plugin's settings, parsed by its schema              |
 | `CORE_VERSION`                                                          | The plugin API version `requires` is checked against     |

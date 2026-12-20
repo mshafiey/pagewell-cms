@@ -8,6 +8,7 @@ export {
   type BlockReader,
   CORE_VERSION,
   type ContentType,
+  createPostDraft,
   definePlugin,
   FORM_ENTRIES_MAX,
   type FormStore,
@@ -17,6 +18,7 @@ export {
   type ItemFilterCall,
   type ItemQuery,
   type ItemReader,
+  type ItemStructuredDataCall,
   type ItemView,
   type ItemViewCall,
   type JsonAnswer,
@@ -42,11 +44,13 @@ export {
   type PluginSampleItem,
   type PluginScreenDef,
   type PluginTheme,
+  type PostStructuredDataCall,
   publishItem,
   purgeFormEntries,
   readPluginSettings,
+  type StructuredDataMaker,
   saveItemDraft,
   unpublishItem,
 } from "@pagewell/core/plugins";
-export type { HeadTag } from "@pagewell/schemas";
+export type { HeadTag, PluginPostDraft } from "@pagewell/schemas";
 export { type JsonSchemaSource, screenFields } from "./screen-fields.js";

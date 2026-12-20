@@ -24,6 +24,7 @@ export {
   type BlockPost,
   type BlockReader,
 } from "../modules/live/block-data.js";
+export { createPostDraft } from "../modules/posts/posts.drafts.js";
 export type { PluginPermission } from "../permissions/permissions.js";
 export { themeWithBlocks } from "./blocks.js";
 export { pluginPrefix } from "./context.js";
@@ -32,6 +33,7 @@ export {
   definePlugin,
   type FormStore,
   type ItemFilterCall,
+  type ItemStructuredDataCall,
   type ItemView,
   type ItemViewCall,
   type JsonAnswer,
@@ -55,6 +57,8 @@ export {
   type PluginSampleItem,
   type PluginScreenDef,
   type PluginTheme,
+  type PostStructuredDataCall,
+  type StructuredDataMaker,
 } from "./contract.js";
 export { FORM_ENTRIES_MAX, listFormEntries, PLUGIN_FORM_MAX_BYTES, purgeFormEntries } from "./forms.js";
 export { pluginHeadHosts, pluginHeadTags } from "./head.js";
