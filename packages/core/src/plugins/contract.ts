@@ -1,4 +1,5 @@
 import type {
+  Locale,
   Permission,
   PluginAbout,
   PluginAdminExtension,
@@ -171,6 +172,9 @@ export type PluginScreenDef = {
   fields: readonly PluginScreenField[];
 };
 
+/** One sample item for the sandbox: its address and data in every locale Pagewell supports. */
+export type PluginSampleItem<T = unknown> = Record<Locale, { slug: string; data: T }>;
+
 /** A text the AI can read with `get_guide`. The id starts with `<plugin id>-`. */
 export type PluginGuide = { id: string; title: string; when: string; text: string };
 
@@ -198,6 +202,11 @@ export type PluginContext = {
   jobs: { add(job: PluginJob): void };
   guides: { add(guide: PluginGuide): void };
   screens: { add(screen: PluginScreenDef): void };
+  /**
+   * Example items of one of the plugin's content types: the sandbox loads them, published, with the
+   * sample site while the plugin is on, and removes them when the sandbox stops.
+   */
+  samples: { add<T>(type: ContentType<T>, items: readonly PluginSampleItem<T>[]): void };
   admin: { extension(extension: PluginAdminExtension): void };
 };
 

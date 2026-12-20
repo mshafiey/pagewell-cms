@@ -23,6 +23,10 @@ describe("loadStatements", () => {
       profile: { texts: [], documents: [] },
       state: { preset: sample.preset, startedAt: now, media: [] },
       userId: newId(),
+      items: Array.from({ length: 25 }, (_, i) => ({
+        ...{ id: newId(), type: "demo:thing", locale: "en", slug: `thing-${i}`, draft: {}, published: {} },
+        ...{ publishedAt: now, createdBy: "u", createdAt: now, updatedBy: "u", updatedAt: now },
+      })),
     };
     const counts = loadStatements(db, load).map((s) => (s as unknown as Sql).toSQL().params.length);
     expect(Math.max(...counts)).toBeLessThanOrEqual(100);

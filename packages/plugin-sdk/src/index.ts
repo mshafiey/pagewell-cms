@@ -26,6 +26,7 @@ export {
   type PluginPermission,
   type PluginPublicForm,
   type PluginPublicRoute,
+  type PluginSampleItem,
   type PluginScreenDef,
   type PluginTheme,
   publishItem,

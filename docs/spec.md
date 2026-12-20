@@ -191,7 +191,8 @@ clean-words check passes.
       `POST …/themes/<name>` puts one in the site preview); jobs (`jobs.add`, `run` or `week` tier of
       `runJobs`, only while the plugin is on); public forms (`forms.public`, core guards, entries in
       the plugin's own table; `purgeFormEntries` for a job); schema screens (`screens.add` with
-      `screenFields`, a generic list and form in the admin, ADR 0036). Not yet: samples, page-head tags,
+      `screenFields`, a generic list and form in the admin, ADR 0036); sandbox samples (`samples.add`, loaded
+      with the sample site while the plugin is on, ADR 0037). Not yet: page-head tags,
       item trash and revisions, photos with a visitor form.
 - [x] P20: `create-pagewell` + `@pagewell/cli` (`dev`, `doctor`, `migrate`, owner reset,
       jobs run) — done when: a generated project starts with `npm run dev`; `doctor` prints

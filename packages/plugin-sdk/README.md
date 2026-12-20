@@ -94,6 +94,12 @@ box), numbers number inputs, booleans checkboxes, string enums a choice; labels 
 `.meta({ title })`, `.describe()` or the `labels` argument. Core serves the routes under
 `/screens/<name>/items` with the type's permissions; publishing stays people-only (ADR 0036).
 
+## Sandbox samples
+
+`ctx.samples.add(type, items)` ships example items of one of your content types: each item has a
+`slug` and `data` in every locale Pagewell supports. When the owner tries the sandbox while your
+plugin is on, they load published with the sample site and leave with it (ADR 0037).
+
 ## Exports
 
 | Export                                                                  | What it does                                             |

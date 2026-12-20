@@ -20,6 +20,7 @@ import type {
   PluginHookHandler,
   PluginTheme,
 } from "./contract.js";
+import type { PluginSampleSet } from "./samples.js";
 
 /** An admin route with its guards wrapped in: plugin on, `permission`, then the body parse. */
 export type InstalledAdminRoute = {
@@ -79,6 +80,7 @@ export type InstalledPlugin = PluginManifest & {
   guides: PluginGuide[];
   adminExtensions: PluginAdminExtension[];
   screens: PluginScreen[];
+  samples: PluginSampleSet[];
 };
 
 export type PluginRegistry = readonly InstalledPlugin[];

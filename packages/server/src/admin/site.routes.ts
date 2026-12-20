@@ -4,6 +4,7 @@ import {
   exportSitePart,
   getSandbox,
   getSeoHealth,
+  getSettings,
   getSiteDraft,
   getSiteLists,
   getSitePart,
@@ -19,6 +20,7 @@ import {
   throwAwaySiteChanges,
   undoSiteChange,
 } from "@pagewell/core";
+import { type PluginRegistry, pluginSamples } from "@pagewell/core/plugins";
 import {
   ChangeSiteInputSchema,
   ExportPartQuerySchema,
@@ -30,7 +32,7 @@ import {
   SiteStepInputSchema,
   ThrowAwayInputSchema,
 } from "@pagewell/schemas";
-import { Hono } from "hono";
+import { type Context, Hono } from "hono";
 import type { ServerEnv } from "../env.js";
 import { requireSession } from "../internal/session.js";
 import { validate } from "../internal/validate.js";
@@ -86,18 +88,31 @@ export const siteSetupRoutes: Hono<ServerEnv> = new Hono<ServerEnv>()
     return c.body(null, 204);
   });
 
-export const sandboxRoutes: Hono<ServerEnv> = new Hono<ServerEnv>()
-  .use(requireSession)
-  .get("/", async (c) => c.json(await getSandbox(c.get("deps"), c.get("actor"))))
-  .post("/start", validate("json", SandboxInputSchema), async (c) => {
-    const { preset } = c.req.valid("json");
-    return c.json(await startSandbox(c.get("deps"), c.get("actor"), preset, c.env.platform.assets));
-  })
-  .post("/switch", validate("json", SandboxInputSchema), async (c) => {
-    const { preset } = c.req.valid("json");
-    return c.json(await switchSandbox(c.get("deps"), c.get("actor"), preset, c.env.platform.assets));
-  })
-  .post("/stop", async (c) => c.json(await stopSandbox(c.get("deps"), c.get("actor"))));
+/** The sample items of the plugins that are on, loaded with the sample site. */
+async function samplesOf(registry: PluginRegistry, c: Context<ServerEnv>) {
+  if (registry.length === 0) return [];
+  return pluginSamples(registry, (await getSettings(c.get("deps"))).settings.plugins);
+}
+
+export const sandboxRoutes = (registry: PluginRegistry): Hono<ServerEnv> =>
+  new Hono<ServerEnv>()
+    .use(requireSession)
+    .get("/", async (c) => c.json(await getSandbox(c.get("deps"), c.get("actor"))))
+    .post("/start", validate("json", SandboxInputSchema), async (c) => {
+      const { preset } = c.req.valid("json");
+      const plugins = await samplesOf(registry, c);
+      return c.json(
+        await startSandbox(c.get("deps"), c.get("actor"), preset, c.env.platform.assets, plugins),
+      );
+    })
+    .post("/switch", validate("json", SandboxInputSchema), async (c) => {
+      const { preset } = c.req.valid("json");
+      const plugins = await samplesOf(registry, c);
+      return c.json(
+        await switchSandbox(c.get("deps"), c.get("actor"), preset, c.env.platform.assets, plugins),
+      );
+    })
+    .post("/stop", async (c) => c.json(await stopSandbox(c.get("deps"), c.get("actor"))));
 
 // Read-only views: search health and "export all" (one part per request; the admin joins them).
 export const seoRoutes: Hono<ServerEnv> = new Hono<ServerEnv>()

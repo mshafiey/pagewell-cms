@@ -33,6 +33,7 @@ export {
   type PluginMcpTool,
   type PluginPublicForm,
   type PluginPublicRoute,
+  type PluginSampleItem,
   type PluginScreenDef,
   type PluginTheme,
 } from "./contract.js";
@@ -58,5 +59,6 @@ export {
   pluginGuides,
   pluginTools,
 } from "./runtime.js";
+export { PLUGIN_SAMPLE_MAX, type PluginSampleSet, pluginSamples } from "./samples.js";
 export { isPluginOn } from "./state.js";
 export { CORE_VERSION, satisfiesCaret } from "./version.js";
