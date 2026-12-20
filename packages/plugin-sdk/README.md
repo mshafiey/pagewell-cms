@@ -236,7 +236,7 @@ may call it; the AI then sees the post with `list_posts` and `get_post` like any
 ### Photos with a form
 
 `photos: { max: 2, maxBytes: 2_000_000, permission: "newsroom:read_tips" }` lets visitors send up to
-`max` (1 to 3) photos with an entry (ADR 0053). The page sends `multipart/form-data`: a `payload` part
+`max` (1 to 3) photos with an entry (ADR 0051). The page sends `multipart/form-data`: a `payload` part
 with the usual `{ fields, captchaToken }` JSON and `photo` files. Core keeps JPEG, PNG and WebP only
 (checked by their bytes), removes location and camera data, and stores them privately under
 `plugins/<prefix>/<form>/`, never in the media library. The table needs a `photos TEXT` column;
