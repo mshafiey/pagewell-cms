@@ -18,6 +18,8 @@ export const CONTENT_GUIDE: Guide = {
 - Summary of a post (\`summary\`): one or two sentences, ≤ ${TEXT_LIMITS.summary} characters. Every post needs one.
 - Google title (\`seoTitle\`) ≤ ${TEXT_LIMITS.seoTitle}, Google description (\`seoDescription\`) ≤ ${TEXT_LIMITS.seoDescription}. Every page needs both.
 - Every photo has a short alt text in each language that says what is in it.
+- Search engines also get the title, summary, cover photo, date and writer as structured data (schema.org);
+  apps that are on may add more (for example a more exact type of article). It is built from the live post: write those well.
 
 ## Warnings in answers
 Write answers can carry \`warnings\` (a post without a summary, a cover photo without alt text, a text over its length). Each one

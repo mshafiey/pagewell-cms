@@ -10,6 +10,7 @@ import type { InstalledPlugin, PluginRegistry } from "./installed.js";
 import { checkPageBases } from "./item-pages.js";
 import { checkPluginMigrations } from "./migrations.js";
 import { checkPluginSettings, settingsRoutes } from "./settings.js";
+import { registerPluginStructuredData } from "./structured-data.js";
 import { CORE_VERSION, satisfiesCaret } from "./version.js";
 
 /** Runs `setup` once and keeps what it registered. After that the context is closed. */
@@ -93,6 +94,7 @@ export function createPluginRegistry(
     checkPageBases([...registry, plugin]);
     registerPluginBlocks(plugin.blocks);
     registerPluginHead(plugin);
+    registerPluginStructuredData(plugin);
     registerPluginThemes(plugin);
     registry.push(plugin);
   }

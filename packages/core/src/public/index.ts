@@ -90,6 +90,7 @@ export type { InstalledPublicForm, InstalledPublicRoute, PluginRegistry } from "
 export { findItemPage, type ItemPageEntry, itemPages } from "../plugins/item-pages.js";
 export { findPlugin, matchRoute } from "../plugins/runtime.js";
 export { isPluginOn } from "../plugins/state.js";
+export { itemStructuredData, postStructuredData } from "../plugins/structured-data.js";
 export { ipRateKey } from "../rate-key.js";
 export { type SiteTextValues, siteTextsOf } from "../widgets/site-texts.js";
 export { createPublicDeps, type PublicDeps } from "./public-deps.js";
