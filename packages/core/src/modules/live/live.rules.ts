@@ -1,3 +1,4 @@
+import type { MediaVariantWidth } from "@pagewell/schemas";
 import { and, eq, isNotNull, isNull } from "drizzle-orm";
 import { media, pages, posts, postTranslations } from "../../db/schema/index.js";
 import type { Deps } from "../../deps.js";
@@ -31,6 +32,7 @@ export const cardColumns = {
   coverKey: media.key,
   coverWidth: media.width,
   coverHeight: media.height,
+  coverVariants: media.variants,
 };
 
 /** A post as a list shows it. */
@@ -44,4 +46,5 @@ export type LiveCardRow = {
   coverKey: string | null;
   coverWidth: number | null;
   coverHeight: number | null;
+  coverVariants: MediaVariantWidth[] | null;
 };

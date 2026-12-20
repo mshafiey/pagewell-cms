@@ -1,4 +1,5 @@
 import { CALLOUT_KINDS, type RichTextNode } from "@pagewell/schemas";
+import { PHOTO_SIZES } from "../page/urls.js";
 import { escapeHtml, isPositiveInt, relFor, safeHref, safeMediaUrl } from "./escape.js";
 
 // Fixed markup for the post parts of rich text. All owner text is escaped here.
@@ -15,6 +16,8 @@ export interface PartLabels {
 
 export interface RenderMedia {
   url: string;
+  /** From `mediaSrcset`: the stored smaller copies and the original with their widths. */
+  srcset?: string;
   width?: number;
   height?: number;
 }
@@ -22,6 +25,18 @@ export interface RenderMedia {
 export type MediaMap = Readonly<Record<string, RenderMedia>> | undefined;
 
 const isKind = (value: unknown): value is Kind => CALLOUT_KINDS.includes(value as Kind);
+
+const isCandidate = (part: string) => {
+  const [url, width, extra] = part.split(" ");
+  return !extra && !!url && safeMediaUrl(url) !== null && /^[1-9]\d{0,4}w$/.test(width ?? "");
+};
+
+/** `srcset` and `sizes` when copies were sent; one unsafe candidate drops them all (plain `src` stays). */
+export function srcsetAttrs(media: RenderMedia): string {
+  const { srcset } = media;
+  if (!srcset?.split(", ").every(isCandidate)) return "";
+  return ` srcset="${escapeHtml(srcset)}" sizes="${PHOTO_SIZES}"`;
+}
 
 /** `width` and `height` only when both are real sizes, so the page does not jump while it loads. */
 export function sizeAttrs(media: RenderMedia): string {
@@ -49,7 +64,9 @@ export function renderProduct(node: RichTextNode, media: MediaMap): string {
   const m = a.mediaId ? media?.[a.mediaId] : undefined;
   const url = m ? safeMediaUrl(m.url) : null;
   const pic =
-    m && url ? `<img src="${escapeHtml(url)}" alt=""${sizeAttrs(m)} loading="lazy" decoding="async">` : "";
+    m && url
+      ? `<img src="${escapeHtml(url)}"${srcsetAttrs(m)} alt=""${sizeAttrs(m)} loading="lazy" decoding="async">`
+      : "";
   const name = escapeHtml(a.title ?? "");
   const href = safeHref(a.href);
   const title = href ? `<a href="${escapeHtml(href)}"${relFor(href)}>${name}</a>` : name;

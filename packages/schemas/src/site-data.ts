@@ -26,9 +26,13 @@ export const SiteDataLinkSchema = z.object({
   },
 });
 
-/** A photo: its address, size and alt text in this language. */
+/**
+ * A photo: its address, size and alt text in this language. `srcset`: the stored smaller copies and
+ * the original with their widths (`/a-480.webp 480w, /a.webp 1600w`); missing when there are none.
+ */
 export const SiteDataPhotoSchema = z.object({
   url: Url,
+  srcset: z.string().max(2_000).optional(),
   alt: Text.optional(),
   width: z.number().int().optional(),
   height: z.number().int().optional(),

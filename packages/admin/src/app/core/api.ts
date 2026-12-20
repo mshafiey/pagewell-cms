@@ -46,12 +46,28 @@ export class Api {
     return this.send<T>("PUT", path, body);
   }
 
-  private async send<T>(method: string, path: string, body?: unknown): Promise<T> {
-    const init: RequestInit = { method, credentials: "same-origin", headers: { accept: "application/json" } };
-    if (body !== undefined) {
-      init.headers = { ...init.headers, "content-type": "application/json" };
-      init.body = JSON.stringify(body);
-    }
+  /** A file's raw bytes as the body (no multipart, so the server spends less CPU), typed as the file. */
+  upload<T>(method: "POST" | "PUT", path: string, file: Blob): Promise<T> {
+    return this.request<T>(method, path, { "content-type": file.type || "application/octet-stream" }, file);
+  }
+
+  private send<T>(method: string, path: string, body?: unknown): Promise<T> {
+    if (body === undefined) return this.request<T>(method, path);
+    return this.request<T>(method, path, { "content-type": "application/json" }, JSON.stringify(body));
+  }
+
+  private async request<T>(
+    method: string,
+    path: string,
+    headers: Record<string, string> = {},
+    body?: BodyInit,
+  ): Promise<T> {
+    const init: RequestInit = {
+      method,
+      credentials: "same-origin",
+      headers: { accept: "application/json", ...headers },
+      ...(body !== undefined && { body }),
+    };
     const response = await this.fetcher(`/api/admin/${path.replace(/^\/+/, "")}`, init);
     if (!response.ok) {
       const error = await toApiError(response);

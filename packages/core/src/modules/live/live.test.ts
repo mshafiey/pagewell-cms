@@ -15,6 +15,7 @@ import {
   listLivePages,
   listTagNames,
 } from "./live.site.js";
+import { loadMedia } from "./site-view.js";
 
 let t: TestDeps;
 const editor = () => as("editor");
@@ -184,5 +185,15 @@ describe("live photos", () => {
       [none]: null,
     });
     expect(rows[0]).not.toHaveProperty("locale");
+  });
+
+  it("gives a photo with stored copies a srcset and an old photo only its address", async () => {
+    const [sized, old] = ["01JC0000000000000000000P04", "01JC0000000000000000000P05"];
+    await insertMedia(t.deps.db, { ...photo(sized, []), width: 1600, height: 900, variants: [480, 960] });
+    await insertMedia(t.deps.db, photo(old, []));
+    const media = await loadMedia(t.deps, "en", [sized, old]);
+    const base = `/media/2026/01/${sized.toLowerCase()}`;
+    expect(media[sized]?.srcset).toBe(`${base}-480.png 480w, ${base}-960.png 960w, ${base}.png 1600w`);
+    expect(media[old]).toEqual({ url: `/media/2026/01/${old.toLowerCase()}.png`, width: 4, height: 3 });
   });
 });

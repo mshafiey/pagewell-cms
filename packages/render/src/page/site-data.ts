@@ -13,7 +13,7 @@ import { clock } from "./hours.js";
 import { type Mark, mark } from "./pick.js";
 import { photoOf } from "./sections.js";
 import type { CardRow, NavLink, PostCard, SiteView } from "./types.js";
-import { href, mediaUrl } from "./urls.js";
+import { href, mediaSrcset, mediaUrl } from "./urls.js";
 import { themeWords, UI } from "./words.js";
 
 // The site as plain data in one language: what every route shares (`siteBase`), posts and lists.
@@ -75,6 +75,9 @@ export function cardOf(site: SiteView, row: CardRow): PostCard {
   const { locale } = site.ctx;
   const m: Mark = site.ctx.pick ? mark : (text) => text;
   const cat = row.categoryId ? site.categories.get(row.categoryId) : undefined;
+  const srcset = row.coverKey
+    ? mediaSrcset(row.coverKey, row.coverWidth, row.coverVariants ?? [])
+    : undefined;
   return {
     href: href(locale, [row.slug]),
     title: m(row.title, `post:${row.id}.title`),
@@ -85,6 +88,7 @@ export function cardOf(site: SiteView, row: CardRow): PostCard {
     ...(row.coverKey && {
       cover: {
         url: m(mediaUrl(row.coverKey), `post:${row.id}.cover`),
+        ...(srcset && { srcset }),
         ...(row.coverWidth && { width: row.coverWidth }),
         ...(row.coverHeight && { height: row.coverHeight }),
       },

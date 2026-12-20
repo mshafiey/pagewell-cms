@@ -4,6 +4,7 @@ import type {
   CategoryIcon,
   HeadTag,
   Locale,
+  MediaVariantWidth,
   Settings,
   SiteTextKey,
   Verification,
@@ -13,7 +14,8 @@ import type { ShownList } from "./lists.js";
 // What the caller (the public server, the admin preview) hands the page renderer: plain data, already
 // published and checked. The renderer reads no database and knows no host.
 
-export type MediaRef = { url: string; alt?: string; width?: number; height?: number };
+/** `srcset`: from `mediaSrcset`, only when smaller copies are stored. */
+export type MediaRef = { url: string; srcset?: string; alt?: string; width?: number; height?: number };
 /** `children`: the second level of a menu. */
 export type NavLink = { label: string; href: string; children?: readonly NavLink[] };
 
@@ -77,6 +79,8 @@ export type CardRow = {
   coverKey: string | null;
   coverWidth: number | null;
   coverHeight: number | null;
+  /** Widths of the cover's stored smaller copies; missing = none. */
+  coverVariants?: readonly MediaVariantWidth[] | null;
 };
 
 /** The shared part of every page in one language, made by the caller from published rows. */
