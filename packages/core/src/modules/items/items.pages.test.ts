@@ -1,8 +1,8 @@
-import type { Locale } from "@pagewell/schemas";
+import type { Locale, Settings } from "@pagewell/schemas";
 import { describe, expect, it } from "vitest";
 import type { ContentType, ItemViewCall } from "../../plugins/contract.js";
 import { definePlugin } from "../../plugins/contract.js";
-import { findItemPage } from "../../plugins/item-pages.js";
+import { checkItemPage, findItemPage } from "../../plugins/item-pages.js";
 import { createPluginRegistry } from "../../plugins/registry.js";
 import type { TestDeps } from "../../testing/index.js";
 import { as, contentTestDeps } from "../content.test-utils.js";
@@ -16,7 +16,7 @@ import {
   ITEM_VIEW_READS,
   itemListPageCount,
 } from "./items.pages.js";
-import { ITEM_LIST_MAX_OFFSET, itemReader } from "./items.public.js";
+import { ITEM_LIST_MAX_OFFSET, itemReader, listLiveItemSlugs } from "./items.public.js";
 import { publishItem, saveItemDraft, unpublishItem } from "./items.service.js";
 
 // The reads of plugin item pages and their search rows (ADR 0042).
@@ -27,6 +27,13 @@ const fields = {
     typeof (v as Partial<Book>)?.title === "string"
       ? { success: true as const, data: v as Book }
       : { success: false as const, error: { issues: [{ path: ["title"], message: "Required" }] } },
+};
+
+const hideParser = {
+  safeParse: (v: unknown) => {
+    const hideShelf = (v as { hideShelf?: unknown } | null)?.hideShelf;
+    return { success: true as const, data: { hideShelf: typeof hideShelf === "string" ? hideShelf : "" } };
+  },
 };
 
 let book: ContentType<Book> | undefined;
@@ -61,6 +68,11 @@ const registry = createPluginRegistry([
             card: (i) => ({ title: i.data.title }),
             template: "<ul></ul>",
             perPage: 2,
+          },
+          // A setting may take one shelf off the site: its books lose their pages, list rows and sitemap lines.
+          filter: ({ settings }) => {
+            const { hideShelf } = settings(hideParser);
+            return hideShelf ? { field: "shelf", not: hideShelf } : null;
           },
           search: (data) => ({ title: data.title, text: `A book on ${data.shelf ?? "nothing"}` }),
         },
@@ -150,6 +162,48 @@ describe("item pages: reads", () => {
     expect(first?.cards).toHaveLength(2);
     expect((await findLiveItemList(t.deps, settings, entry, "en", 2))?.cards).toHaveLength(1);
     expect(await findLiveItemList(t.deps, settings, entry, "en", 3)).toBeNull();
+  });
+});
+
+describe("item pages: a filter from the plugin's settings", () => {
+  const hiding = (settings: Settings, shelf: string): Settings => ({
+    ...settings,
+    pluginSettings: { ...settings.pluginSettings, shelf: { hideShelf: shelf } },
+  });
+
+  it("keeps items whose field differs or is missing, with `not` in the reader", async () => {
+    const t = await site();
+    await addBook(t, "a", { title: "A", shelf: "sea" });
+    await addBook(t, "b", { title: "B", shelf: "sky" });
+    await addBook(t, "c", { title: "C" });
+    const read = itemReader(t.deps.db);
+    const notSea = await read.list(type, "en", { where: { field: "shelf", not: "sea" } });
+    expect(notSea.map((i) => i.slug).sort()).toEqual(["b", "c"]);
+    expect(await read.item(type, "en", "a", { field: "shelf", not: "sea" })).toBeNull();
+    expect(await listLiveItemSlugs(t.deps.db, type, "en", 10, { field: "shelf", not: "sea" })).toHaveLength(
+      2,
+    );
+  });
+
+  it("hides the matching items from the list, its count and pager, and their own pages", async () => {
+    const t = await site();
+    for (const slug of ["a", "b", "c"]) await addBook(t, slug, { title: slug, shelf: "sea" });
+    await addBook(t, "d", { title: "d", shelf: "sky" });
+    const { settings } = await loadStoredSettings(t.deps);
+    expect(await findLiveItemList(t.deps, settings, entry, "en", 1)).toMatchObject({ total: 4, pages: 2 });
+    const hidden = hiding(settings, "sea");
+    t.queries.length = 0;
+    const list = await findLiveItemList(t.deps, hidden, entry, "en", 1);
+    expect(t.queries).toHaveLength(2);
+    expect(list).toMatchObject({ total: 1, pages: 1, cards: [{ slug: "d" }] });
+    expect(await findLiveItemList(t.deps, hidden, entry, "en", 2)).toBeNull();
+    expect(await findLiveItemPage(t.deps, hidden, entry, "en", "a")).toBeNull();
+    expect((await findLiveItemPage(t.deps, hidden, entry, "en", "d"))?.view.title).toBe("d");
+  });
+
+  it("refuses a page whose filter is not a function at start", () => {
+    const page = { base: "bad", view: () => null, template: "<p></p>", filter: "shelf" };
+    expect(() => checkItemPage("bad", page as never)).toThrow(/filter is not a function/);
   });
 });
 

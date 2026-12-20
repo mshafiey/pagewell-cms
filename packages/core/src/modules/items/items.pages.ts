@@ -4,7 +4,7 @@ import { DEFAULT_PER_PAGE, type ItemPageEntry } from "../../plugins/item-pages.j
 import { pluginSettingsIn } from "../../plugins/settings.js";
 import { isPluginOn } from "../../plugins/state.js";
 import type { PublicDeps } from "../../public/public-deps.js";
-import { ITEM_LIST_MAX_OFFSET, type ItemReader, itemReader } from "./items.public.js";
+import { ITEM_LIST_MAX_OFFSET, type ItemFilter, type ItemReader, itemReader } from "./items.public.js";
 
 // The reads of plugin item pages (ADR 0042): published items only, only while the plugin is on.
 
@@ -38,6 +38,11 @@ export const itemPageServed = (settings: Settings, entry: ItemPageEntry, locale:
 export const itemLocaleFor = (settings: Settings, entry: ItemPageEntry, locale: Locale): Locale =>
   entry.page.itemLocale === "main" ? settings.defaultLocale : locale;
 
+/** The page's `filter` for the plugin's current settings: which published items have pages. */
+export const itemPageFilter = (settings: Settings, entry: ItemPageEntry): ItemFilter | undefined =>
+  entry.page.filter?.({ settings: (schema) => pluginSettingsIn(settings, entry.pluginId, schema) }) ??
+  undefined;
+
 export type ItemPageView = { item: PublishedItem; view: ItemView };
 
 /**
@@ -69,7 +74,8 @@ export async function findLiveItemPage(
   slug: string,
 ): Promise<ItemPageView | null> {
   if (!itemPageServed(settings, entry, locale)) return null;
-  const item = await itemReader(deps.db).item(entry.type, itemLocaleFor(settings, entry, locale), slug);
+  const at = itemLocaleFor(settings, entry, locale);
+  const item = await itemReader(deps.db).item(entry.type, at, slug, itemPageFilter(settings, entry));
   return item && viewItem(deps, settings, entry, locale, item);
 }
 
@@ -110,9 +116,10 @@ export async function findLiveItemList(
   if (!pageInBounds(n, perPage)) return null;
   const at = itemLocaleFor(settings, entry, locale);
   const read = itemReader(deps.db);
+  const where = itemPageFilter(settings, entry);
   const [rows, total] = await Promise.all([
-    read.list(entry.type, at, { limit: perPage, offset: (n - 1) * perPage }),
-    read.count(entry.type, at),
+    read.list(entry.type, at, { limit: perPage, offset: (n - 1) * perPage, ...(where && { where }) }),
+    read.count(entry.type, at, where),
   ]);
   const pages = itemListPageCount(total, perPage);
   if (n > 1 && (rows.length === 0 || n > pages)) return null;
