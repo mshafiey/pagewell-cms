@@ -3,6 +3,7 @@ import type { Actor } from "../../actor.js";
 import type { Deps } from "../../deps.js";
 import { AppError } from "../../errors.js";
 import { requirePermission } from "../../permissions/permissions.js";
+import { MIN_KV_TTL_SECONDS } from "../../ports/kv.js";
 import { readBlob, signBlob } from "../auth/signed-blob.js";
 import { aiActorOfGrant } from "../oauth/oauth-tokens.service.js";
 import { findMedia } from "./media.repo.js";
@@ -19,7 +20,9 @@ export const UPLOAD_LINK_MS = 30 * 60 * 1000;
 /** One use: the key holds "<photo id> <grant id>" once a file came in, kept a day so the AI can ask for it. */
 const usedKey = (id: string) => `upload-link:${id}`;
 const USED_TTL_S = 24 * 60 * 60;
-const BUSY = "busy";
+// A drop in progress has its own key: some stores (Workers KV) allow one write a second per key, so the
+// result never goes to the key just written. It lapses on its own after a minute (the smallest TTL).
+const busyKey = (id: string) => `upload-link-busy:${id}`;
 
 type Claims = { i: string; g: string; exp: string };
 
@@ -39,7 +42,8 @@ export async function newUploadLink(deps: Deps, actor: Actor) {
 export async function openUploadLink(deps: Deps, token: string): Promise<Claims | null> {
   const claims = await readBlob<Claims>(deps.config.authSecret, PURPOSE, token);
   if (!claims || Date.parse(claims.exp) <= Date.parse(deps.clock.now())) return null;
-  return (await deps.kv.get(usedKey(claims.i))) ? null : claims;
+  const [used, busy] = await Promise.all([deps.kv.get(usedKey(claims.i)), deps.kv.get(busyKey(claims.i))]);
+  return used || busy ? null : claims;
 }
 
 /** The checked create input of a dropped file; refused when it is not a photo or too big. */
@@ -67,15 +71,17 @@ export async function useUploadLink(
   const input = droppedPhoto(file);
   // Marked before the upload, so a later drop finds the link used. Not atomic (a key-value store): two drops
   // in the same moment may both store a photo, within the uploader's quota; accepted for a link only the owner has.
-  await deps.kv.put(usedKey(claims.i), BUSY, { expirationTtl: USED_TTL_S });
+  await deps.kv.put(busyKey(claims.i), "1", { expirationTtl: MIN_KV_TTL_SECONDS });
+  let media: Media;
   try {
-    const media = await uploadMedia(deps, actor, input, file.bytes);
-    await deps.kv.put(usedKey(claims.i), `${media.id} ${claims.g}`, { expirationTtl: USED_TTL_S });
-    return media;
+    media = await uploadMedia(deps, actor, input, file.bytes);
   } catch (err) {
-    await deps.kv.delete(usedKey(claims.i));
+    // Frees the link at once; when the store refuses this quick second write, the busy key lapses in a minute.
+    await deps.kv.delete(busyKey(claims.i)).catch(() => {});
     throw err;
   }
+  await deps.kv.put(usedKey(claims.i), `${media.id} ${claims.g}`, { expirationTtl: USED_TTL_S });
+  return media;
 }
 
 /** What the AI sees when it asks again: the photo once the owner dropped it, else "waiting". */

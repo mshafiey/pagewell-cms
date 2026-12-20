@@ -1,0 +1,36 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "permissions": {
+    "allow": [
+      "Bash(npm run dev)",
+      "Bash(npm run build)",
+      "Bash(git status)",
+      "Bash(git diff *)",
+      "Bash(git log *)"
+    ],
+    "ask": [
+      "Bash(npm install *)",
+      "Bash(npm uninstall *)",
+      "Bash(npm run deploy)",
+      "Bash(npx wrangler deploy *)"
+    ],
+    "deny": [
+      "Read(.env)",
+      "Read(.env.*)",
+      "Read(.dev.vars)",
+      "Read(.dev.vars.*)",
+      "Read(!.dev.vars.example)",
+      "Edit(.env)",
+      "Edit(.env.*)",
+      "Edit(.dev.vars)",
+      "Edit(.dev.vars.*)",
+      "Read(./.wrangler/**)",
+      "Edit(./.wrangler/**)",
+      "Bash(npx wrangler secret *)",
+      "Bash(npx wrangler d1 execute * --remote*)",
+      "Bash(env)",
+      "Bash(printenv *)",
+      "Bash(printenv)"
+    ]
+  }
+}

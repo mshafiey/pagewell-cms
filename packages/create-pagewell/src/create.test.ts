@@ -60,6 +60,26 @@ describe("writeProject", () => {
     expect(read(folder, ".claude/settings.json")).toContain('"Read(.env)"');
   });
 
+  it("writes a Cloudflare project: Worker, Wrangler config, wrangler scripts and a local .dev.vars", () => {
+    const folder = join(base, "edge-site");
+    writeProject({ folder, platform: "cloudflare", install: false }, "0.3.1");
+    const pkg = JSON.parse(read(folder, "package.json"));
+    expect(pkg.dependencies).toEqual({ "@pagewell/cli": "^0.3.1", "@pagewell/adapter-cloudflare": "^0.3.1" });
+    expect(Object.keys(pkg.devDependencies)).toEqual(["wrangler"]);
+    expect(pkg.scripts.deploy).toBe(
+      "pagewell build && wrangler d1 migrations apply DB --remote && wrangler deploy",
+    );
+    expect(read(folder, "wrangler.jsonc")).toContain('"name": "edge-site"');
+    expect(read(folder, "src/worker.ts")).toContain("createWorker");
+    expect(read(folder, "pagewell.config.ts")).toContain('platform: "cloudflare"');
+    expect(read(folder, ".dev.vars")).toMatch(/^PAGEWELL_SECRET=[\w-]{43}$/m);
+    expect(statSync(join(folder, ".dev.vars")).mode & 0o077).toBe(0);
+    expect(existsSync(join(folder, ".env"))).toBe(false);
+    expect(read(folder, ".gitignore")).toMatch(/^\.dev\.vars$/m);
+    expect(read(folder, ".claude/settings.json")).toContain('"Read(.dev.vars)"');
+    expect(read(folder, "wrangler.jsonc")).not.toMatch(/SECRET"\s*:/);
+  });
+
   it("refuses a folder that is not empty and writes nothing", async () => {
     const folder = join(base, "taken");
     await mkdir(folder);
