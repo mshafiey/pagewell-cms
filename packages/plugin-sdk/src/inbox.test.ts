@@ -1,0 +1,135 @@
+import { getPost } from "@pagewell/core";
+import { createPluginRegistry, listPlugins } from "@pagewell/core/plugins";
+import { plainText } from "@pagewell/schemas";
+import { beforeEach, describe, expect, it } from "vitest";
+import { z } from "zod";
+import { definePlugin, listInboxEntries, type PluginPublicForm, setInboxStatus } from "./index.js";
+import { screenFields } from "./screen-fields.js";
+import { aiAs, type PluginTest, personAs, testPlugin } from "./testing.js";
+
+// A form inbox (ADR 0050): visitors' entries with a status, read and changed through core routes.
+
+const Idea = z.strictObject({ headline: plainText(120), where: plainText(80).optional() });
+type Idea = z.infer<typeof Idea>;
+const TABLE = `CREATE TABLE desk_ideas (id TEXT PRIMARY KEY, data TEXT NOT NULL, ip_hash TEXT NOT NULL,
+  created_at TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'new', post_id TEXT);
+CREATE INDEX desk_ideas_sender ON desk_ideas (ip_hash, created_at);`;
+
+const inbox = {
+  label: "Story ideas",
+  permission: "desk:read_ideas",
+  statuses: ["new", "used", "dismissed"],
+  fields: screenFields(Idea),
+  post: {
+    status: "used",
+    draft: (d: Idea) => ({ translations: [{ locale: "en" as const, title: d.headline }] }),
+  },
+};
+
+const desk = (extra: Partial<PluginPublicForm<Idea>> = {}, migration = TABLE, id = "desk") =>
+  definePlugin({
+    id,
+    version: "1.0.0",
+    requires: "^0.1.0",
+    plan: "free",
+    about: { name: "Desk", what: "Story ideas.", adds: "an ideas inbox.", icon: "inbox" },
+    permissions:
+      id === "desk" ? [{ permission: "desk:read_ideas", roles: ["owner", "admin", "editor"] }] : [],
+    migrations: [{ id: "0001_ideas", sql: migration.replaceAll("desk_", `${id}_`) }],
+    setup(ctx) {
+      ctx.forms.public({
+        name: "idea",
+        fields: Idea,
+        table: `${id}_ideas`,
+        inbox: { ...inbox, permission: id === "desk" ? "desk:read_ideas" : "posts:read" },
+        ...extra,
+      });
+    },
+  });
+
+const editor = personAs("editor");
+const entries = async (t: PluginTest) =>
+  (
+    (await t.admin("GET", "/inbox/idea/entries", { actor: editor })) as {
+      items: { id: string; status: string }[];
+    }
+  ).items;
+
+const DESK = desk();
+
+describe("form inboxes", () => {
+  let t: PluginTest;
+  beforeEach(async () => {
+    t = await testPlugin(DESK);
+    await t.turnOn();
+    await t.send("idea", { fields: { headline: "Market moves" }, captchaToken: "x" });
+  });
+
+  it("lists a new entry with the first status, without the sender's hash", async () => {
+    const [entry] = await entries(t);
+    expect(entry).toMatchObject({ status: "new", data: { headline: "Market moves" }, postId: null });
+    expect(entry).not.toHaveProperty("ipHash");
+    expect(JSON.stringify(entry)).not.toContain("ip_hash");
+  });
+
+  it("changes an entry's status to one of its own and audits it; another status is refused", async () => {
+    const [entry] = await entries(t);
+    const path = `/inbox/idea/entries/${entry?.id}`;
+    expect(await t.admin("PUT", path, { actor: editor, body: { status: "dismissed" } })).toMatchObject({
+      status: "dismissed",
+    });
+    await expect(t.admin("PUT", path, { actor: editor, body: { status: "gone" } })).rejects.toMatchObject({
+      code: "validation",
+    });
+    const form = {
+      name: "idea",
+      table: "desk_ideas",
+      fields: Idea,
+      isOpen: () => true,
+      inbox: { statuses: inbox.statuses, post: true },
+    };
+    expect(await listInboxEntries(t.deps, form, { status: "new" })).toEqual([]);
+    expect(await setInboxStatus(t.deps, null, form, entry?.id ?? "", "new")).toMatchObject({ status: "new" });
+  });
+
+  it("makes one post draft from an entry and marks it used", async () => {
+    const [entry] = await entries(t);
+    const path = `/inbox/idea/entries/${entry?.id}/post`;
+    const done = (await t.admin("POST", path, { actor: editor })) as { status: string; postId: string };
+    expect(done.status).toBe("used");
+    expect(await getPost(t.deps, editor, done.postId)).toMatchObject({ status: "draft" });
+    await expect(t.admin("POST", path, { actor: editor })).rejects.toMatchObject({ code: "conflict" });
+  });
+
+  it("is for people with its permission only: never the AI, never an author", async () => {
+    await expect(t.admin("GET", "/inbox/idea/entries", { actor: aiAs("owner") })).rejects.toMatchObject({
+      code: "forbidden",
+    });
+    await expect(t.admin("GET", "/inbox/idea/entries", { actor: personAs("author") })).rejects.toMatchObject({
+      code: "forbidden",
+    });
+    const shown = listPlugins(t.registry, { desk: "on" }, (p) => p !== "desk:read_ideas");
+    expect(shown[0]?.inboxes).toEqual([]);
+    expect(listPlugins(t.registry, { desk: "on" })[0]?.inboxes[0]).toMatchObject({
+      name: "idea",
+      post: true,
+    });
+  });
+
+  it("refuses at start a table without a status or post_id column and a post status it does not have", () => {
+    const noStatus = TABLE.replace("status TEXT NOT NULL DEFAULT 'new', ", "");
+    expect(() => createPluginRegistry([desk({}, noStatus, "deska")])).toThrow(/status TEXT/);
+    expect(() => createPluginRegistry([desk({}, TABLE.replace(", post_id TEXT", ""), "deskb")])).toThrow(
+      /post_id/,
+    );
+    const post = { ...inbox.post, status: "archived" };
+    expect(() =>
+      createPluginRegistry([desk({ inbox: { ...inbox, post, permission: "posts:read" } }, TABLE, "deskc")]),
+    ).toThrow(/post.status/);
+    expect(() =>
+      createPluginRegistry([
+        desk({ inbox: { ...inbox, statuses: ["new"], permission: "posts:read" } }, TABLE, "deskd"),
+      ]),
+    ).toThrow(/inbox/);
+  });
+});

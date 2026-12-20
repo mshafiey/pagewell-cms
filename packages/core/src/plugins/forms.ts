@@ -18,6 +18,7 @@ import {
   readPhoto,
   storePhotos,
 } from "./form-photos.js";
+import { checkInbox, inboxRoutes } from "./inbox.js";
 import type { InstalledPublicForm } from "./installed.js";
 import { parseOrThrow } from "./parse.js";
 import { pluginSettingsIn } from "./settings.js";
@@ -40,13 +41,21 @@ async function countSince(db: Db, table: string, ipHash: string, since: string):
 }
 
 type Row = { id: string; data: string; ipHash: string; createdAt: string };
-/** With photos, the row keeps their names (`photos`, JSON). */
-const insertRow = (db: Db, table: string, row: Row, photos?: readonly string[]) =>
-  photos === undefined
-    ? db.run(sql`INSERT INTO ${tableOf(table)} (id, data, ip_hash, created_at)
-    VALUES (${row.id}, ${row.data}, ${row.ipHash}, ${row.createdAt})`)
-    : db.run(sql`INSERT INTO ${tableOf(table)} (id, data, ip_hash, created_at, photos)
-    VALUES (${row.id}, ${row.data}, ${row.ipHash}, ${row.createdAt}, ${JSON.stringify(photos)})`);
+/** With an inbox, a new entry gets its first status; with photos, the row keeps their names (`photos`, JSON). */
+const insertRow = (
+  db: Db,
+  table: string,
+  row: Row,
+  extra: { status?: string; photos?: readonly string[] },
+) => {
+  const cols = [sql`id`, sql`data`, sql`ip_hash`, sql`created_at`];
+  const vals = [sql`${row.id}`, sql`${row.data}`, sql`${row.ipHash}`, sql`${row.createdAt}`];
+  if (extra.status !== undefined) cols.push(sql`status`), vals.push(sql`${extra.status}`);
+  if (extra.photos !== undefined) cols.push(sql`photos`), vals.push(sql`${JSON.stringify(extra.photos)}`);
+  return db.run(
+    sql`INSERT INTO ${tableOf(table)} (${sql.join(cols, sql`, `)}) VALUES (${sql.join(vals, sql`, `)})`,
+  );
+};
 
 /** Each string (at any depth) that holds markup, by its field path. */
 function markupFields(value: unknown, path: string, out: FieldErrors): FieldErrors {
@@ -168,7 +177,7 @@ function formSwitch(c: Collector, form: PluginPublicForm<unknown>): (pluginSetti
   return (pluginSettings) => (pluginSettings as Record<string, unknown> | null)?.[key] === true;
 }
 
-type Store = { photos?: FormPhotos; perHour: number; isOpen: (own: unknown) => boolean };
+type Store = { photos?: FormPhotos; status?: string; perHour: number; isOpen: (own: unknown) => boolean };
 
 /** One entry from a visitor; see `forms` for the order of the checks. */
 async function submitEntry<I>(
@@ -194,11 +203,12 @@ async function submitEntry<I>(
   const count = (ipHash: string, since: string) => countSince(deps.db, form.table, ipHash, since);
   const ipHash = await senderHash(deps, sender, now, count, store.perHour);
   const row = { id: deps.ids.newId(), data: JSON.stringify(fields), ipHash, createdAt: now };
-  if (!store.photos) return void (await insertRow(deps.db, form.table, row));
+  const status = store.status;
+  if (!store.photos) return void (await insertRow(deps.db, form.table, row, { status }));
   const folder = photoFolder(plugin.id, form.name);
   const names = await storePhotos(storage, folder, row.id, photos);
   try {
-    await insertRow(deps.db, form.table, row, names);
+    await insertRow(deps.db, form.table, row, { status, photos: names });
   } catch (e) {
     await deletePhotos(storage, folder, names);
     throw e;
@@ -221,13 +231,20 @@ export function forms(c: Collector): PluginContext["forms"] {
       checkPerHour(plugin.id, form.name, perHour);
       const isOpen = formSwitch(c, form);
       const photos = checkFormPhotos(c, form);
+      const inbox = checkInbox(c, form);
       const store: FormStore<I> = {
         name: form.name,
         table: form.table,
         fields: form.fields,
         isOpen,
         ...(photos && { photos: { max: photos.max, folder: photoFolder(plugin.id, form.name) } }),
+        ...(inbox && { inbox: { statuses: inbox.statuses, post: inbox.post } }),
       };
+      if (inbox) {
+        plugin.inboxes.push({ ...inbox, permission: form.inbox?.permission ?? "" });
+        plugin.adminRoutes.push(...inboxRoutes(c, store, form));
+      }
+      const status = inbox?.statuses[0];
       plugin.publicForms.push({
         name: form.name,
         maxBytes,
@@ -238,7 +255,13 @@ export function forms(c: Collector): PluginContext["forms"] {
             read: (storage, name) => readPhoto(storage, photoFolder(plugin.id, form.name), name),
           },
         }),
-        submit: (call) => submitEntry(c, form, { ...(photos && { photos }), perHour, isOpen }, call),
+        submit: (call) =>
+          submitEntry(
+            c,
+            form,
+            { ...(photos && { photos }), ...(status && { status }), perHour, isOpen },
+            call,
+          ),
       });
       return store;
     },

@@ -90,8 +90,11 @@ export function pluginAdminRoutes(registry: PluginRegistry): Hono<ServerEnv> {
     .get("/", async (c) => {
       const { plugins } = (await getSettings(c.get("deps"))).settings;
       // The settings forms only for those who may open them (people with `settings:manage`).
-      const manage = can(c.get("actor"), "settings:manage");
-      const items = listPlugins(registry, plugins).map((p) => (manage ? p : { ...p, settings: [] }));
+      const actor = c.get("actor");
+      const manage = can(actor, "settings:manage");
+      const items = listPlugins(registry, plugins, (p) => can(actor, p)).map((p) =>
+        manage ? p : { ...p, settings: [] },
+      );
       return c.json({ items });
     })
     .get("/:id/forms/:form/photos/:name", (c) => formPhoto(c, registry))

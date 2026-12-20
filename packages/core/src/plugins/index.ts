@@ -46,6 +46,7 @@ export {
   type PluginContext,
   type PluginDefinition,
   type PluginDeps,
+  type PluginFormInbox,
   type PluginFormPhotos,
   type PluginGuide,
   type PluginHeadDef,
@@ -70,6 +71,7 @@ export {
   purgeFormEntries,
 } from "./forms.js";
 export { pluginHeadHosts, pluginHeadTags } from "./head.js";
+export { getInboxEntry, INBOX_ENTRIES_MAX, listInboxEntries, setInboxStatus } from "./inbox.js";
 export type {
   InstalledAdminRoute,
   InstalledMcpTool,

@@ -5,6 +5,7 @@ import type {
   PluginAbout,
   PluginAdminExtension,
   PluginManifest,
+  PluginPostDraft,
   PluginScreenField,
   PublishedItem,
   Theme,
@@ -295,6 +296,8 @@ export type PluginPublicForm<I> = {
   perHour?: number;
   /** Photos a visitor may send with an entry (ADR 0051). The table then has a `photos TEXT` column. */
   photos?: PluginFormPhotos;
+  /** An admin inbox for the entries, with a status per entry (ADR 0050). */
+  inbox?: PluginFormInbox<I>;
 };
 
 /**
@@ -312,6 +315,27 @@ export type PluginFormPhotos = {
   permission: Permission;
 };
 
+/**
+ * The admin inbox of a form (ADR 0050): core serves the list, an entry and its status under
+ * `/inbox/<form>/entries`, and the admin panel draws them at `/apps/<id>/inbox/<form>`. The table has
+ * a `status TEXT` column (and `post_id TEXT` with `post`). Entries are visitors' words: people only.
+ */
+export type PluginFormInbox<I> = {
+  /** The menu entry, e.g. "Reader tips". */
+  label: string;
+  /** Who may read the entries and change their status. */
+  permission: Permission;
+  /** 2 to 8 statuses, `[a-z][a-z0-9-]*`; a new entry gets the first. */
+  statuses: readonly string[];
+  /** How an entry shows, from `screenFields(fields)`; the first text field is its title in the list. */
+  fields: readonly PluginScreenField[];
+  /**
+   * "Make a post draft": core saves `draft(data)` with `createPostDraft` (the person needs
+   * `posts:create`), keeps the post id and sets `status`. An entry makes one post at most.
+   */
+  post?: { status: string; draft(data: I): PluginPostDraft };
+};
+
 /** What `forms.public` returns: pass it to `listFormEntries` to read the form's entries. */
 export type FormStore<I = unknown> = {
   readonly name: string;
@@ -324,6 +348,8 @@ export type FormStore<I = unknown> = {
   isOpen(settings: unknown): boolean;
   /** With photos: entries keep the names of their photos (`listFormEntries` gives them as `photos`), kept in `folder`. */
   readonly photos?: { readonly max: number; readonly folder: string };
+  /** With an inbox: the statuses (the first is a new entry's) and whether entries keep a post id. */
+  readonly inbox?: { readonly statuses: readonly string[]; readonly post: boolean };
 };
 
 /**
