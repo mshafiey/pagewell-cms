@@ -14,7 +14,7 @@ import {
   updateMedia,
   uploadMedia,
 } from "./media.service.js";
-import { fileOf, mediaTestDeps, OTHER, SAMPLES, USER } from "./media.test-utils.js";
+import { bytes, fileOf, mediaTestDeps, OTHER, SAMPLES, USER } from "./media.test-utils.js";
 
 let t: TestDeps;
 const as = (role: Role, userId = USER): Actor => ({ type: "user", userId, role });
@@ -47,6 +47,19 @@ describe("uploadMedia", () => {
     expect(media.alt).toEqual([{ locale: "fa", alt: "عکس جلسه" }]);
     expect(t.storage.files.get(media.key)?.http.contentType).toBe("image/png");
     expect(await audited("media.create")).toMatchObject({ targetId: media.id, viaAi: false });
+  });
+
+  it("stores a JPEG without its Exif location and saves the stored size", async () => {
+    const payload = bytes("Exif", [0, 0], "II", [42, 0, 8, 0, 0, 0, 0, 0, 0, 0, 0, 0], "GPS 52N 13E");
+    const exif = [0xff, 0xe1, 0, payload.length + 2, ...payload];
+    const scan = [0xff, 0xda, 0, 4, 1, 2, 0xaa, 0xff, 0xd9];
+    const sent = bytes([...SAMPLES.jpeg], new Array(10).fill(0), exif, scan);
+    const input = png({ filename: "photo.jpg", mimeType: "image/jpeg", size: sent.length });
+    const media = await upload(input, sent.buffer as ArrayBuffer);
+    const stored = new TextDecoder("latin1").decode(t.storage.files.get(media.key)?.body);
+    expect(stored).not.toContain("Exif");
+    expect(stored).not.toContain("GPS");
+    expect(media.size).toBe(sent.length - exif.length);
   });
 
   it("runs four queries: quota, the row, its alt texts, the audit row", async () => {

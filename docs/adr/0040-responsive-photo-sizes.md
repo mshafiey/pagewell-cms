@@ -44,9 +44,33 @@ Option 2.
 - AI uploads (MCP tools, the upload link, a photo from an https address) get no copies: the
   server does not resize, so their pages use the original. AI keeps adding photos to drafts only.
 
+## Metadata
+
+Phone photos carry hidden data: the GPS place they were taken, the camera serial, comments. The
+copies lose it on the canvas, but the original was stored as sent and is served on public pages.
+
+- Every original is cleaned on the server, in core, before it is stored (`stripMetadata`, called
+  by `uploadMedia` and `replaceMediaFile`): the admin upload, a replace, the upload link and the
+  AI's uploads all pass there.
+- No pixel is decoded or encoded, so quality is unchanged. Only segment and chunk headers are
+  walked, with a step limit, then the kept bytes are copied once: about 1 ms of CPU for a 5 MB
+  photo. A file that looks odd in any way is stored unchanged; an upload never fails here.
+- JPEG: APP1 (Exif, XMP), APP13 (IPTC) and COM before the scan are dropped; APP0, APP2 (ICC
+  colour profile), APP14 and the image data stay. A photo turned by Exif (Orientation 2–8) gets a
+  new 36-byte Exif block with only the Orientation, so it does not show rotated. A broken Exif
+  block keeps the file unchanged, so a turned photo is never stored the wrong way round.
+- PNG: eXIf, tEXt, zTXt, iTXt and tIME are dropped. WebP: EXIF and XMP are dropped, their VP8X
+  flag bits cleared and the RIFF size fixed.
+- AVIF (and PDF) are stored unchanged for now: their metadata sits in nested boxes; a later step.
+- The size checks run on the sent bytes (the declared size is the uploaded size); the quota, the
+  saved `size` and the variant limit use the stored bytes. The AI's same-file hash stays the hash
+  of the sent bytes, so the same file sent again is still found.
+
 ## Consequences
 
 - Phones load a copy of about a tenth of the bytes; no request does more work than before.
+- Public originals no longer show where a photo was taken. Files stored before this change keep
+  their data until they are replaced.
 - Photos uploaded before this change, by the AI, or as AVIF show the original until the owner
   replaces the file in the admin (a replace starts a new 15-minute window).
 - The admin's media screen calls `uploadImage`; until that screen exists, nothing in the admin
