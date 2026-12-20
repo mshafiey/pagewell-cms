@@ -32,7 +32,7 @@ import {
   users,
 } from "../../db/schema/index.js";
 import { allKeys } from "../media/media.rules.js";
-import { clearIndexStatement, indexInsertStatements } from "../search/search.repo.js";
+import { clearIndexStatement, type IndexEntry, indexInsertStatements } from "../search/search.repo.js";
 import type { PhotoRows } from "./sandbox.photos.js";
 import type { SampleRows } from "./sandbox.rows.js";
 
@@ -55,6 +55,8 @@ export type SampleLoad = {
   userId: string;
   /** Sample items of the plugins that are on, published. */
   items: (typeof items.$inferInsert)[];
+  /** The search rows of those items, so site search finds them at once. */
+  itemIndex: IndexEntry[];
 };
 
 /** What the sandbox deletes on stop, children first. Form messages are visitors' and stay; media: only the sample photos. */
@@ -212,7 +214,7 @@ export function loadStatements(db: Db, { rows, photos, brand, profile, state, us
     ...chunks(db, menus, rows.menus),
     ...chunks(db, lists, rows.lists),
     ...chunks(db, items, load.items),
-    ...indexInsertStatements(db, rows.index),
+    ...indexInsertStatements(db, [...rows.index, ...load.itemIndex]),
     sampleProfileStatement(db, profile, at),
     db
       .insert(settings)

@@ -1,7 +1,7 @@
-import { and, asc, eq, gt, isNull, type SQLWrapper, sql } from "drizzle-orm";
+import { and, asc, eq, gt, inArray, isNotNull, isNull, type SQLWrapper, sql } from "drizzle-orm";
 import { sqliteTable, text } from "drizzle-orm/sqlite-core";
 import { type Db, runBatch } from "../../db/db.js";
-import { pages, posts, settings, siteDraft } from "../../db/schema/index.js";
+import { items, pages, posts, settings, siteDraft } from "../../db/schema/index.js";
 import { jobStateStatement, readSettingValue } from "../settings/settings.repo.js";
 import { MARK_END, MARK_START } from "./search.text.js";
 
@@ -143,6 +143,42 @@ export type IndexState = { done: number; type?: "post" | "page"; after?: string 
 const STATE_KEY = "searchIndex";
 export const readIndexState = (db: Db) => readSettingValue<IndexState>(db, STATE_KEY);
 export const indexStateStatement = (db: Db, value: IndexState) => jobStateStatement(db, STATE_KEY, value);
+
+/**
+ * How far the rebuild of plugin item rows is (its own key, so a page reindex never touches it):
+ * `done` = the text version, `types` = the searchable content types it covers, `after` = where a
+ * running rebuild stopped, `complete` = every live item of `types` has its rows.
+ */
+export type ItemIndexState = { done: number; types: string[]; after?: string; complete: boolean };
+const ITEM_STATE_KEY = "searchIndexItems";
+export const itemIndexStateStatement = (db: Db, value: ItemIndexState) =>
+  jobStateStatement(db, ITEM_STATE_KEY, value);
+
+/** Both rebuild states in one query: the job's whole cost when the index is up to date. */
+export async function readRebuildStates(db: Db) {
+  const rows = await db
+    .select({ key: settings.key, value: settings.value })
+    .from(settings)
+    .where(inArray(settings.key, [STATE_KEY, ITEM_STATE_KEY]));
+  const of = <T>(key: string) => (rows.find((r) => r.key === key)?.value as T | undefined) ?? null;
+  return { pages: of<IndexState>(STATE_KEY), items: of<ItemIndexState>(ITEM_STATE_KEY) };
+}
+
+/** The next live items of `types` after `after`, by id, with their live copy (1 query). Drafts never. */
+export function listLiveItems(db: Db, types: readonly string[], after: string | undefined, limit: number) {
+  return db
+    .select({ id: items.id, type: items.type, locale: items.locale, published: items.published })
+    .from(items)
+    .where(
+      and(
+        inArray(items.type, [...types]),
+        isNotNull(items.published),
+        after ? gt(items.id, after) : undefined,
+      ),
+    )
+    .orderBy(asc(items.id))
+    .limit(limit);
+}
 
 /** The next live posts or pages after `after`, by id (1 query). */
 export async function listLiveIds(db: Db, type: "post" | "page", after: string | undefined, limit: number) {
