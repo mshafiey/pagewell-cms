@@ -102,6 +102,23 @@ While the plugin is off, its sections show nothing (ADR 0031). `description` (on
 characters) and `sample` (one `data` object `fields` accepts, checked at start) are what the AI's design
 tools show: the "pages" guide and `get_theme` list the block with its fields (ADR 0044).
 
+### Block-data loaders
+
+A block can fill itself from published content when its page is drawn (ADR 0047):
+
+```ts
+load: {
+  adds: "posts: the newest posts of the section's category (title, url, date, photo)",
+  run: async ({ data, read }) => ({ posts: await read.posts({ categoryId: data.categoryId, limit: 4 }) }),
+},
+```
+
+`read` has the item reader and `posts`, `postsByCategory` (many sections in one query) and `postsByIds`
+(posts an editor picked), published only, in the page's language. All loaders of a page share
+`BLOCK_LOAD_READS` (6) reads; a loader that throws or reads too much leaves its section its own fields.
+The result joins the section's fields with the item-view rules (text escaped, links checked, a `mediaId`
+gets its `photo`). `adds` tells the AI's design tools which fields the loader fills in.
+
 ## Themes
 
 `ctx.themes.add({ name, theme, description })` ships a whole theme, checked at start like any theme
@@ -129,6 +146,15 @@ it is false the form is a 404 and stores nothing, and `form.isOpen(call.settings
 page whether to show it. `perHour: 3` lowers the entries one sender may leave an hour (1 to 5, the core
 limit). The start fails for a field that is not a boolean setting or a `perHour` out of range.
 
+## Post drafts
+
+`createPostDraft(deps, actor, input)` makes a core post draft from the plugin's own data, e.g. a reader's
+tip (ADR 0048). `input` has `categoryId`, `tagIds`, `coverMediaId` (media library ids) and `translations`
+with `locale`, `title`, optional `slug` and `summary`, and `bodyText` (plain text; blank lines part
+paragraphs) or `body` (rich text). It is always a draft: the actor needs `posts:create`, and a person
+publishes it. Without `slug` one is made from the title (a short ending when it is taken). An MCP tool
+may call it; the AI then sees the post with `list_posts` and `get_post` like any draft.
+
 ## Schema screens
 
 `ctx.screens.add({ name, label, type, fields: screenFields(MyFields) })` gives one of your content
@@ -149,7 +175,7 @@ and plugin, checks every save with `schema`, and serves `GET /api/admin/posts/<i
 `PUT …/plugin-fields/<id>`: people only, with the post's own rights (a live post needs publish rights),
 while the plugin is on. The admin panel draws the form at `/posts/<id>/fields` (linked from Approvals).
 The AI reads them in `get_post` as `pluginFields` with your `label` and one-line `description`, and
-cannot change them (ADR 0048). Public pages do not show them yet.
+cannot change them (ADR 0050). Public pages do not show them yet.
 
 ## Sandbox samples
 
@@ -186,6 +212,7 @@ key, password or token that grants access. Plugin code gets no server secret eit
 | `definePlugin` and contract types                                       | The plugin definition and what `setup(ctx)` may register |
 | `saveItemDraft`, `publishItem`, `unpublishItem`, `getItem`, `listItems` | Items of the plugin's content types in the core store    |
 | `listFormEntries`                                                       | The newest entries of a visitor form                     |
+| `createPostDraft`                                                       | A core post draft from the plugin's data (never live)    |
 | `screenFields`                                                          | The form fields of a schema screen, from a Zod object    |
 | `readPluginSettings`                                                    | The plugin's settings, parsed by its schema              |
 | `CORE_VERSION`                                                          | The plugin API version `requires` is checked against     |

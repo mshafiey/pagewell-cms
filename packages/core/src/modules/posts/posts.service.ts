@@ -10,7 +10,7 @@ import {
   type UpdatePostInput,
 } from "@pagewell/schemas";
 import type { Actor } from "../../actor.js";
-import type { Deps } from "../../deps.js";
+import type { Deps, SecretFreeDeps } from "../../deps.js";
 import { AppError } from "../../errors.js";
 import { can, requireLiveRight, requirePermission } from "../../permissions/permissions.js";
 import { recordAudit } from "../audit/audit.service.js";
@@ -97,7 +97,7 @@ export async function getPost(deps: Deps, actor: Actor, id: string): Promise<Pos
   return getLive(deps, id);
 }
 
-export async function createPost(deps: Deps, actor: Actor, input: CreatePostInput): Promise<Post> {
+export async function createPost(deps: SecretFreeDeps, actor: Actor, input: CreatePostInput): Promise<Post> {
   requirePermission(actor, "posts:create");
   await assertMayAddContent(deps);
   const now = deps.clock.now();

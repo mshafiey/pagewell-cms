@@ -29,6 +29,7 @@ export const cardColumns = {
   summary: postTranslations.summary,
   publishedAt: posts.publishedAt,
   categoryId: posts.categoryId,
+  coverId: media.id,
   coverKey: media.key,
   coverWidth: media.width,
   coverHeight: media.height,
@@ -43,6 +44,8 @@ export type LiveCardRow = {
   summary: string | null;
   publishedAt: string;
   categoryId: string | null;
+  /** The cover's media id; null without a cover (or with a deleted one). */
+  coverId: string | null;
   coverKey: string | null;
   coverWidth: number | null;
   coverHeight: number | null;

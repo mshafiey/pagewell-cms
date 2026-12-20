@@ -2,6 +2,7 @@
 // (an in-memory `node:sqlite` database); not for production code.
 import type { Actor } from "@pagewell/core";
 import { getSettings, updateSettings } from "@pagewell/core";
+import { users } from "@pagewell/core/db";
 import {
   createPluginRegistry,
   findPlugin,
@@ -74,6 +75,10 @@ export async function testPlugin(definition: PluginDefinition): Promise<PluginTe
   const plugin = findPlugin(registry, definition.id) ?? missing("plugin");
   const t = await createTestDeps();
   await migratePlugins(t.deps.db, registry);
+  // The test person exists, so core content (a post draft) can name its author.
+  await t.deps.db
+    .insert(users)
+    .values({ id: TEST_USER, username: "tester", displayName: "Tester", createdAt: t.clock.now() });
   const owner = personAs("owner");
   return {
     ...t,
