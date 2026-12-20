@@ -22,7 +22,7 @@ function formPlugin(id: string, form: Partial<PluginPublicForm<unknown>> = {}): 
 
 const [formy] = createPluginRegistry([formPlugin("formy")]);
 const send = (t: TestDeps, body: unknown, ip = "198.51.100.7") =>
-  formy?.publicForms[0]?.submit({ body, deps: t.deps, human: async () => ({ ip }) });
+  formy?.publicForms[0]?.submit({ readBody: async () => body, deps: t.deps, human: async () => ({ ip }) });
 const rows = async (t: TestDeps) =>
   t.deps.db.all<{ data: string; ip_hash: string }>(sql`SELECT data, ip_hash FROM formy_inbox`);
 
@@ -46,7 +46,7 @@ describe("plugin visitor forms", () => {
     const t = await ready();
     let asked = false;
     const submit = formy?.publicForms[0]?.submit({
-      body: { fields: {}, captchaToken: "x" },
+      readBody: async () => ({ fields: {}, captchaToken: "x" }),
       deps: t.deps,
       human: async () => {
         asked = true;

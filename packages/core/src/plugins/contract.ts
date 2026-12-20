@@ -218,6 +218,13 @@ export type PluginPublicForm<I> = {
    * `created_at TEXT NOT NULL`, and an index on `(ip_hash, created_at)` for the hourly limit.
    */
   table: string;
+  /**
+   * A boolean field of the plugin's `settings` that opens the form. While it is false the form answers
+   * like a path that does not exist (404) and stores nothing. Without it the form is open while the plugin is on.
+   */
+  enabledBy?: string;
+  /** Entries one sender may leave per hour, 1 to `FORM_LIMIT_PER_HOUR` (the default). */
+  perHour?: number;
 };
 
 /** What `forms.public` returns: pass it to `listFormEntries` to read the form's entries. */
@@ -225,6 +232,11 @@ export type FormStore<I = unknown> = {
   readonly name: string;
   readonly table: string;
   readonly fields: Parser<I>;
+  /**
+   * Whether visitors can send the form, given the plugin's parsed settings (what `call.settings(schema)`
+   * returns): a block or page hides the form when this is false.
+   */
+  isOpen(settings: unknown): boolean;
 };
 
 /**

@@ -43,6 +43,7 @@ CREATE INDEX faq_asked_sender ON faq_asked (ip_hash, created_at);`;
 /** The owner's settings: every field has a default. Plain data only, never a secret. */
 const FaqSettings = z.strictObject({
   keepAskedDays: z.number().int().min(30).max(365).default(90),
+  askFormOn: z.boolean().default(true),
 });
 
 /** The list page's title in every language Pagewell supports. */
@@ -68,7 +69,10 @@ export const faq = definePlugin({
   migrations: [{ id: "0001_asked", sql: ASKED_TABLE }],
   // Owners and admins change it at `/apps/faq/settings`; the AI cannot.
   settings: FaqSettings,
-  settingsFields: screenFields(FaqSettings, { keepAskedDays: "Keep visitors' questions (days)" }),
+  settingsFields: screenFields(FaqSettings, {
+    keepAskedDays: "Keep visitors' questions (days)",
+    askFormOn: "Visitors can ask questions",
+  }),
   setup(ctx) {
     const question = ctx.contentTypes.register({
       name: "question",
@@ -133,8 +137,12 @@ export const faq = definePlugin({
       permission: "faq:publish",
       handler: ({ params, deps, actor }) => publishItem(deps, actor, question, params.id ?? ""),
     });
-    // Visitors send `{ fields: { question }, captchaToken }` to `/api/public/plugins/faq/forms/ask`.
-    const asked = ctx.forms.public({ name: "ask", fields: AskFields, table: "faq_asked", maxBytes: 2048 });
+    // Visitors send `{ fields: { question }, captchaToken }` to `/api/public/plugins/faq/forms/ask`:
+    // a 404 while the owner's `askFormOn` is off, and at most 3 questions per sender an hour.
+    const asked = ctx.forms.public({
+      ...{ name: "ask", fields: AskFields, table: "faq_asked", maxBytes: 2048 },
+      ...{ enabledBy: "askFormOn", perHour: 3 },
+    });
     ctx.routes.admin({
       method: "GET",
       path: "/asked",

@@ -47,7 +47,8 @@ export type InstalledPublicForm = {
   name: string;
   maxBytes: number;
   submit(call: {
-    body: unknown;
+    /** Reads the body; called only once the form is open, so a closed form never reads it (ADR 0043). */
+    readBody(): Promise<unknown>;
     deps: PublicDeps;
     /** Checks the Origin and the captcha token; returns the sender for the hourly limit. */
     human(captchaToken: string): Promise<FormSender>;

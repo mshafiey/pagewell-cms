@@ -2,12 +2,15 @@ import { hasMarkup, PluginFormSubmitSchema } from "@pagewell/schemas";
 import { sql } from "drizzle-orm";
 import type { Db } from "../db/db.js";
 import { AppError, type FieldErrors } from "../errors.js";
-import { senderHash } from "../modules/forms/forms.service.js";
+import { FORM_LIMIT_PER_HOUR, senderHash } from "../modules/forms/forms.service.js";
+import { loadStoredSettings } from "../modules/settings/settings.load.js";
 import type { Collector } from "./context.js";
 import { fail, pluginPrefix } from "./context.js";
-import type { FormStore, PluginContext } from "./contract.js";
+import type { FormStore, PluginContext, PluginPublicForm } from "./contract.js";
 import { parseOrThrow } from "./parse.js";
-import { offPluginRoute, pluginIsOnForVisitors } from "./state-check.js";
+import { pluginSettingsIn } from "./settings.js";
+import { isPluginOn } from "./state.js";
+import { offPluginRoute } from "./state-check.js";
 
 /** The largest body a plugin form may take: the same order as the core contact form. */
 export const PLUGIN_FORM_MAX_BYTES = 16 * 1024;
@@ -106,23 +109,53 @@ function checkForm(c: Collector, name: string, table: string, maxBytes: number) 
   c.claim(`form ${name}`);
 }
 
+/** At start: `perHour` is a whole number from 1 to the core limit. */
+function checkPerHour(id: string, name: string, perHour: number) {
+  if (!Number.isInteger(perHour) || perHour < 1 || perHour > FORM_LIMIT_PER_HOUR) {
+    fail(id, `form ${name}: perHour must be 1 to ${FORM_LIMIT_PER_HOUR}`);
+  }
+}
+
 /**
- * `forms.public`: a visitor form that reuses the core form path. Order: plugin on, body shape, the
- * plugin's fields, no markup, Origin and captcha, the trap field, the hourly limit, then one row in its table.
+ * The form's switch: true when it has none, else the named boolean of the plugin's settings. Checked at
+ * start, so a typo in the field name fails the start instead of closing the form for good.
+ */
+function formSwitch(c: Collector, form: PluginPublicForm<unknown>): (pluginSettings: unknown) => boolean {
+  const { id, settings } = c.plugin;
+  const key = form.enabledBy;
+  if (key === undefined) return () => true;
+  const defaults = settings?.safeParse({});
+  const value = defaults?.success ? (defaults.data as Record<string, unknown>)[key] : undefined;
+  if (typeof value !== "boolean") {
+    fail(id, `form ${form.name}: enabledBy must name a boolean field of the plugin's settings`);
+  }
+  return (pluginSettings) => (pluginSettings as Record<string, unknown> | null)?.[key] === true;
+}
+
+/**
+ * `forms.public`: a visitor form that reuses the core form path. Order: plugin on and form switched on
+ * (one settings query), body shape, the plugin's fields, no markup, Origin and captcha, the trap field,
+ * the form's hourly limit, then one row in its table.
  */
 export function forms(c: Collector): PluginContext["forms"] {
   const { plugin } = c;
   return {
     public(form) {
       const maxBytes = form.maxBytes ?? DEFAULT_MAX_BYTES;
+      const perHour = form.perHour ?? FORM_LIMIT_PER_HOUR;
       checkForm(c, form.name, form.table, maxBytes);
-      const store = { name: form.name, table: form.table, fields: form.fields };
+      checkPerHour(plugin.id, form.name, perHour);
+      const isOpen = formSwitch(c, form);
+      const store = { name: form.name, table: form.table, fields: form.fields, isOpen };
+      const schema = plugin.settings;
       plugin.publicForms.push({
         name: form.name,
         maxBytes,
-        async submit({ body, deps, human }) {
-          if (!(await pluginIsOnForVisitors(deps, plugin.id))) throw offPluginRoute();
-          const envelope = parseOrThrow(PluginFormSubmitSchema, body, "Invalid input");
+        async submit({ readBody, deps, human }) {
+          const { settings } = await loadStoredSettings(deps);
+          const own = schema ? pluginSettingsIn(settings, plugin.id, schema) : undefined;
+          if (!isPluginOn(settings.plugins, plugin.id) || !isOpen(own)) throw offPluginRoute();
+          const envelope = parseOrThrow(PluginFormSubmitSchema, await readBody(), "Invalid input");
           const fields = parseOrThrow(form.fields, envelope.fields, "Invalid input");
           refuseMarkup(fields);
           const sender = await human(envelope.captchaToken);
@@ -130,7 +163,7 @@ export function forms(c: Collector): PluginContext["forms"] {
           if (envelope.website) return;
           const now = deps.clock.now();
           const count = (ipHash: string, since: string) => countSince(deps.db, form.table, ipHash, since);
-          const ipHash = await senderHash(deps, sender, now, count);
+          const ipHash = await senderHash(deps, sender, now, count, perHour);
           const row = { id: deps.ids.newId(), data: JSON.stringify(fields), ipHash, createdAt: now };
           await insertRow(deps.db, form.table, row);
         },

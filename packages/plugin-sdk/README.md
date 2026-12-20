@@ -115,6 +115,11 @@ parsed `fields` in `table`: a `<prefix>_*` table your migration creates with `id
 `ip_hash` and `created_at` columns. Read entries with `listFormEntries(deps, form)`; remove old ones with
 `purgeFormEntries(deps, form, days)` from a weekly job (ADR 0030).
 
+Two optional keys (ADR 0043): `enabledBy: "tipFormOn"` names a boolean field of your `settings`; while
+it is false the form is a 404 and stores nothing, and `form.isOpen(call.settings(MySettings))` tells a
+page whether to show it. `perHour: 3` lowers the entries one sender may leave an hour (1 to 5, the core
+limit). The start fails for a field that is not a boolean setting or a `perHour` out of range.
+
 ## Schema screens
 
 `ctx.screens.add({ name, label, type, fields: screenFields(MyFields) })` gives one of your content

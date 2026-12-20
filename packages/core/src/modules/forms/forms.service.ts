@@ -28,17 +28,18 @@ export type CountSince = (ipHash: string, since: string) => Promise<number>;
 
 /**
  * The sender's IP hash, after checking they are under the hourly limit of the store `count` reads.
- * One query. Plugin visitor forms use it with their own table.
+ * One query. Plugin visitor forms use it with their own table and may pass a lower `perHour`.
  */
 export async function senderHash(
   deps: Pick<FormDeps, "config">,
   sender: FormSender,
   now: string,
   count: CountSince,
+  perHour = FORM_LIMIT_PER_HOUR,
 ): Promise<string> {
   const ipHash = await formIpHash(deps.config.authSecret, sender.ip, now);
   const since = new Date(Date.parse(now) - HOUR_MS).toISOString();
-  if ((await count(ipHash, since)) >= FORM_LIMIT_PER_HOUR) {
+  if ((await count(ipHash, since)) >= perHour) {
     throw new AppError("rate_limited", "Too many messages");
   }
   return ipHash;
