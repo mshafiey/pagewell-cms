@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import type { Db } from "../db/db.js";
 import { pages, pageTranslations, posts, postTranslations, users } from "../db/schema/index.js";
 import { createTestDb } from "../testing/index.js";
-import { assertSlugsFree } from "./slugs.js";
+import { assertSlugsFree, pluginPageBases, pluginPageOf, registerPluginPageBases } from "./slugs.js";
 
 const AT = "2026-01-01T00:00:00.000Z";
 const AUTHOR = "01J00000000000000000000001";
@@ -69,5 +69,33 @@ describe("assertSlugsFree", () => {
     expect(queries).toHaveLength(2);
     await assertSlugsFree(db, []);
     expect(queries).toHaveLength(2);
+  });
+});
+
+describe("assertSlugsFree: plugin page bases", () => {
+  registerPluginPageBases([{ base: "shells", label: "Shells" }]);
+
+  it("refuses a slug an app's pages start with, in every language, before any query", async () => {
+    for (const locale of ["en", "fa"] as const) {
+      await expect(assertSlugsFree(db, [{ locale, slug: "shells" }])).rejects.toMatchObject({
+        code: "conflict",
+        message: expect.stringContaining('"shells" belongs to the Shells pages of an app'),
+      });
+    }
+    expect(queries).toHaveLength(0);
+  });
+
+  it("keeps a clash the item already had, so a later save is not refused", async () => {
+    const kept = [{ locale: "en" as const, slug: "shells" }];
+    await expect(assertSlugsFree(db, kept, { type: "page", id: PAGE }, kept)).resolves.toBeUndefined();
+    await expect(
+      assertSlugsFree(db, [{ locale: "fa", slug: "shells" }], { type: "page", id: PAGE }, kept),
+    ).rejects.toMatchObject({ code: "conflict" });
+  });
+
+  it("lists the bases for the AI and finds one by slug", () => {
+    expect(pluginPageBases()).toContainEqual({ base: "shells", label: "Shells" });
+    expect(pluginPageOf("shells")).toBe("Shells");
+    expect(pluginPageOf("about")).toBeUndefined();
   });
 });
