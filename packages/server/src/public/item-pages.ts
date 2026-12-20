@@ -19,6 +19,7 @@ import type { PublicEnv } from "../env.js";
 import { drawPage } from "./draw.js";
 import { windowOf } from "./pages.js";
 import { type LiveSite, loadSite, settingsOf } from "./site.js";
+import { withItemData } from "./structured-data.js";
 
 // Public pages of plugin content types (ADR 0042): `/<locale>/<base>/<slug>/` and the list at
 // `/<locale>/<base>/`. Published items only, through `@pagewell/core/public`. `null` = not found.
@@ -94,7 +95,9 @@ export async function drawItem(
 ) {
   const load: SiteLoader = (media) => loadSite(c, locale, media, settings);
   const d = await itemDrawing(load, settings, entry, locale, found);
-  return d && drawPage(d.live, d.seo, d.kind, d.data, c.get("deps").log);
+  if (!d) return null;
+  const { log } = c.get("deps");
+  return drawPage(d.live, withItemData(d.live.site, d.seo, entry, found, log), d.kind, d.data, log);
 }
 
 /** `/<locale>/<base>/<slug>/`: a published item while its plugin is on. */

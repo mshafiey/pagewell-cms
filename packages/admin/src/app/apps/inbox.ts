@@ -4,7 +4,7 @@ import { Api, errorMessage } from "../core/api";
 import { inboxLinks, listApps, listInbox, makeInboxPost, setInboxStatus } from "./apps.api";
 import { entryRows, entryTitle, statusLabel } from "./inbox-view";
 
-/** A form inbox of an app (ADR 0049): entries by status, one opened with its fields, its status and "make a post draft". */
+/** A form inbox of an app (ADR 0050): entries by status, one opened with its fields, its status and "make a post draft". */
 @Component({
   selector: "pw-inbox",
   changeDetection: ChangeDetectionStrategy.OnPush,

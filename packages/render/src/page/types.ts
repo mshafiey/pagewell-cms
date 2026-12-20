@@ -103,4 +103,9 @@ export type Seo = {
   author?: string;
   alternates?: readonly { locale: Locale; path: string }[];
   noindex?: boolean;
+  /**
+   * A plugin's schema.org node for this page, already checked (`StructuredDataSchema`). On an article
+   * its `@type` and extra properties go on the core `Article` node, whose own facts win.
+   */
+  structuredData?: Readonly<Record<string, unknown>>;
 };

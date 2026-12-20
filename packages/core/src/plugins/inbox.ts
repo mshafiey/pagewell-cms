@@ -18,7 +18,7 @@ import { parseOrThrow } from "./parse.js";
 import { checkScreenFields } from "./screens.js";
 import { offPluginRoute, pluginIsOn } from "./state-check.js";
 
-// Form inboxes (ADR 0049): the entries of a plugin form with a status each, read and changed through
+// Form inboxes (ADR 0050): the entries of a plugin form with a status each, read and changed through
 // core routes, so a plugin ships no admin code and no SQL of its own. Never the sender's hash.
 
 /** Most entries one inbox list returns, newest first. */

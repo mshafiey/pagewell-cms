@@ -1,4 +1,4 @@
-# 0049 Plugin form inboxes
+# 0050 Plugin form inboxes
 
 - Status: proposed
 - Date: 2026-12-20

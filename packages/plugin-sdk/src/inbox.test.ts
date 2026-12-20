@@ -7,7 +7,7 @@ import { definePlugin, listInboxEntries, type PluginPublicForm, setInboxStatus }
 import { screenFields } from "./screen-fields.js";
 import { aiAs, type PluginTest, personAs, testPlugin } from "./testing.js";
 
-// A form inbox (ADR 0049): visitors' entries with a status, read and changed through core routes.
+// A form inbox (ADR 0050): visitors' entries with a status, read and changed through core routes.
 
 const Idea = z.strictObject({ headline: plainText(120), where: plainText(80).optional() });
 type Idea = z.infer<typeof Idea>;
