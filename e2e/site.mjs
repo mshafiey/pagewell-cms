@@ -1,5 +1,5 @@
 // Starts a real site on adapter-node with the built admin app, and a Chromium page.
-// Needs `pnpm build` first. Playwright comes from the machine (NODE_PATH), not from this repo.
+// Needs `pnpm build` first, and a browser once: `pnpm exec playwright install chromium`.
 import { mkdtemp, rm } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { createServer } from "node:net";
