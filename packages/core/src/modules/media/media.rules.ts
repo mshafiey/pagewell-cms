@@ -1,4 +1,4 @@
-import { MEDIA_EXTENSIONS, type MediaMimeType, type MediaVariantWidth } from "@pagewell/schemas";
+import { MEDIA_EXTENSIONS, type MediaMimeType, type MediaVariantWidth, variantKey } from "@pagewell/schemas";
 import type { HttpMetadata } from "../../ports/storage.js";
 
 const ascii = (bytes: Uint8Array, start: number, end: number) =>
@@ -34,11 +34,8 @@ export function mediaKey(id: string, mimeType: MediaMimeType, nowIso: string): s
   return `media/${nowIso.slice(0, 4)}/${nowIso.slice(5, 7)}/${id.toLowerCase()}.${ext}`;
 }
 
-/** `media/2026/11/<ulid>.webp` → `media/2026/11/<ulid>-480.webp`. */
-export function variantKey(key: string, width: MediaVariantWidth): string {
-  const dot = key.lastIndexOf(".");
-  return `${key.slice(0, dot)}-${width}${key.slice(dot)}`;
-}
+/** The storage rule lives in `@pagewell/schemas`, so the page renderer builds the same addresses. */
+export { variantKey };
 
 /** The original and every variant: what must go when the media is purged. */
 export const allKeys = (m: { key: string; variants: MediaVariantWidth[] }) => [

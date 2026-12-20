@@ -9,6 +9,7 @@ import {
   renderPair,
   renderProduct,
   sizeAttrs,
+  srcsetAttrs,
 } from "./internal/rich-text-parts.js";
 
 export type { EmbedLabels } from "./internal/embed-player.js";
@@ -81,7 +82,7 @@ function renderImage(node: RichTextNode, ctx: Ctx): string {
   const url = media ? safeMediaUrl(media.url) : null;
   if (!media || !url) return "";
   const alt = escapeHtml(node.attrs?.alt ?? "");
-  return `<img src="${escapeHtml(url)}" alt="${alt}"${sizeAttrs(media)} loading="lazy" decoding="async">`;
+  return `<img src="${escapeHtml(url)}"${srcsetAttrs(media)} alt="${alt}"${sizeAttrs(media)} loading="lazy" decoding="async">`;
 }
 
 /** The allow-list in `@pagewell/schemas` decides what plays; an unknown service or id renders nothing. */

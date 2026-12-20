@@ -52,6 +52,7 @@ renderPage(STARTER_LIVE, site, { title: page.title, path: page.url }, "home", da
 | `brandCss`, `brandData`, `pageColours`, `SETS`, `FONTS`, `fontFiles`, `ALL_FONT_FILES`                    | The brand as CSS variables and data; self-hosted fonts only                                                      |
 | `mark`, `placeMarks`, `plain`, `markPhoto`, `sectionWrapper`, `hiddenIds`, `editorExtras`, `withFirstAdd` | Pick mode: every part of the editor's preview carries its address in `data-r`                                    |
 | `href`, `mediaUrl`                                                                                        | The address rules of the public site                                                                             |
+| `mediaSrcset`, `PHOTO_SIZES`                                                                              | `srcset` from a photo's stored smaller copies, and the one `sizes` value (ADR 0040)                              |
 | `UI`, `themeWords`, `NO_SCRIPTS`                                                                          | Fixed words per language, the words themes get as `{{words.*}}`, and the CSP tag for preview frames              |
 | `RenderContext`, `SiteView`, `SiteCategory`, `CardRow`, `PostCard`, `MediaRef`, `NavLink`, `Seo`          | The plain data the caller hands in                                                                               |
 

@@ -14,6 +14,15 @@ describe("Api", () => {
     expect(init).toMatchObject({ method: "POST", credentials: "same-origin", body: '{"login":"owner"}' });
   });
 
+  it("uploads a file's raw bytes typed as the file", async () => {
+    const fetcher = vi.fn(async () => json(201, { id: "m" }));
+    const file = new Blob(["abc"], { type: "image/webp" });
+    await new Api(fetcher).upload("PUT", "media/m/variants/480", file);
+    const [url, init] = fetcher.mock.calls[0] as unknown as [string, RequestInit];
+    expect(url).toBe("/api/admin/media/m/variants/480");
+    expect(init).toMatchObject({ method: "PUT", body: file, headers: { "content-type": "image/webp" } });
+  });
+
   it("turns an error answer into an ApiError with the server's code and message", async () => {
     const api = new Api(async () => json(409, { error: { code: "conflict", message: "Changed elsewhere" } }));
     await expect(api.get("pages")).rejects.toMatchObject({ status: 409, code: "conflict" });

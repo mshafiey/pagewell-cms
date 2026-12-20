@@ -8,6 +8,7 @@ import { replaceMediaRow } from "./media.repo.js";
 import { allKeys, httpMetadataFor, mediaKey } from "./media.rules.js";
 import { checkFile, checkQuota, getMedia } from "./media.service.js";
 import { readPixelSize } from "./media.size.js";
+import { stripMetadata } from "./media.strip.js";
 
 const isPdf = (mimeType: string) => mimeType === "application/pdf";
 
@@ -22,7 +23,7 @@ export async function replaceMediaFile(
   actor: Actor,
   id: string,
   input: CreateMediaInput,
-  body: ArrayBuffer,
+  sent: ArrayBuffer,
 ): Promise<Media> {
   requireHumanPermission(actor, "media:edit");
   const old = await getMedia(deps, actor, id);
@@ -32,7 +33,9 @@ export async function replaceMediaFile(
       : "Upload a photo: this file is a photo";
     throw new AppError("validation", message, { mimeType: [message] });
   }
-  checkFile(body, input.mimeType, input.size);
+  checkFile(sent, input.mimeType, input.size);
+  // Hidden photo data is removed, as on upload (ADR 0040); `size` is the stored size.
+  const body = stripMetadata(sent, input.mimeType);
   await checkQuota(deps, actor, body.byteLength);
   const real = readPixelSize(body, input.mimeType);
   if (real && Math.max(real.width, real.height) > MEDIA_MAX_PIXELS) {
@@ -45,7 +48,7 @@ export async function replaceMediaFile(
     ...old,
     key: mediaKey(deps.ids.newId(), input.mimeType, now),
     mimeType: input.mimeType,
-    size: input.size,
+    size: body.byteLength,
     width: real?.width ?? input.width ?? null,
     height: real?.height ?? input.height ?? null,
     variants: [],

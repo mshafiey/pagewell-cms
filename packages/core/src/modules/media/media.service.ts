@@ -31,6 +31,7 @@ import {
 } from "./media.repo.js";
 import { allKeys, httpMetadataFor, mediaKey, sniffMimeType, variantKey } from "./media.rules.js";
 import { readPixelSize } from "./media.size.js";
+import { stripMetadata } from "./media.strip.js";
 
 export type MediaPage = { items: Media[]; nextCursor: string | null };
 
@@ -85,17 +86,20 @@ async function audit(
 /**
  * No `site:changed` here: a new file is not on the site until content uses it.
  * The pixel size saved is the one in the file header when it can be read, else the one sent.
+ * Hidden photo data is removed first (ADR 0040), so `size` and the quota count the stored bytes;
+ * `contentHash` stays the hash of the sent bytes, so the same file sent again is still found.
  */
 export async function uploadMedia(
   deps: Deps,
   actor: Actor,
   input: CreateMediaInput,
-  body: ArrayBuffer,
+  sent: ArrayBuffer,
   contentHash: string | null = null,
 ): Promise<Media> {
   requirePermission(actor, "media:create");
   await assertMayAddContent(deps);
-  checkFile(body, input.mimeType, input.size);
+  checkFile(sent, input.mimeType, input.size);
+  const body = stripMetadata(sent, input.mimeType);
   await checkQuota(deps, actor, body.byteLength);
   const id = deps.ids.newId();
   const now = deps.clock.now();
@@ -109,7 +113,7 @@ export async function uploadMedia(
     key: mediaKey(id, input.mimeType, now),
     filename: input.filename,
     mimeType: input.mimeType,
-    size: input.size,
+    size: body.byteLength,
     width: real?.width ?? input.width ?? null,
     height: real?.height ?? input.height ?? null,
     variants: [],

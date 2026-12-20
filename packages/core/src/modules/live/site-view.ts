@@ -3,6 +3,7 @@ import {
   type Mark,
   type MediaRef,
   mark,
+  mediaSrcset,
   mediaUrl,
   type RenderContext,
   type SiteCategory,
@@ -46,6 +47,8 @@ export function liveSiteRows(deps: ReadDeps, settings: Settings): SiteRows {
   };
 }
 
+const withSrcset = (srcset: string | undefined) => (srcset ? { srcset } : {});
+
 /** Photos by id with their address, size and alt text in one language. One query. */
 export async function loadMedia(
   deps: ReadDeps,
@@ -58,6 +61,7 @@ export async function loadMedia(
       m.id,
       {
         url: mediaUrl(m.key),
+        ...withSrcset(mediaSrcset(m.key, m.width, m.variants)),
         ...(m.alt && { alt: m.alt }),
         ...(m.width && { width: m.width }),
         ...(m.height && { height: m.height }),

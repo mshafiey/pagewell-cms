@@ -5,14 +5,15 @@ import { type Parts, parseTemplate } from "../theme-engine.js";
 import { chartFigure } from "./chart.js";
 import { contactForm, hasTopics, newsletterForm, recommendForm, topicForm } from "./forms.js";
 import type { RenderContext } from "./types.js";
+import { PHOTO_SIZES } from "./urls.js";
 import { UI } from "./words.js";
 
 // What the platform draws for a theme: what needs the server (forms with their script and keys, the
 // chart, players of other sites) or is easy to get wrong (language links, page numbers, a photo with
 // its size). Our own templates and markup with escaped words, so they may do what a theme may not.
 
-const IMG =
-  '<img src="{{url}}" alt="{{alt}}"{{#width}} width="{{width}}"{{/width}}{{#height}} height="{{height}}"{{/height}} loading="lazy" decoding="async">';
+// Smaller copies when stored (`srcset`), so a phone loads a small file; else the original alone.
+const IMG = `<img src="{{url}}"{{#srcset}} srcset="{{srcset}}" sizes="${PHOTO_SIZES}"{{/srcset}} alt="{{alt}}"{{#width}} width="{{width}}"{{/width}}{{#height}} height="{{height}}"{{/height}} loading="lazy" decoding="async">`;
 
 const SOURCES: Record<string, string> = {
   // A named group, not a `nav`: a theme may show it in the header and the footer, and two landmarks of one name clash.

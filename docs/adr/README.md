@@ -44,3 +44,4 @@ Each lasting design choice has one short record here (ADR 0001). Copy
 | [0037](0037-plugin-sandbox-samples.md)                      | Plugin sandbox samples                                        | proposed |
 | [0038](0038-plugin-page-head-tags.md)                       | Plugin page-head tags                                         | proposed |
 | [0039](0039-plugin-settings.md)                             | Plugin settings                                               | proposed |
+| [0040](0040-responsive-photo-sizes.md)                      | Responsive photo sizes made in the browser                    | proposed |

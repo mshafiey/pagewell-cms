@@ -41,6 +41,7 @@ const isRichText = (v: unknown): v is RichTextDoc =>
 export const photoOf = (m: MediaRef | undefined): SiteDataPhoto | undefined =>
   m && {
     url: m.url,
+    ...(m.srcset && { srcset: m.srcset }),
     ...(m.alt && { alt: m.alt }),
     ...(m.width && { width: m.width }),
     ...(m.height && { height: m.height }),

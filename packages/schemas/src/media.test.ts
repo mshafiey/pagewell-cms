@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { CreateMediaInputSchema, MediaListQuerySchema, MediaUploadQuerySchema } from "./media.js";
+import {
+  CreateMediaInputSchema,
+  MediaListQuerySchema,
+  MediaUploadQuerySchema,
+  scaledHeight,
+  variantKey,
+  variantWidthsFor,
+} from "./media.js";
 
 const photo = { filename: "photo.jpg", mimeType: "image/jpeg", size: 1000, width: 800, height: 600 };
 
@@ -44,5 +51,23 @@ describe("media queries", () => {
   it("takes a media id as the list cursor", () => {
     expect(MediaListQuerySchema.safeParse({ cursor: "01JC8X2ZQ3V5W7Y9A1B3C5D7E9" }).success).toBe(true);
     expect(MediaListQuerySchema.safeParse({ cursor: "2026|x" }).success).toBe(false);
+  });
+});
+
+describe("photo sizes", () => {
+  it("plans only the fixed widths narrower than the image, so nothing is upscaled", () => {
+    expect(variantWidthsFor(4000)).toEqual([480, 960, 1600]);
+    expect(variantWidthsFor(1600)).toEqual([480, 960]);
+    expect(variantWidthsFor(900)).toEqual([480]);
+    expect(variantWidthsFor(480)).toEqual([]);
+  });
+
+  it("keeps the ratio when it scales the height, and never gives 0 px", () => {
+    expect(scaledHeight(4000, 3000, 960)).toBe(720);
+    expect(scaledHeight(5000, 3, 480)).toBe(1);
+  });
+
+  it("stores a copy next to its original with the width before the extension", () => {
+    expect(variantKey("media/2026/11/01jc.webp", 960)).toBe("media/2026/11/01jc-960.webp");
   });
 });
