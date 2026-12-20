@@ -59,7 +59,8 @@ Added after ADR 0042 gave plugin content types public pages.
 - **Gone.** The link answers the same plain 404 when the plugin is off, the type has lost its page,
   the item is live, or it was moved to another language.
 - **Admin.** The schema screen's item editor (ADR 0036) shows "Share preview link" for a draft item
-  when its type has a page; the screen's list answer says so (`page`).
+  when its type has a page; the screen's list answer says so (`page`, with `mainLocale` for a type of
+  every language), so the editor offers only the languages the item's page is shown in.
 
 ## Threat model
 

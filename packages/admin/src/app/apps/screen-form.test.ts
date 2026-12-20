@@ -1,6 +1,6 @@
 import type { Item, PluginScreenField } from "@pagewell/schemas";
 import { describe, expect, it } from "vitest";
-import { formValues, itemData, itemTitle, settingsBody } from "./screen-form";
+import { formValues, itemData, itemShareLocales, itemTitle, settingsBody } from "./screen-form";
 
 const fields: PluginScreenField[] = [
   { key: "question", label: "Question", kind: "text" },
@@ -49,5 +49,18 @@ describe("schema screen form", () => {
       featured: true,
       topic: "Other",
     });
+  });
+});
+
+describe("guest preview languages of a draft item", () => {
+  const site = ["en", "fa"] as const;
+  it("offers none without a public page and the item's own language for a page per language", () => {
+    expect(itemShareLocales(null, [...site], item)).toEqual([]);
+    expect(itemShareLocales({ mainLocale: null }, [...site], { ...item, locale: "fa" })).toEqual(["fa"]);
+  });
+
+  it("offers every site language for an item of every language only while it is saved in the main one", () => {
+    expect(itemShareLocales({ mainLocale: "en" }, [...site], item)).toEqual(["en", "fa"]);
+    expect(itemShareLocales({ mainLocale: "en" }, [...site], { ...item, locale: "fa" })).toEqual([]);
   });
 });

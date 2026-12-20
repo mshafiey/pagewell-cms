@@ -14,7 +14,7 @@ import {
   setScreenItemLive,
 } from "./apps.api";
 import { ScreenFields } from "./screen-fields";
-import { type FormValues, formValues, ITEM_STATUS, itemData } from "./screen-form";
+import { type FormValues, formValues, ITEM_STATUS, itemData, itemShareLocales } from "./screen-form";
 
 /**
  * One item of an app's content type: its language, address and the fields the app's screen lists.
@@ -84,11 +84,7 @@ export class ScreenEdit implements OnInit {
   protected readonly language = (locale: string) => localeName(locale);
   protected readonly value = (e: Event) => (e.target as HTMLInputElement).value;
   /** The languages a guest link may show this draft in: none without a public page. */
-  protected readonly shareLocales = (item: Item): readonly string[] => {
-    const page = this.page();
-    if (!page) return [];
-    return page.everyLocale ? this.locales() : [item.locale];
-  };
+  protected readonly shareLocales = (item: Item) => itemShareLocales(this.page(), this.locales(), item);
 
   ngOnInit(): void {
     void this.load();

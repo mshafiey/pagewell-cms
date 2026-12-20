@@ -1,9 +1,18 @@
-import { ChangeDetectionStrategy, Component, inject, input, type OnInit, signal } from "@angular/core";
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  inject,
+  input,
+  type OnInit,
+  signal,
+} from "@angular/core";
 import type { PreviewLink } from "@pagewell/schemas";
 import { Api, errorMessage } from "../core/api";
 import { localeName } from "../core/locale-name";
 import {
   createPreviewLink,
+  keepLocale,
   listPreviewLinks,
   type PreviewTarget,
   previewAddress,
@@ -39,7 +48,7 @@ const EXPIRY = [
       <div class="row">
         @if (locales().length > 1) {
           <label class="field">Language
-            <select (change)="locale.set($any($event.target).value)">
+            <select (change)="picked.set($any($event.target).value)">
               @for (l of locales(); track l) { <option [value]="l" [selected]="l === locale()">{{ name(l) }}</option> }
             </select>
           </label>
@@ -85,7 +94,9 @@ export class PreviewLinks implements OnInit {
   readonly locales = input.required<readonly string[]>();
   protected readonly expiry = EXPIRY;
   protected readonly days = signal<number>(DEFAULT_DAYS);
-  protected readonly locale = signal("");
+  /** The language the person chose; `locale` follows the `locales` input (a draft saved in another one). */
+  protected readonly picked = signal("");
+  protected readonly locale = computed(() => keepLocale(this.locales(), this.picked()));
   protected readonly links = signal<PreviewLink[]>([]);
   protected readonly made = signal("");
   protected readonly busy = signal(false);
@@ -96,7 +107,6 @@ export class PreviewLinks implements OnInit {
   protected readonly when = (iso: string) => new Date(iso).toLocaleString(document.documentElement.lang);
 
   ngOnInit(): void {
-    this.locale.set(this.locales()[0] ?? "");
     void this.run(() => this.reload(), "Could not load the preview links.");
   }
 
