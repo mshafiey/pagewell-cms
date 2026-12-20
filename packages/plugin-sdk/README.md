@@ -57,6 +57,38 @@ The full example with public pages, an admin publish route, a guide, a page bloc
 settings and a visitor form is
 `src/faq-example.test-utils.ts`.
 
+## How to use in a business repo
+
+Until the core is on npm, a business repo pins one core commit (ADR 0051).
+
+- **Tests and typecheck** can use git dependencies of that commit
+  (`github:mshafiey/pagewell-cms#<sha>&path:/packages/<name>`) with the `@pagewell/source`
+  condition: Vitest `ssr.resolve.conditions` + `ssr.noExternal: [/^@pagewell\//]`, TypeScript
+  `customConditions`.
+- **A running site** needs built packages. Check the commit out into a git-ignored `.core/` and
+  build it with the core's own commands, then link it:
+
+```sh
+git init .core && git -C .core fetch --depth=1 https://github.com/mshafiey/pagewell-cms.git <sha>
+git -C .core checkout FETCH_HEAD
+pnpm -C .core install --frozen-lockfile && pnpm -C .core build
+pnpm install
+```
+
+```yaml
+# pnpm-workspace.yaml
+packages: [plugins/*, site]
+catalog:
+  "@pagewell/core": "link:./.core/packages/core" # one line per @pagewell package you use
+```
+
+- The site is a package with `pagewell.config.ts` (`platform: "node"`, your plugins) and
+  `"dev": "pagewell dev"`; it depends on `@pagewell/cli`, `adapter-node`, `server`, `assets` and
+  `core`. `pnpm --filter <site> dev` prints the addresses and the one-time owner link.
+- Build your plugins too (`tsc` to `dist/`, `"import": "./dist/index.js"`, keep
+  `"@pagewell/source": "./src/index.ts"` for tests): Node runs the `.ts` config file, not `.ts`
+  imports that end in `.js`.
+
 ## Public pages
 
 A content type gets visitor pages with `page` in `contentTypes.register` (ADR 0042):
