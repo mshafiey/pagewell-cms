@@ -3,6 +3,7 @@
 export {
   CORE_VERSION,
   type ContentType,
+  createPostDraft,
   definePlugin,
   FORM_ENTRIES_MAX,
   type FormStore,
@@ -42,5 +43,5 @@ export {
   saveItemDraft,
   unpublishItem,
 } from "@pagewell/core/plugins";
-export type { HeadTag } from "@pagewell/schemas";
+export type { HeadTag, PluginPostDraft } from "@pagewell/schemas";
 export { type JsonSchemaSource, screenFields } from "./screen-fields.js";

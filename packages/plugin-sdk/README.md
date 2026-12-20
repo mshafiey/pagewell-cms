@@ -123,6 +123,15 @@ it is false the form is a 404 and stores nothing, and `form.isOpen(call.settings
 page whether to show it. `perHour: 3` lowers the entries one sender may leave an hour (1 to 5, the core
 limit). The start fails for a field that is not a boolean setting or a `perHour` out of range.
 
+## Post drafts
+
+`createPostDraft(deps, actor, input)` makes a core post draft from the plugin's own data, e.g. a reader's
+tip (ADR 0047). `input` has `categoryId`, `tagIds`, `coverMediaId` (media library ids) and `translations`
+with `locale`, `title`, optional `slug` and `summary`, and `bodyText` (plain text; blank lines part
+paragraphs) or `body` (rich text). It is always a draft: the actor needs `posts:create`, and a person
+publishes it. Without `slug` one is made from the title (a short ending when it is taken). An MCP tool
+may call it; the AI then sees the post with `list_posts` and `get_post` like any draft.
+
 ## Schema screens
 
 `ctx.screens.add({ name, label, type, fields: screenFields(MyFields) })` gives one of your content
@@ -170,6 +179,7 @@ key, password or token that grants access. Plugin code gets no server secret eit
 | `definePlugin` and contract types                                       | The plugin definition and what `setup(ctx)` may register |
 | `saveItemDraft`, `publishItem`, `unpublishItem`, `getItem`, `listItems` | Items of the plugin's content types in the core store    |
 | `listFormEntries`                                                       | The newest entries of a visitor form                     |
+| `createPostDraft`                                                       | A core post draft from the plugin's data (never live)    |
 | `screenFields`                                                          | The form fields of a schema screen, from a Zod object    |
 | `readPluginSettings`                                                    | The plugin's settings, parsed by its schema              |
 | `CORE_VERSION`                                                          | The plugin API version `requires` is checked against     |
