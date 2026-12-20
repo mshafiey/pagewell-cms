@@ -1,0 +1,45 @@
+{
+  "name": "@pagewell/admin",
+  "version": "0.0.0",
+  "description": "The Pagewell admin panel: a prebuilt Angular app, shipped as static files that an adapter serves at /admin.",
+  "license": "AGPL-3.0-only",
+  "type": "module",
+  "exports": {
+    "./package.json": "./package.json",
+    "./dist/*": "./dist/*"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "sideEffects": false,
+  "scripts": {
+    "build": "ng build",
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/mshafiey/pagewell-cms.git",
+    "directory": "packages/admin"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "devDependencies": {
+    "@angular/build": "22.2.6",
+    "@angular/cli": "22.2.6",
+    "@angular/common": "22.2.5",
+    "@angular/compiler": "22.2.5",
+    "@angular/compiler-cli": "22.2.5",
+    "@angular/core": "22.2.5",
+    "@angular/platform-browser": "22.2.5",
+    "@angular/router": "22.2.5",
+    "rxjs": "7.8.2",
+    "tslib": "2.9.1",
+    "typescript": "6.0.3"
+  },
+  "pagewell": {
+    "gzipBudget": 153600
+  }
+}

@@ -1,0 +1,124 @@
+/* Global styles of the admin. Logical properties only (inline/block), so right-to-left works too. */
+:root {
+  color-scheme: light dark;
+  --bg: #f6f7f9;
+  --surface: #fff;
+  --fg: #1c2230;
+  --muted: #5b6475;
+  --border: #d9dde5;
+  --primary: #3b4fd8;
+  --on-primary: #fff;
+  --danger: #b42318;
+  --ok: #067647;
+  --radius: 0.6rem;
+  font-family: system-ui, sans-serif;
+  line-height: 1.5;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #12151c;
+    --surface: #1b2029;
+    --fg: #e8ebf1;
+    --muted: #a3abba;
+    --border: #2f3644;
+    --primary: #8d9bff;
+    --on-primary: #10131a;
+    --danger: #ff8a80;
+    --ok: #6fd3a2;
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--fg);
+}
+
+h1 {
+  font-size: 1.5rem;
+  margin-block: 0 1rem;
+}
+
+a {
+  color: var(--primary);
+}
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 1.25rem;
+}
+
+.stack > * + * {
+  margin-block-start: 0.9rem;
+}
+
+label.field {
+  display: block;
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+
+.field input,
+.field textarea,
+.field select {
+  display: block;
+  inline-size: 100%;
+  margin-block-start: 0.3rem;
+  padding-block: 0.5rem;
+  padding-inline: 0.7rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--fg);
+  font: inherit;
+  font-weight: 400;
+}
+
+button {
+  padding-block: 0.5rem;
+  padding-inline: 1rem;
+  border: 1px solid var(--primary);
+  border-radius: var(--radius);
+  background: var(--primary);
+  color: var(--on-primary);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+button.secondary {
+  background: transparent;
+  color: var(--primary);
+}
+
+button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.muted {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.error {
+  color: var(--danger);
+}
+
+.ok {
+  color: var(--ok);
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  align-items: center;
+}

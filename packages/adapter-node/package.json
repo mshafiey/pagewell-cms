@@ -36,6 +36,7 @@
   },
   "dependencies": {
     "@hono/node-server": "2.1.13",
+    "@pagewell/admin": "workspace:*",
     "@pagewell/core": "workspace:*",
     "@pagewell/server": "workspace:*",
     "hono": "4.13.27"

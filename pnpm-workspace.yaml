@@ -3,5 +3,9 @@ packages:
   - plugins/*
 
 # esbuild ships its binary as an optional package; its install script is not needed.
+# The admin build's file watcher and cache helpers fall back to plain JavaScript without theirs.
 allowBuilds:
   esbuild: false
+  "@parcel/watcher": false
+  lmdb: false
+  msgpackr-extract: false
