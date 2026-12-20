@@ -24,6 +24,7 @@ export {
   type ContentType,
   definePlugin,
   type FormStore,
+  type ItemFilterCall,
   type ItemView,
   type ItemViewCall,
   type JsonAnswer,

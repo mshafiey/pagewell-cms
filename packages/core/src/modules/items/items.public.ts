@@ -8,13 +8,18 @@ export const PUBLIC_ITEMS_MAX = 50;
 
 type TypeRef = { readonly id: string };
 
-/** Items whose published top-level `field` equals `equals` (e.g. the items that name one other item). */
-export type ItemFilter = { field: string; equals: string | number | boolean };
+type FieldValue = string | number | boolean;
+/**
+ * A rule on one published top-level `field`: `equals` keeps the items where it has that value (e.g.
+ * the items that name one other item), `not` keeps those where it differs or is missing (e.g. not sold).
+ */
+export type ItemFilter = { field: string; equals: FieldValue } | { field: string; not: FieldValue };
 export type ItemQuery = { limit?: number; offset?: number; where?: ItemFilter };
 
 /** What public plugin routes read: published copies of items only, never drafts. One query per call. */
 export type ItemReader = {
-  item(type: TypeRef, locale: Locale, slug: string): Promise<PublishedItem | null>;
+  /** One item by its address; with `where`, only when it matches. */
+  item(type: TypeRef, locale: Locale, slug: string, where?: ItemFilter): Promise<PublishedItem | null>;
   /** Newest first. */
   items(type: TypeRef, locale: Locale, limit?: number): Promise<PublishedItem[]>;
   /** Newest first, from `offset`, optionally only those that match `where`. At most 50. */
@@ -33,8 +38,13 @@ export const ITEM_LIST_MAX_OFFSET = 5000;
 function matches(where: ItemFilter | undefined): SQL | undefined {
   if (!where) return undefined;
   if (!FIELD.test(where.field)) throw new Error(`Not a field name: ${where.field}`);
-  const value = typeof where.equals === "boolean" ? Number(where.equals) : where.equals;
-  return sql`json_extract(${items.published}, ${`$.${where.field}`}) = ${value}`;
+  const raw = "equals" in where ? where.equals : where.not;
+  if (!["string", "number", "boolean"].includes(typeof raw))
+    throw new Error(`Not a field value: ${where.field}`);
+  const value = typeof raw === "boolean" ? Number(raw) : raw;
+  const field = sql`json_extract(${items.published}, ${`$.${where.field}`})`;
+  // `IS NOT` keeps the items without the field, where `!=` would drop them as NULL.
+  return "equals" in where ? sql`${field} = ${value}` : sql`${field} IS NOT ${value}`;
 }
 
 const live = (type: TypeRef, locale: Locale, where?: ItemFilter) =>
@@ -61,11 +71,11 @@ const toPublished = (row: LiveRow): PublishedItem => ({
 
 export function itemReader(db: Db): ItemReader {
   return {
-    async item(type, locale, slug) {
+    async item(type, locale, slug, where) {
       const [row] = await db
         .select(columns)
         .from(items)
-        .where(and(live(type, locale), eq(items.slug, slug)))
+        .where(and(live(type, locale, where), eq(items.slug, slug)))
         .limit(1);
       return row ? toPublished(row) : null;
     },
@@ -111,12 +121,18 @@ export function itemReader(db: Db): ItemReader {
   };
 }
 
-/** Slugs of a type's published items in one language, newest first: the sitemap. One query. */
-export async function listLiveItemSlugs(db: Db, type: TypeRef, locale: Locale, limit: number) {
+/** Slugs of a type's published items in one language (those that match `where`), newest first: the sitemap. One query. */
+export async function listLiveItemSlugs(
+  db: Db,
+  type: TypeRef,
+  locale: Locale,
+  limit: number,
+  where?: ItemFilter,
+) {
   const rows = await db
     .select({ slug: items.slug })
     .from(items)
-    .where(live(type, locale))
+    .where(live(type, locale, where))
     .orderBy(desc(items.publishedAt))
     .limit(limit);
   return rows.map((r) => r.slug);
