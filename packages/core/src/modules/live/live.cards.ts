@@ -25,7 +25,7 @@ const filtered = (locale: Locale, f: CardFilter) =>
 export async function listLiveCards(
   deps: ReadDeps,
   locale: Locale,
-  opts: CardFilter & { slugs?: readonly string[]; limit: number; offset?: number },
+  opts: CardFilter & { slugs?: readonly string[]; ids?: readonly string[]; limit: number; offset?: number },
 ): Promise<LiveCardRow[]> {
   const rows = await deps.db
     .select(cardColumns)
@@ -33,7 +33,11 @@ export async function listLiveCards(
     .innerJoin(postTranslations, postIn(locale))
     .leftJoin(media, coverJoin)
     .where(
-      and(filtered(locale, opts), opts.slugs ? inArray(postTranslations.slug, [...opts.slugs]) : undefined),
+      and(
+        filtered(locale, opts),
+        opts.slugs ? inArray(postTranslations.slug, [...opts.slugs]) : undefined,
+        opts.ids ? inArray(posts.id, [...opts.ids]) : undefined,
+      ),
     )
     .orderBy(desc(posts.publishedAt), desc(posts.id))
     .limit(opts.limit)

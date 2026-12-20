@@ -71,6 +71,22 @@ describe("item page data", () => {
     expect(drawn).not.toContain("forged");
   });
 
+  it("lets an item's own alt for the page's language win over the media library's alt", () => {
+    const draw = (data: Record<string, unknown>) => {
+      const item = itemRouteData(site(), { url: "/en/books/a/", title: "A", data }).item;
+      return renderTemplate(parseTemplate("{{#item}}{{>pw.picture}}{{/item}}"), { item }, PLATFORM_TEMPLATES);
+    };
+    expect(draw({ mediaId: "m1", alt: "Blue sea at dawn" })).toContain('alt="Blue sea at dawn"');
+    expect(draw({ mediaId: "m1", alt: "  " })).toContain('alt="A"');
+    expect(draw({ mediaId: "m1" })).toContain('alt="A"');
+    const fa = itemRouteData(site(), {
+      url: "/fa/books/a/",
+      title: "A",
+      data: { photos: [{ mediaId: "m1", alt: "دریای آبی" }] },
+    }).item as unknown as { photos: { photo: { alt: string } }[] };
+    expect(fa.photos[0]?.photo.alt).toBe("دریای آبی");
+  });
+
   it("keeps the server's address over a url in the data", () => {
     const data = itemRouteData(site(), { url: "/en/books/a/", title: "A", data: { url: "/elsewhere/" } });
     expect(data.item.url).toBe("/en/books/a/");
