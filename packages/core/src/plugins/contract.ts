@@ -112,6 +112,18 @@ export type PluginBlock<T = unknown> = {
 /** A whole theme a plugin ships (`themes.add`). */
 export type PluginTheme = { readonly id: string; readonly theme: Theme };
 
+/**
+ * Background work the jobs runner calls while the plugin is on, e.g. removing old rows from the
+ * plugin's own tables. `run`: on every runner call (every few minutes; keep it to a query or two);
+ * `week`: once a week, after the core weekly jobs. A failing job is logged and never stops another.
+ */
+export type PluginJob = {
+  /** `[a-z][a-z0-9-]*`; the runner reports it as `<plugin id>: <name>`. */
+  name: string;
+  every: "run" | "week";
+  run(deps: PluginDeps): Promise<unknown>;
+};
+
 /** A text the AI can read with `get_guide`. The id starts with `<plugin id>-`. */
 export type PluginGuide = { id: string; title: string; when: string; text: string };
 
@@ -135,6 +147,7 @@ export type PluginContext = {
    * `[a-z][a-z0-9-]*`. Core serves `POST /themes/<name>`: it puts the theme in the site preview.
    */
   themes: { add(def: { name: string; theme: Theme }): PluginTheme };
+  jobs: { add(job: PluginJob): void };
   guides: { add(guide: PluginGuide): void };
   admin: { extension(extension: PluginAdminExtension): void };
 };

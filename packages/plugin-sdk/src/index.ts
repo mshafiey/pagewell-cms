@@ -18,6 +18,7 @@ export {
   type PluginDeps,
   type PluginGuide,
   type PluginHookHandler,
+  type PluginJob,
   type PluginMcpTool,
   type PluginPermission,
   type PluginPublicRoute,

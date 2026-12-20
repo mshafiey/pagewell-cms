@@ -3,7 +3,7 @@ import { z } from "zod";
 import { definePlugin, publishItem, saveItemDraft } from "./index.js";
 
 // The example plugin of the README: a content type, a public route, an admin route, an MCP draft tool
-// a page block and a theme.
+// a page block, a theme and a weekly job.
 
 const QuestionFields = z.strictObject({
   question: z.string().trim().min(1).max(200),
@@ -82,6 +82,15 @@ export const faq = definePlugin({
     });
     // `POST /api/admin/plugins/faq/themes/plain` puts it in the site preview; Apply makes it live.
     ctx.themes.add({ name: "plain", theme: PLAIN_THEME });
+    // Background work: the jobs runner calls it once a week while the plugin is on.
+    ctx.jobs.add({
+      name: "weekly-note",
+      every: "week",
+      run: async (deps) => {
+        deps.log.info("faq: a week passed; look at the questions waiting for a person");
+        return "noted";
+      },
+    });
     ctx.guides.add({
       id: "faq-writing",
       title: "Writing questions and answers",

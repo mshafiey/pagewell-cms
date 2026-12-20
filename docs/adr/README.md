@@ -36,3 +36,4 @@ Each lasting design choice has one short record here (ADR 0001). Copy
 | [0029](0029-plugin-contract-v2-and-item-store.md)           | Plugin contract v2 and the generic item store                 | proposed |
 | [0031](0031-plugin-blocks.md)                               | Plugin page blocks                                            | proposed |
 | [0032](0032-plugin-themes.md)                               | Plugin themes                                                 | proposed |
+| [0033](0033-plugin-jobs.md)                                 | Plugin jobs                                                   | proposed |

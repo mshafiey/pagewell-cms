@@ -10,7 +10,7 @@ import {
   registerSiteVersion,
   runWeeklyBackup,
 } from "@pagewell/core";
-import { attachPluginHooks, type PluginRegistry } from "@pagewell/core/plugins";
+import { attachPluginHooks, type PluginRegistry, pluginJobs } from "@pagewell/core/plugins";
 import type { Platform } from "@pagewell/core/ports";
 
 /** How often the adapter should call `runJobs`: scheduled posts go live at most this late. */
@@ -22,6 +22,10 @@ const WEEK_SECONDS = 7 * 24 * 3600;
 const RETRY_SECONDS = 3600;
 
 type Job = [name: string, run: (deps: Deps) => Promise<unknown>];
+
+/** The plugins' jobs of one tier, after core's (ADR 0033). */
+const ofPlugins = (plugins: PluginRegistry, every: "run" | "week"): Job[] =>
+  pluginJobs(plugins, every).map((job): Job => [job.name, (deps) => job.run(deps)]);
 
 /** Every run: due posts and pages go live (one query when none is due), then the search index catches up. */
 const FREQUENT: readonly Job[] = [
@@ -55,7 +59,8 @@ async function runAll(deps: Deps, jobs: readonly Job[], report: JobsReport) {
 /**
  * The site's background work, called by the adapter's timer every few minutes. One entry point for
  * every platform: the weekly jobs run on the first call after a week (a key in `Kv` remembers the
- * last run), so an adapter needs one timer only. When a weekly job fails, the batch runs again an hour later.
+ * last run), so an adapter needs one timer only. When a core weekly job fails, the batch runs again an hour
+ * later. Plugin jobs run after core's in each tier, only while their plugin is on.
  */
 export async function runJobs(platform: Platform, plugins: PluginRegistry = []): Promise<JobsReport> {
   const deps = createDeps(platform, crypto.randomUUID());
@@ -64,11 +69,13 @@ export async function runJobs(platform: Platform, plugins: PluginRegistry = []):
   registerSearchIndex(deps);
   registerSiteVersion(deps);
   const report: JobsReport = { ran: [], failed: [] };
-  await runAll(deps, FREQUENT, report);
+  await runAll(deps, [...FREQUENT, ...ofPlugins(plugins, "run")], report);
   if ((await platform.kv.get(WEEKLY_KEY)) !== null) return report;
   const before = report.failed.length;
   await runAll(deps, WEEKLY, report);
   const ttl = report.failed.length === before ? WEEK_SECONDS : RETRY_SECONDS;
+  // A failing plugin job is logged but never runs the backup again an hour later.
+  await runAll(deps, ofPlugins(plugins, "week"), report);
   await platform.kv.put(WEEKLY_KEY, deps.clock.now(), { expirationTtl: ttl });
   return report;
 }

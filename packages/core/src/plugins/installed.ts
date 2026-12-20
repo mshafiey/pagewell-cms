@@ -53,6 +53,8 @@ export type InstalledPlugin = PluginManifest & {
   contentTypes: ContentType[];
   blocks: PluginBlockEntry[];
   themes: PluginTheme[];
+  /** Named `<plugin id>: <name>`, with the plugin-on check wrapped in (an off plugin's job answers "off"). */
+  jobs: { name: string; every: "run" | "week"; run(deps: Deps): Promise<unknown> }[];
   mcpTools: InstalledMcpTool[];
   guides: PluginGuide[];
   adminExtensions: PluginAdminExtension[];

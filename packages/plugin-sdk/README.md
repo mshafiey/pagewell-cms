@@ -53,7 +53,7 @@ export const faq = definePlugin({
 });
 ```
 
-The full example with an admin publish route, a guide, a page block and a theme is
+The full example with an admin publish route, a guide, a page block, a theme and a job is
 `src/faq-example.test-utils.ts`.
 
 ## Page blocks
@@ -69,6 +69,12 @@ off, its sections show nothing (ADR 0031).
 properties only). Core serves `POST /api/admin/plugins/<id>/themes/<name>`, which puts it in the site
 preview; a person makes it live with Apply (ADR 0032).
 
+## Jobs
+
+`ctx.jobs.add({ name, every: "run" | "week", run(deps) })` adds background work to the server's jobs
+runner: `run` on every call (every few minutes; keep it small), `week` once a week. A job runs only
+while the plugin is on and never gets the server secret (ADR 0033).
+
 ## Exports
 
 | Export                                                                  | What it does                                             |
@@ -82,7 +88,7 @@ preview; a person makes it live with Apply (ADR 0032).
 Needs Node (an in-memory `node:sqlite` database). `testPlugin(definition)` installs the plugin with
 the real start checks, migrates core and the plugin, and returns helpers that go through the same
 guards as the server: `turnOn()`, `admin(method, path, { actor, body })`, `visit(path, query)`,
-`tool(name, input, actor)`. `personAs(role)` and `aiAs(role)` make actors.
+`tool(name, input, actor)`, `job(name)`. `personAs(role)` and `aiAs(role)` make actors.
 
 ## Rules a plugin follows
 
