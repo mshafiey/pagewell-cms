@@ -1,6 +1,7 @@
-import { PluginFormSubmitSchema } from "@pagewell/schemas";
+import { hasMarkup, PluginFormSubmitSchema } from "@pagewell/schemas";
 import { sql } from "drizzle-orm";
 import type { Db } from "../db/db.js";
+import { AppError, type FieldErrors } from "../errors.js";
 import { senderHash } from "../modules/forms/forms.service.js";
 import type { Collector } from "./context.js";
 import { fail, pluginPrefix } from "./context.js";
@@ -27,6 +28,22 @@ type Row = { id: string; data: string; ipHash: string; createdAt: string };
 const insertRow = (db: Db, table: string, row: Row) =>
   db.run(sql`INSERT INTO ${tableOf(table)} (id, data, ip_hash, created_at)
     VALUES (${row.id}, ${row.data}, ${row.ipHash}, ${row.createdAt})`);
+
+/** Each string (at any depth) that holds markup, by its field path. */
+function markupFields(value: unknown, path: string, out: FieldErrors): FieldErrors {
+  if (typeof value === "string") {
+    if (hasMarkup(value)) out[path || "_"] = ["Plain text only, no HTML"];
+  } else if (value && typeof value === "object") {
+    for (const [key, item] of Object.entries(value)) markupFields(item, path ? `${path}.${key}` : key, out);
+  }
+  return out;
+}
+
+/** Raw HTML is never stored, even when a plugin's schema forgets to refuse it. */
+function refuseMarkup(fields: unknown) {
+  const found = markupFields(fields, "", {});
+  if (Object.keys(found).length > 0) throw new AppError("validation", "Invalid input", found);
+}
 
 /** Most entries `listFormEntries` returns at once. */
 export const FORM_ENTRIES_MAX = 100;
@@ -91,7 +108,7 @@ function checkForm(c: Collector, name: string, table: string, maxBytes: number) 
 
 /**
  * `forms.public`: a visitor form that reuses the core form path. Order: plugin on, body shape, the
- * plugin's fields, Origin and captcha, the trap field, the hourly limit, then one row in its table.
+ * plugin's fields, no markup, Origin and captcha, the trap field, the hourly limit, then one row in its table.
  */
 export function forms(c: Collector): PluginContext["forms"] {
   const { plugin } = c;
@@ -107,6 +124,7 @@ export function forms(c: Collector): PluginContext["forms"] {
           if (!(await pluginIsOnForVisitors(deps, plugin.id))) throw offPluginRoute();
           const envelope = parseOrThrow(PluginFormSubmitSchema, body, "Invalid input");
           const fields = parseOrThrow(form.fields, envelope.fields, "Invalid input");
+          refuseMarkup(fields);
           const sender = await human(envelope.captchaToken);
           // A filled trap looks like success but stores nothing, so a bot learns nothing.
           if (envelope.website) return;

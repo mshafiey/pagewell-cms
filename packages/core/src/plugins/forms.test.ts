@@ -57,6 +57,18 @@ describe("plugin visitor forms", () => {
     expect(asked).toBe(false);
   });
 
+  it("refuses markup in any field even when the plugin's schema allows it, and stores nothing", async () => {
+    const t = await ready();
+    const submit = send(t, { fields: { title: "<img src=x onerror=alert(1)>" }, captchaToken: "x" });
+    await expect(submit).rejects.toMatchObject({
+      code: "validation",
+      fields: { title: [expect.any(String)] },
+    });
+    expect(await rows(t)).toHaveLength(0);
+    await send(t, { fields: { title: "Is 2 < 3?" }, captchaToken: "x" });
+    expect(await rows(t)).toHaveLength(1);
+  });
+
   it("stores nothing for a filled trap field, but answers like success", async () => {
     const t = await ready();
     await send(t, { fields: { title: "Hi" }, captchaToken: "x", website: "spam" });

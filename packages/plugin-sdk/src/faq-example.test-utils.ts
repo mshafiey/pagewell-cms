@@ -1,4 +1,4 @@
-import { LocaleSchema, SlugSchema } from "@pagewell/schemas";
+import { LocaleSchema, plainText, SlugSchema } from "@pagewell/schemas";
 import { z } from "zod";
 import { definePlugin, listFormEntries, publishItem, purgeFormEntries, saveItemDraft } from "./index.js";
 
@@ -25,7 +25,7 @@ const PLAIN_THEME = {
 };
 
 /** A visitor's question: plain text only. */
-const AskFields = z.strictObject({ question: z.string().trim().min(1).max(300) });
+const AskFields = z.strictObject({ question: plainText(300) });
 
 const ASKED_TABLE = `CREATE TABLE faq_asked (id TEXT PRIMARY KEY, data TEXT NOT NULL,
   ip_hash TEXT NOT NULL, created_at TEXT NOT NULL);

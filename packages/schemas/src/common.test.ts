@@ -1,5 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { HrefSchema, IdSchema, LocaleSchema, PathSchema, requiredText, SlugSchema } from "./common.js";
+import {
+  HrefSchema,
+  hasMarkup,
+  IdSchema,
+  LocaleSchema,
+  PathSchema,
+  plainText,
+  requiredText,
+  SlugSchema,
+} from "./common.js";
 import { PaginationQuerySchema } from "./pagination.js";
 
 describe("SlugSchema", () => {
@@ -74,5 +83,22 @@ describe("requiredText", () => {
 
   it.each(["", "   ", "a\u0000b", "invoice‮gpj.exe", "x".repeat(51)])("rejects %j", (s) => {
     expect(title.safeParse(s).success).toBe(false);
+  });
+});
+
+describe("plainText", () => {
+  it("keeps plain text, also a lone less-than sign", () => {
+    expect(plainText(50).parse("  Is 2 < 3?  ")).toBe("Is 2 < 3?");
+  });
+
+  it("refuses tags, end tags, comments and declarations", () => {
+    for (const s of ["<script>alert(1)</script>", "a</b>", "<!-- x -->", "<?xml?>", "<IMG src=x>"]) {
+      expect(hasMarkup(s)).toBe(true);
+      expect(plainText(50).safeParse(s).success).toBe(false);
+    }
+  });
+
+  it("refuses empty text", () => {
+    expect(plainText(50).safeParse("   ").success).toBe(false);
   });
 });

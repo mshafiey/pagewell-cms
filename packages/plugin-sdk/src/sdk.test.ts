@@ -65,6 +65,10 @@ describe("the example plugin", () => {
     await expect(t.send("ask", { fields: { question: "" }, captchaToken: "x" })).rejects.toMatchObject({
       code: "validation",
     });
+    const script = { question: "<script>alert(1)</script>" };
+    await expect(t.send("ask", { fields: script, captchaToken: "x" })).rejects.toMatchObject({
+      code: "validation",
+    });
     const { items } = (await t.admin("GET", "/asked", { actor: editor })) as { items: { data: unknown }[] };
     expect(items.map((e) => e.data)).toEqual([{ question: "Do you deliver?" }]);
   });
