@@ -38,4 +38,4 @@ Option 2.
 - The fields are not in post revisions, and public pages do not show them yet: a theme or structured
   data hook can read them in a later change.
 - The admin has no post editor yet; the form is its own page, linked from Approvals.
-- The core size budget grows by 3 KiB.
+- The core size budget grows by 2.5 KiB.
