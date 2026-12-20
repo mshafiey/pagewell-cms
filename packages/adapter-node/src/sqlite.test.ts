@@ -2,6 +2,7 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fixedClock } from "@pagewell/core/ports";
+import { DB_CONTRACT } from "@pagewell/core/testing";
 import { afterEach, describe, expect, it } from "vitest";
 import { sqliteKv } from "./kv.js";
 import { openDatabase } from "./sqlite.js";
@@ -36,6 +37,17 @@ describe("openDatabase", () => {
       n: 1,
     });
     conn.close();
+  });
+});
+
+describe("the Db contract on a SQLite file", () => {
+  it.each(DB_CONTRACT.map((check) => [check.name, check] as const))("%s", async (_name, check) => {
+    const { conn, db } = await openDatabase(await dbFile());
+    try {
+      await check.run(db);
+    } finally {
+      conn.close();
+    }
   });
 });
 
