@@ -102,8 +102,9 @@ export function screens({ plugin, claim }: Collector): PluginContext["screens"] 
       const screen: PluginScreen = parsed.data;
       if (!plugin.contentTypes.includes(type))
         fail(plugin.id, `screen ${screen.name}: register its content type first`);
-      // The admin panel's settings form lives at `/apps/<plugin id>/settings`.
-      if (screen.name === "settings") fail(plugin.id, "the screen name settings is taken");
+      // `/apps/<plugin id>/settings` and `/apps/<plugin id>/inbox/<form>` are core screens.
+      if (screen.name === "settings" || screen.name === "inbox")
+        fail(plugin.id, `the screen name ${screen.name} is taken`);
       checkScreenFields(plugin.id, `screen ${screen.name}`, screen.fields);
       claim(`screen ${screen.name}`);
       plugin.screens.push(screen);

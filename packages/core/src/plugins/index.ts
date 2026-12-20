@@ -46,6 +46,7 @@ export {
   type PluginContext,
   type PluginDefinition,
   type PluginDeps,
+  type PluginFormInbox,
   type PluginGuide,
   type PluginHeadDef,
   type PluginHookHandler,
@@ -62,6 +63,7 @@ export {
 } from "./contract.js";
 export { FORM_ENTRIES_MAX, listFormEntries, PLUGIN_FORM_MAX_BYTES, purgeFormEntries } from "./forms.js";
 export { pluginHeadHosts, pluginHeadTags } from "./head.js";
+export { getInboxEntry, INBOX_ENTRIES_MAX, listInboxEntries, setInboxStatus } from "./inbox.js";
 export type {
   InstalledAdminRoute,
   InstalledMcpTool,

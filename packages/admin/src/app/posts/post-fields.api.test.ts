@@ -11,6 +11,7 @@ const app = (id: string, postFields: PluginInfo["postFields"]): PluginInfo => ({
   admin: [],
   screens: [],
   settings: [],
+  inboxes: [],
   postFields,
 });
 

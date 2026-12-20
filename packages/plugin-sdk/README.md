@@ -162,6 +162,36 @@ it is false the form is a 404 and stores nothing, and `form.isOpen(call.settings
 page whether to show it. `perHour: 3` lowers the entries one sender may leave an hour (1 to 5, the core
 limit). The start fails for a field that is not a boolean setting or a `perHour` out of range.
 
+### Form inboxes
+
+Give a form an `inbox` and core serves its entries to the admin panel at `/apps/<id>/inbox/<form>` (ADR 0050):
+
+```ts
+ctx.forms.public({
+  name: "tip",
+  fields: TipFields,
+  table: "newsroom_tips",
+  inbox: {
+    label: "Reader tips",
+    permission: "newsroom:read_tips",
+    statuses: ["new", "used", "dismissed"], // a new entry gets the first
+    fields: screenFields(TipFields), // what an entry shows
+    post: {
+      status: "used",
+      draft: (tip) => ({
+        translations: [{ locale: tip.locale, title: tip.place ?? "Tip", bodyText: tip.what }],
+      }),
+    },
+  },
+});
+```
+
+The table needs `status TEXT NOT NULL` (and `post_id TEXT` with `post`). People with the permission list
+entries, change their status and, with `post`, make one post draft per entry; the AI never reaches the
+inbox routes. In plugin code, `listInboxEntries(deps, form, { status })`, `getInboxEntry` and
+`setInboxStatus` read and change entries without SQL. The AI sees entries only through an MCP tool the
+plugin writes, with the fields it may see.
+
 ## Post drafts
 
 `createPostDraft(deps, actor, input)` makes a core post draft from the plugin's own data, e.g. a reader's
@@ -191,7 +221,7 @@ and plugin, checks every save with `schema`, and serves `GET /api/admin/posts/<i
 `PUT …/plugin-fields/<id>`: people only, with the post's own rights (a live post needs publish rights),
 while the plugin is on. The admin panel draws the form at `/posts/<id>/fields` (linked from Approvals).
 The AI reads them in `get_post` as `pluginFields` with your `label` and one-line `description`, and
-cannot change them (ADR 0050). Public pages do not show them yet.
+cannot change them (ADR 0051). Public pages do not show them yet.
 
 ## Sandbox samples
 

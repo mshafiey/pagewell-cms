@@ -1,4 +1,4 @@
-# 0050 Plugin fields on core posts
+# 0051 Plugin fields on core posts
 
 - Status: proposed
 - Date: 2026-12-20

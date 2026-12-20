@@ -5,6 +5,7 @@ import type {
   PluginAbout,
   PluginAdminExtension,
   PluginManifest,
+  PluginPostDraft,
   PluginScreenField,
   PublishedItem,
   Theme,
@@ -294,6 +295,29 @@ export type PluginPublicForm<I> = {
   enabledBy?: string;
   /** Entries one sender may leave per hour, 1 to `FORM_LIMIT_PER_HOUR` (the default). */
   perHour?: number;
+  /** An admin inbox for the entries, with a status per entry (ADR 0050). */
+  inbox?: PluginFormInbox<I>;
+};
+
+/**
+ * The admin inbox of a form (ADR 0050): core serves the list, an entry and its status under
+ * `/inbox/<form>/entries`, and the admin panel draws them at `/apps/<id>/inbox/<form>`. The table has
+ * a `status TEXT` column (and `post_id TEXT` with `post`). Entries are visitors' words: people only.
+ */
+export type PluginFormInbox<I> = {
+  /** The menu entry, e.g. "Reader tips". */
+  label: string;
+  /** Who may read the entries and change their status. */
+  permission: Permission;
+  /** 2 to 8 statuses, `[a-z][a-z0-9-]*`; a new entry gets the first. */
+  statuses: readonly string[];
+  /** How an entry shows, from `screenFields(fields)`; the first text field is its title in the list. */
+  fields: readonly PluginScreenField[];
+  /**
+   * "Make a post draft": core saves `draft(data)` with `createPostDraft` (the person needs
+   * `posts:create`), keeps the post id and sets `status`. An entry makes one post at most.
+   */
+  post?: { status: string; draft(data: I): PluginPostDraft };
 };
 
 /** What `forms.public` returns: pass it to `listFormEntries` to read the form's entries. */
@@ -306,6 +330,8 @@ export type FormStore<I = unknown> = {
    * returns): a block or page hides the form when this is false.
    */
   isOpen(settings: unknown): boolean;
+  /** With an inbox: the statuses (the first is a new entry's) and whether entries keep a post id. */
+  readonly inbox?: { readonly statuses: readonly string[]; readonly post: boolean };
 };
 
 /**

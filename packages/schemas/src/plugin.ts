@@ -82,6 +82,34 @@ export const PluginScreenSchema = z.strictObject({
 });
 export type PluginScreen = z.infer<typeof PluginScreenSchema>;
 
+/** A status of a form entry in an inbox (`new`, `used`, `dismissed`, …). */
+export const InboxStatusSchema = z.string().regex(/^[a-z][a-z0-9-]{0,20}$/, "Invalid status");
+
+/**
+ * An inbox for a plugin form's entries (`/apps/<id>/inbox/<form>`): the list, an entry's fields and
+ * its status. `post`: an entry can become a post draft. The first status is a new entry's.
+ */
+export const PluginInboxSchema = z.strictObject({
+  name: z.string().regex(/^[a-z][a-z0-9-]{0,30}$/, "Invalid form name"),
+  label: requiredText(40),
+  statuses: z.array(InboxStatusSchema).min(2).max(8),
+  fields: z.array(PluginScreenFieldSchema).min(1).max(30),
+  post: z.boolean(),
+});
+export type PluginInbox = z.infer<typeof PluginInboxSchema>;
+
+/** One entry as the inbox shows it: the parsed fields, never the sender's hash. */
+export type InboxEntry = {
+  id: string;
+  data: unknown;
+  status: string;
+  createdAt: string;
+  postId: string | null;
+};
+
+/** `PUT …/inbox/<form>/entries/<id>`: the entry's new status. */
+export const InboxStatusInputSchema = z.strictObject({ status: InboxStatusSchema });
+
 /**
  * What the owner reads on the Apps screen: a plain name, one "What is this?" sentence, what
  * the app adds to the site or the admin, an icon name and, when it has one, the admin path of its own screen.
@@ -114,6 +142,8 @@ export const PluginInfoSchema = z.object({
   screens: z.array(PluginScreenSchema),
   /** The settings form (`/apps/<id>/settings`); empty while the plugin is off or has none. */
   settings: z.array(PluginScreenFieldSchema),
+  /** The form inboxes; empty while the plugin is off. */
+  inboxes: z.array(PluginInboxSchema),
   /** Its extra fields on core posts (drawn in the post's fields form); null while off or none. */
   postFields: z.object({ label: requiredText(40), fields: z.array(PluginScreenFieldSchema) }).nullable(),
 });
