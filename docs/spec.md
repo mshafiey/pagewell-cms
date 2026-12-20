@@ -200,9 +200,10 @@ clean-words check passes.
       and hourly limit (`enabledBy` a boolean setting, `perHour` 1 to 5, ADR 0043); the AI's design
       tools list the blocks and themes of plugins that are on (`description` and `sample`, ADR 0044);
       block-data loaders (`load` on a block reads published posts and items when drawn, 6 reads a
-      page, ADR 0047); post drafts from plugin data (`createPostDraft`, drafts only, ADR 0048).
+      page, ADR 0047); post drafts from plugin data (`createPostDraft`, drafts only, ADR 0048);
+      visitor photos with a form (`photos`: checked, stripped, private plugin storage, ADR 0051).
       Not yet:
-      item trash and revisions, photos with a visitor form.
+      item trash and revisions.
 - [x] P20: `create-pagewell` + `@pagewell/cli` (`dev`, `doctor`, `migrate`, owner reset,
       jobs run) — done when: a generated project starts with `npm run dev`; `doctor` prints
       only "set" or "missing"; first `0.x` release.

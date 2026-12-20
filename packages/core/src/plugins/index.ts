@@ -46,6 +46,7 @@ export {
   type PluginContext,
   type PluginDefinition,
   type PluginDeps,
+  type PluginFormPhotos,
   type PluginGuide,
   type PluginHeadDef,
   type PluginHookHandler,
@@ -60,7 +61,14 @@ export {
   type PostStructuredDataCall,
   type StructuredDataMaker,
 } from "./contract.js";
-export { FORM_ENTRIES_MAX, listFormEntries, PLUGIN_FORM_MAX_BYTES, purgeFormEntries } from "./forms.js";
+export { FORM_PHOTO_MAX_BYTES, FORM_PHOTOS_MAX } from "./form-photos.js";
+export {
+  FORM_ENTRIES_MAX,
+  type FormEntry,
+  listFormEntries,
+  PLUGIN_FORM_MAX_BYTES,
+  purgeFormEntries,
+} from "./forms.js";
 export { pluginHeadHosts, pluginHeadTags } from "./head.js";
 export type {
   InstalledAdminRoute,
