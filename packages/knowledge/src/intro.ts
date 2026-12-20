@@ -52,6 +52,8 @@ What the business is and how it sounds. You read it before you write anything.
 - "Use this photo as the cover of the draft." (\`upload_media_to_draft\`)
 - "Use one of my photos on the page." (\`list_media\` shows the photos the site already has; \`search\` finds one by its name or its text)
 - "The text of that photo is wrong." (\`update_media_alt\`: only a photo you uploaded that is not live yet; for any other, tell the owner to change it under Photos)
+- Photos the owner uploads under Photos in the admin panel get smaller copies, so phones load them fast; the
+  photos you upload do not. For a big photo on a page many people visit, ask the owner to upload it there.
 `;
 
 const AFTER_GUIDES = `

@@ -42,6 +42,7 @@ import { Auth } from "../core/auth";
       <nav aria-label="Main">
         <a routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">Home</a>
         <a routerLink="/pages" routerLinkActive="active">Pages</a>
+        <a routerLink="/photos" routerLinkActive="active">Photos</a>
         <a routerLink="/approvals" routerLinkActive="active">Approvals</a>
         @for (link of screens(); track link.plugin + "/" + link.screen.name) {
           <a [routerLink]="['/apps', link.plugin, link.screen.name]" routerLinkActive="active">{{ link.screen.label }}</a>
