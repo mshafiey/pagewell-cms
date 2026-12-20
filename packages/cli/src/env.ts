@@ -1,0 +1,74 @@
+import { randomBytes } from "node:crypto";
+import { existsSync, readFileSync } from "node:fs";
+import { join, resolve } from "node:path";
+import { parseEnv } from "node:util";
+import type { CoreConfig } from "@pagewell/core/ports";
+import { CliError } from "./config.js";
+
+export type Env = Readonly<Record<string, string | undefined>>;
+
+/** The settings the site reads from the environment. Names only here; values never leave `Env`. */
+export const ENV_VARS = [
+  { name: "PAGEWELL_SECRET", required: true, about: "signs sign-ins; 32+ random bytes" },
+  { name: "PUBLIC_URL", required: true, about: "the site's https address" },
+  { name: "PORT", required: false, about: "default 3000" },
+  { name: "PAGEWELL_DATA_DIR", required: false, about: "database and media; default ./data" },
+] as const;
+
+/**
+ * The process environment over the project's `.env` file (the process wins). The file is read by
+ * this program only; its values are never printed.
+ */
+export function readEnv(dir: string, processEnv: Env = process.env): Env {
+  const file = join(dir, ".env");
+  const fromFile = existsSync(file) ? parseEnv(readFileSync(file, "utf8")) : {};
+  return { ...fromFile, ...processEnv };
+}
+
+export const isSet = (env: Env, name: string): boolean => (env[name] ?? "").trim() !== "";
+
+export type SiteSettings = {
+  config: CoreConfig;
+  dataDir: string;
+  port: number;
+  /** Lines to show the person, like a secret made up for this run. */
+  notes: string[];
+};
+
+/** A blank value (like `PORT=` in `.env.example`) means the default. */
+function portOf(value: string | undefined): number {
+  const port = value?.trim() ? Number(value) : 3000;
+  if (!Number.isInteger(port) || port < 1 || port > 65535) {
+    throw new CliError(2, "The port must be a whole number from 1 to 65535.");
+  }
+  return port;
+}
+
+/**
+ * The core settings for a command. `NODE_ENV=production` needs `PAGEWELL_SECRET` and `PUBLIC_URL`;
+ * otherwise the site is local on `http://localhost:<port>` and a missing secret is made up for this run.
+ */
+export function siteSettings(
+  dir: string,
+  env: Env,
+  options: { port?: string; local?: boolean } = {},
+): SiteSettings {
+  const production = !options.local && env.NODE_ENV === "production";
+  const port = portOf(options.port ?? env.PORT);
+  const dataDir = resolve(dir, env.PAGEWELL_DATA_DIR || "data");
+  const missing = ENV_VARS.filter((v) => v.required && !isSet(env, v.name)).map((v) => v.name);
+  if (production && missing.length > 0) {
+    throw new CliError(1, `Missing ${missing.join(", ")}. Run: npx pagewell doctor`);
+  }
+  const notes: string[] = [];
+  let authSecret = env.PAGEWELL_SECRET?.trim() ?? "";
+  if (!authSecret) {
+    authSecret = randomBytes(32).toString("base64url");
+    notes.push("PAGEWELL_SECRET is not set: using a random one, so sign-ins end when this stops.");
+  }
+  const adminOrigin = production
+    ? (env.PUBLIC_URL as string).replace(/\/+$/, "")
+    : `http://localhost:${port}`;
+  const config: CoreConfig = { env: production ? "production" : "local", adminOrigin, authSecret };
+  return { config, dataDir, port, notes };
+}

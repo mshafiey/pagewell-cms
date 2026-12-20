@@ -37,6 +37,25 @@ path with a CSP that allows only its own scripts (ADR 0028).
 Jobs run every 5 minutes on a timer (`scheduler: "external"` turns it off). The caller's address
 comes from the socket; behind a reverse proxy, set `proxyHeader` to the header it sets.
 
+## Owner reset
+
+Lost the owner password and the recovery codes? Someone with access to the host runs, in the
+project folder with the site's settings (`NODE_ENV`, `PAGEWELL_SECRET`, `PUBLIC_URL`, data folder):
+
+```sh
+npx pagewell reset-owner            # add --username <name> when the site has more than one owner
+```
+
+It prints a link that works once for 15 minutes; using it sets a new password, ends every session
+and is audited. A custom server does the same with the ports only:
+
+```ts
+const platform = await createNodePlatform(config, { dataDir: "./data", captcha });
+const link = await createHostResetLink(createDeps(platform, "reset")); // from @pagewell/core
+console.log(link.url); // to the operator's terminal only, never to a log
+platform.close();
+```
+
 ## Exports (`.`)
 
 | Export                                                  | What it does                                         |

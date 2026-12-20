@@ -1,0 +1,35 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "permissions": {
+    "allow": [
+      "Bash(npm run dev)",
+      "Bash(npx pagewell doctor *)",
+      "Bash(npx pagewell doctor)",
+      "Bash(npm run doctor)",
+      "Bash(git status)",
+      "Bash(git diff *)",
+      "Bash(git log *)"
+    ],
+    "ask": [
+      "Bash(npx pagewell setup-link)",
+      "Bash(npx pagewell migrate)",
+      "Bash(npx pagewell jobs *)",
+      "Bash(npm install *)",
+      "Bash(npm uninstall *)"
+    ],
+    "deny": [
+      "Read(.env)",
+      "Read(.env.*)",
+      "Read(!.env.example)",
+      "Edit(.env)",
+      "Edit(.env.*)",
+      "Read(./data/**)",
+      "Edit(./data/**)",
+      "Bash(npx pagewell reset-owner)",
+      "Bash(npx pagewell reset-owner *)",
+      "Bash(env)",
+      "Bash(printenv *)",
+      "Bash(printenv)"
+    ]
+  }
+}

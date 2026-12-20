@@ -177,7 +177,10 @@ describe("sandbox loads", () => {
   it("nothing for a missing photo, and takes its photos back out when the site changed meanwhile", async () => {
     const t = await siteWith(["en"]);
     const html: Assets = { read: async () => new TextEncoder().encode("<!doctype html>").buffer };
-    await expect(startSandbox(t.deps, owner, "company", html)).rejects.toThrow("Sample photo missing");
+    await expect(startSandbox(t.deps, owner, "company", html)).rejects.toMatchObject({
+      code: "conflict",
+      message: expect.stringContaining("set it up without the sample site"),
+    });
     expect(t.storage.files.size).toBe(0);
     let raced = false;
     const racing: Assets = {

@@ -1,0 +1,32 @@
+{
+  "name": "create-pagewell",
+  "version": "0.0.0",
+  "description": "Make a new Pagewell site: npm create pagewell@latest my-site",
+  "license": "AGPL-3.0-only",
+  "type": "module",
+  "bin": {
+    "create-pagewell": "./dist/index.js"
+  },
+  "files": [
+    "dist",
+    "templates",
+    "!dist/.tsbuildinfo",
+    "!dist/**/*.test.*",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=22.18"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/mshafiey/pagewell-cms.git",
+    "directory": "packages/create-pagewell"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "pagewell": {
+    "gzipBudget": 4096
+  }
+}

@@ -21,6 +21,8 @@
     { "path": "packages/server" },
     { "path": "packages/adapter-node" },
     { "path": "packages/plugin-sdk" },
+    { "path": "packages/cli" },
+    { "path": "packages/create-pagewell" },
     { "path": "plugins/analytics" }
   ]
 }
