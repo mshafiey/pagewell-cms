@@ -144,3 +144,19 @@ describe("public site: a plugin form with a switch and its own limit", () => {
     expect((await s.call("POST", ASK, { body: tip, clientIp: "203.0.113.9" })).status).toBe(201);
   });
 });
+
+describe("public site: a closed plugin form", () => {
+  it("is a 404 for bad JSON and for a body over any cap, like a form that does not exist", async () => {
+    const s = await askSite();
+    const raw = (text: string) =>
+      s.call("POST", ASK, {
+        body: new TextEncoder().encode(text).buffer as ArrayBuffer,
+        headers: { "content-type": "application/json" },
+      });
+    expect((await raw("{not json")).status).toBe(404);
+    expect((await raw(`{"x":"${"y".repeat(20_000)}"}`)).status).toBe(404);
+    await s.setFormOn(true);
+    expect((await raw("{not json")).status).toBe(400);
+    expect((await raw(`{"x":"${"y".repeat(20_000)}"}`)).status).toBe(413);
+  });
+});

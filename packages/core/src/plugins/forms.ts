@@ -151,11 +151,11 @@ export function forms(c: Collector): PluginContext["forms"] {
       plugin.publicForms.push({
         name: form.name,
         maxBytes,
-        async submit({ body, deps, human }) {
+        async submit({ readBody, deps, human }) {
           const { settings } = await loadStoredSettings(deps);
           const own = schema ? pluginSettingsIn(settings, plugin.id, schema) : undefined;
           if (!isPluginOn(settings.plugins, plugin.id) || !isOpen(own)) throw offPluginRoute();
-          const envelope = parseOrThrow(PluginFormSubmitSchema, body, "Invalid input");
+          const envelope = parseOrThrow(PluginFormSubmitSchema, await readBody(), "Invalid input");
           const fields = parseOrThrow(form.fields, envelope.fields, "Invalid input");
           refuseMarkup(fields);
           const sender = await human(envelope.captchaToken);

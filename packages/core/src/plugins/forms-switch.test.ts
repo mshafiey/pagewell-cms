@@ -48,7 +48,11 @@ const body = (title: string) => ({ fields: { title }, captchaToken: "x" });
 const sendTo =
   (plugin: typeof switchy) =>
   (t: TestDeps, title: string, ip = "198.51.100.7") =>
-    plugin?.publicForms[0]?.submit({ body: body(title), deps: t.deps, human: async () => ({ ip }) });
+    plugin?.publicForms[0]?.submit({
+      readBody: async () => body(title),
+      deps: t.deps,
+      human: async () => ({ ip }),
+    });
 const rows = async (t: TestDeps, table: string) =>
   (await t.deps.db.all<{ n: number }>(sql`SELECT count(*) AS n FROM ${sql.identifier(table)}`))[0]?.n;
 

@@ -100,7 +100,11 @@ export async function testPlugin(definition: PluginDefinition): Promise<PluginTe
     async send(name, body, ip = "198.51.100.1") {
       const form = plugin.publicForms.find((f) => f.name === name) ?? missing(`form ${name}`);
       const { db, clock, ids, config, log } = t.deps;
-      await form.submit({ body, deps: { db, clock, ids, config, log }, human: async () => ({ ip }) });
+      await form.submit({
+        readBody: async () => body,
+        deps: { db, clock, ids, config, log },
+        human: async () => ({ ip }),
+      });
     },
     async headTags() {
       return pluginHeadTags((await getSettings(t.deps)).settings);

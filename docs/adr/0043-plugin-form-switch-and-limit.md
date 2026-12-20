@@ -24,8 +24,8 @@ Option 2.
 
 - **Switch.** `enabledBy` names a field of the plugin's `settings` whose default is a boolean. The
   start fails for a missing schema, a missing field or another type. While the value is false the form
-  answers like a path that does not exist (404) before the body is parsed, the captcha is asked or
-  a row is written. The same settings query that checks the plugin is on reads it: no extra query,
+  answers like a path that does not exist (404) before the body is read (bad JSON or a body over the
+  cap is a 404 too), the captcha is asked or a row is written. The same settings query that checks the plugin is on reads it: no extra query,
   and a change in the settings counts on the next request, with no restart.
 - **Render helper.** `forms.public` returns a handle with `isOpen(pluginSettings)`; a public route or
   item page passes `call.settings(schema)` and leaves the form out when it is false.
