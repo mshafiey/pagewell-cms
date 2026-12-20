@@ -201,6 +201,17 @@ paragraphs) or `body` (rich text). It is always a draft: the actor needs `posts:
 publishes it. Without `slug` one is made from the title (a short ending when it is taken). An MCP tool
 may call it; the AI then sees the post with `list_posts` and `get_post` like any draft.
 
+### Photos with a form
+
+`photos: { max: 2, maxBytes: 2_000_000, permission: "newsroom:read_tips" }` lets visitors send up to
+`max` (1 to 3) photos with an entry (ADR 0051). The page sends `multipart/form-data`: a `payload` part
+with the usual `{ fields, captchaToken }` JSON and `photo` files. Core keeps JPEG, PNG and WebP only
+(checked by their bytes), removes location and camera data, and stores them privately under
+`plugins/<prefix>/<form>/`, never in the media library. The table needs a `photos TEXT` column;
+`listFormEntries` gives each entry's `photos` (names), people with `permission` see one at
+`GET /api/admin/plugins/<id>/forms/<form>/photos/<name>`, and `purgeFormEntries(deps, form, days)`
+removes the photos with their entries. The entry counts once for the hourly limit.
+
 ## Schema screens
 
 `ctx.screens.add({ name, label, type, fields: screenFields(MyFields) })` gives one of your content
