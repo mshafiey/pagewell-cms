@@ -32,6 +32,8 @@ export function checkItemPage(pluginId: string, page: PluginItemPage<unknown>): 
   if (!BASE.test(base)) fail(pluginId, `invalid page base: ${base}`);
   if (RESERVED_BASES.has(base)) fail(pluginId, `page base ${base} is a core address`);
   if (typeof page.view !== "function") fail(pluginId, `page ${base}: view is not a function`);
+  if (page.filter !== undefined && typeof page.filter !== "function")
+    fail(pluginId, `page ${base}: filter is not a function`);
   if (page.structuredData !== undefined && typeof page.structuredData !== "function")
     fail(pluginId, `page ${base}: structuredData is not a function`);
   const css = page.css ?? "";

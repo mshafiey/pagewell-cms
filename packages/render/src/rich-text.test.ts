@@ -95,6 +95,18 @@ describe("renderRichText", () => {
     );
   });
 
+  it("gives an image the post's own alt, else the media library's alt in the page's language", () => {
+    const image = (alt?: string) => ({
+      type: "image",
+      attrs: { mediaId: "m", ...(alt !== undefined && { alt }) },
+    });
+    const media = { m: { url: "/media/a.webp", alt: "Library words" } };
+    expect(renderRichText(doc(image("Post words")), { media })).toContain('alt="Post words"');
+    expect(renderRichText(doc(image()), { media })).toContain('alt="Library words"');
+    expect(renderRichText(doc(image(" ")), { media })).toContain('alt="Library words"');
+    expect(renderRichText(doc(image()), { media: { m: { url: "/media/a.webp" } } })).toContain('alt=""');
+  });
+
   it("renders embeds as click-to-load players: nothing is asked from the service before the click", () => {
     const embed = (provider: string, embedId: string) => ({ type: "embed", attrs: { provider, embedId } });
     const labels = { video: "Play the video", audio: "Play", note: "Plays here." };
