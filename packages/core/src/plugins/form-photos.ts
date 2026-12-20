@@ -1,7 +1,7 @@
 import { MEDIA_EXTENSIONS, type MediaMimeType } from "@pagewell/schemas";
 import { AppError } from "../errors.js";
 import { sniffMimeType } from "../modules/media/media.rules.js";
-import { stripMetadata } from "../modules/media/media.strip.js";
+import { stripMetadataStrict } from "../modules/media/media.strip.js";
 import type { Storage, StoredObject } from "../ports/storage.js";
 import { type Collector, fail, pluginPrefix } from "./context.js";
 import type { PluginFormPhotos, PluginPublicForm } from "./contract.js";
@@ -59,7 +59,9 @@ export function checkPhotos(files: readonly ArrayBuffer[], photos: FormPhotos | 
       throw photoError("A photo is empty or too large");
     const type = sniffMimeType(new Uint8Array(file, 0, Math.min(file.byteLength, 64)));
     if (!type || !PHOTO_TYPES.has(type)) throw photoError("Photos must be JPEG, PNG or WebP");
-    return { bytes: stripMetadata(file, type), type };
+    const bytes = stripMetadataStrict(file, type); // fails closed: an odd file could keep its GPS
+    if (!bytes) throw photoError("A photo could not be read");
+    return { bytes, type };
   });
 }
 
@@ -79,11 +81,12 @@ export async function storePhotos(
       contentType: p.type,
       cacheControl: "private, no-store",
     });
-  try {
-    await Promise.all(photos.map(put));
-  } catch (e) {
+  // Every write settles before any cleanup, so a slow write cannot land after its delete.
+  const done = await Promise.allSettled(photos.map(put));
+  const failed = done.find((d) => d.status === "rejected");
+  if (failed) {
     await deletePhotos(storage, folder, names); // none left behind when one write fails
-    throw e;
+    throw failed.reason;
   }
   return names;
 }

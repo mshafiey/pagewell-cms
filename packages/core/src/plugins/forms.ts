@@ -98,7 +98,8 @@ const DAY_MS = 86_400_000;
 
 /**
  * Removes a form's entries older than `days` (at least 1), for a plugin's weekly job (ADR 0033), and
- * their photos (ADR 0051; pass the job's deps, which hold `storage`). Returns how many went. One query.
+ * their photos (ADR 0051; pass the job's deps, which hold `storage`). Returns how many went. One query,
+ * two with photos: photos go first, so when storage fails the rows stay and the next run tries again.
  */
 export async function purgeFormEntries(
   deps: { db: Db; clock: { now(): string }; storage?: Storage },
@@ -109,12 +110,19 @@ export async function purgeFormEntries(
     Date.parse(deps.clock.now()) - Math.max(1, Math.trunc(days)) * DAY_MS,
   ).toISOString();
   if (form.photos && !deps.storage) throw new Error(`Form ${form.name} has photos: purge it with storage`);
-  const back = form.photos ? sql`id, photos` : sql`id`;
-  const gone = await deps.db.all<{ id: string; photos?: string | null }>(
-    sql`DELETE FROM ${tableOf(form.table)} WHERE created_at < ${before} RETURNING ${back}`,
+  if (deps.storage && form.photos) {
+    const old = await deps.db.all<{ photos: string | null }>(
+      sql`SELECT photos FROM ${tableOf(form.table)} WHERE created_at < ${before}`,
+    );
+    await deletePhotos(
+      deps.storage,
+      form.photos.folder,
+      old.flatMap((r) => photoNames(r.photos)),
+    );
+  }
+  const gone = await deps.db.all<{ id: string }>(
+    sql`DELETE FROM ${tableOf(form.table)} WHERE created_at < ${before} RETURNING id`,
   );
-  const names = gone.flatMap((r) => photoNames(r.photos));
-  if (deps.storage && form.photos) await deletePhotos(deps.storage, form.photos.folder, names);
   return gone.length;
 }
 

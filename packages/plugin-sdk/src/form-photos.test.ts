@@ -17,7 +17,25 @@ const Tip = z.strictObject({ what: plainText(200) });
 const TABLE = `CREATE TABLE cam_tips (id TEXT PRIMARY KEY, data TEXT NOT NULL, ip_hash TEXT NOT NULL,
   created_at TEXT NOT NULL, photos TEXT);
 CREATE INDEX cam_tips_sender ON cam_tips (ip_hash, created_at);`;
-const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0x0d, 73, 72, 68, 82]);
+const chunk = (type: string, data: number[]) => [
+  0,
+  0,
+  0,
+  data.length,
+  ...[...type].map((c) => c.charCodeAt(0)),
+  ...data,
+  0,
+  0,
+  0,
+  0,
+];
+/** A whole (tiny) PNG: signature, IHDR, IDAT and IEND, so the metadata check can read it to the end. */
+const PNG = new Uint8Array([
+  ...[0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a],
+  ...chunk("IHDR", [0, 0, 0, 1, 0, 0, 0, 1, 8, 6, 0, 0, 0]),
+  ...chunk("IDAT", [1, 2]),
+  ...chunk("IEND", []),
+]);
 const photo = () => PNG.slice().buffer;
 
 let store: FormStore<z.infer<typeof Tip>> | undefined;
@@ -71,6 +89,17 @@ describe("photos with a visitor form", () => {
     await send(t);
     t.clock.advance(31 * 86_400_000);
     expect(await purgeFormEntries(t.deps, store as NonNullable<typeof store>, 30)).toBe(1);
+    expect(t.storage.files.size).toBe(0);
+  });
+
+  it("stay with their entry when storage fails during a purge, so the next purge tries again", async () => {
+    await send(t);
+    t.clock.advance(31 * 86_400_000);
+    const form = store as NonNullable<typeof store>;
+    const down = { ...t.storage, delete: () => Promise.reject(new Error("storage down")) };
+    await expect(purgeFormEntries({ ...t.deps, storage: down }, form, 30)).rejects.toThrow(/storage down/);
+    expect(await listFormEntries(t.deps, form)).toHaveLength(1);
+    expect(await purgeFormEntries(t.deps, form, 30)).toBe(1);
     expect(t.storage.files.size).toBe(0);
   });
 
