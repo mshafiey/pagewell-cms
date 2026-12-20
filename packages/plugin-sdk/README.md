@@ -78,11 +78,17 @@ page: {
 - `view` returns only what visitors may see. The theme draws `item` with the theme rules: text is
   escaped, a field ending in `Html` is dropped, a rich-text field `x` becomes `xHtml`, an object with
   a `mediaId` gets its `photo` (with `srcset`), and a `url` or `href` stays only as a site path or an
-  http(s) link. `title`, `description` and `image` (a media id) fill the SEO and Open Graph tags.
+  http(s) link. An `alt` next to the `mediaId` (pick the page's language in `view`) wins over the
+  media library's alt text; without one the library's alt in the page's language is used. `title`, `description` and `image` (a media id) fill the SEO and Open Graph tags.
 - `view` may read other published items with `read` (`item`, `list` with `where`, `count`, `byIds`),
   at most 4 times. `itemLocale: "main"` is for items that hold every language, saved in the main one.
 - The theme's own `item-<base>.html` and `items-<base>.html` win over the plugin's templates. The list
   shows `perPage` items (at most 50, default 12) at `/<locale>/<base>/` and `/<locale>/<base>/<n>/`.
+- `filter({ settings })` decides from your settings which published items have pages: return
+  `{ field, equals }` or `{ field, not }` on a top-level field (e.g. `{ field: "status", not: "sold" }`
+  while a "hide sold" setting is on), or `null` for all. The rule runs in the query of the item page,
+  the list (its count and pager) and the sitemap, so they always agree. Site search still finds such
+  an item until it is unpublished.
 - `base` is lowercase letters, digits and hyphens, not a core word (`category`, `search`, …) and not
   used by another content type; a clash fails the start. While the plugin is on, its list wins over a
   core page with the same slug.
@@ -95,6 +101,23 @@ and `css` (logical properties only) draw it unless the site's theme has its own 
 While the plugin is off, its sections show nothing (ADR 0031). `description` (one line, at most 200
 characters) and `sample` (one `data` object `fields` accepts, checked at start) are what the AI's design
 tools show: the "pages" guide and `get_theme` list the block with its fields (ADR 0044).
+
+### Block-data loaders
+
+A block can fill itself from published content when its page is drawn (ADR 0047):
+
+```ts
+load: {
+  adds: "posts: the newest posts of the section's category (title, url, date, photo)",
+  run: async ({ data, read }) => ({ posts: await read.posts({ categoryId: data.categoryId, limit: 4 }) }),
+},
+```
+
+`read` has the item reader and `posts`, `postsByCategory` (many sections in one query) and `postsByIds`
+(posts an editor picked), published only, in the page's language. All loaders of a page share
+`BLOCK_LOAD_READS` (6) reads; a loader that throws or reads too much leaves its section its own fields.
+The result joins the section's fields with the item-view rules (text escaped, links checked, a `mediaId`
+gets its `photo`). `adds` tells the AI's design tools which fields the loader fills in.
 
 ## Themes
 
@@ -126,7 +149,7 @@ limit). The start fails for a field that is not a boolean setting or a `perHour`
 ## Post drafts
 
 `createPostDraft(deps, actor, input)` makes a core post draft from the plugin's own data, e.g. a reader's
-tip (ADR 0047). `input` has `categoryId`, `tagIds`, `coverMediaId` (media library ids) and `translations`
+tip (ADR 0048). `input` has `categoryId`, `tagIds`, `coverMediaId` (media library ids) and `translations`
 with `locale`, `title`, optional `slug` and `summary`, and `bodyText` (plain text; blank lines part
 paragraphs) or `body` (rich text). It is always a draft: the actor needs `posts:create`, and a person
 publishes it. Without `slug` one is made from the title (a short ending when it is taken). An MCP tool

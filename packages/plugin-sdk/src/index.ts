@@ -1,6 +1,11 @@
 // `@pagewell/plugin-sdk`: what a plugin imports (ADR 0029). A thin layer: the contract lives in
 // `@pagewell/core/plugins`, so core and plugins can never disagree on it.
 export {
+  BLOCK_LOAD_READS,
+  BLOCK_POSTS_MAX,
+  type BlockLoadCall,
+  type BlockPost,
+  type BlockReader,
   CORE_VERSION,
   type ContentType,
   createPostDraft,
@@ -10,6 +15,7 @@ export {
   getItem,
   ITEM_VIEW_READS,
   type ItemFilter,
+  type ItemFilterCall,
   type ItemQuery,
   type ItemReader,
   type ItemView,

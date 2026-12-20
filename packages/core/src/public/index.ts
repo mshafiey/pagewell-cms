@@ -18,6 +18,7 @@ export {
   type ItemPageView,
   itemListPageCount,
   itemLocaleFor,
+  itemPageFilter,
   viewItem,
 } from "../modules/items/items.pages.js";
 export { listLiveItemSlugs } from "../modules/items/items.public.js";

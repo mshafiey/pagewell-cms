@@ -17,6 +17,13 @@ export {
   saveItemDraft,
   unpublishItem,
 } from "../modules/items/items.service.js";
+export {
+  BLOCK_LOAD_READS,
+  BLOCK_POSTS_MAX,
+  type BlockLoadCall,
+  type BlockPost,
+  type BlockReader,
+} from "../modules/live/block-data.js";
 export { createPostDraft } from "../modules/posts/posts.drafts.js";
 export type { PluginPermission } from "../permissions/permissions.js";
 export { themeWithBlocks } from "./blocks.js";
@@ -25,6 +32,7 @@ export {
   type ContentType,
   definePlugin,
   type FormStore,
+  type ItemFilterCall,
   type ItemView,
   type ItemViewCall,
   type JsonAnswer,

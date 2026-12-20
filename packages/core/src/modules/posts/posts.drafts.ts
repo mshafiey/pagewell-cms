@@ -13,7 +13,7 @@ import { AppError } from "../../errors.js";
 import { parseOrThrow } from "../../plugins/parse.js";
 import { createPost } from "./posts.service.js";
 
-// Post drafts made by plugin code (ADR 0047): a plugin turns its own data (a reader's tip, an
+// Post drafts made by plugin code (ADR 0048): a plugin turns its own data (a reader's tip, an
 // enquiry) into a core post draft through the same service, rights and checks as the admin and the
 // AI. Never a publish: the post starts as a draft and a person makes it live.
 

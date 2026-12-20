@@ -30,6 +30,8 @@ createPluginRegistry([
   withSetup("plain", (ctx) => {
     const block = { label: "Note", description: "One short note.", fields: titled };
     ctx.blocks.add({ ...block, name: "note", sample: { title: "Open late" }, template: "<p>{{title}}</p>" });
+    const load = { adds: "posts: the newest posts (title, url)", run: async () => ({ posts: [] }) };
+    ctx.blocks.add({ ...block, name: "feed", sample: { title: "News" }, template: "<p>{{title}}</p>", load });
   }),
 ]);
 
@@ -50,6 +52,12 @@ describe("the AI's design list of plugin blocks and themes", () => {
 
   it("names the sample's fields when the block's parser is not a Zod schema", () => {
     expect(pluginDesign({ plain: "on" }).blocks[0]?.fields).toBe("title");
+  });
+
+  it("says what a block's loader adds, and nothing for a block without one", () => {
+    const [note, feed] = pluginDesign({ plain: "on" }).blocks;
+    expect(note).not.toHaveProperty("adds");
+    expect(feed?.adds).toBe("posts: the newest posts (title, url)");
   });
 
   it("shows a theme of a plugin that is on with its id, name and description", () => {

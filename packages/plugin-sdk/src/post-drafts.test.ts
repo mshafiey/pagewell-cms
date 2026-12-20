@@ -4,7 +4,7 @@ import { z } from "zod";
 import { createPostDraft, definePlugin } from "./index.js";
 import { aiAs, personAs, testPlugin } from "./testing.js";
 
-// A plugin turns its own data into a core post draft (ADR 0047); its MCP tool makes drafts only.
+// A plugin turns its own data into a core post draft (ADR 0048); its MCP tool makes drafts only.
 const desk = definePlugin({
   id: "desk",
   version: "1.0.0",

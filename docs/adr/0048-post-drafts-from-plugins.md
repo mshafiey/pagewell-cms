@@ -1,4 +1,4 @@
-# 0047 Post drafts from plugins
+# 0048 Post drafts from plugins
 
 - Status: proposed
 - Date: 2026-12-20
