@@ -7,6 +7,7 @@ import type { PluginDefinition } from "./contract.js";
 import { registerPluginHead } from "./head.js";
 import type { InstalledPlugin, PluginRegistry } from "./installed.js";
 import { checkPluginMigrations } from "./migrations.js";
+import { checkPluginSettings, settingsRoutes } from "./settings.js";
 import { CORE_VERSION, satisfiesCaret } from "./version.js";
 
 /** Runs `setup` once and keeps what it registered. After that the context is closed. */
@@ -15,6 +16,7 @@ function install(def: PluginDefinition): InstalledPlugin {
   const plugin: InstalledPlugin = {
     ...{ id, version, requires, plan, about, migrations: def.migrations ?? [] },
     ...(settings && { settings }),
+    settingsFields: settings ? [...(def.settingsFields ?? [])] : [],
     hooks: [],
     adminRoutes: [],
     publicRoutes: [],
@@ -32,20 +34,20 @@ function install(def: PluginDefinition): InstalledPlugin {
   const permissions = new Set<string>([...CORE_PERMISSIONS, ...def.permissions.map((p) => p.permission)]);
   const seen = new Set<string>();
   let open = true;
-  def.setup(
-    context({
-      plugin,
-      claim(key) {
-        if (!open) fail(id, "register only inside setup()");
-        if (key && seen.has(key)) fail(id, `registered twice: ${key}`);
-        if (key) seen.add(key);
-      },
-      known(permission) {
-        if (!permissions.has(permission)) fail(id, `unknown permission: ${permission}`);
-      },
-    }),
-  );
+  const claim = (key?: string) => {
+    if (!open) fail(id, "register only inside setup()");
+    if (key && seen.has(key)) fail(id, `registered twice: ${key}`);
+    if (key) seen.add(key);
+  };
+  // Core's settings routes are claimed first, so a plugin route on the same path is refused.
+  const ownRoutes = settingsRoutes(plugin);
+  for (const route of ownRoutes) claim(`admin route ${route.method} ${route.path}`);
+  const known = (permission: string) => {
+    if (!permissions.has(permission)) fail(id, `unknown permission: ${permission}`);
+  };
+  def.setup(context({ plugin, claim, known }));
   open = false;
+  plugin.adminRoutes.push(...ownRoutes);
   return plugin;
 }
 
@@ -65,6 +67,7 @@ function checkManifest(def: PluginDefinition, prefixes: readonly string[], coreV
     }
   }
   checkPluginMigrations(def.id, def.migrations ?? []);
+  checkPluginSettings(def);
   return prefix;
 }
 

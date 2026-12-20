@@ -1,6 +1,7 @@
 import { PluginAdminExtensionSchema } from "@pagewell/schemas";
 import { AppError } from "../errors.js";
 import { itemReader } from "../modules/items/items.public.js";
+import { loadStoredSettings } from "../modules/settings/settings.load.js";
 import { isAiSafe, requirePermission } from "../permissions/permissions.js";
 import { blocks } from "./blocks.js";
 import type { PluginConfig, PluginContext, PluginDeps, PluginHookHandler } from "./contract.js";
@@ -11,7 +12,9 @@ import { jobs } from "./jobs.js";
 import { parseOrThrow } from "./parse.js";
 import { samples } from "./samples.js";
 import { screens } from "./screens.js";
-import { offPluginRoute, pluginIsOn, pluginIsOnForVisitors } from "./state-check.js";
+import { pluginSettingsIn } from "./settings.js";
+import { isPluginOn } from "./state.js";
+import { offPluginRoute, pluginIsOn } from "./state-check.js";
 import { themes } from "./themes.js";
 
 const METHODS = new Set(["GET", "POST", "PUT", "DELETE"]);
@@ -71,10 +74,18 @@ function routes({ plugin, claim, known }: Collector): PluginContext["routes"] {
       plugin.publicRoutes.push({
         path: route.path,
         async run({ params, query, deps }) {
-          if (!(await pluginIsOnForVisitors(deps, plugin.id))) throw offPluginRoute();
+          // One settings query answers both: is the plugin on, and what are its settings.
+          const { settings } = await loadStoredSettings(deps);
+          if (!isPluginOn(settings.plugins, plugin.id)) throw offPluginRoute();
           const { clock, log } = deps;
           const config = pluginConfig(deps.config);
-          return route.handler({ params, query, read: itemReader(deps.db), deps: { clock, config, log } });
+          return route.handler({
+            params,
+            query,
+            read: itemReader(deps.db),
+            settings: (schema) => pluginSettingsIn(settings, plugin.id, schema),
+            deps: { clock, config, log },
+          });
         },
       });
     },

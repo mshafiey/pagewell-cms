@@ -64,6 +64,8 @@ export type PluginPublicRoute = {
     params: Record<string, string>;
     query: URLSearchParams;
     read: ItemReader;
+    /** The plugin's settings parsed by `schema` (the defaults when unset). Return only what visitors may see. */
+    settings<T>(schema: Parser<T>): T;
     deps: Pick<PublicDeps, "clock" | "log"> & { config: PluginConfig };
   }): Promise<JsonAnswer | null>;
 };
@@ -187,7 +189,7 @@ export type PluginHeadDef = {
   /** Hosts its scripts send to (CSP `connect-src`). */
   connectHosts?: readonly string[];
   /**
-   * The tags for this site, from the plugin's settings (parsed by its `settings` schema; `undefined`
+   * The tags for this site, from the plugin's settings (parsed by its `settings` schema; its defaults
    * when unset or invalid). Runs for every page drawn: pure and quick, no I/O.
    */
   tags(settings: unknown): readonly HeadTag[];
@@ -220,11 +222,11 @@ export type PluginContext = {
   jobs: { add(job: PluginJob): void };
   guides: { add(guide: PluginGuide): void };
   screens: { add(screen: PluginScreenDef): void };
+  head: { add(def: PluginHeadDef): void };
   /**
    * Example items of one of the plugin's content types: the sandbox loads them, published, with the
    * sample site while the plugin is on, and removes them when the sandbox stops.
    */
-  head: { add(def: PluginHeadDef): void };
   samples: { add<T>(type: ContentType<T>, items: readonly PluginSampleItem<T>[]): void };
   admin: { extension(extension: PluginAdminExtension): void };
 };
@@ -234,8 +236,14 @@ export type PluginDefinition = PluginManifest & {
   about: PluginAbout;
   /** New permissions and the built-in roles that get them. Resource = the plugin prefix. */
   permissions: readonly PluginPermission[];
-  /** Zod schema of the plugin's own settings (`settings.pluginSettings.<id>`). */
+  /**
+   * Zod object schema of the plugin's own settings (`settings.pluginSettings.<id>`, ADR 0039). Every
+   * field has a default, so `{}` parses. Owners and admins change them at `/settings`; the AI cannot.
+   * Never a secret: an API key or password does not belong here (any admin reads them).
+   */
   settings?: Parser;
+  /** The admin panel's settings form, from `screenFields(schema)`. Fields not listed keep their value. */
+  settingsFields?: readonly PluginScreenField[];
   /** The plugin's own tables, for private data. Every object name starts with `<prefix>_`. */
   migrations?: readonly Migration[];
   /** Called once at start, also for plugins that are off. Registers only, no I/O. */

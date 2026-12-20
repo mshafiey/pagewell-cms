@@ -69,7 +69,8 @@ describe("what plugin code gets", () => {
     attachPluginHooks(registry, t.deps);
     await t.deps.hooks.emit("content:afterChange", change);
     for (const plugin of registry) {
-      for (const r of plugin.adminRoutes)
+      // Core's own settings routes are people-only and give plugin code nothing.
+      for (const r of plugin.adminRoutes.filter((r) => r.path !== "/settings"))
         await r.run({ body: undefined, params: {}, deps: t.deps, actor: editor });
       for (const r of plugin.publicRoutes)
         await r.run({ params: {}, query: new URLSearchParams(), deps: t.deps });

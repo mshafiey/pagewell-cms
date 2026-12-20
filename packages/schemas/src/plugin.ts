@@ -82,7 +82,7 @@ export const PluginAboutSchema = z.strictObject({
 });
 export type PluginAbout = z.infer<typeof PluginAboutSchema>;
 
-/** One plugin this site may have, as the admin panel sees it. `admin` and `screens` are empty while the plugin is off. */
+/** One plugin this site may have, as the admin panel sees it. `admin`, `screens` and `settings` are empty while it is off. */
 export const PluginInfoSchema = z.object({
   id: PluginIdSchema,
   about: PluginAboutSchema,
@@ -92,5 +92,7 @@ export const PluginInfoSchema = z.object({
   admin: z.array(PluginAdminExtensionSchema),
   /** Schema screens; empty while the plugin is off. */
   screens: z.array(PluginScreenSchema),
+  /** The settings form (`/apps/<id>/settings`); empty while the plugin is off or has none. */
+  settings: z.array(PluginScreenFieldSchema),
 });
 export type PluginInfo = z.infer<typeof PluginInfoSchema>;

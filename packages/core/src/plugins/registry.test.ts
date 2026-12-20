@@ -16,6 +16,8 @@ describe("createPluginRegistry", () => {
     expect(plugin?.adminRoutes.map((r) => `${r.method} ${r.path}`)).toEqual([
       "GET /things/:id",
       "POST /things",
+      "GET /settings",
+      "PUT /settings",
     ]);
     expect(plugin?.publicRoutes.map((r) => r.path)).toEqual(["/things"]);
     expect(plugin?.mcpTools.map((t) => t.name)).toEqual(["tinya_draft_thing"]);

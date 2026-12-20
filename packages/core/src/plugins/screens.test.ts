@@ -45,6 +45,8 @@ describe("plugin schema screens", () => {
       "POST /screens/things/items screeny:edit_draft",
       "POST /screens/things/items/:id/publish screeny:publish",
       "POST /screens/things/items/:id/unpublish screeny:publish",
+      "GET /settings settings:manage",
+      "PUT /settings settings:manage",
     ]);
   });
 

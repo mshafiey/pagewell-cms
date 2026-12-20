@@ -4,6 +4,7 @@ import type {
   PluginAdminExtension,
   PluginManifest,
   PluginScreen,
+  PluginScreenField,
 } from "@pagewell/schemas";
 import type { Actor } from "../actor.js";
 import type { PluginBlockEntry } from "../blocks/plugin-blocks.js";
@@ -67,6 +68,8 @@ export type InstalledMcpTool = {
 export type InstalledPlugin = PluginManifest & {
   about: PluginAbout;
   settings?: Parser;
+  /** The admin settings form; empty without a settings schema. */
+  settingsFields: PluginScreenField[];
   migrations: readonly Migration[];
   hooks: { event: keyof HookEvents & string; handler: PluginHookHandler<never> }[];
   adminRoutes: InstalledAdminRoute[];

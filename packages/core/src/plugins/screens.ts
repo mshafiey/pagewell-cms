@@ -1,4 +1,9 @@
-import { type Permission, type PluginScreen, PluginScreenSchema } from "@pagewell/schemas";
+import {
+  type Permission,
+  type PluginScreen,
+  type PluginScreenField,
+  PluginScreenSchema,
+} from "@pagewell/schemas";
 import type { Actor } from "../actor.js";
 import {
   getItem,
@@ -61,6 +66,15 @@ function screenRoutes(name: string, type: ContentType): ScreenRoute[] {
   ];
 }
 
+/** Field keys are unique, and `choices` go with `choice` only (a screen's form or a settings form). */
+export function checkScreenFields(id: string, what: string, fields: readonly PluginScreenField[]): void {
+  if (new Set(fields.map((f) => f.key)).size !== fields.length)
+    fail(id, `${what}: a field key is used twice`);
+  for (const f of fields) {
+    if ((f.kind === "choice") !== Boolean(f.choices)) fail(id, `${what}: choices go with choice`);
+  }
+}
+
 /**
  * `screens.add`: an admin screen for one of the plugin's own content types. Core adds its routes
  * under `/screens/<name>/items` with the type's permissions and the plugin-on check; the admin
@@ -74,13 +88,9 @@ export function screens({ plugin, claim }: Collector): PluginContext["screens"] 
       const screen: PluginScreen = parsed.data;
       if (!plugin.contentTypes.includes(type))
         fail(plugin.id, `screen ${screen.name}: register its content type first`);
-      const keys = new Set(screen.fields.map((f) => f.key));
-      if (keys.size !== screen.fields.length)
-        fail(plugin.id, `screen ${screen.name}: a field key is used twice`);
-      for (const f of screen.fields) {
-        if ((f.kind === "choice") !== Boolean(f.choices))
-          fail(plugin.id, `screen ${screen.name}: choices go with choice`);
-      }
+      // The admin panel's settings form lives at `/apps/<plugin id>/settings`.
+      if (screen.name === "settings") fail(plugin.id, "the screen name settings is taken");
+      checkScreenFields(plugin.id, `screen ${screen.name}`, screen.fields);
       claim(`screen ${screen.name}`);
       plugin.screens.push(screen);
       for (const route of screenRoutes(screen.name, type)) {

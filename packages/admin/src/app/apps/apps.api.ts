@@ -10,11 +10,26 @@ export type ItemDraft = { id?: string; locale: Locale; slug: string; data: Recor
 const enc = encodeURIComponent;
 const base = (plugin: string, screen: string) => `plugins/${enc(plugin)}/screens/${enc(screen)}/items`;
 
+/** The apps of this site, with the screens and settings form of each app that is on. */
+export const listApps = async (api: Api): Promise<PluginInfo[]> =>
+  (await api.get<{ items: PluginInfo[] }>("plugins")).items;
+
+export const screenLinks = (apps: PluginInfo[]): ScreenLink[] =>
+  apps.flatMap((p) => p.screens.map((screen) => ({ plugin: p.id, screen })));
+
 /** Every schema screen of the apps that are on (an app that is off lists none). */
-export async function listScreens(api: Api): Promise<ScreenLink[]> {
-  const { items } = await api.get<{ items: PluginInfo[] }>("plugins");
-  return items.flatMap((p) => p.screens.map((screen) => ({ plugin: p.id, screen })));
-}
+export const listScreens = async (api: Api): Promise<ScreenLink[]> => screenLinks(await listApps(api));
+
+/** The apps that are on and have a settings form. */
+export const settingsApps = (apps: PluginInfo[]): PluginInfo[] => apps.filter((p) => p.settings.length > 0);
+
+type SettingsAnswer = { values: Record<string, unknown> };
+const settingsPath = (plugin: string) => `plugins/${enc(plugin)}/settings`;
+
+export const readAppSettings = (api: Api, plugin: string) => api.get<SettingsAnswer>(settingsPath(plugin));
+
+export const saveAppSettings = (api: Api, plugin: string, values: Record<string, unknown>) =>
+  api.put<SettingsAnswer>(settingsPath(plugin), values);
 
 export const findScreen = (links: ScreenLink[], plugin: string, name: string) =>
   links.find((l) => l.plugin === plugin && l.screen.name === name)?.screen ?? null;

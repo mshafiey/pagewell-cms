@@ -43,3 +43,4 @@ Each lasting design choice has one short record here (ADR 0001). Copy
 | [0036](0036-plugin-schema-screens.md)                       | Plugin schema screens                                         | proposed |
 | [0037](0037-plugin-sandbox-samples.md)                      | Plugin sandbox samples                                        | proposed |
 | [0038](0038-plugin-page-head-tags.md)                       | Plugin page-head tags                                         | proposed |
+| [0039](0039-plugin-settings.md)                             | Plugin settings                                               | proposed |

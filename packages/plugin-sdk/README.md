@@ -53,8 +53,8 @@ export const faq = definePlugin({
 });
 ```
 
-The full example with an admin publish route, a guide, a page block, a theme, a job and a visitor
-form is
+The full example with an admin publish route, a guide, a page block, a theme, a job, settings and a
+visitor form is
 `src/faq-example.test-utils.ts`.
 
 ## Page blocks
@@ -108,6 +108,20 @@ while your plugin is on, e.g. a counter script. Only three kinds exist: an `http
 from your declared hosts, which the page CSP allows; `tags` gets your parsed settings and runs for
 every page, so keep it pure (ADR 0038). `testPlugin(...).headTags()` shows what pages get.
 
+## Settings
+
+Give the definition `settings: MySettings`, a Zod object whose every field has a default (`{}` must
+parse; the start fails otherwise), and `settingsFields: screenFields(MySettings)` for the form. Core
+keeps the values in the site settings and serves `GET` and `PUT /api/admin/plugins/<id>/settings`:
+owners and admins only (`settings:manage`), checked by your schema, audited, a 404 while the plugin
+is off. The admin panel draws the form at `/apps/<id>/settings`; fields you leave out of the form
+keep their value. Read them typed with `readPluginSettings(deps, "<id>", MySettings)` in admin routes,
+tools, jobs and hooks, and with `settings(MySettings)` in a public route's call (return only what
+visitors may see). The AI has no tool to read or change them (ADR 0039).
+
+**Never a secret.** Settings are plain data any owner or admin reads and the backup copies: no API
+key, password or token that grants access. Plugin code gets no server secret either (`PluginDeps`).
+
 ## Exports
 
 | Export                                                                  | What it does                                             |
@@ -116,6 +130,7 @@ every page, so keep it pure (ADR 0038). `testPlugin(...).headTags()` shows what 
 | `saveItemDraft`, `publishItem`, `unpublishItem`, `getItem`, `listItems` | Items of the plugin's content types in the core store    |
 | `listFormEntries`                                                       | The newest entries of a visitor form                     |
 | `screenFields`                                                          | The form fields of a schema screen, from a Zod object    |
+| `readPluginSettings`                                                    | The plugin's settings, parsed by its schema              |
 | `CORE_VERSION`                                                          | The plugin API version `requires` is checked against     |
 
 ## Exports (`./testing`)

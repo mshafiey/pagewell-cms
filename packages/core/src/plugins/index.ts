@@ -62,5 +62,6 @@ export {
   pluginTools,
 } from "./runtime.js";
 export { PLUGIN_SAMPLE_MAX, type PluginSampleSet, pluginSamples } from "./samples.js";
+export { readPluginSettings } from "./settings.js";
 export { isPluginOn } from "./state.js";
 export { CORE_VERSION, satisfiesCaret } from "./version.js";
