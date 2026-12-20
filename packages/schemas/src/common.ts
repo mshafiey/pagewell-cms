@@ -58,6 +58,19 @@ export function requiredText(max: number) {
   return wordsField(safeText(max).refine((s) => s.length > 0, "Required"));
 }
 
+// A tag, end tag, comment or declaration starts with `<` and then a letter, `/`, `!` or `?`.
+const MARKUP = /<[a-z/!?]/i;
+
+/** True when text holds something a browser could read as markup. Plain `a < b` is fine. */
+export const hasMarkup = (s: string): boolean => MARKUP.test(s);
+
+/** Required single-line text a visitor sends: trimmed, plain text only (raw HTML is never stored). */
+export function plainText(max: number) {
+  return safeText(max)
+    .refine((s) => s.length > 0, "Required")
+    .refine((s) => !hasMarkup(s), "Plain text only, no HTML");
+}
+
 /** Optional single-line text, trimmed; may be empty. */
 export function optionalText(max: number) {
   return wordsField(safeText(max).optional());

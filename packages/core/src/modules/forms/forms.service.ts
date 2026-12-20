@@ -12,7 +12,7 @@ type FormDeps = Pick<Deps, "db" | "clock" | "ids" | "config">;
 /** The sender as the server sees them. The IP is only hashed, never stored. */
 export type FormSender = { ip: string | undefined };
 
-/** Messages one sender may leave per hour (contact and newsletter together). */
+/** Messages one sender may leave per hour in one store (core contact and newsletter share one). */
 export const FORM_LIMIT_PER_HOUR = 5;
 const HOUR_MS = 3_600_000;
 
@@ -23,15 +23,31 @@ const HOUR_MS = 3_600_000;
 const formIpHash = (secret: string, ip: string | undefined, now: string) =>
   keyedHash(secret, "form-ip", `${ipRateKey(ip)}|${now.slice(0, 10)}`);
 
-/** The sender's IP hash, after checking they are under the hourly limit. One query. */
-async function senderHash(deps: FormDeps, sender: FormSender, now: string) {
+/** Counts what one sender (by IP hash) left since a time: the store of the form being sent. */
+export type CountSince = (ipHash: string, since: string) => Promise<number>;
+
+/**
+ * The sender's IP hash, after checking they are under the hourly limit of the store `count` reads.
+ * One query. Plugin visitor forms use it with their own table.
+ */
+export async function senderHash(
+  deps: Pick<FormDeps, "config">,
+  sender: FormSender,
+  now: string,
+  count: CountSince,
+): Promise<string> {
   const ipHash = await formIpHash(deps.config.authSecret, sender.ip, now);
   const since = new Date(Date.parse(now) - HOUR_MS).toISOString();
-  if ((await countMessagesSince(deps.db, ipHash, since)) >= FORM_LIMIT_PER_HOUR) {
+  if ((await count(ipHash, since)) >= FORM_LIMIT_PER_HOUR) {
     throw new AppError("rate_limited", "Too many messages");
   }
   return ipHash;
 }
+
+const countIn =
+  (deps: FormDeps): CountSince =>
+  (ipHash, since) =>
+    countMessagesSince(deps.db, ipHash, since);
 
 /**
  * Stores one contact message. A filled trap field looks like success but stores nothing, so a
@@ -40,7 +56,7 @@ async function senderHash(deps: FormDeps, sender: FormSender, now: string) {
 export async function submitContact(deps: FormDeps, input: ContactSubmit, sender: FormSender): Promise<void> {
   if (input.website) return;
   const now = deps.clock.now();
-  const ipHash = await senderHash(deps, sender, now);
+  const ipHash = await senderHash(deps, sender, now, countIn(deps));
   await insertMessage(deps.db, {
     id: deps.ids.newId(),
     name: input.name,
@@ -64,7 +80,7 @@ export async function submitNewsletter(
 ): Promise<void> {
   if (input.website) return;
   const now = deps.clock.now();
-  const ipHash = await senderHash(deps, sender, now);
+  const ipHash = await senderHash(deps, sender, now, countIn(deps));
   await insertMessage(deps.db, {
     id: deps.ids.newId(),
     kind: "newsletter",

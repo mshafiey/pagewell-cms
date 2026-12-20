@@ -53,7 +53,8 @@ export const faq = definePlugin({
 });
 ```
 
-The full example with an admin publish route, a guide, a page block, a theme and a job is
+The full example with an admin publish route, a guide, a page block, a theme, a job and a visitor
+form is
 `src/faq-example.test-utils.ts`.
 
 ## Page blocks
@@ -75,12 +76,22 @@ preview; a person makes it live with Apply (ADR 0032).
 runner: `run` on every call (every few minutes; keep it small), `week` once a week. A job runs only
 while the plugin is on and never gets the server secret (ADR 0033).
 
+## Visitor forms
+
+`ctx.forms.public({ name, fields, table, maxBytes })` takes visitors' entries at
+`POST /api/public/plugins/<id>/forms/<name>` as `{ fields, captchaToken }`. Core checks the size,
+the Origin, the captcha, a hidden trap field and an hourly limit per sender, then stores the
+parsed `fields` in `table`: a `<prefix>_*` table your migration creates with `id`, `data`,
+`ip_hash` and `created_at` columns. Read entries with `listFormEntries(deps, form)`; remove old ones with
+`purgeFormEntries(deps, form, days)` from a weekly job (ADR 0030).
+
 ## Exports
 
 | Export                                                                  | What it does                                             |
 | ----------------------------------------------------------------------- | -------------------------------------------------------- |
 | `definePlugin` and contract types                                       | The plugin definition and what `setup(ctx)` may register |
 | `saveItemDraft`, `publishItem`, `unpublishItem`, `getItem`, `listItems` | Items of the plugin's content types in the core store    |
+| `listFormEntries`                                                       | The newest entries of a visitor form                     |
 | `CORE_VERSION`                                                          | The plugin API version `requires` is checked against     |
 
 ## Exports (`./testing`)
@@ -88,7 +99,7 @@ while the plugin is on and never gets the server secret (ADR 0033).
 Needs Node (an in-memory `node:sqlite` database). `testPlugin(definition)` installs the plugin with
 the real start checks, migrates core and the plugin, and returns helpers that go through the same
 guards as the server: `turnOn()`, `admin(method, path, { actor, body })`, `visit(path, query)`,
-`tool(name, input, actor)`, `job(name)`. `personAs(role)` and `aiAs(role)` make actors.
+`tool(name, input, actor)`, `job(name)`, `send(form, body, ip)`. `personAs(role)` and `aiAs(role)` make actors.
 
 ## Rules a plugin follows
 

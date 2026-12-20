@@ -14,14 +14,16 @@ describe("the example plugin", () => {
     await t.turnOn();
   });
 
-  it("adds a content type, a public route, an admin route, an MCP tool and a guide", () => {
+  it("adds a content type, a public route, admin routes, an MCP tool, a guide and a form", () => {
     expect(t.plugin.contentTypes.map((c) => c.id)).toEqual(["faq:question"]);
     expect(t.plugin.publicRoutes.map((r) => r.path)).toEqual(["/questions"]);
     expect(t.plugin.adminRoutes.map((r) => `${r.method} ${r.path}`)).toEqual([
       "POST /questions/:id/publish",
+      "GET /asked",
       "POST /themes/plain",
     ]);
     expect(t.plugin.themes.map((x) => x.id)).toEqual(["faq:plain"]);
+    expect(t.plugin.publicForms.map((f) => f.name)).toEqual(["ask"]);
     expect(t.plugin.mcpTools.map((x) => x.name)).toEqual(["faq_create_question_draft"]);
     expect(t.plugin.guides.map((g) => g.id)).toEqual(["faq-writing"]);
     expect(t.plugin.blocks.map((b) => b.kind)).toEqual(["faq-ask-us"]);
@@ -48,9 +50,27 @@ describe("the example plugin", () => {
     expect(done.step).toBeTruthy();
   });
 
-  it("runs its weekly job while on", async () => {
-    expect(t.plugin.jobs.map((j) => `${j.name} (${j.every})`)).toEqual(["faq: weekly-note (week)"]);
-    expect(await t.job("weekly-note")).toBe("noted");
+  it("its weekly job removes visitors' questions older than 90 days", async () => {
+    expect(t.plugin.jobs.map((j) => `${j.name} (${j.every})`)).toEqual(["faq: forget-old-questions (week)"]);
+    await t.send("ask", { fields: { question: "Old one?" }, captchaToken: "x" });
+    t.clock.advance(91 * 86_400_000);
+    await t.send("ask", { fields: { question: "New one?" }, captchaToken: "x" });
+    expect(await t.job("forget-old-questions")).toBe(1);
+    const { items } = (await t.admin("GET", "/asked", { actor: editor })) as { items: { data: unknown }[] };
+    expect(items.map((e) => e.data)).toEqual([{ question: "New one?" }]);
+  });
+
+  it("a visitor asks a question; the editor reads it, plain text from the plugin's table", async () => {
+    await t.send("ask", { fields: { question: "  Do you deliver?  " }, captchaToken: "x" });
+    await expect(t.send("ask", { fields: { question: "" }, captchaToken: "x" })).rejects.toMatchObject({
+      code: "validation",
+    });
+    const script = { question: "<script>alert(1)</script>" };
+    await expect(t.send("ask", { fields: script, captchaToken: "x" })).rejects.toMatchObject({
+      code: "validation",
+    });
+    const { items } = (await t.admin("GET", "/asked", { actor: editor })) as { items: { data: unknown }[] };
+    expect(items.map((e) => e.data)).toEqual([{ question: "Do you deliver?" }]);
   });
 
   it("the AI cannot publish, even through the plugin's own route", async () => {
@@ -78,6 +98,6 @@ describe("a plugin that is off", () => {
     const t = await testPlugin(faq);
     await expect(t.visit("/questions", { locale: "en" })).rejects.toMatchObject({ code: "not_found" });
     await expect(t.tool("faq_create_question_draft", draft)).rejects.toThrow(/is off/);
-    expect(await t.job("weekly-note")).toBe("off");
+    expect(await t.job("forget-old-questions")).toBe("off");
   });
 });

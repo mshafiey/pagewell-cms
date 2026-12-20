@@ -1,0 +1,141 @@
+import { hasMarkup, PluginFormSubmitSchema } from "@pagewell/schemas";
+import { sql } from "drizzle-orm";
+import type { Db } from "../db/db.js";
+import { AppError, type FieldErrors } from "../errors.js";
+import { senderHash } from "../modules/forms/forms.service.js";
+import type { Collector } from "./context.js";
+import { fail, pluginPrefix } from "./context.js";
+import type { FormStore, PluginContext } from "./contract.js";
+import { parseOrThrow } from "./parse.js";
+import { offPluginRoute, pluginIsOnForVisitors } from "./state-check.js";
+
+/** The largest body a plugin form may take: the same order as the core contact form. */
+export const PLUGIN_FORM_MAX_BYTES = 16 * 1024;
+const DEFAULT_MAX_BYTES = 4 * 1024;
+const FORM_NAME = /^[a-z][a-z0-9-]{0,30}$/;
+
+/** The table name passed the registry's check (`<prefix>_[a-z0-9_]+`), so it is safe as an identifier. */
+const tableOf = (table: string) => sql.identifier(table);
+
+async function countSince(db: Db, table: string, ipHash: string, since: string): Promise<number> {
+  const [row] = await db.all<{ n: number }>(
+    sql`SELECT count(*) AS n FROM ${tableOf(table)} WHERE ip_hash = ${ipHash} AND created_at >= ${since}`,
+  );
+  return Number(row?.n ?? 0);
+}
+
+type Row = { id: string; data: string; ipHash: string; createdAt: string };
+const insertRow = (db: Db, table: string, row: Row) =>
+  db.run(sql`INSERT INTO ${tableOf(table)} (id, data, ip_hash, created_at)
+    VALUES (${row.id}, ${row.data}, ${row.ipHash}, ${row.createdAt})`);
+
+/** Each string (at any depth) that holds markup, by its field path. */
+function markupFields(value: unknown, path: string, out: FieldErrors): FieldErrors {
+  if (typeof value === "string") {
+    if (hasMarkup(value)) out[path || "_"] = ["Plain text only, no HTML"];
+  } else if (value && typeof value === "object") {
+    for (const [key, item] of Object.entries(value)) markupFields(item, path ? `${path}.${key}` : key, out);
+  }
+  return out;
+}
+
+/** Raw HTML is never stored, even when a plugin's schema forgets to refuse it. */
+function refuseMarkup(fields: unknown) {
+  const found = markupFields(fields, "", {});
+  if (Object.keys(found).length > 0) throw new AppError("validation", "Invalid input", found);
+}
+
+/** Most entries `listFormEntries` returns at once. */
+export const FORM_ENTRIES_MAX = 100;
+
+/**
+ * A form's newest entries, for the plugin's admin routes and MCP tools. Each row is parsed again with
+ * the form's schema; a row an older schema wrote that no longer fits is left out. One query.
+ */
+export async function listFormEntries<I>(
+  deps: { db: Db },
+  form: FormStore<I>,
+  limit = FORM_ENTRIES_MAX,
+): Promise<{ id: string; data: I; createdAt: string }[]> {
+  const n = Math.min(Math.max(1, Math.trunc(limit)), FORM_ENTRIES_MAX);
+  const rows = await deps.db.all<{ id: string; data: string; created_at: string }>(
+    sql`SELECT id, data, created_at FROM ${tableOf(form.table)} ORDER BY created_at DESC, id DESC LIMIT ${n}`,
+  );
+  return rows.flatMap((row) => {
+    const parsed = form.fields.safeParse(JSON.parse(row.data));
+    return parsed.success ? [{ id: row.id, data: parsed.data, createdAt: row.created_at }] : [];
+  });
+}
+
+const DAY_MS = 86_400_000;
+
+/**
+ * Removes a form's entries older than `days` (at least 1), for a plugin's weekly job (ADR 0033).
+ * Returns how many went. One query.
+ */
+export async function purgeFormEntries(
+  deps: { db: Db; clock: { now(): string } },
+  form: FormStore,
+  days: number,
+): Promise<number> {
+  const before = new Date(
+    Date.parse(deps.clock.now()) - Math.max(1, Math.trunc(days)) * DAY_MS,
+  ).toISOString();
+  const gone = await deps.db.all<{ id: string }>(
+    sql`DELETE FROM ${tableOf(form.table)} WHERE created_at < ${before} RETURNING id`,
+  );
+  return gone.length;
+}
+
+/** True when one of the plugin's migrations creates `table` (a typo would fail every visitor). */
+const created = (migrations: readonly { sql: string }[], table: string) => {
+  const pattern = new RegExp(String.raw`\bCREATE\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?["\x60]?${table}\b`, "i");
+  return migrations.some((m) => pattern.test(m.sql));
+};
+
+function checkForm(c: Collector, name: string, table: string, maxBytes: number) {
+  const { plugin } = c;
+  if (!FORM_NAME.test(name)) fail(plugin.id, `invalid form name: ${name}`);
+  if (!Number.isInteger(maxBytes) || maxBytes < 256 || maxBytes > PLUGIN_FORM_MAX_BYTES) {
+    fail(plugin.id, `form ${name}: maxBytes must be 256 to ${PLUGIN_FORM_MAX_BYTES}`);
+  }
+  const own = new RegExp(`^${pluginPrefix(plugin.id)}_[a-z0-9_]{1,40}$`);
+  if (!own.test(table) || !created(plugin.migrations, table)) {
+    fail(plugin.id, `form ${name}: table must be a ${pluginPrefix(plugin.id)}_* table its migrations create`);
+  }
+  c.claim(`form ${name}`);
+}
+
+/**
+ * `forms.public`: a visitor form that reuses the core form path. Order: plugin on, body shape, the
+ * plugin's fields, no markup, Origin and captcha, the trap field, the hourly limit, then one row in its table.
+ */
+export function forms(c: Collector): PluginContext["forms"] {
+  const { plugin } = c;
+  return {
+    public(form) {
+      const maxBytes = form.maxBytes ?? DEFAULT_MAX_BYTES;
+      checkForm(c, form.name, form.table, maxBytes);
+      const store = { name: form.name, table: form.table, fields: form.fields };
+      plugin.publicForms.push({
+        name: form.name,
+        maxBytes,
+        async submit({ body, deps, human }) {
+          if (!(await pluginIsOnForVisitors(deps, plugin.id))) throw offPluginRoute();
+          const envelope = parseOrThrow(PluginFormSubmitSchema, body, "Invalid input");
+          const fields = parseOrThrow(form.fields, envelope.fields, "Invalid input");
+          refuseMarkup(fields);
+          const sender = await human(envelope.captchaToken);
+          // A filled trap looks like success but stores nothing, so a bot learns nothing.
+          if (envelope.website) return;
+          const now = deps.clock.now();
+          const count = (ipHash: string, since: string) => countSince(deps.db, form.table, ipHash, since);
+          const ipHash = await senderHash(deps, sender, now, count);
+          const row = { id: deps.ids.newId(), data: JSON.stringify(fields), ipHash, createdAt: now };
+          await insertRow(deps.db, form.table, row);
+        },
+      });
+      return store;
+    },
+  };
+}

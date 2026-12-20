@@ -39,6 +39,11 @@ export type PluginTest = TestDeps & {
   visit(path: string, query?: Record<string, string>): Promise<unknown>;
   /** Runs one of the plugin's jobs by its name, as the jobs runner does (an off plugin's job answers "off"). */
   job(name: string): Promise<unknown>;
+  /**
+   * Sends a visitor form (`forms.public`) through the core guards, as a visitor at `ip` who solved
+   * the captcha. The server adds the body size cap and the Origin check.
+   */
+  send(form: string, body: unknown, ip?: string): Promise<void>;
   /** Calls an MCP tool by the name clients see (`<prefix>_<name>`). */
   tool(name: string, input: unknown, actor?: Actor): Promise<unknown>;
 };
@@ -88,6 +93,11 @@ export async function testPlugin(definition: PluginDefinition): Promise<PluginTe
     async job(name) {
       const job = plugin.jobs.find((j) => j.name === `${plugin.id}: ${name}`) ?? missing(`job ${name}`);
       return job.run(t.deps);
+    },
+    async send(name, body, ip = "198.51.100.1") {
+      const form = plugin.publicForms.find((f) => f.name === name) ?? missing(`form ${name}`);
+      const { db, clock, ids, config, log } = t.deps;
+      await form.submit({ body, deps: { db, clock, ids, config, log }, human: async () => ({ ip }) });
     },
     async tool(name, input, actor = aiAs()) {
       const tool = plugin.mcpTools.find((x) => x.name === name) ?? missing(`tool ${name}`);

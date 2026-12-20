@@ -17,6 +17,7 @@ function install(def: PluginDefinition): InstalledPlugin {
     hooks: [],
     adminRoutes: [],
     publicRoutes: [],
+    publicForms: [],
     contentTypes: [],
     blocks: [],
     themes: [],
