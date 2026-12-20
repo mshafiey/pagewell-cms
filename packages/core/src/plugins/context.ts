@@ -2,6 +2,7 @@ import { PluginAdminExtensionSchema } from "@pagewell/schemas";
 import { AppError } from "../errors.js";
 import { itemReader } from "../modules/items/items.public.js";
 import { isAiSafe, requirePermission } from "../permissions/permissions.js";
+import { blocks } from "./blocks.js";
 import type { PluginConfig, PluginContext, PluginDeps, PluginHookHandler } from "./contract.js";
 import type { InstalledPlugin } from "./installed.js";
 import { parseOrThrow } from "./parse.js";
@@ -133,6 +134,7 @@ export function context(c: Collector): PluginContext {
     routes: routes(c),
     contentTypes: contentTypes(c),
     mcp: mcp(c),
+    blocks: blocks(c),
     guides: {
       add(guide) {
         // Guide ids are lowercase letters and hyphens (the `get_guide` input); core checks the rest.

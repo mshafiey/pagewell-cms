@@ -1,9 +1,11 @@
+import { parseBlocks } from "@pagewell/core";
 import { beforeEach, describe, expect, it } from "vitest";
 import { faq } from "./faq-example.test-utils.js";
 import { aiAs, type PluginTest, personAs, testPlugin } from "./testing.js";
 
 const draft = { locale: "en", slug: "opening-hours", question: "When are you open?", answer: "Every day." };
 const editor = personAs("editor");
+const ID = "01J000000000000000000000B1";
 
 describe("the example plugin", () => {
   let t: PluginTest;
@@ -18,6 +20,13 @@ describe("the example plugin", () => {
     expect(t.plugin.adminRoutes.map((r) => `${r.method} ${r.path}`)).toEqual(["POST /questions/:id/publish"]);
     expect(t.plugin.mcpTools.map((x) => x.name)).toEqual(["faq_create_question_draft"]);
     expect(t.plugin.guides.map((g) => g.id)).toEqual(["faq-writing"]);
+    expect(t.plugin.blocks.map((b) => b.kind)).toEqual(["faq-ask-us"]);
+  });
+
+  it("a page block of the plugin passes the page check; one that does not fit its schema is refused", () => {
+    const block = (data: Record<string, unknown>) => [{ id: ID, type: "faq-ask-us", data }];
+    expect(parseBlocks(block({ heading: "Ask us" }), { strict: true }).ok).toBe(true);
+    expect(parseBlocks(block({}), { strict: true }).ok).toBe(false);
   });
 
   it("the AI drafts a question; visitors see it only after a person publishes it", async () => {

@@ -1,4 +1,5 @@
-import { type Block, BlockSchema, type RichTextNode } from "@pagewell/schemas";
+import { type Block, BlockEnvelopeSchema, BlockSchema, type RichTextNode } from "@pagewell/schemas";
+import { checkPluginBlock, pluginBlock } from "../../blocks/plugin-blocks.js";
 
 const mediaIdOf = (item: unknown): string[] =>
   item && typeof item === "object" && "mediaId" in item && typeof item.mediaId === "string" && item.mediaId
@@ -20,13 +21,26 @@ function blockMediaIds(block: Block): string[] {
 }
 
 /**
- * The blocks of a live page that a visitor sees: they pass the core schema and are not hidden
- * (plugin blocks are rendered by their plugin). With every photo they show, for one media query.
+ * A plugin's block that passes its schema. Typed as a core block for the renderer, which reads a
+ * section's fields by name only; no code narrows on a plugin's kind, so the cast cannot mislead it.
+ */
+function pluginPageBlock(raw: unknown): Block[] {
+  const env = BlockEnvelopeSchema.safeParse(raw);
+  const entry = env.success ? pluginBlock(env.data.type) : undefined;
+  const data = entry && env.success ? checkPluginBlock(entry, env.data).data : undefined;
+  return data ? [data as unknown as Block] : [];
+}
+
+/**
+ * The blocks of a live page that a visitor sees: they pass the core schema, or their plugin's, and are
+ * not hidden. With every photo they show, for one media query. Whether a plugin is on is the theme's
+ * part: an off plugin's sections have no template (`themeWithBlocks`).
  */
 export function pageBlocks(raw: readonly unknown[]): { blocks: Block[]; mediaIds: string[] } {
   const blocks = raw.flatMap((b) => {
     const parsed = BlockSchema.safeParse(b);
-    return parsed.success && !parsed.data.hidden ? [parsed.data] : [];
+    const found = parsed.success ? [parsed.data] : pluginPageBlock(b);
+    return found.filter((block) => !block.hidden);
   });
   return { blocks, mediaIds: blocks.flatMap(blockMediaIds) };
 }

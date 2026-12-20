@@ -1,4 +1,4 @@
-import type { Logger } from "@pagewell/core/public";
+import { type Logger, themeWithBlocks } from "@pagewell/core/public";
 import {
   type EachItem,
   href,
@@ -27,7 +27,9 @@ export function drawWith(
   options: { query?: string; each?: EachItem } = {},
 ): string {
   const pw = platformData(site.ctx, href(site.ctx.locale, ["search"]), options.query ?? "");
-  return renderPage(theme, site, seo, type, { ...data, pw }, options.each);
+  // The blocks of the plugins that are on come with the theme; an off plugin's sections draw nothing.
+  const drawn = themeWithBlocks(theme, site.settings.plugins);
+  return renderPage(drawn, site, seo, type, { ...data, pw }, options.each);
 }
 
 /**

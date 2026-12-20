@@ -7,6 +7,8 @@ import {
   pieTooBig,
 } from "@pagewell/schemas";
 
+import { checkPluginBlock, pluginBlock, pluginBlockKinds } from "./plugin-blocks.js";
+
 type Issue = { path: PropertyKey[]; message: string };
 type BlockParser = (typeof BlockSchema.options)[number];
 
@@ -53,13 +55,23 @@ function unknownField(path: string[]): Issue {
   return { path, message: "Unknown field" };
 }
 
+/** A plugin's block: its own schema, and in `strict` the same refusal of unknown fields. */
+function checkOtherBlock(block: BlockEnvelope, strict: boolean): { issues: Issue[]; data?: BlockEnvelope } {
+  const entry = pluginBlock(block.type);
+  if (!entry) {
+    const types = [...blocks.keys(), ...pluginBlockKinds()].join(", ");
+    return { issues: [{ path: ["type"], message: `Unknown block type. Types: ${types}` }] };
+  }
+  const res = checkPluginBlock(entry, block);
+  const unknown = strict && res.data ? unknownKeys(block.data, res.data.data, ["data"]) : [];
+  return unknown.length
+    ? { issues: unknown.map(unknownField) }
+    : { ...res, issues: res.issues.map((i) => ({ path: [...i.path], message: i.message })) };
+}
+
 function checkBlock(block: BlockEnvelope, strict: boolean): { issues: Issue[]; data?: BlockEnvelope } {
   const schema = blocks.get(block.type);
-  if (!schema) {
-    return {
-      issues: [{ path: ["type"], message: `Unknown block type. Types: ${[...blocks.keys()].join(", ")}` }],
-    };
-  }
+  if (!schema) return checkOtherBlock(block, strict);
   const parsed = schema.safeParse(block);
   if (!parsed.success) return { issues: parsed.error.issues.map(plain) };
   if (pieTooBig(parsed.data as Block)) return { issues: [{ path: ["data", "points"], message: PIE_RULE }] };
