@@ -95,7 +95,7 @@ export async function itemListPage(c: C, entry: ItemPageEntry, locale: Locale, n
   const live = await loadSite(c, locale, viewMediaIds(found.cards.map((card) => card.data)), settings);
   if (!live.localeOk) return null;
   const at = (k: number) => href(locale, [base, ...(k > 1 ? [String(k)] : [])]);
-  const count = Math.ceil(found.total / found.perPage);
+  const count = found.pages;
   const pager = {
     pages: windowOf(count, n).map((k) => ({ n: k, href: at(k), current: k === n })),
     ...(n > 1 && { newerHref: at(n - 1) }),

@@ -13,8 +13,10 @@ export {
 export {
   findLiveItemList,
   findLiveItemPage,
+  ITEM_LIST_MAX_PAGE,
   type ItemListPage,
   type ItemPageView,
+  itemListPageCount,
   itemLocaleFor,
   viewItem,
 } from "../modules/items/items.pages.js";

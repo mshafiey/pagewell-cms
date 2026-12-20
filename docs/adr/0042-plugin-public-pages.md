@@ -42,8 +42,8 @@ Option 3: `page` in `contentTypes.register`.
   pass the theme checks at start, CSS logical properties only (ADR 0031). `data` goes through the
   section rules: text escaped, a field ending in `Html` dropped, rich text rendered by core as
   `<field>Html`, a `mediaId` gets its `photo` with `srcset` (ADR 0040). In addition a `url` or `href`
-  stays only as a site path or an http(s) link, and `src`/`srcset` from data are dropped: photos come
-  only from a media id. The page gets the layout, the SEO and Open Graph tags (canonical, the item's
+  stays only as a site path or an http(s) link, and `src`, `srcset`, `photo`, `cover` and `brand` from
+  data are dropped: `pw.picture` draws only a photo core made from a media id. The page gets the layout, the SEO and Open Graph tags (canonical, the item's
   `image`, alternates for every language of a `main` item) and the plugins' head tags (ADR 0038).
 - **Cache.** Pages sit in the page cache like core pages. Publish and unpublish already bump the site
   version; a draft save changes nothing a visitor sees.
@@ -54,7 +54,10 @@ Option 3: `page` in `contentTypes.register`.
   search page names the opted-in types of the plugins that are on. The MCP tool and the JSON search
   are unchanged.
 - **Budget.** An item page is 6 queries on a cache miss (the site version, settings, the item and the site parts) plus
-  at most 4 view reads; a list page is 7 and shows at most 50 items (default 12).
+  at most 4 view reads; a list page is 7 and shows at most 50 items (default 12). A list has at most
+  `itemListPageCount` pages: what its items fill, within the reader's offset bound (5000, a larger
+  offset is refused, never clamped) and page 999. The route, the read and the pager use that one rule,
+  so no pager link points past a page the address takes.
 - **Reuse.** The read (`viewItem`) and the drawing (`drawItem`) take the item they are given, so a
   preview link can later draw a draft item through the same view and template.
 

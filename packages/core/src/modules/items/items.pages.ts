@@ -4,7 +4,7 @@ import { DEFAULT_PER_PAGE, type ItemPageEntry } from "../../plugins/item-pages.j
 import { pluginSettingsIn } from "../../plugins/settings.js";
 import { isPluginOn } from "../../plugins/state.js";
 import type { PublicDeps } from "../../public/public-deps.js";
-import { type ItemReader, itemReader } from "./items.public.js";
+import { ITEM_LIST_MAX_OFFSET, type ItemReader, itemReader } from "./items.public.js";
 
 // The reads of plugin item pages (ADR 0042): published items only, only while the plugin is on.
 
@@ -73,14 +73,30 @@ export async function findLiveItemPage(
   return item && viewItem(deps, settings, entry, locale, item);
 }
 
+/** The highest list page number an address may carry (`/<base>/<n>/`). */
+export const ITEM_LIST_MAX_PAGE = 999;
+
+/**
+ * How many pages a list has: as many as hold its items, within the reader's offset bound and the
+ * page numbers the address takes. The route, the read and the pager all use this one rule.
+ */
+export const itemListPageCount = (total: number, perPage: number): number =>
+  Math.min(Math.ceil(total / perPage), Math.floor(ITEM_LIST_MAX_OFFSET / perPage) + 1, ITEM_LIST_MAX_PAGE);
+
+/** A page number a list may have at all, before any read. */
+const pageInBounds = (n: number, perPage: number) =>
+  Number.isInteger(n) && n >= 1 && n <= itemListPageCount(Number.MAX_SAFE_INTEGER, perPage);
+
 export type ItemListPage = {
   title: string;
   cards: { slug: string; data: Record<string, unknown> }[];
   total: number;
   perPage: number;
+  /** Pages the pager may link to (`itemListPageCount`). */
+  pages: number;
 };
 
-/** Page `n` of a type's list page, or null (no list, off, or past the last page). Two queries. */
+/** Page `n` of a type's list page, or null (no list, off, past the last page or the bound). Two queries. */
 export async function findLiveItemList(
   deps: Pick<PublicDeps, "db">,
   settings: Settings,
@@ -91,13 +107,15 @@ export async function findLiveItemList(
   const list = entry.page.list;
   if (!list || !served(settings, entry, locale)) return null;
   const perPage = list.perPage ?? DEFAULT_PER_PAGE;
+  if (!pageInBounds(n, perPage)) return null;
   const at = itemLocaleFor(settings, entry, locale);
   const read = itemReader(deps.db);
   const [rows, total] = await Promise.all([
     read.list(entry.type, at, { limit: perPage, offset: (n - 1) * perPage }),
     read.count(entry.type, at),
   ]);
-  if (n > 1 && rows.length === 0) return null;
+  const pages = itemListPageCount(total, perPage);
+  if (n > 1 && (rows.length === 0 || n > pages)) return null;
   const cards = rows.map((r) => ({ slug: r.slug, data: list.card(r, locale) }));
-  return { title: list.title(locale), cards, total, perPage };
+  return { title: list.title(locale), cards, total, perPage, pages };
 }

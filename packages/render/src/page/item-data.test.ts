@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest";
+import { parseTemplate, renderTemplate } from "../theme-engine.js";
+import { PLATFORM_TEMPLATES } from "./platform.js";
 import { itemListRouteData, itemRouteData } from "./route-data.js";
 import { viewMediaIds } from "./sections.js";
 import { doc, siteOf } from "./site.test-utils.js";
@@ -54,7 +56,19 @@ describe("item page data", () => {
     expect(links.map((l) => l.url)).toEqual(["", "https://example.com/x", ""]);
     expect(links[2]?.href).toBe("/en/about/");
     expect(data).not.toHaveProperty("src");
-    expect(data.photo).toEqual({});
+    expect(data).not.toHaveProperty("photo");
+  });
+
+  it("draws pw.picture only from a resolved media id, never from a supplied photo or cover", () => {
+    const parts = PLATFORM_TEMPLATES;
+    const draw = (data: Record<string, unknown>) => {
+      const item = itemRouteData(site(), { url: "/en/books/a/", title: "A", data }).item;
+      return renderTemplate(parseTemplate("{{#item}}{{>pw.picture}}{{/item}}"), { item }, parts);
+    };
+    expect(draw({ photo: { url: "/api/admin/forged" }, cover: { url: "/forged.png" } })).toBe("");
+    const drawn = draw({ mediaId: "m1", photo: { url: "/api/admin/forged" } });
+    expect(drawn).toContain('src="/media/a.webp"');
+    expect(drawn).not.toContain("forged");
   });
 
   it("keeps the server's address over a url in the data", () => {

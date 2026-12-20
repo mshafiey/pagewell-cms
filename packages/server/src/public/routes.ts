@@ -1,5 +1,6 @@
 import {
   findLiveHomePage,
+  ITEM_LIST_MAX_PAGE,
   type ItemPageEntry,
   itemPages,
   lookupRedirect,
@@ -108,8 +109,12 @@ async function langSwitch(c: C) {
 const page = (c: C, html: string | null) =>
   html === null ? c.notFound() : c.html(html, 200, { "cache-control": BROWSER_CACHE });
 const localeOf = (c: C) => c.req.param("locale") as Locale;
-/** Page n of a list, as in a category. */
-const PAGE_N = /^(?:[2-9]|[1-9][0-9]{1,2})$/;
+/** Page n (2 and up) of an item list; the core bound (`ITEM_LIST_MAX_PAGE`) is checked with the number. */
+const PAGE_N = /^[1-9][0-9]{0,5}$/;
+const listPageOf = (slug: string) => {
+  const n = PAGE_N.test(slug) ? Number(slug) : 0;
+  return n >= 2 && n <= ITEM_LIST_MAX_PAGE ? n : 0;
+};
 
 /**
  * A plugin content type's pages (ADR 0042). The list wins over a core page of the same slug while
@@ -124,7 +129,8 @@ function itemRoutes(app: Hono<PublicEnv>, entry: ItemPageEntry) {
   });
   app.get(`/:locale${L}/${base}/:slug/`, async (c) => {
     const [locale, slug] = [localeOf(c), c.req.param("slug")];
-    const listed = list && PAGE_N.test(slug) ? await itemListPage(c, entry, locale, Number(slug)) : null;
+    const n = list ? listPageOf(slug) : 0;
+    const listed = n ? await itemListPage(c, entry, locale, n) : null;
     return page(c, listed ?? (await itemPage(c, entry, locale, slug)));
   });
 }

@@ -77,18 +77,20 @@ function fields(data: Record<string, unknown>, src: SectionSources, split: Split
 
 const LOAD_KEY = /^(?:src|srcset)$/i;
 const LINK_KEY = /^(?:url|href)$/i;
+/** What `pw.picture` and `pw.logo` load: made only by the server, from a media id or the brand. */
+const PICTURE_KEYS = new Set(["photo", "cover", "brand"]);
 
 /**
  * A theme may put a `url` or `href` field in a link and a `src` in an image. From plugin data a link
- * stays only when it is a site path or an http(s) address, and nothing loads a file: photos come from
- * a `mediaId`, made by the server.
+ * stays only when it is a site path or an http(s) address, and nothing loads a file: a supplied
+ * `photo`, `cover` or `brand` is dropped, and a `photo` is made again from a `mediaId`.
  */
 function safeLinks(v: unknown): unknown {
   if (Array.isArray(v)) return v.map(safeLinks);
   if (!isRecord(v)) return v;
   const out: Record<string, unknown> = {};
   for (const [k, x] of Object.entries(v)) {
-    if (LOAD_KEY.test(k) || (LINK_KEY.test(k) && safeHref(x) === null)) continue;
+    if (PICTURE_KEYS.has(k) || LOAD_KEY.test(k) || (LINK_KEY.test(k) && safeHref(x) === null)) continue;
     out[k] = safeLinks(x);
   }
   return out;

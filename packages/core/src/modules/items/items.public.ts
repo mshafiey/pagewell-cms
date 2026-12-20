@@ -27,8 +27,8 @@ export type ItemReader = {
 
 /** A plain field name: it becomes a JSON path, so nothing else may reach the SQL. */
 const FIELD = /^[A-Za-z_][A-Za-z0-9_]{0,40}$/;
-/** Largest offset a list reads from: deeper pages would only scan rows. */
-const MAX_OFFSET = 5000;
+/** Largest offset a list reads from: deeper pages would only scan rows. A larger one is refused. */
+export const ITEM_LIST_MAX_OFFSET = 5000;
 
 function matches(where: ItemFilter | undefined): SQL | undefined {
   if (!where) return undefined;
@@ -79,13 +79,17 @@ export function itemReader(db: Db): ItemReader {
       return rows.map(toPublished);
     },
     async list(type, locale, query = {}) {
+      const offset = Math.max(0, Math.trunc(query.offset ?? 0) || 0);
+      // Refused, not clamped: a clamped offset would repeat the last window as if it were a new page.
+      if (offset > ITEM_LIST_MAX_OFFSET)
+        throw new Error(`An item list reads from offset ${ITEM_LIST_MAX_OFFSET} at most`);
       const rows = await db
         .select(columns)
         .from(items)
         .where(live(type, locale, query.where))
         .orderBy(desc(items.publishedAt), desc(items.id))
         .limit(clamp(query.limit ?? PUBLIC_ITEMS_MAX, 1, PUBLIC_ITEMS_MAX))
-        .offset(clamp(query.offset ?? 0, 0, MAX_OFFSET));
+        .offset(offset);
       return rows.map(toPublished);
     },
     async count(type, locale, where) {

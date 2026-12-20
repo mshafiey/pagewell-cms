@@ -9,8 +9,14 @@ import { as, contentTestDeps } from "../content.test-utils.js";
 import { searchContent } from "../search/search.service.js";
 import { loadStoredSettings } from "../settings/settings.load.js";
 import { updateSettings } from "../settings/settings.service.js";
-import { findLiveItemList, findLiveItemPage, ITEM_VIEW_READS } from "./items.pages.js";
-import { itemReader } from "./items.public.js";
+import {
+  findLiveItemList,
+  findLiveItemPage,
+  ITEM_LIST_MAX_PAGE,
+  ITEM_VIEW_READS,
+  itemListPageCount,
+} from "./items.pages.js";
+import { ITEM_LIST_MAX_OFFSET, itemReader } from "./items.public.js";
 import { publishItem, saveItemDraft, unpublishItem } from "./items.service.js";
 
 // The reads of plugin item pages and their search rows (ADR 0042).
@@ -144,6 +150,29 @@ describe("item pages: reads", () => {
     expect(first?.cards).toHaveLength(2);
     expect((await findLiveItemList(t.deps, settings, entry, "en", 2))?.cards).toHaveLength(1);
     expect(await findLiveItemList(t.deps, settings, entry, "en", 3)).toBeNull();
+  });
+});
+
+describe("item pages: the page bound", () => {
+  it("counts pages within the reader's offset bound and the highest page an address takes", () => {
+    expect(itemListPageCount(5, 2)).toBe(3);
+    expect(itemListPageCount(100_000, 12)).toBe(Math.floor(ITEM_LIST_MAX_OFFSET / 12) + 1);
+    expect(itemListPageCount(100_000, 1)).toBe(ITEM_LIST_MAX_PAGE);
+  });
+
+  it("refuses an offset past the bound instead of repeating the last window", async () => {
+    const t = await site();
+    const read = itemReader(t.deps.db);
+    await expect(read.list(type, "en", { offset: ITEM_LIST_MAX_OFFSET + 1 })).rejects.toThrow(/offset/);
+    expect(await read.list(type, "en", { offset: ITEM_LIST_MAX_OFFSET })).toEqual([]);
+  });
+
+  it("is null for a page past the bound, with no query", async () => {
+    const t = await site();
+    const { settings } = await loadStoredSettings(t.deps);
+    t.queries.length = 0;
+    expect(await findLiveItemList(t.deps, settings, entry, "en", itemListPageCount(1e9, 2) + 1)).toBeNull();
+    expect(t.queries).toHaveLength(0);
   });
 });
 
