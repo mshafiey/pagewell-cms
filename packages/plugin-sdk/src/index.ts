@@ -14,6 +14,7 @@ export {
   getItem,
   ITEM_VIEW_READS,
   type ItemFilter,
+  type ItemFilterCall,
   type ItemQuery,
   type ItemReader,
   type ItemView,

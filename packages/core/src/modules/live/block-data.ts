@@ -17,7 +17,7 @@ import { listLiveCards, listLiveCardsPerCategory } from "./live.cards.js";
 import type { LiveCardRow, ReadDeps } from "./live.rules.js";
 import { loadMedia } from "./site-view.js";
 
-// Block-data loaders (ADR 0046): a plugin block may read published content when its page is drawn,
+// Block-data loaders (ADR 0047): a plugin block may read published content when its page is drawn,
 // e.g. the newest posts of a category. Every loader of a page shares one small read budget, and what a
 // loader returns goes through the same rules as a plugin item view: text escaped, links checked,
 // photos made by core from a `mediaId`.

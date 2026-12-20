@@ -13,7 +13,7 @@ import type { Actor } from "../actor.js";
 import type { Migration } from "../db/migrate.js";
 import type { SecretFreeConfig, SecretFreeDeps } from "../deps.js";
 import type { HookEvents } from "../hooks.js";
-import type { ItemReader } from "../modules/items/items.public.js";
+import type { ItemFilter, ItemReader } from "../modules/items/items.public.js";
 import type { BlockLoadCall } from "../modules/live/block-data.js";
 import type { PluginPermission } from "../permissions/permissions.js";
 import type { PublicDeps } from "../public/public-deps.js";
@@ -95,6 +95,9 @@ export type ItemViewCall<T> = {
   settings<S>(schema: Parser<S>): S;
 };
 
+/** What a page's `filter` gets: the plugin's settings parsed by `schema` (the defaults when unset). */
+export type ItemFilterCall = { settings<S>(schema: Parser<S>): S };
+
 /**
  * What a visitor sees of one item. `data` goes to the template as `item` after the theme rules: every
  * text is escaped, a field ending in `Html` is dropped, a rich-text field `x` becomes `xHtml` (the core
@@ -139,6 +142,12 @@ export type PluginItemPage<T> = {
     /** Items per page, 1 to 50. Default 12. */
     perPage?: number;
   };
+  /**
+   * Which published items have pages, from the plugin's settings (e.g. no page for sold works while a
+   * setting says so). The rule runs in the query of the item page, the list (its count and pager) and
+   * the sitemap, so they always agree. `null` or no function: every published item.
+   */
+  filter?(call: ItemFilterCall): ItemFilter | null;
   /** Lists the items in the sitemap. Default false. */
   sitemap?: boolean;
   /** The words site search finds the item by in `locale`, made when it is published. No function: not found. */
@@ -189,7 +198,7 @@ export type PluginBlock<T = unknown> = {
   /** CSS for the template: logical properties only (`margin-inline-start`, `text-align: start`). */
   css?: string;
   /**
-   * Reads published content when a page with the section is drawn (ADR 0046), e.g. the newest posts of
+   * Reads published content when a page with the section is drawn (ADR 0047), e.g. the newest posts of
    * the section's category. Its result joins the section's fields with the rules of an item view (text
    * escaped, links checked, a `mediaId` gets its `photo`). All loaders of a page share
    * `BLOCK_LOAD_READS` reads; a loader that fails or reads too much leaves the section its own fields.

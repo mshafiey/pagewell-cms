@@ -1,5 +1,7 @@
 import {
   isPluginOn,
+  itemLocaleFor,
+  itemPageFilter,
   itemPages,
   listCategoryNames,
   listLiveAddresses,
@@ -61,10 +63,11 @@ async function itemAddresses(c: C, plugins: PluginRegistry, settings: Settings, 
     (e) => e.page.sitemap && isPluginOn(settings.plugins, e.pluginId),
   );
   const lists = await Promise.all(
-    entries.map(async ({ type, page }) => {
-      const at = page.itemLocale === "main" ? settings.defaultLocale : locale;
-      const slugs = await listLiveItemSlugs(c.get("deps").db, type, at, SITEMAP_LIMIT);
-      return slugs.map((slug) => [page.base, slug]);
+    entries.map(async (entry) => {
+      const at = itemLocaleFor(settings, entry, locale);
+      const where = itemPageFilter(settings, entry);
+      const slugs = await listLiveItemSlugs(c.get("deps").db, entry.type, at, SITEMAP_LIMIT, where);
+      return slugs.map((slug) => [entry.page.base, slug]);
     }),
   );
   return lists.flat();

@@ -4,7 +4,7 @@ import { BLOCK_LOAD_READS, createPluginRegistry, definePlugin } from "@pagewell/
 import { describe, expect, it } from "vitest";
 import { addCategory, addPost, doc, type TestSite, testSite } from "./public.test-utils.js";
 
-// Block-data loaders (ADR 0046): a plugin section reads published posts when its page is drawn.
+// Block-data loaders (ADR 0047): a plugin section reads published posts when its page is drawn.
 
 type Topic = { topicId: string; spare?: string };
 // A hand-written schema (the server package has no zod): keeps `topicId` and `spare`.
