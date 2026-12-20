@@ -208,3 +208,6 @@ clean-words check passes.
       ADR 0035: one Worker (0.48 MB gzip with a plugin); migrations as files for
       `wrangler d1 migrations apply` (`pagewell build`), checked per isolate; `create-pagewell
       --platform cloudflare`. Not yet: the first owner on Cloudflare, `doctor` for Worker settings.
+- [x] Guest preview links — done when: a person with edit rights shares one draft post or page
+      with a guest by a secret link (hashed, ends, revocable, no AI tool), tests green. ADR 0041.
+      Not yet: plugin items (no public page in core), a post editor in the admin.

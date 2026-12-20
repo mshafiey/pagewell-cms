@@ -21,6 +21,7 @@ export * from "./page.js";
 export * from "./pagination.js";
 export * from "./plugin.js";
 export * from "./post.js";
+export * from "./preview-link.js";
 export * from "./proposal.js";
 export * from "./public.js";
 export * from "./redirect.js";

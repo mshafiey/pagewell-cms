@@ -22,3 +22,5 @@ Visitors must never see drafts, internal fields or reach the admin API.
 
 - A bug in an admin feature cannot leak a draft through the public app.
 - Plugins that add public routes must use the same read-only entry (plugin contract).
+- One narrow exception: a guest preview link shows one draft to its holder, served by the admin
+  app, never the public app (ADR 0041).
