@@ -23,6 +23,7 @@ import type {
 } from "./contract.js";
 import type { PluginHeadEntry } from "./head.js";
 import type { PluginSampleSet } from "./samples.js";
+import type { PostStructuredDataEntry } from "./structured-data.js";
 
 /** An admin route with its guards wrapped in: plugin on, `permission`, then the body parse. */
 export type InstalledAdminRoute = {
@@ -88,6 +89,8 @@ export type InstalledPlugin = PluginManifest & {
   samples: PluginSampleSet[];
   /** Tags for live pages' <head>, once per plugin. */
   head?: PluginHeadEntry;
+  /** schema.org data for core posts, once per plugin. */
+  postStructuredData?: PostStructuredDataEntry;
 };
 
 export type PluginRegistry = readonly InstalledPlugin[];

@@ -93,6 +93,20 @@ page: {
   used by another content type; a clash fails the start. While the plugin is on, its list wins over a
   core page with the same slug.
 
+## Structured data
+
+`page.structuredData({ item, view, locale, url, imageUrl, settings })` on a content type, and
+`ctx.structuredData.posts(({ post, locale, url, imageUrl, settings }) => …)` for core posts (once
+per plugin), return a schema.org node such as `{ "@type": "VisualArtwork", artMedium: "Oil" }` or
+`null` (ADR 0049). It goes on the page's `Article` node: your `@type` and extra properties, while
+core's title, address, date, image and writer win. Only live pages get it, never a guest preview.
+
+- The node is plain data: a `@type`, property names (no `@context` or `@id`), text, numbers,
+  yes/no and lists, at most three levels and 8000 characters; addresses are absolute http(s).
+  A node that throws or does not fit is dropped and logged; the page keeps core's node.
+- Return only what the page shows: never a value a setting hides (a price, an account).
+- For posts, the first plugin that is on and returns a node is used.
+
 ## Page blocks
 
 `ctx.blocks.add({ name, label, description, fields, sample, template, css })` adds a section kind

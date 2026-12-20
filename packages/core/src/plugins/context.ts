@@ -16,6 +16,7 @@ import { screens } from "./screens.js";
 import { pluginSettingsIn } from "./settings.js";
 import { isPluginOn } from "./state.js";
 import { offPluginRoute, pluginIsOn } from "./state-check.js";
+import { structuredData } from "./structured-data.js";
 import { themes } from "./themes.js";
 
 const METHODS = new Set(["GET", "POST", "PUT", "DELETE"]);
@@ -160,6 +161,7 @@ export function context(c: Collector): PluginContext {
     screens: screens(c),
     samples: samples(c),
     head: head(c),
+    structuredData: structuredData(c),
     guides: {
       add(guide) {
         // Guide ids are lowercase letters and hyphens (the `get_guide` input); core checks the rest.
