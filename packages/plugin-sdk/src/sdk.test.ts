@@ -85,7 +85,9 @@ describe("the example plugin", () => {
 
   it("the owner shortens how long questions are kept, and the job follows the setting", async () => {
     const owner = personAs("owner");
-    expect(await t.admin("GET", "/settings", { actor: owner })).toEqual({ values: { keepAskedDays: 90 } });
+    expect(await t.admin("GET", "/settings", { actor: owner })).toEqual({
+      values: { keepAskedDays: 90, askFormOn: true },
+    });
     await t.admin("PUT", "/settings", { actor: owner, body: { keepAskedDays: 30 } });
     await t.send("ask", { fields: { question: "Last month?" }, captchaToken: "x" });
     t.clock.advance(31 * 86_400_000);
@@ -109,6 +111,23 @@ describe("the example plugin", () => {
     });
     const { items } = (await t.admin("GET", "/asked", { actor: editor })) as { items: { data: unknown }[] };
     expect(items.map((e) => e.data)).toEqual([{ question: "Do you deliver?" }]);
+  });
+
+  it("the owner closes the question form: visitors get a 404 until it opens again", async () => {
+    const ask = () => t.send("ask", { fields: { question: "Open on Sunday?" }, captchaToken: "x" });
+    await t.admin("PUT", "/settings", { actor: personAs("owner"), body: { askFormOn: false } });
+    await expect(ask()).rejects.toMatchObject({ code: "not_found" });
+    await t.admin("PUT", "/settings", { actor: personAs("owner"), body: { askFormOn: true } });
+    await ask();
+    const { items } = (await t.admin("GET", "/asked", { actor: editor })) as { items: unknown[] };
+    expect(items).toHaveLength(1);
+  });
+
+  it("takes at most 3 questions an hour from one visitor", async () => {
+    const ask = (ip?: string) => t.send("ask", { fields: { question: "Again?" }, captchaToken: "x" }, ip);
+    for (let i = 0; i < 3; i++) await ask();
+    await expect(ask()).rejects.toMatchObject({ code: "rate_limited" });
+    await ask("203.0.113.9");
   });
 
   it("the AI cannot publish, even through the plugin's own route", async () => {

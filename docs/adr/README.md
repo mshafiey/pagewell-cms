@@ -47,3 +47,4 @@ Each lasting design choice has one short record here (ADR 0001). Copy
 | [0040](0040-responsive-photo-sizes.md)                      | Responsive photo sizes made in the browser                    | proposed |
 | [0041](0041-guest-preview-links.md)                         | Guest preview links: a narrow exception for one draft         | proposed |
 | [0042](0042-plugin-public-pages.md)                         | Public pages for plugin content types                         | proposed |
+| [0043](0043-plugin-form-switch-and-limit.md)                | A plugin form's own switch and hourly limit                   | proposed |
