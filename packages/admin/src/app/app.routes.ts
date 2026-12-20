@@ -8,6 +8,12 @@ export const routes: Routes = [
     loadComponent: () => import("./sign-in/recovery").then((m) => m.Recovery),
     title: "Use a recovery code",
   },
+  {
+    path: "oauth/authorize",
+    canActivate: [signedIn],
+    loadComponent: () => import("./oauth/consent").then((m) => m.Consent),
+    title: "Connect an AI app",
+  },
   { path: "setup", loadComponent: () => import("./sign-in/setup").then((m) => m.Setup), title: "Set up" },
   {
     path: "",

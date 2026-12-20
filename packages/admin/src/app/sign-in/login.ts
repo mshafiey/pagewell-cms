@@ -1,7 +1,8 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from "@angular/core";
-import { Router, RouterLink } from "@angular/router";
+import { ActivatedRoute, Router, RouterLink } from "@angular/router";
 import { errorMessage } from "../core/api";
 import { Auth } from "../core/auth";
+import { safeReturnUrl } from "../core/return-url";
 import { AuthCard } from "./auth-card";
 
 /** Sign in with the login name (or email) and password, then the authenticator code when the account has one. */
@@ -40,6 +41,7 @@ import { AuthCard } from "./auth-card";
 export class Login {
   protected readonly auth = inject(Auth);
   private readonly router = inject(Router);
+  private readonly next = safeReturnUrl(inject(ActivatedRoute).snapshot.queryParamMap.get("next"));
   protected readonly login = signal("");
   protected readonly password = signal("");
   protected readonly code = signal("");
@@ -65,7 +67,7 @@ export class Login {
     this.busy.set(true);
     this.error.set("");
     try {
-      if (await step()) await this.router.navigateByUrl("/");
+      if (await step()) await this.router.navigateByUrl(this.next ?? "/");
     } catch (err) {
       this.error.set(errorMessage(err, failure));
     } finally {
