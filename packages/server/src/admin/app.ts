@@ -1,9 +1,10 @@
-import { AppError, readSiteVersion } from "@pagewell/core";
+import { AppError, createDeps, readSiteVersion } from "@pagewell/core";
 import { attachPluginHooks, type PluginRegistry } from "@pagewell/core/plugins";
 import { createMcpServer, type McpOptions } from "@pagewell/mcp";
 import { MAX_MEDIA_BYTES } from "@pagewell/schemas";
 import { type Context, Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
+import { createMiddleware } from "hono/factory";
 import type { ServerEnv } from "../env.js";
 import { notFound, onError } from "../internal/errors.js";
 import { serveMediaFile } from "../internal/media-file.js";
@@ -18,7 +19,7 @@ import { mcpRoutes, mcpToken } from "./mcp.routes.js";
 import { mediaRoutes, UPLOAD_PATH } from "./media.routes.js";
 import { oauthAdminRoutes, oauthMachineRoutes } from "./oauth.routes.js";
 import { passkeyRoutes } from "./passkey.routes.js";
-import { pluginAdminRoutes, pluginMcpOptions } from "./plugins.routes.js";
+import { offPluginNames, pluginAdminRoutes, pluginMcpOptions } from "./plugins.routes.js";
 import { pagesRoutes, postsRoutes } from "./posts.routes.js";
 import { previewRoutes } from "./preview.routes.js";
 import {
@@ -85,17 +86,24 @@ const ROUTES: readonly [string, Hono<ServerEnv>][] = [
  * Pages and files with their own headers, mounted before the API headers: media files, upload and
  * preview links. The links' errors still get the API headers.
  */
-function ownHeaderRoutes(app: Hono<ServerEnv>) {
+function ownHeaderRoutes(app: Hono<ServerEnv>, plugins: PluginRegistry) {
+  // These links build their own deps (no request context); plugin hooks join their bus too.
+  const linkDeps = createMiddleware<ServerEnv>(async (c, next) => {
+    const deps = createDeps(c.env.platform, crypto.randomUUID());
+    attachPluginHooks(plugins, deps);
+    c.set("deps", deps);
+    await next();
+  });
   // Images in admin pages (admin CSP `img-src 'self'`): the same files the public site serves openly.
   app.on(["GET", "HEAD"], "/media/*", async (c, next) => {
     const file = await serveMediaFile(c.env.platform.storage, new URL(c.req.url).pathname, c.req.method);
     if (file) return file;
     await next();
   });
-  app.use("/upload/*", fallbackApiHeaders, rateLimit("open"));
+  app.use("/upload/*", fallbackApiHeaders, rateLimit("open"), linkDeps);
   app.post("/upload/*", sameOrigin, uploadLimit);
   app.route("/upload", uploadRoutes);
-  app.use("/preview/*", fallbackApiHeaders, rateLimit("open"));
+  app.use("/preview/*", fallbackApiHeaders, rateLimit("open"), linkDeps);
   app.route("/preview", previewRoutes);
 }
 
@@ -109,7 +117,7 @@ export function createAdminApp(options: AdminOptions = {}) {
   const plugins = options.plugins ?? [];
   const mcp = createMcpServer({ render: mcpRender, ...pluginMcpOptions(plugins, options.mcp) });
   const app = new Hono<ServerEnv>();
-  ownHeaderRoutes(app);
+  ownHeaderRoutes(app, plugins);
   app.use("*", apiHeaders, requestContext);
   // Plugin hooks join each request's bus; they read the on/off state only when one of their events fires.
   if (plugins.length) {
@@ -146,7 +154,10 @@ export function createAdminApp(options: AdminOptions = {}) {
     return `${actor.userId}:${actor.type === "ai" ? actor.clientId : ""}`;
   });
   app.use("/mcp", noForeignOrigin, mcpToken, mcpLimit, jsonLimit);
-  app.route("/mcp", mcpRoutes(mcp, options.siteOrigin ?? null));
+  app.route(
+    "/mcp",
+    mcpRoutes(mcp, options.siteOrigin ?? null, (deps) => offPluginNames(plugins, deps)),
+  );
 
   app.notFound(notFound);
   app.onError(onError);

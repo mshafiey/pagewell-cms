@@ -10,6 +10,7 @@ import {
   registerSiteVersion,
   runWeeklyBackup,
 } from "@pagewell/core";
+import { attachPluginHooks, type PluginRegistry } from "@pagewell/core/plugins";
 import type { Platform } from "@pagewell/core/ports";
 
 /** How often the adapter should call `runJobs`: scheduled posts go live at most this late. */
@@ -56,8 +57,10 @@ async function runAll(deps: Deps, jobs: readonly Job[], report: JobsReport) {
  * every platform: the weekly jobs run on the first call after a week (a key in `Kv` remembers the
  * last run), so an adapter needs one timer only. When a weekly job fails, the batch runs again an hour later.
  */
-export async function runJobs(platform: Platform): Promise<JobsReport> {
+export async function runJobs(platform: Platform, plugins: PluginRegistry = []): Promise<JobsReport> {
   const deps = createDeps(platform, crypto.randomUUID());
+  // A scheduled post going live is a change plugin hooks listen to, like one made by a person.
+  attachPluginHooks(plugins, deps);
   registerSearchIndex(deps);
   registerSiteVersion(deps);
   const report: JobsReport = { ran: [], failed: [] };

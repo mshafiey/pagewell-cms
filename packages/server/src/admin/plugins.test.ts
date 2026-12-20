@@ -67,6 +67,14 @@ async function site() {
   const token = await connectAiApp(call, owner.cookie);
   const cookie = owner.cookie;
   const turnOn = () => call("PUT", "/api/admin/settings", { cookie, body: { plugins: { demo: "on" } } });
+  const mcp = async (method: string) => {
+    const res = await call("POST", "/mcp", {
+      origin: null,
+      headers: { authorization: `Bearer ${token}` },
+      body: { jsonrpc: "2.0", id: 1, method, params: {} },
+    });
+    return JSON.stringify(((await res.json()) as { result: unknown }).result);
+  };
   const rpc = async (name: string, args: unknown) => {
     const res = await call("POST", "/mcp", {
       origin: null,
@@ -87,7 +95,7 @@ async function site() {
     return { isError: result.isError ?? false, text: result.content[0]?.text ?? "" };
   };
   const visit = async (path: string) => call("GET", `/api/public/plugins/demo${path}`, { origin: null });
-  return { call, cookie, turnOn, rpc, visit };
+  return { call, cookie, turnOn, rpc, mcp, visit };
 }
 
 describe("plugins in the server", () => {
@@ -99,7 +107,7 @@ describe("plugins in the server", () => {
     expect((await visit("/notes")).status).toBe(404);
     expect(await rpc("demo_create_note_draft", { locale: "en", slug: "a", title: "A" })).toMatchObject({
       isError: true,
-      text: expect.stringMatching(/is off/),
+      text: expect.stringMatching(/Unknown tool/),
     });
   });
 
@@ -128,6 +136,37 @@ describe("plugins in the server", () => {
     expect(foreign.status).toBe(403);
     expect((await call("GET", "/api/admin/plugins/demo/notes/x/publish", { cookie })).status).toBe(404);
     expect((await call("POST", "/api/admin/plugins/other/x", { cookie })).status).toBe(404);
+  });
+
+  it("lists an off plugin's MCP tools and guides to the AI only once it is on", async () => {
+    const { turnOn, mcp } = await site();
+    expect(await mcp("tools/list")).not.toContain("demo_create_note_draft");
+    expect(await mcp("resources/list")).not.toContain("demo-notes");
+    await turnOn();
+    expect(await mcp("tools/list")).toContain("demo_create_note_draft");
+    expect(await mcp("resources/list")).toContain("demo-notes");
+  });
+
+  it("serves a plugin only under its own raw path, never an encoded or shifted one", async () => {
+    const { call, cookie, turnOn } = await site();
+    await turnOn();
+    expect((await call("POST", "/api/admin/plugins/de%6Do/notes/x/publish", { cookie })).status).toBe(404);
+    expect((await call("GET", "/api/public/plugins/de%6Do/notes", { origin: null })).status).toBe(404);
+    expect((await call("GET", "/api/public/plugins/demo/notes", { origin: null })).status).toBe(200);
+  });
+
+  it("writes every plugin write to the audit log, also a refused one", async () => {
+    const { call, cookie, turnOn } = await site();
+    await turnOn();
+    expect((await call("POST", "/api/admin/plugins/demo/notes/none/publish", { cookie })).status).toBe(404);
+    const audit = await call("GET", "/api/admin/audit", { cookie });
+    const { items } = (await audit.json()) as {
+      items: { action: string; targetId: string; meta: unknown }[];
+    };
+    expect(items.find((row) => row.action === "plugin.request")).toMatchObject({
+      targetId: "demo",
+      meta: { plugin: "demo", method: "POST", route: "/notes/:id/publish", ok: false },
+    });
   });
 
   it("visitors can only read plugin routes", async () => {

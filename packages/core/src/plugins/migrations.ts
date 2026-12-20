@@ -4,35 +4,71 @@ import type { Clock } from "../ports/clock.js";
 import type { PluginRegistry } from "./installed.js";
 
 const MIGRATION_ID = /^\d{4}_[a-z0-9_]{1,60}$/;
-const NAME = String.raw`([\x60"[]?[\w.]+[\x60"\]]?)`;
-// Where a statement names an object it creates, changes, writes to or points at.
+// One token at a time, left to right as SQLite reads them: a string, a comment or a quoted name.
+const TOKENS = /'(?:[^']|'')*'?|--[^\n]*|\/\*[\s\S]*?(?:\*\/|$)|"(?:[^"]|"")*"?|`[^`]*`?|\[[^\]]*\]?/g;
+const NAME = String.raw`(\x60[^\x60]+\x60|"[^"]+"|\[[^\]]+\]|[\w.$]+)`;
+const LIST = String.raw`${NAME}(?:\s+(?:AS\s+)?(?!JOIN\b)\w+)?`;
+// Where a statement names an object it creates, changes, writes to, reads from or points at.
 const NAMED = [
-  String.raw`\b(?:CREATE|ALTER|DROP)\s+(?:UNIQUE\s+|TEMP(?:ORARY)?\s+)?(?:TABLE|INDEX|TRIGGER|VIEW)\s+(?:IF\s+(?:NOT\s+)?EXISTS\s+)?${NAME}`,
+  String.raw`\b(?:CREATE|ALTER|DROP)\s+(?:(?:UNIQUE|TEMP|TEMPORARY|VIRTUAL)\s+)?(?:TABLE|INDEX|TRIGGER|VIEW)\s+(?:IF\s+(?:NOT\s+)?EXISTS\s+)?${NAME}`,
   String.raw`\bON\s+${NAME}\s*(?:\(|FOR\b|BEGIN\b|WHEN\b)`,
   String.raw`\bRENAME\s+TO\s+${NAME}`,
   String.raw`\bINTO\s+${NAME}`,
-  String.raw`\bDELETE\s+FROM\s+${NAME}`,
-  String.raw`(?:^|;|\bBEGIN)\s*UPDATE\s+(?:OR\s+\w+\s+)?${NAME}`,
+  String.raw`\bUPDATE\s+(?:OR\s+\w+\s+)?${NAME}`,
   String.raw`\bREFERENCES\s+${NAME}`,
 ].map((source) => new RegExp(source, "gi"));
-const FORBIDDEN = /^\s*(?:PRAGMA|ATTACH|DETACH|VACUUM)\b/i;
+// `FROM a, b x JOIN c`: every table of the list.
+const SOURCES = new RegExp(String.raw`\b(?:FROM|JOIN)[\s(]+(${LIST}(?:\s*,[\s(]*${LIST})*)`, "gi");
+// Words in a name's place that name no table (`AFTER UPDATE ON`, `ON UPDATE CASCADE`, `FROM (SELECT`).
+const KEYWORDS = new Set([
+  "on",
+  "of",
+  "set",
+  "cascade",
+  "restrict",
+  "no",
+  "conflict",
+  "select",
+  "values",
+  "with",
+]);
+// Only schema changes and writes; a trigger body ends with `END`.
+const ALLOWED_START = /^\s*(?:CREATE|ALTER|DROP|INSERT|REPLACE|UPDATE|DELETE|WITH|SELECT|END)\b/i;
+const FORBIDDEN = /\b(?:PRAGMA|ATTACH|DETACH|VACUUM|load_extension)\b/i;
 
-const unquote = (name: string) => name.replace(/^[`"[]|[`"\]]$/g, "");
-const namesIn = (statement: string) =>
-  NAMED.flatMap((pattern) => [...statement.matchAll(pattern)].map((m) => unquote(m[1] ?? "").toLowerCase()));
+/** The statement with strings emptied and comments removed, so neither can hide or fake a name. */
+const clean = (statement: string) =>
+  statement.replace(TOKENS, (t) =>
+    t.startsWith("'") ? "''" : t.startsWith("-") || t.startsWith("/") ? " " : t,
+  );
+const unquote = (name: string) => name.replace(/^[`"[]|[`"\]]$/g, "").toLowerCase();
+const isKeyword = (raw: string) => /^\w+$/.test(raw) && KEYWORDS.has(raw.toLowerCase());
+
+function namesIn(sql: string): string[] {
+  const named = NAMED.flatMap((pattern) => [...sql.matchAll(pattern)].map((m) => m[1] ?? ""));
+  const read = [...sql.matchAll(SOURCES)].flatMap((m) =>
+    (m[1] ?? "").split(",").map((part) => part.replace(/^[\s(]+/, "").split(/\s+/)[0] ?? ""),
+  );
+  return [...named, ...read].filter((raw) => !isKeyword(raw)).map(unquote);
+}
 
 function checkStatement(id: string, migrationId: string, prefix: string, statement: string): void {
-  if (FORBIDDEN.test(statement))
+  const sql = clean(statement);
+  const parts = sql.split(";").filter((part) => part.trim() !== "");
+  if (FORBIDDEN.test(sql) || !parts.every((part) => ALLOWED_START.test(part))) {
     throw new Error(`Plugin ${id}: migration ${migrationId} runs a refused statement`);
-  const other = namesIn(statement).find((name) => !name.startsWith(prefix));
+  }
+  const other = namesIn(sql).find((name) => !name.startsWith(prefix) || name.includes("."));
   if (other !== undefined) {
     throw new Error(`Plugin ${id}: migration ${migrationId} touches "${other}", not a ${prefix}* name`);
   }
 }
 
 /**
- * A plugin's migrations may only touch its own objects (`<prefix>_*`), so they can never change a core
- * table or another plugin's. A simple scan, to catch mistakes at start; plugins run with full trust.
+ * A plugin's migrations may only create, change, write and read its own objects (`<prefix>_*`), so
+ * they can never touch a core table or another plugin's. Comments and strings are removed before the
+ * scan; PRAGMA, ATTACH and anything but schema changes and writes are refused. A strict scan that may
+ * refuse unusual but harmless SQL (name a CTE `<prefix>_…`); plugins still run with full trust.
  */
 export function checkPluginMigrations(id: string, migrations: readonly Migration[]): void {
   const prefix = `${id.replaceAll("-", "_")}_`;
@@ -48,7 +84,8 @@ export function checkPluginMigrations(id: string, migrations: readonly Migration
 
 /**
  * Applies the plugins' pending migrations, plugin by plugin in config order, each in its own scope
- * of `pw_migrations`. Run after the core migrations. Returns the applied ids per plugin.
+ * of `pw_migrations`. Checks them again first, so a registry built by hand cannot skip the scan.
+ * Run after the core migrations. Returns the applied ids per plugin.
  */
 export async function migratePlugins(
   db: Db,
@@ -58,6 +95,7 @@ export async function migratePlugins(
   const applied: Record<string, string[]> = {};
   for (const plugin of registry) {
     if (plugin.migrations.length === 0) continue;
+    checkPluginMigrations(plugin.id, plugin.migrations);
     applied[plugin.id] = await migrate(db, plugin.migrations, { scope: plugin.id, ...options });
   }
   return applied;

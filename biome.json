@@ -132,6 +132,7 @@
                       "../index.js",
                       "../internal/*",
                       "!../internal/media-file.js",
+                      "!../internal/plugin-path.js",
                       "!../internal/rate-limit.js",
                       "!../internal/validate.js"
                     ],

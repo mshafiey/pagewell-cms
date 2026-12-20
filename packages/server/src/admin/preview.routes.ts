@@ -1,4 +1,4 @@
-import { createDeps, readThemePreviewToken } from "@pagewell/core";
+import { readThemePreviewToken } from "@pagewell/core";
 import { PREVIEW_PATH } from "@pagewell/schemas";
 import { Hono } from "hono";
 import type { ServerEnv } from "../env.js";
@@ -24,7 +24,7 @@ const answer = (body: string, status = 200) => new Response(body, { status, head
 
 /** `GET /preview/theme/:token[?path=/<locale>/about/]`: the drawn page, or 404 for a wrong or old link. */
 export const previewRoutes: Hono<ServerEnv> = new Hono<ServerEnv>().get("/theme/:token", async (c) => {
-  const deps = createDeps(c.env.platform, crypto.randomUUID());
+  const deps = c.get("deps");
   const read = await readThemePreviewToken(deps, deps.config.authSecret, c.req.param("token"));
   if (!read?.theme) return answer("This preview link has run out. Ask your AI for a new one.", 404);
   const asked = c.req.query("path");

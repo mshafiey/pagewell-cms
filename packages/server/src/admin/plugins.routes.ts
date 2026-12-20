@@ -1,6 +1,7 @@
-import { AppError, getSettings } from "@pagewell/core";
+import { type Actor, AppError, type Deps, getSettings, recordAudit } from "@pagewell/core";
 import {
   findPlugin,
+  isPluginOn,
   listPlugins,
   matchRoute,
   type PluginRegistry,
@@ -10,9 +11,29 @@ import {
 import type { McpOptions, McpTool } from "@pagewell/mcp";
 import { type Context, Hono } from "hono";
 import type { ServerEnv } from "../env.js";
+import { pluginRoutePath } from "../internal/plugin-path.js";
 import { requireSession } from "../internal/session.js";
 
 const notFound = () => new AppError("not_found", "Not found");
+
+/** Every plugin write is in the audit log, whoever made it and whatever came of it. */
+async function audited<T>(deps: Deps, actor: Actor, meta: Record<string, string>, run: () => Promise<T>) {
+  const record = (ok: boolean) =>
+    recordAudit(deps, actor, {
+      action: "plugin.request",
+      targetType: "plugin",
+      targetId: meta.plugin,
+      meta: { ...meta, ok },
+    });
+  try {
+    const answer = await run();
+    await record(true);
+    return answer;
+  } catch (error) {
+    await record(false);
+    throw error;
+  }
+}
 
 /** The JSON body of a write; a body that is not JSON is a 400. GET has none. */
 async function bodyOf(c: Context<ServerEnv>): Promise<unknown> {
@@ -39,19 +60,24 @@ export function pluginAdminRoutes(registry: PluginRegistry): Hono<ServerEnv> {
     })
     .all("/:id/*", async (c) => {
       const plugin = findPlugin(registry, c.req.param("id"));
-      if (!plugin) throw notFound();
-      const path = c.req.path.slice(`/api/admin/plugins/${plugin.id}`.length);
-      const found = matchRoute(plugin.adminRoutes, c.req.method, path);
-      if (!found) throw notFound();
+      const path = plugin && pluginRoutePath(c.req.url, "/api/admin/plugins", plugin.id);
+      const found = plugin && path && matchRoute(plugin.adminRoutes, c.req.method, path);
+      if (!plugin || !found) throw notFound();
       const deps = c.get("deps");
-      const answer = await found.route.run({
-        body: await bodyOf(c),
-        params: found.params,
-        deps,
-        actor: c.get("actor"),
-      });
+      const actor = c.get("actor");
+      const run = async () => found.route.run({ body: await bodyOf(c), params: found.params, deps, actor });
+      const meta = { plugin: plugin.id, method: c.req.method, route: found.route.path };
+      const answer = c.req.method === "GET" ? await run() : await audited(deps, actor, meta, run);
       return c.json(answer ?? null);
     });
+}
+
+/** Per MCP request: the tool names and guide ids of the plugins that are off, so the AI never sees them. */
+export async function offPluginNames(registry: PluginRegistry, deps: Deps): Promise<ReadonlySet<string>> {
+  if (registry.length === 0) return new Set();
+  const { plugins } = (await getSettings(deps)).settings;
+  const off = registry.filter((plugin) => !isPluginOn(plugins, plugin.id));
+  return new Set(off.flatMap((p) => [...p.mcpTools.map((t) => t.name), ...p.guides.map((g) => g.id)]));
 }
 
 /** The app's MCP options plus the plugins' tools and guides. Each plugin tool refuses while its plugin is off. */

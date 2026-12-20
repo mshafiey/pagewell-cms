@@ -34,6 +34,8 @@ export type McpRequest = {
   adminUrl?: string;
   /** The public site's address, or null when it is not known. */
   siteOrigin: string | null;
+  /** Tool names and guide ids left out of this request, such as those of a plugin that is off. */
+  hidden?: ReadonlySet<string>;
 };
 
 type Id = string | number | null;
@@ -107,8 +109,10 @@ export function createMcpServer(options: McpOptions = {}): McpServer {
     actor: req.actor,
     adminUrl: req.adminUrl ?? req.deps.config.adminOrigin,
     siteOrigin: req.siteOrigin,
-    toolNames,
-    guides,
+    toolNames: req.hidden ? toolNames.filter((name) => !req.hidden?.has(name)) : toolNames,
+    guides: req.hidden
+      ? Object.fromEntries(Object.entries(guides).filter(([id]) => !req.hidden?.has(id)))
+      : guides,
   });
 
   const context = { tools, guides, hasView, serverInfo, toolList, callOf };
@@ -121,7 +125,7 @@ type Context = {
   /** The preview tool's chat view is served as a resource. */
   hasView: boolean;
   serverInfo: { name: string; version: string };
-  toolList: unknown[];
+  toolList: { name: string }[];
   callOf(req: McpRequest): McpCall;
 };
 
@@ -213,16 +217,20 @@ async function dispatch(ctx: Context, raw: Message & { id: Id }, req: McpRequest
     case "resources/read":
       return guarded(id, () => readOne(ctx, req, id, params?.uri, stateless));
     case "tools/list":
-      return ok(id, { tools: ctx.toolList });
+      return ok(id, { tools: shown(ctx.toolList, req) });
     case "tools/call":
-      return ok(id, await callTool(ctx.tools, ctx.callOf(req), params));
+      return ok(id, await callTool(shown(ctx.tools, req), ctx.callOf(req), params));
   }
   return rpcError(id, -32601, "Method not found");
 }
 
+const shown = <T extends { name: string }>(list: readonly T[], req: McpRequest): readonly T[] =>
+  req.hidden ? list.filter((t) => !req.hidden?.has(t.name)) : list;
+
 function resourceList(ctx: Context, req: McpRequest) {
-  const view = ctx.hasView ? [previewView(ctx.callOf(req).adminUrl).listed] : [];
-  return [...listResources(ctx), ...view];
+  const call = ctx.callOf(req);
+  const view = ctx.hasView ? [previewView(call.adminUrl).listed] : [];
+  return [...listResources(call), ...view];
 }
 
 async function readOne(ctx: Context, req: McpRequest, id: Id, uri: unknown, stateless: boolean) {

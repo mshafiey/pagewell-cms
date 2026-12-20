@@ -1,6 +1,7 @@
 import { AppError, findPlugin, matchRoute, type PluginRegistry } from "@pagewell/core/public";
 import { Hono } from "hono";
 import type { PublicEnv } from "../env.js";
+import { pluginRoutePath } from "../internal/plugin-path.js";
 import { apiRules } from "./api.js";
 
 const notFound = () => new AppError("not_found", "Not found");
@@ -12,9 +13,8 @@ const notFound = () => new AppError("not_found", "Not found");
 export function pluginPublicRoutes(registry: PluginRegistry): Hono<PublicEnv> {
   return new Hono<PublicEnv>().use("*", apiRules).get("/:id/*", async (c) => {
     const plugin = findPlugin(registry, c.req.param("id"));
-    if (!plugin) throw notFound();
-    const path = c.req.path.slice(`/api/public/plugins/${plugin.id}`.length);
-    const found = matchRoute(plugin.publicRoutes, "GET", path);
+    const path = plugin && pluginRoutePath(c.req.url, "/api/public/plugins", plugin.id);
+    const found = plugin && path && matchRoute(plugin.publicRoutes, "GET", path);
     if (!found) throw notFound();
     const query = new URL(c.req.url).searchParams;
     const answer = await found.route.run({ params: found.params, query, deps: c.get("deps") });

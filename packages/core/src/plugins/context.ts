@@ -2,7 +2,7 @@ import { PluginAdminExtensionSchema } from "@pagewell/schemas";
 import { AppError } from "../errors.js";
 import { itemReader } from "../modules/items/items.public.js";
 import { isAiSafe, requirePermission } from "../permissions/permissions.js";
-import type { PluginContext, PluginHookHandler } from "./contract.js";
+import type { PluginConfig, PluginContext, PluginDeps, PluginHookHandler } from "./contract.js";
 import type { InstalledPlugin } from "./installed.js";
 import { parseOrThrow } from "./parse.js";
 import { offPluginRoute, pluginIsOn, pluginIsOnForVisitors } from "./state-check.js";
@@ -14,6 +14,16 @@ const TOOL_NAME = /^[a-z][a-z0-9_]{0,30}$/;
 
 /** Prefix of the plugin's permissions, tables and MCP tools: the id with `-` as `_`. */
 export const pluginPrefix = (id: string) => id.replaceAll("-", "_");
+
+/** The non-secret settings: plugin code never sees `authSecret` (ADR 0029). */
+export const pluginConfig = ({ env, adminOrigin, allowedPlugins }: PluginConfig): PluginConfig => ({
+  env,
+  adminOrigin,
+  ...(allowedPlugins && { allowedPlugins }),
+});
+
+/** The request's services for plugin code, without the server secret. */
+export const pluginDeps = (deps: PluginDeps): PluginDeps => ({ ...deps, config: pluginConfig(deps.config) });
 
 export function fail(id: string, message: string): never {
   throw new Error(`Plugin ${id}: ${message}`);
@@ -45,7 +55,7 @@ function routes({ plugin, claim, known }: Collector): PluginContext["routes"] {
           if (!(await pluginIsOn(deps, plugin.id))) throw offPluginRoute();
           requirePermission(actor, route.permission);
           const input = route.input ? parseOrThrow(route.input, body, "Invalid input") : (undefined as never);
-          return route.handler({ input, params, deps, actor });
+          return route.handler({ input, params, deps: pluginDeps(deps), actor });
         },
       });
     },
@@ -55,7 +65,8 @@ function routes({ plugin, claim, known }: Collector): PluginContext["routes"] {
         path: route.path,
         async run({ params, query, deps }) {
           if (!(await pluginIsOnForVisitors(deps, plugin.id))) throw offPluginRoute();
-          const { clock, config, log } = deps;
+          const { clock, log } = deps;
+          const config = pluginConfig(deps.config);
           return route.handler({ params, query, read: itemReader(deps.db), deps: { clock, config, log } });
         },
       });
@@ -85,7 +96,8 @@ function mcp({ plugin, claim, known }: Collector): PluginContext["mcp"] {
             );
           }
           requirePermission(call.actor, tool.permission);
-          return tool.handler(parseOrThrow(tool.input, input, "Invalid tool input"), call);
+          const parsed = parseOrThrow(tool.input, input, "Invalid tool input");
+          return tool.handler(parsed, { deps: pluginDeps(call.deps), actor: call.actor });
         },
       });
     },

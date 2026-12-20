@@ -1,5 +1,5 @@
 import { type Settings, SettingsSchema } from "@pagewell/schemas";
-import type { Deps } from "../../deps.js";
+import type { SecretFreeDeps } from "../../deps.js";
 import { AppError } from "../../errors.js";
 import { DEFAULT_SETTINGS } from "./settings.defaults.js";
 import { loadSettingRows } from "./settings.repo.js";
@@ -14,7 +14,7 @@ export type SettingsSnapshot = { version: string; settings: Settings };
  * value that no longer fits the schema is a server fault, not the visitor's.
  */
 export async function loadStoredSettings(
-  deps: Pick<Deps, "db" | "log" | "config">,
+  deps: Pick<SecretFreeDeps, "db" | "log" | "config">,
 ): Promise<SettingsSnapshot> {
   const rows = await loadSettingRows(deps.db);
   const merged = { ...DEFAULT_SETTINGS, ...Object.fromEntries(rows.map((r) => [r.key, r.value])) };

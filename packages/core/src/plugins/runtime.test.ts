@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createTestDeps } from "../testing/index.js";
-import { tiny, turnOn, USER, withSetup } from "./plugins.test-utils.js";
+import { ai, anything, editor, tiny, turnOn, USER, withSetup } from "./plugins.test-utils.js";
 import { createPluginRegistry } from "./registry.js";
 import { attachPluginHooks, listPlugins, matchPath, matchRoute, PLUGIN_HOOK_TIMEOUT_MS } from "./runtime.js";
 
@@ -39,6 +39,44 @@ describe("plugin hooks", () => {
     const done = t.deps.hooks.emit("content:afterChange", change);
     await vi.advanceTimersByTimeAsync(PLUGIN_HOOK_TIMEOUT_MS);
     expect(await done).toEqual({ failed: 1 });
+  });
+});
+
+describe("what plugin code gets", () => {
+  it("never the server secret: hooks, admin routes, public routes and MCP tools get non-secret config", async () => {
+    const configs: object[] = [];
+    const keep = async (deps: { config: object }) => void configs.push(deps.config);
+    const spy = withSetup("spy", (ctx) => {
+      ctx.hooks.on("content:afterChange", (_, deps) => keep(deps));
+      ctx.routes.admin({
+        method: "GET",
+        path: "/a",
+        permission: "posts:read",
+        handler: ({ deps }) => keep(deps),
+      });
+      ctx.routes.public({ path: "/p", handler: ({ deps }) => keep(deps).then(() => []) });
+      ctx.mcp.tool({
+        name: "t",
+        description: "T.",
+        input: anything,
+        permission: "posts:read",
+        handler: (_, { deps }) => keep(deps),
+      });
+    });
+    const registry = createPluginRegistry([spy]);
+    const t = await createTestDeps();
+    await turnOn(t, "spy");
+    attachPluginHooks(registry, t.deps);
+    await t.deps.hooks.emit("content:afterChange", change);
+    for (const plugin of registry) {
+      for (const r of plugin.adminRoutes)
+        await r.run({ body: undefined, params: {}, deps: t.deps, actor: editor });
+      for (const r of plugin.publicRoutes)
+        await r.run({ params: {}, query: new URLSearchParams(), deps: t.deps });
+      for (const tool of plugin.mcpTools) await tool.handler({}, { deps: t.deps, actor: ai });
+    }
+    expect(configs).toHaveLength(4);
+    for (const config of configs) expect(Object.keys(config).sort()).toEqual(["adminOrigin", "env"]);
   });
 });
 
