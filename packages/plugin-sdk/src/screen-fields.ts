@@ -1,12 +1,18 @@
-import type { PluginScreenField } from "@pagewell/schemas";
+import type { PluginScreenField, PluginScreenFlatField } from "@pagewell/schemas";
 
-/** A Zod 4 schema (or anything else) that can describe itself as JSON Schema. */
-export type JsonSchemaSource = { toJSONSchema(): unknown };
+/**
+ * A Zod 4 schema (or anything else) that can describe itself as JSON Schema. The form is drawn from
+ * the input side (`io: "input"`), so a field that cleans what a person types (a transform) still gets an input.
+ */
+export type JsonSchemaSource = { toJSONSchema(params?: { io?: "input" | "output" }): unknown };
 
 type JsonProperty = {
   type?: unknown;
   enum?: unknown;
   maxLength?: unknown;
+  maxItems?: unknown;
+  items?: JsonProperty;
+  properties?: Record<string, JsonProperty>;
   title?: unknown;
   description?: unknown;
 };
@@ -22,7 +28,9 @@ const labelOf = (key: string) => {
   return words.charAt(0).toUpperCase() + words.slice(1);
 };
 
-function kindOf(key: string, prop: JsonProperty): Pick<PluginScreenField, "kind" | "choices" | "maxLength"> {
+type FlatKind = Pick<PluginScreenFlatField, "kind" | "choices" | "maxLength">;
+
+function flatKindOf(prop: JsonProperty): FlatKind | undefined {
   if (Array.isArray(prop.enum) && prop.enum.every((v) => typeof v === "string")) {
     return { kind: "choice", choices: prop.enum as string[] };
   }
@@ -35,26 +43,66 @@ function kindOf(key: string, prop: JsonProperty): Pick<PluginScreenField, "kind"
   }
   if (prop.type === "number" || prop.type === "integer") return { kind: "number" };
   if (prop.type === "boolean") return { kind: "checkbox" };
-  throw new Error(
-    `screenFields: the admin form cannot draw the field "${key}" (text, number, yes/no or a choice only)`,
+  return undefined;
+}
+
+/** A list of plain values: each entry is text, a number or one of a few choices. */
+function listOf(prop: JsonProperty): Omit<PluginScreenField, "key" | "label"> | undefined {
+  const entry = prop.items ? flatKindOf(prop.items) : undefined;
+  if (!entry || entry.kind === "checkbox") return undefined;
+  const max = typeof prop.maxItems === "number" && prop.maxItems <= 100 ? prop.maxItems : undefined;
+  return {
+    kind: "list",
+    item: entry.kind === "textarea" ? "text" : entry.kind,
+    ...(entry.choices && { choices: entry.choices }),
+    ...(max && { maxItems: max }),
+  };
+}
+
+const cannotDraw = (key: string) =>
+  new Error(
+    `screenFields: the admin form cannot draw the field "${key}" (text, number, yes/no, a choice, a list of those, or an object of those only)`,
   );
+
+function fieldOf(key: string, prop: JsonProperty, label: string): PluginScreenField {
+  const flat = flatKindOf(prop);
+  if (flat) return { key, label, ...flat };
+  if (prop.type === "array") {
+    const list = listOf(prop);
+    if (list) return { key, label, ...list };
+  }
+  if (prop.type === "object" && prop.properties) {
+    return { key, label, kind: "group", fields: flatFields(prop.properties, key) };
+  }
+  throw cannotDraw(key);
+}
+
+function flatFields(properties: Record<string, JsonProperty>, parent: string): PluginScreenFlatField[] {
+  return Object.entries(properties).map(([key, prop]) => {
+    const flat = flatKindOf(prop);
+    if (!flat) throw cannotDraw(`${parent}.${key}`);
+    return { key, label: text(prop.title) ?? text(prop.description) ?? labelOf(key), ...flat };
+  });
 }
 
 /**
  * The form fields of a schema screen, made from the content type's Zod object: strings become text
  * inputs (long ones a text box), numbers number inputs, booleans checkboxes, string enums a choice.
- * The label is `labels[key]`, else the schema's `.meta({ title })` or `.describe()`, else the key.
- * Nested objects and lists are refused: give such a type its own admin route instead.
+ * A list of those becomes a `list` (one entry per line, or a tick per choice), and an object of
+ * them a `group` of inputs. The label is `labels[key]`, else the schema's `.meta({ title })` or
+ * `.describe()`, else the key. Lists of objects and objects in objects are refused: give such a
+ * type its own admin route instead.
  */
 export function screenFields(
   schema: JsonSchemaSource,
   labels: Record<string, string> = {},
 ): PluginScreenField[] {
-  const json = schema.toJSONSchema() as { type?: unknown; properties?: Record<string, JsonProperty> };
+  const json = schema.toJSONSchema({ io: "input" }) as {
+    type?: unknown;
+    properties?: Record<string, JsonProperty>;
+  };
   if (json.type !== "object" || !json.properties) throw new Error("screenFields: give a Zod object");
-  return Object.entries(json.properties).map(([key, prop]) => ({
-    key,
-    label: labels[key] ?? text(prop.title) ?? text(prop.description) ?? labelOf(key),
-    ...kindOf(key, prop),
-  }));
+  return Object.entries(json.properties).map(([key, prop]) =>
+    fieldOf(key, prop, labels[key] ?? text(prop.title) ?? text(prop.description) ?? labelOf(key)),
+  );
 }

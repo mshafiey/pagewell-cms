@@ -133,7 +133,10 @@ limit). The start fails for a field that is not a boolean setting or a `perHour`
 `ctx.screens.add({ name, label, type, fields: screenFields(MyFields) })` gives one of your content
 types a list and an edit form in the admin panel, at `/apps/<id>/<name>`, with no admin code.
 `screenFields` reads the Zod object: strings become text inputs (longer than 200 characters a text
-box), numbers number inputs, booleans checkboxes, string enums a choice; labels come from
+box), numbers number inputs, booleans checkboxes, string enums a choice; a list of those a `list`
+(a text box with one entry per line, or a tick per choice) and an object of them a `group` (a box
+of its own inputs, left out while all are empty). Lists of objects and objects in objects are
+refused. The form follows the schema's input side, so a transform still gets an input. Labels come from
 `.meta({ title })`, `.describe()` or the `labels` argument. Core serves the routes under
 `/screens/<name>/items` with the type's permissions; publishing stays people-only (ADR 0036).
 
