@@ -21,6 +21,7 @@ export {
   type PluginMcpTool,
   type PluginPermission,
   type PluginPublicRoute,
+  type PluginTheme,
   publishItem,
   saveItemDraft,
   unpublishItem,

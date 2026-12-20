@@ -5,7 +5,14 @@ import type { Migration } from "../db/migrate.js";
 import type { Deps } from "../deps.js";
 import type { HookEvents } from "../hooks.js";
 import type { PublicDeps } from "../public/public-deps.js";
-import type { ContentType, JsonAnswer, Parser, PluginGuide, PluginHookHandler } from "./contract.js";
+import type {
+  ContentType,
+  JsonAnswer,
+  Parser,
+  PluginGuide,
+  PluginHookHandler,
+  PluginTheme,
+} from "./contract.js";
 
 /** An admin route with its guards wrapped in: plugin on, `permission`, then the body parse. */
 export type InstalledAdminRoute = {
@@ -45,6 +52,7 @@ export type InstalledPlugin = PluginManifest & {
   publicRoutes: InstalledPublicRoute[];
   contentTypes: ContentType[];
   blocks: PluginBlockEntry[];
+  themes: PluginTheme[];
   mcpTools: InstalledMcpTool[];
   guides: PluginGuide[];
   adminExtensions: PluginAdminExtension[];

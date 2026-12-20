@@ -30,6 +30,7 @@ export {
   type PluginHookHandler,
   type PluginMcpTool,
   type PluginPublicRoute,
+  type PluginTheme,
 } from "./contract.js";
 export type {
   InstalledAdminRoute,

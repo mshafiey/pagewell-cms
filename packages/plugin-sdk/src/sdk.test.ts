@@ -17,7 +17,11 @@ describe("the example plugin", () => {
   it("adds a content type, a public route, an admin route, an MCP tool and a guide", () => {
     expect(t.plugin.contentTypes.map((c) => c.id)).toEqual(["faq:question"]);
     expect(t.plugin.publicRoutes.map((r) => r.path)).toEqual(["/questions"]);
-    expect(t.plugin.adminRoutes.map((r) => `${r.method} ${r.path}`)).toEqual(["POST /questions/:id/publish"]);
+    expect(t.plugin.adminRoutes.map((r) => `${r.method} ${r.path}`)).toEqual([
+      "POST /questions/:id/publish",
+      "POST /themes/plain",
+    ]);
+    expect(t.plugin.themes.map((x) => x.id)).toEqual(["faq:plain"]);
     expect(t.plugin.mcpTools.map((x) => x.name)).toEqual(["faq_create_question_draft"]);
     expect(t.plugin.guides.map((g) => g.id)).toEqual(["faq-writing"]);
     expect(t.plugin.blocks.map((b) => b.kind)).toEqual(["faq-ask-us"]);
@@ -37,6 +41,11 @@ describe("the example plugin", () => {
     expect(await t.visit("/questions", { locale: "en" })).toEqual({
       items: [{ slug: "opening-hours", question: "When are you open?", answer: "Every day." }],
     });
+  });
+
+  it("the owner puts the plugin's theme in the site preview as one step", async () => {
+    const done = (await t.admin("POST", "/themes/plain", { actor: personAs("owner") })) as { step: string };
+    expect(done.step).toBeTruthy();
   });
 
   it("the AI cannot publish, even through the plugin's own route", async () => {

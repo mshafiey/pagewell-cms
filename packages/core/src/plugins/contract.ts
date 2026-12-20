@@ -1,4 +1,4 @@
-import type { Permission, PluginAbout, PluginAdminExtension, PluginManifest } from "@pagewell/schemas";
+import type { Permission, PluginAbout, PluginAdminExtension, PluginManifest, Theme } from "@pagewell/schemas";
 import type { Actor } from "../actor.js";
 import type { Migration } from "../db/migrate.js";
 import type { SecretFreeConfig, SecretFreeDeps } from "../deps.js";
@@ -109,6 +109,9 @@ export type PluginBlock<T = unknown> = {
   css?: string;
 };
 
+/** A whole theme a plugin ships (`themes.add`). */
+export type PluginTheme = { readonly id: string; readonly theme: Theme };
+
 /** A text the AI can read with `get_guide`. The id starts with `<plugin id>-`. */
 export type PluginGuide = { id: string; title: string; when: string; text: string };
 
@@ -127,6 +130,11 @@ export type PluginContext = {
   contentTypes: { register<T>(def: PluginContentTypeDef<T>): ContentType<T> };
   mcp: { tool<I>(tool: PluginMcpTool<I>): void };
   blocks: { add<T>(block: PluginBlock<T>): void };
+  /**
+   * A whole theme (templates and CSS, checked like any theme, logical CSS properties only). `name` is
+   * `[a-z][a-z0-9-]*`. Core serves `POST /themes/<name>`: it puts the theme in the site preview.
+   */
+  themes: { add(def: { name: string; theme: Theme }): PluginTheme };
   guides: { add(guide: PluginGuide): void };
   admin: { extension(extension: PluginAdminExtension): void };
 };
