@@ -2,6 +2,7 @@ import type {
   Brand,
   CategoryColor,
   CategoryIcon,
+  HeadTag,
   Locale,
   Settings,
   SiteTextKey,
@@ -49,6 +50,8 @@ export type RenderContext = {
   media: Readonly<Record<string, MediaRef>>;
   /** Live pages only: search engine ownership codes, written as meta tags on the home page. */
   verification?: Verification;
+  /** Live pages only: the tags of the plugins that are on (core checked them against the allow-list). */
+  headTags?: readonly HeadTag[];
   /** Live pages only: the public key of the captcha. Visitor forms say they are off without it. */
   captchaSiteKey?: string;
   /** Admin preview only: every part carries its address (`pick.ts`). */

@@ -4,6 +4,7 @@ import { registerPermissions } from "../permissions/permissions.js";
 import { CORE_PERMISSIONS } from "../permissions/roles.js";
 import { context, fail, pluginPrefix } from "./context.js";
 import type { PluginDefinition } from "./contract.js";
+import { registerPluginHead } from "./head.js";
 import type { InstalledPlugin, PluginRegistry } from "./installed.js";
 import { checkPluginMigrations } from "./migrations.js";
 import { CORE_VERSION, satisfiesCaret } from "./version.js";
@@ -82,6 +83,7 @@ export function createPluginRegistry(
     registerPermissions(def.permissions);
     const plugin = install(def);
     registerPluginBlocks(plugin.blocks);
+    registerPluginHead(plugin);
     return plugin;
   });
 }

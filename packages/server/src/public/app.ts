@@ -1,4 +1,4 @@
-import { AppError, type PluginRegistry } from "@pagewell/core/public";
+import { AppError, type PluginRegistry, pluginHeadHosts } from "@pagewell/core/public";
 import { Hono } from "hono";
 import type { PublicEnv } from "../env.js";
 import { serveMediaFile } from "../internal/media-file.js";
@@ -36,7 +36,10 @@ export function createPublicApp(options: PublicOptions = {}): Hono<PublicEnv> {
     throw new AppError("not_found", "Not found");
   });
   // Everything else is a page or a feed: its own app, so its 404 page and headers stay its own.
-  const live = liveRoutes(pageCsp(options.captchaHosts), options.siteOrigin);
+  const live = liveRoutes(
+    pageCsp(options.captchaHosts, pluginHeadHosts(options.plugins ?? [])),
+    options.siteOrigin,
+  );
   app.all("*", (c) => live.fetch(c.req.raw, c.env));
   app.onError(onError);
   return app;

@@ -28,6 +28,7 @@ export {
   type PluginDefinition,
   type PluginDeps,
   type PluginGuide,
+  type PluginHeadDef,
   type PluginHookHandler,
   type PluginJob,
   type PluginMcpTool,
@@ -38,6 +39,7 @@ export {
   type PluginTheme,
 } from "./contract.js";
 export { FORM_ENTRIES_MAX, listFormEntries, PLUGIN_FORM_MAX_BYTES, purgeFormEntries } from "./forms.js";
+export { pluginHeadHosts, pluginHeadTags } from "./head.js";
 export type {
   InstalledAdminRoute,
   InstalledMcpTool,

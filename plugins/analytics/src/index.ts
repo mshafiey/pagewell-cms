@@ -1,12 +1,13 @@
 import { getSettings, updateSettings } from "@pagewell/core";
 import { definePlugin } from "@pagewell/plugin-sdk";
+import { CLOUDFLARE_HOSTS, counterTags } from "./head.js";
 import { type AnalyticsSettings, AnalyticsSettingsSchema } from "./settings.js";
 
 export { type AnalyticsSettings, AnalyticsSettingsSchema } from "./settings.js";
 
 /**
- * Visitor numbers from Cloudflare Web Analytics or GA4. It keeps the settings, checked by its schema;
- * the counter tag on public pages comes with the page-head extension point (not in the contract yet).
+ * Visitor numbers from Cloudflare Web Analytics or GA4. It keeps the settings, checked by its schema,
+ * and adds the Cloudflare counter script to live pages while it is on (`head.add`).
  */
 export const analytics = definePlugin({
   id: "analytics",
@@ -23,6 +24,11 @@ export const analytics = definePlugin({
   settings: AnalyticsSettingsSchema,
   setup(ctx) {
     ctx.admin.extension({ route: "", label: "Analytics" });
+    ctx.head.add({
+      scriptHosts: [CLOUDFLARE_HOSTS.script],
+      connectHosts: [CLOUDFLARE_HOSTS.connect],
+      tags: (settings) => counterTags(settings as AnalyticsSettings | undefined),
+    });
     ctx.routes.admin({
       method: "GET",
       path: "/settings",

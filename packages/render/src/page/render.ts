@@ -4,6 +4,7 @@ import { html, raw, toHtml } from "../internal/html.js";
 import { type EachItem, type Parts, parseTemplate, renderTemplate } from "../theme-engine.js";
 import { brandCss } from "./brand.js";
 import { PLATFORM_CSS } from "./css.js";
+import { headTagsHtml } from "./head-tags.js";
 import { placeMarks } from "./pick.js";
 import { PLATFORM_TEMPLATES } from "./platform.js";
 import { seoTags, verificationTags } from "./seo.js";
@@ -36,7 +37,7 @@ function documentOf(c: RenderContext, seo: Seo, head: string, body: string): str
   return toHtml(html`<!doctype html>
 <html lang="${c.locale}" dir="${dirOf(c.locale)}">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-${seoTags(seo, c)}${verificationTags(c, seo)}${raw(head)}</head>
+${seoTags(seo, c)}${verificationTags(c, seo)}${headTagsHtml(c.headTags)}${raw(head)}</head>
 <body>${raw(body)}</body></html>`);
 }
 

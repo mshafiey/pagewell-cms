@@ -1,4 +1,4 @@
-import { type Logger, themeWithBlocks } from "@pagewell/core/public";
+import { type Logger, pluginHeadTags, themeWithBlocks } from "@pagewell/core/public";
 import {
   type EachItem,
   href,
@@ -32,6 +32,12 @@ export function drawWith(
   return renderPage(drawn, site, seo, type, { ...data, pw }, options.each);
 }
 
+/** Live pages only (never the admin preview): the <head> tags of the plugins that are on. */
+function withHeadTags({ site, data }: RouteData, log: Logger): RouteData {
+  const refused = (plugin: string) => log.warn("plugin head tags refused", { plugin });
+  return { site: { ...site, ctx: { ...site.ctx, headTags: pluginHeadTags(site.settings, refused) } }, data };
+}
+
 /**
  * One page drawn with the theme, or "under construction": for a new site before its first theme, and
  * when the theme fails on this page (parts used too often for this data), so the site stays up.
@@ -46,7 +52,7 @@ export async function drawPage(
   query = "",
 ): Promise<string> {
   if (!theme && site.settings.construction) return renderUnderConstruction(site.ctx, seo);
-  const made = await data();
+  const made = withHeadTags(await data(), log);
   try {
     return drawWith(theme ?? STARTER_LIVE, made, seo, type, { query });
   } catch (e) {

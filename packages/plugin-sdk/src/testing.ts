@@ -1,7 +1,7 @@
 // `@pagewell/plugin-sdk/testing`: run a plugin against a real core in a test, with no server. Needs Node
 // (an in-memory `node:sqlite` database); not for production code.
 import type { Actor } from "@pagewell/core";
-import { updateSettings } from "@pagewell/core";
+import { getSettings, updateSettings } from "@pagewell/core";
 import {
   createPluginRegistry,
   findPlugin,
@@ -10,9 +10,10 @@ import {
   migratePlugins,
   type PluginDefinition,
   type PluginRegistry,
+  pluginHeadTags,
 } from "@pagewell/core/plugins";
 import { createTestDeps, type TestDeps } from "@pagewell/core/testing";
-import type { Role } from "@pagewell/schemas";
+import type { HeadTag, Role } from "@pagewell/schemas";
 
 const TEST_USER = "01JT0000000000000000000001";
 
@@ -44,6 +45,8 @@ export type PluginTest = TestDeps & {
    * the captcha. The server adds the body size cap and the Origin check.
    */
   send(form: string, body: unknown, ip?: string): Promise<void>;
+  /** The <head> tags live pages get now, from every plugin that is on (checked against the allow-list). */
+  headTags(): Promise<HeadTag[]>;
   /** Calls an MCP tool by the name clients see (`<prefix>_<name>`). */
   tool(name: string, input: unknown, actor?: Actor): Promise<unknown>;
 };
@@ -98,6 +101,9 @@ export async function testPlugin(definition: PluginDefinition): Promise<PluginTe
       const form = plugin.publicForms.find((f) => f.name === name) ?? missing(`form ${name}`);
       const { db, clock, ids, config, log } = t.deps;
       await form.submit({ body, deps: { db, clock, ids, config, log }, human: async () => ({ ip }) });
+    },
+    async headTags() {
+      return pluginHeadTags((await getSettings(t.deps)).settings);
     },
     async tool(name, input, actor = aiAs()) {
       const tool = plugin.mcpTools.find((x) => x.name === name) ?? missing(`tool ${name}`);

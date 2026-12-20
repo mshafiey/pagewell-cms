@@ -20,6 +20,7 @@ export {
   type PluginDefinition,
   type PluginDeps,
   type PluginGuide,
+  type PluginHeadDef,
   type PluginHookHandler,
   type PluginJob,
   type PluginMcpTool,
@@ -34,4 +35,5 @@ export {
   saveItemDraft,
   unpublishItem,
 } from "@pagewell/core/plugins";
+export type { HeadTag } from "@pagewell/schemas";
 export { type JsonSchemaSource, screenFields } from "./screen-fields.js";
