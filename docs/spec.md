@@ -197,5 +197,8 @@ clean-words check passes.
       only "set" or "missing"; first `0.x` release.
       `@pagewell/assets` ships the page scripts (`ui.js`, `forms.js`) and the OFL fonts; `pagewell dev`
       serves it by default. Sample photos are not shipped until their licence is clear.
-- [ ] P21: `@pagewell/adapter-cloudflare` + budget check — done when: the contract suite
+- [x] P21: `@pagewell/adapter-cloudflare` + budget check — done when: the contract suite
       passes on local D1 and the budget check is green.
+      ADR 0035: one Worker (0.48 MB gzip with a plugin); migrations as files for
+      `wrangler d1 migrations apply` (`pagewell build`), checked per isolate; `create-pagewell
+      --platform cloudflare`. Not yet: the first owner on Cloudflare, `doctor` for Worker settings.

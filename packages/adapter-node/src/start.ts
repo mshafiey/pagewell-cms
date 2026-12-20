@@ -5,11 +5,16 @@ import { type Http2Bindings, type HttpBindings, serve } from "@hono/node-server"
 import { createLogger } from "@pagewell/core";
 import { migratePlugins } from "@pagewell/core/plugins";
 import type { CoreConfig } from "@pagewell/core/ports";
-import { createServer, JOBS_EVERY_MINUTES, type PagewellServer, type ServerOptions } from "@pagewell/server";
+import {
+  createServer,
+  JOBS_EVERY_MINUTES,
+  type PagewellServer,
+  type ServerOptions,
+  serveStatic,
+} from "@pagewell/server";
 import { installedAdminDir } from "./admin.js";
 import { diskAssets } from "./assets.js";
 import { createNodePlatform, type NodePlatform, type NodePlatformOptions } from "./platform.js";
-import { serveStatic } from "./static.js";
 
 export type NodeOptions = NodePlatformOptions & {
   /** Port to listen on; 0 picks a free one. Default 3000. */

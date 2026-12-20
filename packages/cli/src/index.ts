@@ -1,7 +1,7 @@
 import type { PluginDefinition } from "@pagewell/core/plugins";
 
-/** Where the site runs. Only Node for now; Cloudflare comes with its adapter. */
-export const PLATFORMS = ["node"] as const;
+/** Where the site runs: Node (any host) or Cloudflare Workers. */
+export const PLATFORMS = ["node", "cloudflare"] as const;
 export type ProjectPlatform = (typeof PLATFORMS)[number];
 
 /** `pagewell.config.ts`: where the site runs and its plugins. Never a secret: those come from the environment. */

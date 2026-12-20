@@ -3,7 +3,14 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { fixedClock } from "../ports/clock.js";
 import { createTestDb } from "../testing/index.js";
 import type { Db } from "./db.js";
-import { type Migration, migrate, migrationChecksum, splitStatements } from "./migrate.js";
+import {
+  type Migration,
+  migrate,
+  migrationChecksum,
+  migrationScript,
+  pendingMigrations,
+  splitStatements,
+} from "./migrate.js";
 import { coreMigrations } from "./migrations.gen.js";
 
 const BREAK = "\n--> statement-breakpoint\n";
@@ -84,5 +91,33 @@ describe("migrationChecksum", () => {
     expect(await migrationChecksum("abc")).toBe(
       "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
     );
+  });
+});
+
+describe("pendingMigrations", () => {
+  it("lists what migrate would apply, and nothing after it ran", async () => {
+    expect(await pendingMigrations(db, [second, first], "demo")).toEqual(["0001_notes", "0002_tags"]);
+    await migrate(db, [first], { scope: "demo" });
+    expect(await pendingMigrations(db, [second, first], "demo")).toEqual(["0002_tags"]);
+    expect(await tableExists("demo_tags")).toBe(false);
+  });
+
+  it("stops when an applied migration changed", async () => {
+    await migrate(db, [first], { scope: "demo" });
+    await expect(pendingMigrations(db, [{ ...first, sql: "SELECT 1" }], "demo")).rejects.toThrow(/changed/);
+  });
+});
+
+describe("migrationScript", () => {
+  it("applies a migration from a plain script and records it, so migrate skips it", async () => {
+    const script = await migrationScript(first, "demo", "2026-03-01T00:00:00.000Z");
+    for (const statement of script.split(";\n").filter((s) => s.trim())) await db.run(sql.raw(statement));
+    expect(await tableExists("demo_notes")).toBe(true);
+    expect(await pendingMigrations(db, [first], "demo")).toEqual([]);
+    expect(await migrate(db, [first], { scope: "demo" })).toEqual([]);
+  });
+
+  it("quotes the values it writes", async () => {
+    expect(await migrationScript(first, "o'brien", "now")).toContain("VALUES ('o''brien', '0001_notes'");
   });
 });

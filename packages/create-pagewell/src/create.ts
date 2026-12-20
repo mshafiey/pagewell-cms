@@ -5,14 +5,19 @@ import { basename, join, relative, resolve } from "node:path";
 import { parseArgs } from "node:util";
 
 const ROOT = join(import.meta.dirname, "..");
-const PLATFORMS = ["node"] as const;
+const PLATFORMS = ["node", "cloudflare"] as const;
 type Platform = (typeof PLATFORMS)[number];
 /** The npm packages each platform needs; all `@pagewell/*` versions move together. */
-const PACKAGES: Record<Platform, string[]> = { node: ["@pagewell/cli", "@pagewell/adapter-node"] };
+const PACKAGES: Record<Platform, string[]> = {
+  node: ["@pagewell/cli", "@pagewell/adapter-node"],
+  cloudflare: ["@pagewell/cli", "@pagewell/adapter-cloudflare"],
+};
+/** Wrangler runs `dev` and `deploy` on Cloudflare; it is a tool of the project, not of the site. */
+const WRANGLER = "^4.176.0";
 
 export const USAGE = `Usage: npm create pagewell@latest <folder> [-- --platform node] [--no-install]
 
-  --platform <name>  Where the site runs: node (Cloudflare comes later). Default: node
+  --platform <name>  Where the site runs: node or cloudflare. Default: node
   --no-install       Do not run the package manager
   --help, --version`;
 
@@ -94,11 +99,34 @@ function copyTemplate(from: string, to: string, vars: Record<string, string>): n
   return count;
 }
 
+const SCRIPTS: Record<Platform, Record<string, string>> = {
+  node: { dev: "pagewell dev", doctor: "pagewell doctor", migrate: "pagewell migrate" },
+  cloudflare: {
+    build: "pagewell build",
+    dev: "pagewell build && wrangler d1 migrations apply DB --local && wrangler dev",
+    deploy: "pagewell build && wrangler d1 migrations apply DB --remote && wrangler deploy",
+  },
+};
+
 function packageJson(name: string, platform: Platform, version: string): string {
-  const scripts = { dev: "pagewell dev", doctor: "pagewell doctor", migrate: "pagewell migrate" };
   const dependencies = Object.fromEntries(PACKAGES[platform].map((pkg) => [pkg, `^${version}`]));
-  const pkg = { name, private: true, type: "module", engines: { node: ">=22.18" }, scripts, dependencies };
+  const pkg = {
+    name,
+    private: true,
+    type: "module",
+    engines: { node: ">=22.18" },
+    scripts: SCRIPTS[platform],
+    dependencies,
+    ...(platform === "cloudflare" && { devDependencies: { wrangler: WRANGLER } }),
+  };
   return `${JSON.stringify(pkg, null, 2)}\n`;
+}
+
+/** The local secrets file: `.env` for `pagewell dev`, `.dev.vars` for `wrangler dev`. */
+function localSecrets(platform: Platform, secret: string): { file: string; text: string } {
+  const head = "# This computer only. Never commit or share.\n";
+  if (platform === "node") return { file: ".env", text: `${head}PAGEWELL_SECRET=${secret}\n` };
+  return { file: ".dev.vars", text: `${head}PAGEWELL_SECRET=${secret}\nPUBLIC_URL=http://localhost:8787\n` };
 }
 
 /** The package manager that ran `create` (npm, pnpm, yarn or bun), from npm's user agent. */
@@ -120,13 +148,8 @@ export function writeProject(
   writeFileSync(join(target, "package.json"), packageJson(name, options.platform, version));
   // One random secret for this computer only, so sign-ins last across restarts of `npm run dev`.
   const secret = randomBytes(32).toString("base64url");
-  writeFileSync(
-    join(target, ".env"),
-    `# This computer only. Never commit or share.\nPAGEWELL_SECRET=${secret}\n`,
-    {
-      mode: 0o600,
-    },
-  );
+  const local = localSecrets(options.platform, secret);
+  writeFileSync(join(target, local.file), local.text, { mode: 0o600 });
   return { target, files: files + 2 };
 }
 
@@ -156,8 +179,15 @@ export function create(argv: readonly string[], out: (line: string) => void): nu
   out("Next:");
   if (folder !== ".") out(`  cd ${folder}`);
   if (!installed) out(`  ${pm} install`);
-  out(`  ${pm} run dev      the site on http://localhost:3000 and a one-time link to make the owner account`);
-  out("Before a deploy: npx pagewell doctor, and see README.md for the settings.");
+  if (parsed.platform === "node") {
+    out(
+      `  ${pm} run dev      the site on http://localhost:3000 and a one-time link to make the owner account`,
+    );
+    out("Before a deploy: npx pagewell doctor, and see README.md for the settings.");
+  } else {
+    out(`  ${pm} run dev      the site on http://localhost:8787 with a local D1 database`);
+    out("Before a deploy: see README.md for the Cloudflare resources and secrets.");
+  }
   out("AI agents: AGENTS.md holds the rules for this project.");
   return parsed.install && !installed ? 1 : 0;
 }

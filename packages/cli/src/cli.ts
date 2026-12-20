@@ -1,4 +1,5 @@
 import { parseArgs } from "node:util";
+import { build } from "./build.js";
 import { CliError } from "./config.js";
 import { dev } from "./dev.js";
 import { doctor } from "./doctor.js";
@@ -10,6 +11,7 @@ export const USAGE = `Usage: pagewell <command> [options]
 
 Commands:
   dev [--port <n>]   Run the site, /admin and /mcp on this computer
+  build              Cloudflare: write public/ and the D1 migration files before wrangler dev or deploy
   doctor [--json]    Check what a deploy needs: each setting is "set" or "missing", never its value
   migrate            Apply pending database migrations (core and plugins)
   jobs run           Run the background jobs once (for a host that schedules them itself)
@@ -62,6 +64,8 @@ export async function run(argv: readonly string[], dir: string, out: Out, proces
       process.once("SIGINT", stop).once("SIGTERM", stop);
       return 0;
     }
+    case "build":
+      return build(dir, out);
     case "doctor":
       return doctor(dir, env, out, { json: command.json });
     case "migrate":

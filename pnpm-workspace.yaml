@@ -9,3 +9,5 @@ allowBuilds:
   "@parcel/watcher": false
   lmdb: false
   msgpackr-extract: false
+  # workerd ships its binary as an optional package; the install script only re-checks it.
+  workerd: false
