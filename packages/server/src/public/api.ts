@@ -28,8 +28,10 @@ const CACHE = "public, max-age=60, s-maxage=300";
 const FORMS = new Set(["/api/public/contact", "/api/public/newsletter"]);
 const CONTACT_MAX_BYTES = 8 * 1024;
 const NEWSLETTER_MAX_BYTES = 4 * 1024;
+/** A plugin's visitor form (`forms.public`): the only other POST of the public API. */
+const PLUGIN_FORM = /^\/api\/public\/plugins\/[a-z0-9-]+\/forms\/[a-z][a-z0-9-]*$/;
 
-const tooLarge = (maxSize: number) =>
+export const tooLarge = (maxSize: number) =>
   bodyLimit({
     maxSize,
     onError: () => {
@@ -37,9 +39,9 @@ const tooLarge = (maxSize: number) =>
     },
   });
 
-/** GET and HEAD everywhere, POST only on the forms; one count on the public limit before any query. */
+/** GET and HEAD everywhere, POST only on the forms (core and plugin); one count on the public limit before any query. */
 export const apiRules = createMiddleware<PublicEnv>(async (c, next) => {
-  const isForm = c.req.method === "POST" && FORMS.has(c.req.path);
+  const isForm = c.req.method === "POST" && (FORMS.has(c.req.path) || PLUGIN_FORM.test(c.req.path));
   if (c.req.method !== "GET" && c.req.method !== "HEAD" && !isForm) {
     const body = { error: { code: "validation", message: "Method not allowed" } };
     return c.json(body, 405, { allow: "GET, HEAD", "cache-control": "no-store" });
@@ -54,7 +56,7 @@ export const apiRules = createMiddleware<PublicEnv>(async (c, next) => {
  * The checks every visitor write shares: sent from this site's own pages, and the captcha solved on
  * this host. Returns the sender for the hourly limit in core (by a keyed hash of the address).
  */
-async function checkSender(c: Context<PublicEnv>, captchaToken: string) {
+export async function checkSender(c: Context<PublicEnv>, captchaToken: string) {
   const origin = c.req.header("origin");
   // The configured site, not the `Host` header, which the sender chooses.
   const site = new URL(c.get("siteOrigin"));

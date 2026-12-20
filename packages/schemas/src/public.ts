@@ -49,3 +49,12 @@ export const ContactSubmitSchema = z.object({
   website: z.string().max(200).optional(),
 });
 export type ContactSubmit = z.infer<typeof ContactSubmitSchema>;
+
+// Body of `POST /api/public/plugins/<id>/forms/<name>`: the core part of a plugin's visitor form.
+// The plugin's own schema checks `fields`; the size cap of the whole body keeps `fields` small.
+export const PluginFormSubmitSchema = z.strictObject({
+  fields: z.unknown(),
+  captchaToken: z.string().min(1).max(2048),
+  website: z.string().max(200).optional(),
+});
+export type PluginFormSubmit = z.infer<typeof PluginFormSubmitSchema>;

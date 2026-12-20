@@ -4,6 +4,7 @@ import type { PluginBlockEntry } from "../blocks/plugin-blocks.js";
 import type { Migration } from "../db/migrate.js";
 import type { Deps } from "../deps.js";
 import type { HookEvents } from "../hooks.js";
+import type { FormSender } from "../modules/forms/forms.service.js";
 import type { PublicDeps } from "../public/public-deps.js";
 import type {
   ContentType,
@@ -32,6 +33,18 @@ export type InstalledPublicRoute = {
   }): Promise<JsonAnswer | null>;
 };
 
+/** A visitor form with its guards wrapped in; the server adds the size cap, Origin and captcha checks. */
+export type InstalledPublicForm = {
+  name: string;
+  maxBytes: number;
+  submit(call: {
+    body: unknown;
+    deps: PublicDeps;
+    /** Checks the Origin and the captcha token; returns the sender for the hourly limit. */
+    human(captchaToken: string): Promise<FormSender>;
+  }): Promise<void>;
+};
+
 /** An MCP tool as clients see it (`<prefix>_<name>`), with the on-check, permission and parse wrapped in. */
 export type InstalledMcpTool = {
   name: string;
@@ -50,6 +63,7 @@ export type InstalledPlugin = PluginManifest & {
   hooks: { event: keyof HookEvents & string; handler: PluginHookHandler<never> }[];
   adminRoutes: InstalledAdminRoute[];
   publicRoutes: InstalledPublicRoute[];
+  publicForms: InstalledPublicForm[];
   contentTypes: ContentType[];
   blocks: PluginBlockEntry[];
   themes: PluginTheme[];

@@ -1,9 +1,9 @@
 import { LocaleSchema, SlugSchema } from "@pagewell/schemas";
 import { z } from "zod";
-import { definePlugin, publishItem, saveItemDraft } from "./index.js";
+import { definePlugin, listFormEntries, publishItem, purgeFormEntries, saveItemDraft } from "./index.js";
 
-// The example plugin of the README: a content type, a public route, an admin route, an MCP draft tool
-// a page block, a theme and a weekly job.
+// The example plugin of the README: a content type, a public route, admin routes, an MCP draft tool,
+// a page block, a theme, a weekly job and a visitor form whose entries go to the plugin's own table.
 
 const QuestionFields = z.strictObject({
   question: z.string().trim().min(1).max(200),
@@ -24,6 +24,13 @@ const PLAIN_THEME = {
   },
 };
 
+/** A visitor's question: plain text only. */
+const AskFields = z.strictObject({ question: z.string().trim().min(1).max(300) });
+
+const ASKED_TABLE = `CREATE TABLE faq_asked (id TEXT PRIMARY KEY, data TEXT NOT NULL,
+  ip_hash TEXT NOT NULL, created_at TEXT NOT NULL);
+CREATE INDEX faq_asked_sender ON faq_asked (ip_hash, created_at);`;
+
 const DraftInput = z.strictObject({ locale: LocaleSchema, slug: SlugSchema, ...QuestionFields.shape });
 
 export const faq = definePlugin({
@@ -41,6 +48,7 @@ export const faq = definePlugin({
     { permission: "faq:edit_draft", roles: ["owner", "admin", "editor", "ai_assistant"] },
     { permission: "faq:publish", roles: ["owner", "admin", "editor"] },
   ],
+  migrations: [{ id: "0001_asked", sql: ASKED_TABLE }],
   setup(ctx) {
     const question = ctx.contentTypes.register({
       name: "question",
@@ -64,6 +72,14 @@ export const faq = definePlugin({
       permission: "faq:publish",
       handler: ({ params, deps, actor }) => publishItem(deps, actor, question, params.id ?? ""),
     });
+    // Visitors send `{ fields: { question }, captchaToken }` to `/api/public/plugins/faq/forms/ask`.
+    const asked = ctx.forms.public({ name: "ask", fields: AskFields, table: "faq_asked", maxBytes: 2048 });
+    ctx.routes.admin({
+      method: "GET",
+      path: "/asked",
+      permission: "faq:publish",
+      handler: async ({ deps }) => ({ items: await listFormEntries(deps, asked) }),
+    });
     ctx.mcp.tool({
       name: "create_question_draft",
       description: "Drafts a question with its answer. A person publishes it.",
@@ -82,14 +98,11 @@ export const faq = definePlugin({
     });
     // `POST /api/admin/plugins/faq/themes/plain` puts it in the site preview; Apply makes it live.
     ctx.themes.add({ name: "plain", theme: PLAIN_THEME });
-    // Background work: the jobs runner calls it once a week while the plugin is on.
+    // Background work: once a week, visitors' questions older than 90 days are removed.
     ctx.jobs.add({
-      name: "weekly-note",
+      name: "forget-old-questions",
       every: "week",
-      run: async (deps) => {
-        deps.log.info("faq: a week passed; look at the questions waiting for a person");
-        return "noted";
-      },
+      run: (deps) => purgeFormEntries(deps, asked, 90),
     });
     ctx.guides.add({
       id: "faq-writing",

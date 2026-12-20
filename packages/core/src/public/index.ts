@@ -1,5 +1,5 @@
 // `@pagewell/core/public`: everything the public site may use. Reads return published,
-// untrashed rows only; the only writes are the contact and newsletter forms. No sessions,
+// untrashed rows only; the only writes are the visitor forms (contact, newsletter, plugin forms). No sessions,
 // no drafts, no admin services (ADR 0008). A test keeps this list read-only.
 export { AppError, type ErrorCode, toErrorResponse } from "../errors.js";
 export { createLogger, type Logger } from "../logger.js";
@@ -72,8 +72,9 @@ export {
 export { liveBrand } from "../modules/settings/settings.defaults.js";
 export { loadStoredSettings, type SettingsSnapshot } from "../modules/settings/settings.load.js";
 export { themeWithBlocks } from "../plugins/blocks.js";
+export { PLUGIN_FORM_MAX_BYTES } from "../plugins/forms.js";
 // Plugin public routes: finding them; their guards and the published-only reader are wrapped in at start.
-export type { InstalledPublicRoute, PluginRegistry } from "../plugins/installed.js";
+export type { InstalledPublicForm, InstalledPublicRoute, PluginRegistry } from "../plugins/installed.js";
 export { findPlugin, matchRoute } from "../plugins/runtime.js";
 export { ipRateKey } from "../rate-key.js";
 export { type SiteTextValues, siteTextsOf } from "../widgets/site-texts.js";

@@ -1,0 +1,89 @@
+import { createPluginRegistry, definePlugin, listFormEntries, migratePlugins } from "@pagewell/core/plugins";
+import { describe, expect, it } from "vitest";
+import { testSite } from "./public.test-utils.js";
+
+type Tip = { text: string };
+// A hand-written schema: the server package has no zod.
+const fields = {
+  safeParse: (v: unknown) => {
+    const text = (v as Partial<Tip> | null)?.text;
+    return typeof text === "string" && text.trim() !== "" && Object.keys(v as object).length === 1
+      ? { success: true as const, data: { text } }
+      : { success: false as const, error: { issues: [{ path: ["text"], message: "Required" }] } };
+  },
+};
+
+const tips = definePlugin({
+  id: "tips",
+  version: "1.0.0",
+  requires: "^0.1.0",
+  plan: "free",
+  about: { name: "Tips", what: "Visitors send tips.", adds: "a tip form.", icon: "grid" },
+  permissions: [{ permission: "tips:read", roles: ["owner"] }],
+  migrations: [
+    {
+      id: "0001_inbox",
+      sql: `CREATE TABLE tips_inbox (id TEXT PRIMARY KEY, data TEXT NOT NULL, ip_hash TEXT NOT NULL,
+        created_at TEXT NOT NULL);`,
+    },
+  ],
+  setup(ctx) {
+    const tip = ctx.forms.public({ name: "tip", fields, table: "tips_inbox", maxBytes: 1024 });
+    ctx.routes.admin({
+      method: "GET",
+      path: "/tips",
+      permission: "tips:read",
+      handler: async ({ deps }) => ({ items: await listFormEntries(deps, tip) }),
+    });
+  },
+});
+const plugins = createPluginRegistry([tips]);
+const PATH = "/api/public/plugins/tips/forms/tip";
+const tip = { fields: { text: "Something happened" }, captchaToken: "pass" };
+
+async function site(on = true) {
+  const s = await testSite(["en"], { plugins });
+  await migratePlugins(s.platform.db, plugins);
+  if (on) await s.call("PUT", "/api/admin/settings", { cookie: s.cookie, body: { plugins: { tips: "on" } } });
+  const inbox = async () => {
+    const res = await s.call("GET", "/api/admin/plugins/tips/tips", { cookie: s.cookie });
+    return ((await res.json()) as { items: { data: Tip }[] }).items;
+  };
+  const stored = async () => (await inbox()).length;
+  return { ...s, inbox, stored };
+}
+
+describe("public site: plugin visitor forms", () => {
+  it("takes a tip from this site with a solved captcha and stores it in the plugin's table", async () => {
+    const s = await site();
+    const res = await s.call("POST", PATH, { body: tip, clientIp: "198.51.100.7" });
+    expect(res.status).toBe(201);
+    expect(res.headers.get("cache-control")).toBe("no-store");
+    expect(s.platform.captcha.calls.at(-1)).toMatchObject({ ip: "198.51.100.7" });
+    expect((await s.inbox()).map((e) => e.data)).toEqual([tip.fields]);
+  });
+
+  it("refuses another site, a failed captcha, bad fields and a body over the form's cap", async () => {
+    const s = await site();
+    expect((await s.call("POST", PATH, { body: tip, origin: "https://evil.example" })).status).toBe(403);
+    expect((await s.call("POST", PATH, { body: { ...tip, captchaToken: "fail" } })).status).toBe(400);
+    expect((await s.call("POST", PATH, { body: { ...tip, fields: { text: "" } } })).status).toBe(400);
+    const big = { ...tip, fields: { text: "x".repeat(1100) } };
+    expect((await s.call("POST", PATH, { body: big })).status).toBe(413);
+    expect(await s.stored()).toBe(0);
+  });
+
+  it("limits one sender to five tips an hour", async () => {
+    const s = await site();
+    for (let i = 0; i < 5; i++) expect((await s.call("POST", PATH, { body: tip })).status).toBe(201);
+    expect((await s.call("POST", PATH, { body: tip })).status).toBe(429);
+  });
+
+  it("is a 404 while the plugin is off, and for a form it does not have", async () => {
+    const s = await site(false);
+    expect((await s.call("POST", PATH, { body: tip })).status).toBe(404);
+    const on = await site();
+    expect((await on.call("POST", "/api/public/plugins/tips/forms/other", { body: tip })).status).toBe(404);
+    expect((await on.call("POST", "/api/public/plugins/tips/other", { body: tip })).status).toBe(405);
+  });
+});

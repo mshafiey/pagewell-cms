@@ -4,6 +4,7 @@ import { itemReader } from "../modules/items/items.public.js";
 import { isAiSafe, requirePermission } from "../permissions/permissions.js";
 import { blocks } from "./blocks.js";
 import type { PluginConfig, PluginContext, PluginDeps, PluginHookHandler } from "./contract.js";
+import { forms } from "./forms.js";
 import type { InstalledPlugin } from "./installed.js";
 import { jobs } from "./jobs.js";
 import { parseOrThrow } from "./parse.js";
@@ -135,6 +136,7 @@ export function context(c: Collector): PluginContext {
     },
     routes: routes(c),
     contentTypes: contentTypes(c),
+    forms: forms(c),
     mcp: mcp(c),
     blocks: blocks(c),
     themes: themes(c),

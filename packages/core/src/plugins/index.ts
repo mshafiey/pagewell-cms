@@ -16,6 +16,7 @@ export { pluginPrefix } from "./context.js";
 export {
   type ContentType,
   definePlugin,
+  type FormStore,
   type JsonAnswer,
   type ParseIssue,
   type Parser,
@@ -30,13 +31,16 @@ export {
   type PluginHookHandler,
   type PluginJob,
   type PluginMcpTool,
+  type PluginPublicForm,
   type PluginPublicRoute,
   type PluginTheme,
 } from "./contract.js";
+export { FORM_ENTRIES_MAX, listFormEntries, PLUGIN_FORM_MAX_BYTES, purgeFormEntries } from "./forms.js";
 export type {
   InstalledAdminRoute,
   InstalledMcpTool,
   InstalledPlugin,
+  InstalledPublicForm,
   InstalledPublicRoute,
   PluginRegistry,
 } from "./installed.js";

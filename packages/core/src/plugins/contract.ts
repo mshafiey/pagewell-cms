@@ -124,6 +124,33 @@ export type PluginJob = {
   run(deps: PluginDeps): Promise<unknown>;
 };
 
+/**
+ * A visitor form at `POST /api/public/plugins/<id>/forms/<name>`, with the core form guards: the
+ * body size cap, this site's Origin only, a solved captcha, a hidden trap field and an hourly limit
+ * per sender. Core stores each submission in the plugin's `table`; the plugin reads it in admin routes.
+ */
+export type PluginPublicForm<I> = {
+  /** `[a-z][a-z0-9-]*`. */
+  name: string;
+  /** Schema of the visitor's `fields`. Reject HTML: store and show plain text only (ADR 0009). */
+  fields: Parser<I>;
+  /** Largest body in bytes, at most `PLUGIN_FORM_MAX_BYTES`. Default 4 KiB. */
+  maxBytes?: number;
+  /**
+   * A `<prefix>_*` table one of the plugin's migrations creates, with at least `id TEXT PRIMARY KEY`,
+   * `data TEXT NOT NULL` (the parsed fields as JSON), `ip_hash TEXT NOT NULL` and
+   * `created_at TEXT NOT NULL`, and an index on `(ip_hash, created_at)` for the hourly limit.
+   */
+  table: string;
+};
+
+/** What `forms.public` returns: pass it to `listFormEntries` to read the form's entries. */
+export type FormStore<I = unknown> = {
+  readonly name: string;
+  readonly table: string;
+  readonly fields: Parser<I>;
+};
+
 /** A text the AI can read with `get_guide`. The id starts with `<plugin id>-`. */
 export type PluginGuide = { id: string; title: string; when: string; text: string };
 
@@ -140,6 +167,7 @@ export type PluginContext = {
     public(route: PluginPublicRoute): void;
   };
   contentTypes: { register<T>(def: PluginContentTypeDef<T>): ContentType<T> };
+  forms: { public<I>(form: PluginPublicForm<I>): FormStore<I> };
   mcp: { tool<I>(tool: PluginMcpTool<I>): void };
   blocks: { add<T>(block: PluginBlock<T>): void };
   /**

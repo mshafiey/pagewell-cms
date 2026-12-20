@@ -189,7 +189,9 @@ clean-words check passes.
       (ADR 0031), themes (ADR 0032), jobs (ADR 0033); then schema screens and samples.
       Done: blocks (`blocks.add`, drawn by the theme while the plugin is on); themes (`themes.add`;
       `POST …/themes/<name>` puts one in the site preview); jobs (`jobs.add`, `run` or `week` tier of
-      `runJobs`, only while the plugin is on).
+      `runJobs`, only while the plugin is on); public forms (`forms.public`, core guards, entries in
+      the plugin's own table; `purgeFormEntries` for a job). Not yet: schema screens, samples,
+      photos with a visitor form.
 - [ ] P20: `create-pagewell` + `@pagewell/cli` (`dev`, `doctor`, `migrate`, owner reset,
       jobs run) — done when: a generated project starts with `npm run dev`; `doctor` prints
       only "set" or "missing"; first `0.x` release.
