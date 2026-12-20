@@ -6,7 +6,7 @@ import { createTestDeps } from "../testing/index.js";
 import type { Parser, PluginDefinition } from "./contract.js";
 import { ai, editor, owner, turnOn, withSetup } from "./plugins.test-utils.js";
 import { createPluginRegistry } from "./registry.js";
-import { listPlugins } from "./runtime.js";
+import { listPlugins, matchRoute } from "./runtime.js";
 import { readPluginSettings } from "./settings.js";
 
 type Limits = { limit: number; label?: string };
@@ -145,5 +145,24 @@ describe("plugin settings service", () => {
     const registry = setty ? [setty] : [];
     expect(listPlugins(registry, { setty: "on" })[0]?.settings).toEqual(FIELDS);
     expect(listPlugins(registry, {})[0]?.settings).toEqual([]);
+  });
+});
+
+describe("core settings routes", () => {
+  it("win over a plugin's own /:id route", () => {
+    const [p] = createPluginRegistry([
+      withSettings("idroute", {
+        setup: (ctx) =>
+          ctx.routes.admin({
+            path: "/:id",
+            method: "GET",
+            permission: "settings:manage",
+            handler: async () => "plugin",
+          }),
+      }),
+    ]);
+    const hit = matchRoute(p?.adminRoutes ?? [], "GET", "/settings");
+    expect(hit?.params).toEqual({});
+    expect(hit?.route.path).toBe("/settings");
   });
 });

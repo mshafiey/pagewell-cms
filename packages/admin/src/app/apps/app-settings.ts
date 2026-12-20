@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject, input, type OnInit, signal } from "@angular/core";
+import { ChangeDetectionStrategy, Component, effect, inject, input, signal } from "@angular/core";
 import type { PluginInfo } from "@pagewell/schemas";
 import { Api, errorMessage } from "../core/api";
 import { listApps, readAppSettings, saveAppSettings, settingsApps } from "./apps.api";
@@ -27,7 +27,7 @@ import { type FormValues, formValues, settingsBody } from "./screen-form";
     @if (error()) { <p role="alert" class="error">{{ error() }}</p> }
   `,
 })
-export class AppSettings implements OnInit {
+export class AppSettings {
   private readonly api = inject(Api);
   readonly plugin = input.required<string>();
   protected readonly app = signal<PluginInfo | null>(null);
@@ -38,8 +38,9 @@ export class AppSettings implements OnInit {
   /** What the server holds, so settings the form does not show are sent back unchanged. */
   private stored: Record<string, unknown> = {};
 
-  ngOnInit(): void {
-    void this.load();
+  constructor() {
+    // The same component serves every app's settings link, so reload when the app changes.
+    effect(() => void this.load(this.plugin()));
   }
 
   protected set(key: string, value: string | boolean): void {
@@ -66,17 +67,25 @@ export class AppSettings implements OnInit {
     }
   }
 
-  private async load(): Promise<void> {
+  private async load(plugin: string): Promise<void> {
+    // Hide the form until both reads succeed, so a save never sends defaults over stored values.
+    this.app.set(null);
+    this.stored = {};
+    this.values.set({});
+    this.notice.set("");
+    this.error.set("");
     try {
-      const app = settingsApps(await listApps(this.api)).find((p) => p.id === this.plugin()) ?? null;
+      const app = settingsApps(await listApps(this.api)).find((p) => p.id === plugin) ?? null;
       if (!app) {
-        this.error.set("This app has no settings here. Is the app on?");
+        if (plugin === this.plugin()) this.error.set("This app has no settings here. Is the app on?");
         return;
       }
+      const { values } = await readAppSettings(this.api, plugin);
+      if (plugin !== this.plugin()) return;
       this.app.set(app);
-      this.show((await readAppSettings(this.api, this.plugin())).values);
+      this.show(values);
     } catch (err) {
-      this.error.set(errorMessage(err, "Could not load the settings."));
+      if (plugin === this.plugin()) this.error.set(errorMessage(err, "Could not load the settings."));
     }
   }
 

@@ -40,13 +40,13 @@ const call = async (method: string, path: string, actor = editor, body?: unknown
 describe("plugin schema screens", () => {
   it("add a list, read, save, publish and unpublish route with the type's permissions", () => {
     expect(screeny?.adminRoutes.map((r) => `${r.method} ${r.path} ${r.permission}`)).toEqual([
+      "GET /settings settings:manage",
+      "PUT /settings settings:manage",
       "GET /screens/things/items screeny:edit_draft",
       "GET /screens/things/items/:id screeny:edit_draft",
       "POST /screens/things/items screeny:edit_draft",
       "POST /screens/things/items/:id/publish screeny:publish",
       "POST /screens/things/items/:id/unpublish screeny:publish",
-      "GET /settings settings:manage",
-      "PUT /settings settings:manage",
     ]);
   });
 

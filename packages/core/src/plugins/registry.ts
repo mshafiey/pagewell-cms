@@ -47,7 +47,8 @@ function install(def: PluginDefinition): InstalledPlugin {
   };
   def.setup(context({ plugin, claim, known }));
   open = false;
-  plugin.adminRoutes.push(...ownRoutes);
+  // First in the list: the first matching route wins, so a plugin `/:id` route cannot shadow `/settings`.
+  plugin.adminRoutes.unshift(...ownRoutes);
   return plugin;
 }
 

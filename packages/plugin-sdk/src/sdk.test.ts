@@ -18,6 +18,8 @@ describe("the example plugin", () => {
     expect(t.plugin.contentTypes.map((c) => c.id)).toEqual(["faq:question"]);
     expect(t.plugin.publicRoutes.map((r) => r.path)).toEqual(["/questions"]);
     expect(t.plugin.adminRoutes.map((r) => `${r.method} ${r.path}`)).toEqual([
+      "GET /settings",
+      "PUT /settings",
       "GET /screens/questions/items",
       "GET /screens/questions/items/:id",
       "POST /screens/questions/items",
@@ -26,8 +28,6 @@ describe("the example plugin", () => {
       "POST /questions/:id/publish",
       "GET /asked",
       "POST /themes/plain",
-      "GET /settings",
-      "PUT /settings",
     ]);
     expect(t.plugin.themes.map((x) => x.id)).toEqual(["faq:plain"]);
     expect(t.plugin.publicForms.map((f) => f.name)).toEqual(["ask"]);
