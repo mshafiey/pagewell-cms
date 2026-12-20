@@ -1,10 +1,11 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from "@angular/core";
 import { RouterLink, RouterLinkActive, RouterOutlet } from "@angular/router";
-import { listScreens, type ScreenLink } from "../apps/apps.api";
+import type { PluginInfo } from "@pagewell/schemas";
+import { listApps, type ScreenLink, screenLinks, settingsApps } from "../apps/apps.api";
 import { Api } from "../core/api";
 import { Auth } from "../core/auth";
 
-/** The signed-in frame: the top bar with the menu (with the apps' screens) and sign out, and the current screen. */
+/** The signed-in frame: the top bar with the menu (with the apps' screens and settings) and sign out, and the current screen. */
 @Component({
   selector: "pw-shell",
   imports: [RouterOutlet, RouterLink, RouterLinkActive],
@@ -45,6 +46,9 @@ import { Auth } from "../core/auth";
         @for (link of screens(); track link.plugin + "/" + link.screen.name) {
           <a [routerLink]="['/apps', link.plugin, link.screen.name]" routerLinkActive="active">{{ link.screen.label }}</a>
         }
+        @for (app of settings(); track app.id) {
+          <a [routerLink]="['/apps', app.id, 'settings']" routerLinkActive="active">{{ app.about.name }} settings</a>
+        }
       </nav>
       <span class="muted">{{ auth.user()?.username }}</span>
       <button type="button" class="secondary" (click)="signOut()">Sign out</button>
@@ -54,12 +58,16 @@ import { Auth } from "../core/auth";
 })
 export class Shell {
   protected readonly auth = inject(Auth);
-  /** The screens of the apps that are on; the menu works without them if they cannot load. */
+  /** The screens and settings of the apps that are on; the menu works without them if they cannot load. */
   protected readonly screens = signal<ScreenLink[]>([]);
+  protected readonly settings = signal<PluginInfo[]>([]);
 
   constructor() {
-    listScreens(inject(Api)).then(
-      (links) => this.screens.set(links),
+    listApps(inject(Api)).then(
+      (apps) => {
+        this.screens.set(screenLinks(apps));
+        this.settings.set(settingsApps(apps));
+      },
       () => this.screens.set([]),
     );
   }

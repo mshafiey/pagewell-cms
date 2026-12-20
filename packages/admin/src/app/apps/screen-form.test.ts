@@ -1,6 +1,6 @@
 import type { Item, PluginScreenField } from "@pagewell/schemas";
 import { describe, expect, it } from "vitest";
-import { formValues, itemData, itemTitle } from "./screen-form";
+import { formValues, itemData, itemTitle, settingsBody } from "./screen-form";
 
 const fields: PluginScreenField[] = [
   { key: "question", label: "Question", kind: "text" },
@@ -38,5 +38,16 @@ describe("schema screen form", () => {
   it("names an item by its first text field, else by its address", () => {
     expect(itemTitle(fields, item)).toBe("Do you deliver?");
     expect(itemTitle(fields, { ...item, data: {} })).toBe("delivery");
+  });
+
+  it("keeps settings the form does not show, and leaves an emptied one to its default", () => {
+    const stored = { question: "Old", order: 1, extra: { nested: "x" } };
+    const values = { question: "", order: "4", featured: true, topic: "Other" };
+    expect(settingsBody(fields, stored, values)).toEqual({
+      extra: { nested: "x" },
+      order: 4,
+      featured: true,
+      topic: "Other",
+    });
   });
 });

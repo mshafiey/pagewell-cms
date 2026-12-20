@@ -54,6 +54,7 @@ export function listPlugins(registry: PluginRegistry, state: PluginState): Plugi
       status: (on && state[plugin.id]) || "off",
       admin: on ? plugin.adminExtensions : [],
       screens: on ? plugin.screens : [],
+      settings: on ? plugin.settingsFields : [],
     };
   });
 }

@@ -5,12 +5,13 @@ import {
   listFormEntries,
   publishItem,
   purgeFormEntries,
+  readPluginSettings,
   saveItemDraft,
   screenFields,
 } from "./index.js";
 
 // The example plugin of the README: a content type, a public route, admin routes, an MCP draft tool,
-// a schema screen, sandbox samples, a page block, a theme, a weekly job and a visitor form whose entries go to the plugin's own table.
+// a schema screen, sandbox samples, a page block, a theme, settings, a weekly job and a visitor form whose entries go to the plugin's own table.
 
 const QuestionFields = z.strictObject({
   question: z.string().trim().min(1).max(200),
@@ -39,6 +40,11 @@ const ASKED_TABLE = `CREATE TABLE faq_asked (id TEXT PRIMARY KEY, data TEXT NOT 
   ip_hash TEXT NOT NULL, created_at TEXT NOT NULL);
 CREATE INDEX faq_asked_sender ON faq_asked (ip_hash, created_at);`;
 
+/** The owner's settings: every field has a default. Plain data only, never a secret. */
+const FaqSettings = z.strictObject({
+  keepAskedDays: z.number().int().min(30).max(365).default(90),
+});
+
 const DraftInput = z.strictObject({ locale: LocaleSchema, slug: SlugSchema, ...QuestionFields.shape });
 
 export const faq = definePlugin({
@@ -57,6 +63,9 @@ export const faq = definePlugin({
     { permission: "faq:publish", roles: ["owner", "admin", "editor"] },
   ],
   migrations: [{ id: "0001_asked", sql: ASKED_TABLE }],
+  // Owners and admins change it at `/apps/faq/settings`; the AI cannot.
+  settings: FaqSettings,
+  settingsFields: screenFields(FaqSettings, { keepAskedDays: "Keep visitors' questions (days)" }),
   setup(ctx) {
     const question = ctx.contentTypes.register({
       name: "question",
@@ -127,11 +136,12 @@ export const faq = definePlugin({
     });
     // `POST /api/admin/plugins/faq/themes/plain` puts it in the site preview; Apply makes it live.
     ctx.themes.add({ name: "plain", theme: PLAIN_THEME });
-    // Background work: once a week, visitors' questions older than 90 days are removed.
+    // Background work: once a week, visitors' questions older than the owner's setting are removed.
     ctx.jobs.add({
       name: "forget-old-questions",
       every: "week",
-      run: (deps) => purgeFormEntries(deps, asked, 90),
+      run: async (deps) =>
+        purgeFormEntries(deps, asked, (await readPluginSettings(deps, "faq", FaqSettings)).keepAskedDays),
     });
     ctx.guides.add({
       id: "faq-writing",

@@ -6,10 +6,11 @@ import { pluginHeadHosts, pluginHeadTags } from "./head.js";
 import { tiny } from "./plugins.test-utils.js";
 import { createPluginRegistry } from "./registry.js";
 
+/** Settings with an optional token: `{}` parses, so the plugin has defaults. */
 const tokenOf = {
   safeParse: (v: unknown) =>
-    typeof v === "object" && v !== null && "token" in v
-      ? { success: true as const, data: v }
+    typeof v === "object" && v !== null
+      ? { success: true as const, data: v as { token?: string } }
       : { success: false as const },
 };
 const withHead = (id: string, setup: (ctx: PluginContext) => void): PluginDefinition => ({
@@ -25,7 +26,9 @@ const registry = createPluginRegistry([
       scriptHosts: ["cdn.example.com"],
       connectHosts: ["count.example.com"],
       tags: (s) =>
-        s ? [counter("https://cdn.example.com/c.js"), counter("https://elsewhere.example/c.js")] : [],
+        (s as { token?: string }).token
+          ? [counter("https://cdn.example.com/c.js"), counter("https://elsewhere.example/c.js")]
+          : [],
     }),
   ),
   withHead("countb", (ctx) =>

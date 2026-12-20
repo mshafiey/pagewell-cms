@@ -9,6 +9,7 @@ import {
 import { type Collector, fail } from "./context.js";
 import type { Parser, PluginContext, PluginHeadDef } from "./contract.js";
 import type { InstalledPlugin, PluginRegistry } from "./installed.js";
+import { pluginSettingsIn } from "./settings.js";
 import { isPluginOn } from "./state.js";
 
 // Tags plugins add to the <head> of live pages (ADR 0038), kept for the whole process like plugin
@@ -55,11 +56,12 @@ function allowed(entry: PluginHeadEntry, tag: unknown): tag is HeadTag {
 
 /** The plugin's tags for these settings; a throwing plugin or a tag off the allow-list adds nothing. */
 function tagsOf(entry: PluginHeadEntry, settings: Settings): { tags: HeadTag[]; refused: number } {
-  const stored = settings.pluginSettings[entry.pluginId];
-  const parsed = entry.settings ? entry.settings.safeParse(stored) : { success: true as const, data: stored };
+  const { pluginId, settings: schema } = entry;
   let made: readonly unknown[];
   try {
-    made = entry.tags(parsed.success ? parsed.data : undefined);
+    made = entry.tags(
+      schema ? pluginSettingsIn(settings, pluginId, schema) : settings.pluginSettings[pluginId],
+    );
   } catch {
     return { tags: [], refused: 1 };
   }

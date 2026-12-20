@@ -45,3 +45,16 @@ export function itemTitle(fields: readonly PluginScreenField[], item: Item): str
   const value = first ? item.data[first.key] : undefined;
   return typeof value === "string" && value.trim() ? value : item.slug;
 }
+
+/**
+ * The settings to save: the stored values with the form's fields replaced, so a setting the form does
+ * not show keeps its value, and an emptied input goes back to the plugin's default.
+ */
+export function settingsBody(
+  fields: readonly PluginScreenField[],
+  stored: Record<string, unknown>,
+  values: FormValues,
+): Record<string, unknown> {
+  const kept = Object.entries(stored).filter(([key]) => !fields.some((f) => f.key === key));
+  return { ...Object.fromEntries(kept), ...itemData(fields, values) };
+}

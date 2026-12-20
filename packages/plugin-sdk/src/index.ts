@@ -32,6 +32,7 @@ export {
   type PluginTheme,
   publishItem,
   purgeFormEntries,
+  readPluginSettings,
   saveItemDraft,
   unpublishItem,
 } from "@pagewell/core/plugins";

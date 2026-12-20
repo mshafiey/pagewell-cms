@@ -32,6 +32,11 @@ export const routes: Routes = [
         title: "Edit page",
       },
       {
+        path: "apps/:plugin/settings",
+        loadComponent: () => import("./apps/app-settings").then((m) => m.AppSettings),
+        title: "App settings",
+      },
+      {
         path: "apps/:plugin/:screen",
         loadComponent: () => import("./apps/screen-list").then((m) => m.ScreenList),
         title: "App",

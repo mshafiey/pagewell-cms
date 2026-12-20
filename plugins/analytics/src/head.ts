@@ -13,7 +13,7 @@ export const CLOUDFLARE_HOSTS = {
  * nothing yet.
  */
 export function counterTags(settings: AnalyticsSettings | undefined): HeadTag[] {
-  if (settings?.provider !== "cloudflare") return [];
+  if (settings?.provider !== "cloudflare" || !settings.token) return [];
   const src = `https://${CLOUDFLARE_HOSTS.script}/beacon.min.js`;
   return [
     {

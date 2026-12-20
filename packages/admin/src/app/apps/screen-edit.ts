@@ -11,6 +11,7 @@ import {
   saveScreenItem,
   setScreenItemLive,
 } from "./apps.api";
+import { ScreenFields } from "./screen-fields";
 import { type FormValues, formValues, ITEM_STATUS, itemData } from "./screen-form";
 
 /**
@@ -19,7 +20,7 @@ import { type FormValues, formValues, ITEM_STATUS, itemData } from "./screen-for
  */
 @Component({
   selector: "pw-screen-edit",
-  imports: [RouterLink],
+  imports: [RouterLink, ScreenFields],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <p><a [routerLink]="['/apps', plugin(), name()]">← {{ screen()?.label ?? "Back" }}</a></p>
@@ -35,31 +36,7 @@ import { type FormValues, formValues, ITEM_STATUS, itemData } from "./screen-for
         <label class="field">Address
           <input name="slug" dir="ltr" [value]="slug()" (input)="slug.set(value($event))" />
         </label>
-        @for (f of screen.fields; track f.key) {
-          @switch (f.kind) {
-            @case ("textarea") {
-              <label class="field">{{ f.label }}
-                <textarea [name]="f.key" rows="5" [attr.maxlength]="f.maxLength" [value]="values()[f.key]" (input)="set(f.key, value($event))"></textarea>
-              </label>
-            }
-            @case ("checkbox") {
-              <label class="field"><input type="checkbox" [name]="f.key" [checked]="values()[f.key] === true" (change)="set(f.key, checked($event))" /> {{ f.label }}</label>
-            }
-            @case ("choice") {
-              <label class="field">{{ f.label }}
-                <select [name]="f.key" [value]="values()[f.key]" (change)="set(f.key, value($event))">
-                  <option value="">—</option>
-                  @for (c of f.choices; track c) { <option [value]="c">{{ c }}</option> }
-                </select>
-              </label>
-            }
-            @default {
-              <label class="field">{{ f.label }}
-                <input [name]="f.key" [type]="f.kind === 'number' ? 'number' : 'text'" [attr.maxlength]="f.maxLength" [value]="values()[f.key]" (input)="set(f.key, value($event))" />
-              </label>
-            }
-          }
-        }
+        <pw-screen-fields [fields]="screen.fields" [values]="values()" (changed)="set($event.key, $event.value)" />
         <div class="row">
           <button type="submit" [disabled]="busy()">Save draft</button>
           @if (item(); as item) {
@@ -96,7 +73,6 @@ export class ScreenEdit implements OnInit {
   protected readonly error = signal("");
   protected readonly language = (locale: string) => localeName(locale);
   protected readonly value = (e: Event) => (e.target as HTMLInputElement).value;
-  protected readonly checked = (e: Event) => (e.target as HTMLInputElement).checked;
 
   ngOnInit(): void {
     void this.load();

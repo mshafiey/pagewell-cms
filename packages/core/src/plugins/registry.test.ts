@@ -14,6 +14,8 @@ describe("createPluginRegistry", () => {
       adminExtensions: [{ route: "", label: "Tiny" }],
     });
     expect(plugin?.adminRoutes.map((r) => `${r.method} ${r.path}`)).toEqual([
+      "GET /settings",
+      "PUT /settings",
       "GET /things/:id",
       "POST /things",
     ]);
@@ -104,7 +106,7 @@ describe("createPluginRegistry", () => {
 
 describe("guards the registry wraps around plugin code", () => {
   const [plugin] = createPluginRegistry([tiny("guarded")]);
-  const [getRoute, postRoute] = plugin?.adminRoutes ?? [];
+  const [getRoute, postRoute] = plugin?.adminRoutes.filter((r) => r.path !== "/settings") ?? [];
   const tool = plugin?.mcpTools[0];
 
   it("an off plugin's routes answer not found and its tools refuse", async () => {

@@ -18,6 +18,8 @@ describe("the example plugin", () => {
     expect(t.plugin.contentTypes.map((c) => c.id)).toEqual(["faq:question"]);
     expect(t.plugin.publicRoutes.map((r) => r.path)).toEqual(["/questions"]);
     expect(t.plugin.adminRoutes.map((r) => `${r.method} ${r.path}`)).toEqual([
+      "GET /settings",
+      "PUT /settings",
       "GET /screens/questions/items",
       "GET /screens/questions/items/:id",
       "POST /screens/questions/items",
@@ -63,6 +65,21 @@ describe("the example plugin", () => {
     expect(await t.job("forget-old-questions")).toBe(1);
     const { items } = (await t.admin("GET", "/asked", { actor: editor })) as { items: { data: unknown }[] };
     expect(items.map((e) => e.data)).toEqual([{ question: "New one?" }]);
+  });
+
+  it("the owner shortens how long questions are kept, and the job follows the setting", async () => {
+    const owner = personAs("owner");
+    expect(await t.admin("GET", "/settings", { actor: owner })).toEqual({ values: { keepAskedDays: 90 } });
+    await t.admin("PUT", "/settings", { actor: owner, body: { keepAskedDays: 30 } });
+    await t.send("ask", { fields: { question: "Last month?" }, captchaToken: "x" });
+    t.clock.advance(31 * 86_400_000);
+    expect(await t.job("forget-old-questions")).toBe(1);
+    await expect(
+      t.admin("PUT", "/settings", { actor: owner, body: { keepAskedDays: 1 } }),
+    ).rejects.toMatchObject({ code: "validation" });
+    await expect(
+      t.admin("PUT", "/settings", { actor: aiAs("owner"), body: { keepAskedDays: 60 } }),
+    ).rejects.toMatchObject({ code: "forbidden" });
   });
 
   it("a visitor asks a question; the editor reads it, plain text from the plugin's table", async () => {

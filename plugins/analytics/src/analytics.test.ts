@@ -11,16 +11,25 @@ async function setUp() {
 }
 
 describe("analytics plugin", () => {
-  it("returns null settings until saved", async () => {
+  it("returns the defaults (no counter) until saved", async () => {
     const t = await setUp();
-    expect(await t.admin("GET", "/settings", { actor: owner })).toEqual({ settings: null });
+    expect(await t.admin("GET", "/settings", { actor: owner })).toEqual({ values: { provider: "none" } });
+  });
+
+  it("gives the admin panel a settings form from its schema", async () => {
+    const t = await setUp();
+    expect(t.plugin.settingsFields.map((f) => [f.key, f.kind])).toEqual([
+      ["provider", "choice"],
+      ["token", "text"],
+      ["measurementId", "text"],
+    ]);
   });
 
   it("saves valid settings next to other plugins' settings", async () => {
     const t = await setUp();
     const body = { provider: "ga4", measurementId: "G-ABC123XYZ9" };
-    expect(await t.admin("PUT", "/settings", { actor: owner, body })).toEqual({ settings: body });
-    expect(await t.admin("GET", "/settings", { actor: owner })).toEqual({ settings: body });
+    expect(await t.admin("PUT", "/settings", { actor: owner, body })).toEqual({ values: body });
+    expect(await t.admin("GET", "/settings", { actor: owner })).toEqual({ values: body });
   });
 
   it.each([
@@ -28,13 +37,14 @@ describe("analytics plugin", () => {
     { provider: "cloudflare", token: "short" },
     { provider: "ga4", measurementId: "G-ABC123XYZ9", extra: 1 },
     { provider: "other" },
+    { provider: "cloudflare" },
     null,
   ])("rejects %j without saving", async (body) => {
     const t = await setUp();
     await expect(t.admin("PUT", "/settings", { actor: owner, body })).rejects.toMatchObject({
       code: "validation",
     });
-    expect(await t.admin("GET", "/settings", { actor: owner })).toEqual({ settings: null });
+    expect(await t.admin("GET", "/settings", { actor: owner })).toEqual({ values: { provider: "none" } });
   });
 
   it("only owners and admins, never the AI, may change it", async () => {

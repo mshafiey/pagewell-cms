@@ -1,4 +1,4 @@
-import { type Actor, AppError, type Deps, getSettings, recordAudit } from "@pagewell/core";
+import { type Actor, AppError, can, type Deps, getSettings, recordAudit } from "@pagewell/core";
 import {
   findPlugin,
   isPluginOn,
@@ -56,7 +56,10 @@ export function pluginAdminRoutes(registry: PluginRegistry): Hono<ServerEnv> {
     .use(requireSession)
     .get("/", async (c) => {
       const { plugins } = (await getSettings(c.get("deps"))).settings;
-      return c.json({ items: listPlugins(registry, plugins) });
+      // The settings forms only for those who may open them (people with `settings:manage`).
+      const manage = can(c.get("actor"), "settings:manage");
+      const items = listPlugins(registry, plugins).map((p) => (manage ? p : { ...p, settings: [] }));
+      return c.json({ items });
     })
     .all("/:id/*", async (c) => {
       const plugin = findPlugin(registry, c.req.param("id"));
