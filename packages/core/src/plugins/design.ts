@@ -54,6 +54,7 @@ export function pluginDesign(plugins: PluginState): PluginDesign {
       fields: fieldText(b),
       sample: b.sample,
       plugin: b.pluginId,
+      ...(b.adds && { adds: b.adds }),
     }));
   const on = [...themes.values()].filter((t) => isPluginOn(plugins, t.pluginId));
   return { blocks, themes: on.map(({ pluginId: _plugin, ...theme }) => theme) };

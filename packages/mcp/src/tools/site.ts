@@ -64,7 +64,7 @@ function pluginBlocksText(blocks: readonly DesignBlock[]): string {
   if (blocks.length === 0) return "";
   const lines = blocks.map(
     (b) =>
-      `- \`${b.kind}\` (${b.label}, from the ${b.plugin} plugin): ${b.description} Fields: ${b.fields}. Example data: ${JSON.stringify(b.sample)}`,
+      `- \`${b.kind}\` (${b.label}, from the ${b.plugin} plugin): ${b.description} Fields: ${b.fields}. Example data: ${JSON.stringify(b.sample)}${b.adds ? ` Filled in when drawn, from published content (do not set): ${b.adds}.` : ""}`,
   );
   return `\n\n## Blocks from plugins\nUsed like the blocks above. The plugin draws them until the theme has its own section-<kind>.html.\n${lines.join("\n")}\n`;
 }
