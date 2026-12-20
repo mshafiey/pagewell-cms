@@ -175,8 +175,9 @@ clean-words check passes.
       `@hono/node-server`) — done when: E2E starts the server on Node and passes a smoke run.
       The SSRF guard of URL fetches (media from an https address) also blocks private and
       loopback addresses after DNS resolution.
-- [ ] P18: `@pagewell/admin` — done when: login, page edit and draft approval pass E2E
-      on adapter-node.
+- [x] P18: `@pagewell/admin` — done when: login, page edit and draft approval pass E2E
+      on adapter-node. Later: the OAuth consent page, the section designer with blank-section
+      templates, the captcha widget, email-link screens and the sample photos.
 - [ ] P19: Plugin contract v2, `plugin-sdk`, `plugin-analytics` — done when: the example
       plugin adds a content type, a route and an MCP draft tool, with SDK tests green.
 - [ ] P20: `create-pagewell` + `@pagewell/cli` (`dev`, `doctor`, `migrate`, owner reset,

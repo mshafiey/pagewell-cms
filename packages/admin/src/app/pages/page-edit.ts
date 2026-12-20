@@ -1,0 +1,129 @@
+import { ChangeDetectionStrategy, Component, inject, input, type OnInit, signal } from "@angular/core";
+import { RouterLink } from "@angular/router";
+import { Api, errorMessage } from "../core/api";
+import { localeName } from "../core/locale-name";
+import { type PageWords, pageChanges, wordsOf } from "./page-changes";
+import { applyPreview, changeSite, pageKey, previewState, readPagePart } from "./pages.api";
+
+type Field = "title" | "slug" | "seoDescription";
+
+/**
+ * A page's title, address and search summary in each of its languages. Saving keeps the change in the
+ * site preview (a draft): visitors see it only after "Make changes live".
+ */
+@Component({
+  selector: "pw-page-edit",
+  imports: [RouterLink],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  styles: `
+    fieldset {
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1rem;
+    }
+  `,
+  template: `
+    <p><a routerLink="/pages">← Pages</a></p>
+    <h1>Edit page</h1>
+    @if (words(); as words) {
+      <form class="stack" (submit)="$event.preventDefault(); save()">
+        @for (w of words; track w.locale; let i = $index) {
+          <fieldset class="stack" [attr.lang]="w.locale">
+            <legend>{{ name(w.locale) }}</legend>
+            <label class="field">Title
+              <input name="title-{{ i }}" [value]="w.title" (input)="set(i, 'title', $event)" />
+            </label>
+            <label class="field">Address
+              <input name="slug-{{ i }}" dir="ltr" [value]="w.slug" (input)="set(i, 'slug', $event)" />
+            </label>
+            <label class="field">Summary for search engines
+              <textarea name="seo-{{ i }}" rows="2" [value]="w.seoDescription ?? ''" (input)="set(i, 'seoDescription', $event)"></textarea>
+            </label>
+          </fieldset>
+        }
+        <div class="row">
+          <button type="submit" [disabled]="busy()">Save draft</button>
+          @if (canApply() && step()) {
+            <button type="button" class="secondary" [disabled]="busy()" (click)="makeLive()">Make changes live</button>
+          }
+        </div>
+      </form>
+    } @else if (!error()) {
+      <p class="muted">Loading…</p>
+    }
+    @if (notice()) { <p role="status" class="ok">{{ notice() }}</p> }
+    @if (error()) { <p role="alert" class="error">{{ error() }}</p> }
+  `,
+})
+export class PageEdit implements OnInit {
+  private readonly api = inject(Api);
+  readonly id = input.required<string>();
+  protected readonly words = signal<PageWords[] | null>(null);
+  protected readonly canApply = signal(false);
+  /** The newest step of the preview this person saw; "Make changes live" applies up to it. */
+  protected readonly step = signal<string | null>(null);
+  protected readonly busy = signal(false);
+  protected readonly notice = signal("");
+  protected readonly error = signal("");
+  private saved: PageWords[] = [];
+  private seen: Record<string, string> = {};
+
+  protected readonly name = (locale: string) => localeName(locale);
+
+  ngOnInit(): void {
+    void this.load();
+  }
+
+  protected set(index: number, field: Field, event: Event): void {
+    const value = (event.target as HTMLInputElement | HTMLTextAreaElement).value;
+    this.words.update((all) => all?.map((w, i) => (i === index ? { ...w, [field]: value } : w)) ?? null);
+  }
+
+  protected async save(): Promise<void> {
+    const changes = pageChanges(this.id(), this.saved, this.words() ?? []);
+    if (changes.length === 0) return this.notice.set("Nothing changed.");
+    await this.run(async () => {
+      const result = await changeSite(this.api, changes, this.seen);
+      this.seen = result.seen;
+      this.saved = this.words() ?? [];
+      this.step.set(result.step);
+      this.notice.set("Saved as a draft. Visitors see it after you make the changes live.");
+    }, "Could not save the page.");
+  }
+
+  protected async makeLive(): Promise<void> {
+    const step = this.step();
+    if (!step) return;
+    await this.run(async () => {
+      await applyPreview(this.api, step);
+      this.step.set(null);
+      this.notice.set("The changes are live.");
+    }, "Could not make the changes live.");
+  }
+
+  private async load(): Promise<void> {
+    try {
+      const [part, preview] = await Promise.all([readPagePart(this.api, this.id()), previewState(this.api)]);
+      this.seen = { [pageKey(this.id())]: part.rev };
+      this.saved = part.data.translations.map(wordsOf);
+      this.words.set(this.saved);
+      this.canApply.set(preview.canApply);
+      this.step.set(part.changed ? preview.newestStep : null);
+    } catch (err) {
+      this.error.set(errorMessage(err, "Could not load the page."));
+    }
+  }
+
+  private async run(action: () => Promise<void>, failure: string): Promise<void> {
+    this.busy.set(true);
+    this.notice.set("");
+    this.error.set("");
+    try {
+      await action();
+    } catch (err) {
+      this.error.set(errorMessage(err, failure));
+    } finally {
+      this.busy.set(false);
+    }
+  }
+}
