@@ -1,0 +1,9 @@
+# Names only. Put the values in .env (local, never committed) or in the host's settings.
+# Required for a deploy. Signs sign-ins: 32+ random bytes, e.g. `openssl rand -base64 32`.
+PAGEWELL_SECRET=
+# Required for a deploy: the site's https address.
+PUBLIC_URL=
+# Optional. Default 3000.
+PORT=
+# Optional. Database, media and backups. Default ./data
+PAGEWELL_DATA_DIR=

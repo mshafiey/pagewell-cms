@@ -1,0 +1,52 @@
+import { createServer } from "node:net";
+import { afterEach, describe, expect, it } from "vitest";
+import { lines, TEST_SECRET, tempProject } from "./cli.test-utils.js";
+import { dev } from "./dev.js";
+
+let cleanup: Array<() => Promise<void>> = [];
+afterEach(async () => {
+  for (const step of cleanup.reverse()) await step();
+  cleanup = [];
+});
+
+function freePort(): Promise<number> {
+  return new Promise((resolve) => {
+    const probe = createServer().listen(0, "localhost", () => {
+      const { port } = probe.address() as { port: number };
+      probe.close(() => resolve(port));
+    });
+  });
+}
+
+describe("dev", () => {
+  it("serves the site on localhost and prints a setup link while there is no owner", async () => {
+    const { dir, remove } = await tempProject();
+    cleanup.push(remove);
+    const port = await freePort();
+    const printed = lines();
+    const site = await dev(dir, { PAGEWELL_SECRET: TEST_SECRET }, printed.out, {
+      port: String(port),
+      adminDir: null,
+    });
+    cleanup.push(() => site.close());
+    expect(printed.all[0]).toBe("Pagewell is running.");
+    expect(printed.text()).toContain(`Admin:  http://localhost:${port}/admin`);
+    expect(printed.text()).toMatch(new RegExp(`localhost:${port}/admin/setup#token=\\S+`));
+    const res = await fetch(`http://localhost:${port}/`);
+    expect(res.status).toBeLessThan(500);
+  });
+
+  it("says which port to try when the port is taken", async () => {
+    const { dir, remove } = await tempProject();
+    cleanup.push(remove);
+    const port = await freePort();
+    const busy = createServer().listen(port, "localhost");
+    cleanup.push(() => new Promise((r) => busy.close(() => r())));
+    await new Promise((r) => busy.once("listening", r));
+    const run = dev(dir, { PAGEWELL_SECRET: TEST_SECRET }, lines().out, {
+      port: String(port),
+      adminDir: null,
+    });
+    await expect(run).rejects.toThrow(`Port ${port} is in use. Run: npm run dev -- --port ${port + 1}`);
+  });
+});

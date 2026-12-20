@@ -44,8 +44,14 @@ Why they look this way: [docs/adr/](docs/adr/README.md).
 
 ## Quick start
 
-Not available yet. Once `create-pagewell` is published, a new site starts with
-`npm create pagewell`.
+Once the first `0.x` release is on npm, a new site on Node takes two commands:
+
+```sh
+npm create pagewell@latest my-site
+cd my-site && npm run dev
+```
+
+`npm run dev` prints the site's address and a one-time link to make the owner account.
 
 To work on this repository:
 
