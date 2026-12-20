@@ -47,6 +47,7 @@ export {
   type PluginJob,
   type PluginMcpTool,
   type PluginPermission,
+  type PluginPostFieldsDef,
   type PluginPublicForm,
   type PluginPublicRoute,
   type PluginSampleBlock,

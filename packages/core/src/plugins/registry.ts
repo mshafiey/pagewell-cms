@@ -10,6 +10,7 @@ import { registerPluginHead } from "./head.js";
 import type { InstalledPlugin, PluginRegistry } from "./installed.js";
 import { checkPageBases, itemPages } from "./item-pages.js";
 import { checkPluginMigrations } from "./migrations.js";
+import { registerPluginPostFields } from "./post-fields.js";
 import { checkSampleContent } from "./sample-content.js";
 import { checkPluginSettings, settingsRoutes } from "./settings.js";
 import { registerPluginStructuredData } from "./structured-data.js";
@@ -102,6 +103,7 @@ export function createPluginRegistry(
     checkSampleContent([...registry, plugin]);
     registerPluginHead(plugin);
     registerPluginStructuredData(plugin);
+    registerPluginPostFields(plugin);
     registerPluginThemes(plugin);
     registry.push(plugin);
   }

@@ -224,6 +224,16 @@ refused. The form follows the schema's input side, so a transform still gets an 
 `.meta({ title })`, `.describe()` or the `labels` argument. Core serves the routes under
 `/screens/<name>/items` with the type's permissions; publishing stays people-only (ADR 0036).
 
+## Fields on posts
+
+`ctx.postFields.add({ label, description, schema, fields: screenFields(schema) })` (once per plugin)
+adds typed fields to every core post, for example a corrections note. Core keeps one row per post
+and plugin, checks every save with `schema`, and serves `GET /api/admin/posts/<id>/plugin-fields` and
+`PUT …/plugin-fields/<id>`: people only, with the post's own rights (a live post needs publish rights),
+while the plugin is on. The admin panel draws the form at `/posts/<id>/fields` (linked from Approvals).
+The AI reads them in `get_post` as `pluginFields` with your `label` and one-line `description`, and
+cannot change them (ADR 0052). Public pages do not show them yet.
+
 ## Sandbox samples
 
 `ctx.samples.add(type, items)` ships example items of one of your content types: each item has a
@@ -231,7 +241,7 @@ refused. The form follows the schema's input side, so a transform still gets an 
 plugin is on, they load published with the sample site and leave with it (ADR 0037).
 
 `ctx.samples.pages([...])` and `ctx.samples.posts([...])` ship core pages and posts for the sample
-site, so a sandbox of your business shows your blocks (ADR 0052). Each has a `key` and, in every
+site, so a sandbox of your business shows your blocks (ADR 0054). Each has a `key` and, in every
 locale, a `title` and `slug`; a page has `blocks` (core blocks and plugin blocks as `{ type, data }`),
 a post a `summary`, a rich-text `body` and `daysAgo`. A page with `home: true` becomes the home page
 (the first plugin in config order wins); `menu` (a label per locale) adds it to the main menu. At

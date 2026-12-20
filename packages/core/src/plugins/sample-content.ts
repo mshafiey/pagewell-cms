@@ -11,7 +11,7 @@ import { fail } from "./context.js";
 import type { PluginSamplePage, PluginSamplePost } from "./contract.js";
 import type { InstalledPlugin, PluginRegistry } from "./installed.js";
 
-// Core pages and posts a plugin ships for the sandbox (ADR 0052): checked at start, so a broken
+// Core pages and posts a plugin ships for the sandbox (ADR 0054): checked at start, so a broken
 // sample fails a test of the plugin, never a site that loads it.
 
 /** The most sample pages, and posts, one plugin ships. */

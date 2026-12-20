@@ -14,7 +14,7 @@ import { owner, USER, withSetup } from "./plugins.test-utils.js";
 import { createPluginRegistry } from "./registry.js";
 import { pluginSamples } from "./samples.js";
 
-// Core pages and posts a plugin ships for the sandbox (ADR 0052).
+// Core pages and posts a plugin ships for the sandbox (ADR 0054).
 
 const LOCALES: Locale[] = ["en", "fa", "de"];
 const per = <T>(make: (locale: Locale) => T) =>

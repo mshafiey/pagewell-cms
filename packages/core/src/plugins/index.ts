@@ -86,6 +86,7 @@ export type {
 export { RESERVED_BASES } from "./item-pages.js";
 export { pluginJobs } from "./jobs.js";
 export { checkPluginMigrations, migratePlugins } from "./migrations.js";
+export { allPluginPostFields, type PluginPostFieldsDef } from "./post-fields.js";
 export { createPluginRegistry } from "./registry.js";
 export {
   attachPluginHooks,

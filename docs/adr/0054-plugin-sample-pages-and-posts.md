@@ -1,4 +1,4 @@
-# 0052 Plugin sample pages and posts
+# 0054 Plugin sample pages and posts
 
 - Status: proposed
 - Date: 2026-12-20

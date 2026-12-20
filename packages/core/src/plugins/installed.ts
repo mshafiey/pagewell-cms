@@ -26,6 +26,7 @@ import type {
   PluginTheme,
 } from "./contract.js";
 import type { PluginHeadEntry } from "./head.js";
+import type { PluginPostFieldsEntry } from "./post-fields.js";
 import type { PluginSampleSet } from "./samples.js";
 import type { PostStructuredDataEntry } from "./structured-data.js";
 
@@ -112,6 +113,8 @@ export type InstalledPlugin = PluginManifest & {
   head?: PluginHeadEntry;
   /** schema.org data for core posts, once per plugin. */
   postStructuredData?: PostStructuredDataEntry;
+  /** Extra fields on core posts, once per plugin. */
+  postFields?: PluginPostFieldsEntry;
 };
 
 export type PluginRegistry = readonly InstalledPlugin[];

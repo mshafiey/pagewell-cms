@@ -192,7 +192,7 @@ clean-words check passes.
       `runJobs`, only while the plugin is on); public forms (`forms.public`, core guards, entries in
       the plugin's own table; `purgeFormEntries` for a job); schema screens (`screens.add` with
       `screenFields`, a generic list and form in the admin, ADR 0036; list and group inputs, ADR 0045); sandbox samples (`samples.add`, loaded
-      with the sample site while the plugin is on, ADR 0037; core pages and posts with `samples.pages` and `samples.posts`, ADR 0052). page-head tags (`head.add`, allow-listed tags, declared hosts in the page CSP, ADR 0038;
+      with the sample site while the plugin is on, ADR 0037; core pages and posts with `samples.pages` and `samples.posts`, ADR 0054). page-head tags (`head.add`, allow-listed tags, declared hosts in the page CSP, ADR 0038;
       `plugin-analytics` adds the Cloudflare counter); settings (`settings` with defaults, core
       `GET`/`PUT …/settings` for `settings:manage`, `readPluginSettings`, a form at
       `/apps/<id>/settings`, ADR 0039); public pages (`page` on a content type: item and list pages
@@ -202,7 +202,8 @@ clean-words check passes.
       block-data loaders (`load` on a block reads published posts and items when drawn, 6 reads a
       page, ADR 0047); post drafts from plugin data (`createPostDraft`, drafts only, ADR 0048);
       form inboxes (`inbox` on `forms.public`: statuses, core routes, an admin screen, ADR 0050);
-      visitor photos with a form (`photos`: checked, stripped, private plugin storage, ADR 0051).
+      visitor photos with a form (`photos`: checked, stripped, private plugin storage, ADR 0051); plugin fields on posts
+      (`postFields.add`, people save them, `get_post` shows them, ADR 0052).
       Not yet:
       item trash and revisions.
 - [x] P20: `create-pagewell` + `@pagewell/cli` (`dev`, `doctor`, `migrate`, owner reset,
