@@ -13,6 +13,7 @@ import { type PluginSampleSet, sampleItemRows } from "../../plugins/samples.js";
 import type { Assets } from "../../ports/assets.js";
 import { insertAuditRow } from "../audit/audit.repo.js";
 import { auditRow } from "../audit/audit.service.js";
+import { liveItemEntries } from "../items/items.search.js";
 import { loadStoredSettings } from "../settings/settings.load.js";
 import { cacheSettings, getSettings } from "../settings/settings.service.js";
 import { emitSiteChanged, requireHumanPermission } from "../site-changed.js";
@@ -149,8 +150,13 @@ async function prepare(
   const state = { preset, startedAt: now, media: [...photos.ids.values()] };
   const brand = BrandSchema.parse(sample.brand);
   const items = sampleItemRows(plugins, { ...base, userId: actor.userId });
+  const itemIndex = liveItemEntries(
+    plugins.map((set) => set.type),
+    items,
+    settings.locales,
+  );
   return {
-    load: { rows, photos: photos.rows, brand, profile, state, userId: actor.userId, items },
+    load: { rows, photos: photos.rows, brand, profile, state, userId: actor.userId, items, itemIndex },
     uploads: photos.uploads,
   };
 }

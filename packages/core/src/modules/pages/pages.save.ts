@@ -75,7 +75,7 @@ export async function saveContent(
       : before.translations,
     updatedAt: deps.clock.now(),
   };
-  await assertSlugsFree(deps.db, after.translations, { type: "page", id: before.id });
+  await assertSlugsFree(deps.db, after.translations, { type: "page", id: before.id }, before.translations);
   const photos = newRefs(pageMediaRefs(after.translations), pageMediaRefs(before.translations));
   await assertMediaExist(deps.db, actor, photos);
   await deps.hooks.emit("content:beforeSave", { type: "page", id: before.id, by: actor.userId });

@@ -1,3 +1,4 @@
+import { pageTranslations } from "@pagewell/core/db";
 import {
   type ContentType,
   createPluginRegistry,
@@ -130,7 +131,9 @@ describe("public site: plugin item pages", () => {
 
   it("serves the core page of the same address while the plugin is off", async () => {
     const s = await shelfSite(false);
-    await addPage(s, "en", "books", "Our reading room");
+    // A page that had the address before the plugin came: a new page may not take it.
+    await addPage(s, "en", "reading", "Our reading room");
+    await s.deps.db.update(pageTranslations).set({ slug: "books" }); // the site's only page
     expect(await (await s.call("GET", "/en/books/")).text()).toContain("Our reading room");
   });
 
