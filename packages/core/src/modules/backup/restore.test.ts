@@ -16,7 +16,7 @@ import { restoreTables } from "./restore.test-utils.js";
 const NOT_EXPORTED = [
   // Secrets and sign-in state.
   ...["sessions", "user_passwords", "totp_secrets", "passkeys", "login_links", "auth_challenges"],
-  ...["recovery_codes", "external_identities", "login_failures"],
+  ...["recovery_codes", "external_identities", "login_failures", "preview_links"],
   ...["oauth_clients", "oauth_grants", "audit_log"],
   // Filled by migrations.
   ...["roles", "content_types"],

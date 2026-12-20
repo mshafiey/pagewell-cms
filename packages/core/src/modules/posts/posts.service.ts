@@ -16,6 +16,7 @@ import { can, requireLiveRight, requirePermission } from "../../permissions/perm
 import { recordAudit } from "../audit/audit.service.js";
 import { assertMayAddContent } from "../content-guard.js";
 import { assertMediaExist, postMediaRefs } from "../media/media.refs.js";
+import { endPreviewLinks } from "../preview-links/preview-links.end.js";
 import { nextReviewNote, syncNotes } from "../review-note.js";
 import { assertBaseRevision, assertSeenRevision } from "../revision-check.js";
 import { emitTransition } from "../site-changed.js";
@@ -168,6 +169,7 @@ export async function transitionPost(deps: Deps, actor: Actor, id: string, input
     targetId: id,
     meta: { from: post.status, to, ...(next.reviewNote && { note: true }) },
   });
+  await endPreviewLinks(deps, { type: "post", id }, to);
   await emitTransition(deps, actor, { type: "post", id }, post.status, to);
   return { ...post, ...next };
 }

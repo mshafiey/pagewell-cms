@@ -17,8 +17,8 @@ function send(c: Context<ServerEnv>, err: unknown) {
   return { status, response: c.json(body, status as ContentfulStatusCode) };
 }
 
-// Upload and theme preview links carry their key in the path: the log gets the route, never the key.
-const SIGNED_LINK = /^\/(upload|preview\/theme)\/[^/]+/;
+// Upload, theme preview and guest preview links carry their key in the path: the log gets the route, never the key.
+const SIGNED_LINK = /^\/(upload|preview\/theme|preview\/draft)\/[^/]+/;
 const loggedPath = (path: string) => path.replace(SIGNED_LINK, "/$1/:token");
 
 // Refused sign-ins, missing sessions, failed permission and origin checks, rate limits.

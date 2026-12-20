@@ -46,6 +46,10 @@ export class Api {
     return this.send<T>("PUT", path, body);
   }
 
+  delete<T>(path: string): Promise<T> {
+    return this.send<T>("DELETE", path);
+  }
+
   /** A file's raw bytes as the body (no multipart, so the server spends less CPU), typed as the file. */
   upload<T>(method: "POST" | "PUT", path: string, file: Blob): Promise<T> {
     return this.request<T>(method, path, { "content-type": file.type || "application/octet-stream" }, file);

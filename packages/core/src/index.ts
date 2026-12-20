@@ -195,6 +195,13 @@ export {
   trashPost,
   updatePost,
 } from "./modules/posts/posts.service.js";
+export { findPreviewPage, findPreviewPost } from "./modules/preview-links/preview-links.read.js";
+export {
+  createPreviewLink,
+  listPreviewLinks,
+  openPreviewLink,
+  revokePreviewLink,
+} from "./modules/preview-links/preview-links.service.js";
 export {
   getProposalChanges,
   getProposedPage,

@@ -1,19 +1,22 @@
 import { ChangeDetectionStrategy, Component, inject, input, type OnInit, signal } from "@angular/core";
 import { RouterLink } from "@angular/router";
+import type { Page } from "@pagewell/schemas";
 import { Api, errorMessage } from "../core/api";
 import { localeName } from "../core/locale-name";
+import { PreviewLinks } from "../preview-links/preview-links";
 import { type PageWords, pageChanges, wordsOf } from "./page-changes";
-import { applyPreview, changeSite, pageKey, previewState, readPagePart } from "./pages.api";
+import { applyPreview, changeSite, pageKey, previewState, readPage, readPagePart } from "./pages.api";
 
 type Field = "title" | "slug" | "seoDescription";
 
 /**
  * A page's title, address and search summary in each of its languages. Saving keeps the change in the
- * site preview (a draft): visitors see it only after "Make changes live".
+ * site preview (a draft): visitors see it only after "Make changes live". A page that is not live yet
+ * can be shown to a guest with a preview link.
  */
 @Component({
   selector: "pw-page-edit",
-  imports: [RouterLink],
+  imports: [RouterLink, PreviewLinks],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
     fieldset {
@@ -25,7 +28,12 @@ type Field = "title" | "slug" | "seoDescription";
   template: `
     <p><a routerLink="/pages">← Pages</a></p>
     <h1>Edit page</h1>
-    @if (words(); as words) {
+    @if (draft(); as page) {
+      <p class="muted">This page is not live yet.</p>
+      @if (page.status === "draft" || page.status === "in_review") {
+        <pw-preview-links [target]="{ kind: 'page', id: page.id }" [locales]="localesOf(page)" />
+      }
+    } @else if (words(); as words) {
       <form class="stack" (submit)="$event.preventDefault(); save()">
         @for (w of words; track w.locale; let i = $index) {
           <fieldset class="stack" [attr.lang]="w.locale">
@@ -59,6 +67,8 @@ export class PageEdit implements OnInit {
   private readonly api = inject(Api);
   readonly id = input.required<string>();
   protected readonly words = signal<PageWords[] | null>(null);
+  /** The page when it is not live: the site preview changes live pages only. */
+  protected readonly draft = signal<Page | null>(null);
   protected readonly canApply = signal(false);
   /** The newest step of the preview this person saw; "Make changes live" applies up to it. */
   protected readonly step = signal<string | null>(null);
@@ -69,6 +79,7 @@ export class PageEdit implements OnInit {
   private seen: Record<string, string> = {};
 
   protected readonly name = (locale: string) => localeName(locale);
+  protected readonly localesOf = (page: Page) => page.translations.map((t) => t.locale);
 
   ngOnInit(): void {
     void this.load();
@@ -103,6 +114,8 @@ export class PageEdit implements OnInit {
 
   private async load(): Promise<void> {
     try {
+      const page = await readPage(this.api, this.id());
+      if (page.status !== "published") return this.draft.set(page);
       const [part, preview] = await Promise.all([readPagePart(this.api, this.id()), previewState(this.api)]);
       this.seen = { [pageKey(this.id())]: part.rev };
       this.saved = part.data.translations.map(wordsOf);
