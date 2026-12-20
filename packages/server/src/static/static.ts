@@ -23,16 +23,17 @@ function staticFile(path: string): { file: string; type: string; cache: string }
 /**
  * What the adapter serves before the Pagewell server: the admin app at `/admin` from `admin` (its
  * built files), the page scripts (`/ui.js`, `/forms.js`) and the self-hosted fonts (`/fonts/*.woff2`)
- * from `assets`. Null for every other request.
+ * from `assets`. Null for every other request. `captchaHosts` go into the admin page CSP.
  */
 export async function serveStatic(
   request: Request,
   assets: Assets,
   admin: Assets | null = null,
+  options: { captchaHosts?: readonly string[] } = {},
 ): Promise<Response | null> {
   if (request.method !== "GET" && request.method !== "HEAD") return null;
   const path = new URL(request.url).pathname;
-  const adminFile = await serveAdmin(path, request.method === "HEAD", admin);
+  const adminFile = await serveAdmin(path, request.method === "HEAD", admin, options.captchaHosts);
   if (adminFile) return adminFile;
   const found = staticFile(path);
   if (!found) return null;

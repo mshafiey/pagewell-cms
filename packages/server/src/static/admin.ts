@@ -20,24 +20,28 @@ const SAFE = {
 
 /**
  * The admin page may run only its own scripts and talk only to its own origin. Angular adds component
- * styles as `<style>` elements, so styles need `'unsafe-inline'`; scripts never do.
+ * styles as `<style>` elements, so styles need `'unsafe-inline'`; scripts never do. `captchaHosts`
+ * (the captcha provider's origin, for the sign-in widget) may load scripts and frames.
  */
-export const ADMIN_CSP = [
-  "default-src 'self'",
-  "script-src 'self'",
-  "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data: blob:",
-  "connect-src 'self'",
-  "object-src 'none'",
-  "base-uri 'self'",
-  "form-action 'self'",
-  "frame-ancestors 'none'",
-].join("; ");
+export function adminCsp(captchaHosts: readonly string[] = []): string {
+  const hosts = captchaHosts.map((host) => ` ${host}`).join("");
+  return [
+    "default-src 'self'",
+    `script-src 'self'${hosts}`,
+    "style-src 'self' 'unsafe-inline'",
+    "img-src 'self' data: blob:",
+    "connect-src 'self'",
+    `frame-src 'self'${hosts}`,
+    "object-src 'none'",
+    "base-uri 'self'",
+    "form-action 'self'",
+    "frame-ancestors 'none'",
+  ].join("; ");
+}
 
 const PAGE_HEADERS = {
   ...SAFE,
   "content-type": "text/html; charset=utf-8",
-  "content-security-policy": ADMIN_CSP,
   "x-frame-options": "DENY",
   // The page names the current build's files, so it is checked again on every visit.
   "cache-control": "no-cache",
@@ -75,6 +79,7 @@ export async function serveAdmin(
   path: string,
   head: boolean,
   files: Assets | null,
+  captchaHosts: readonly string[] = [],
 ): Promise<Response | null> {
   const match = ADMIN.exec(path);
   if (!match) return null;
@@ -84,5 +89,7 @@ export async function serveAdmin(
   if (last.includes(".")) return files ? serveFile(rest, files, head) : placeholder(head);
   const page = files && (await files.read("index.html"));
   if (!page) return placeholder(head);
-  return new Response(head ? null : page, { headers: PAGE_HEADERS });
+  return new Response(head ? null : page, {
+    headers: { ...PAGE_HEADERS, "content-security-policy": adminCsp(captchaHosts) },
+  });
 }

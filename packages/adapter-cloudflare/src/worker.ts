@@ -81,7 +81,8 @@ export function createWorker(options: WorkerOptions = {}): PagewellWorker {
         log.error("settings are missing or wrong", { error });
         return notSetUp();
       }
-      const file = await serveStatic(request, platform.assets, bindingAssets(env.ASSETS, "admin/"));
+      const admin = bindingAssets(env.ASSETS, "admin/");
+      const file = await serveStatic(request, platform.assets, admin, { captchaHosts: [TURNSTILE_ORIGIN] });
       if (file) return file;
       if (!(await ready(platform.db))) return notSetUp();
       return server.fetch(request, { platform, ...optionalIp(request) });

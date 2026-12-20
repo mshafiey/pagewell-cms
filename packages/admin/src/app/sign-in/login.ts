@@ -1,14 +1,15 @@
-import { ChangeDetectionStrategy, Component, inject, signal } from "@angular/core";
+import { ChangeDetectionStrategy, Component, inject, signal, viewChild } from "@angular/core";
 import { ActivatedRoute, Router, RouterLink } from "@angular/router";
 import { errorMessage } from "../core/api";
 import { Auth } from "../core/auth";
 import { safeReturnUrl } from "../core/return-url";
 import { AuthCard } from "./auth-card";
+import { Captcha } from "./captcha";
 
 /** Sign in with the login name (or email) and password, then the authenticator code when the account has one. */
 @Component({
   selector: "pw-login",
-  imports: [AuthCard, RouterLink],
+  imports: [AuthCard, Captcha, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <pw-auth-card title="Sign in">
@@ -30,7 +31,8 @@ import { AuthCard } from "./auth-card";
           <label class="field">Password
             <input name="password" type="password" autocomplete="current-password" (input)="password.set(value($event))" />
           </label>
-          <button type="submit" [disabled]="busy() || !login() || !password()">Sign in</button>
+          <pw-captcha (token)="captchaToken.set($event)" />
+          <button type="submit" [disabled]="busy() || !login() || !password() || !captchaToken()">Sign in</button>
         </form>
         <p class="muted"><a routerLink="/login/recovery">Lost your password? Use a recovery code</a></p>
       }
@@ -47,6 +49,8 @@ export class Login {
   protected readonly code = signal("");
   protected readonly busy = signal(false);
   protected readonly error = signal("");
+  protected readonly captchaToken = signal("");
+  private readonly captcha = viewChild(Captcha);
 
   protected value(event: Event): string {
     return (event.target as HTMLInputElement).value;
@@ -54,7 +58,7 @@ export class Login {
 
   protected signIn(): Promise<void> {
     return this.run(
-      () => this.auth.login(this.login().trim(), this.password()),
+      () => this.auth.login(this.login().trim(), this.password(), this.captchaToken()),
       "Wrong username or password.",
     );
   }
@@ -68,7 +72,10 @@ export class Login {
     this.error.set("");
     try {
       if (await step()) await this.router.navigateByUrl(this.next ?? "/");
+      // The second factor is next; its token is spent, so "Start over" waits for a new one.
+      else this.captchaToken.set("");
     } catch (err) {
+      this.captcha()?.reset();
       this.error.set(errorMessage(err, failure));
     } finally {
       this.busy.set(false);
