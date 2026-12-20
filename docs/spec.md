@@ -182,7 +182,8 @@ clean-words check passes.
       plugin adds a content type, a route and an MCP draft tool, with SDK tests green.
       ADR 0029: content types in a generic core item store, private data in the plugin's own
       `<prefix>_*` tables; guards wrapped by the registry; `@pagewell/plugin-sdk/testing`.
-      Mounting plugin routes, tools and guides in `@pagewell/server` is its own PR.
+      `@pagewell/server` mounts them at `/api/admin/plugins/<id>` and `/api/public/plugins/<id>`,
+      with plugin MCP tools, guides and hooks; adapter-node applies plugin migrations at start.
 - [ ] P20: `create-pagewell` + `@pagewell/cli` (`dev`, `doctor`, `migrate`, owner reset,
       jobs run) — done when: a generated project starts with `npm run dev`; `doctor` prints
       only "set" or "missing"; first `0.x` release.

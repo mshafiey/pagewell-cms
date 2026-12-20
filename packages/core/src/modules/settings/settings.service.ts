@@ -7,7 +7,7 @@ import {
 } from "@pagewell/schemas";
 import type { Actor } from "../../actor.js";
 import { runBatch } from "../../db/db.js";
-import type { Deps } from "../../deps.js";
+import type { SecretFreeDeps } from "../../deps.js";
 import { AppError, type FieldErrors } from "../../errors.js";
 import { isPluginOn, mayHavePlugin } from "../../plugins/state.js";
 import { insertAuditRow } from "../audit/audit.repo.js";
@@ -22,7 +22,7 @@ export const SETTINGS_CACHE_KEY = "settings:v1";
 /** The entry expires, so a failed or out-of-order cache write cannot serve old settings for long. */
 const CACHE_TTL_SECONDS = 3600;
 
-async function readCache(deps: Deps): Promise<SettingsSnapshot | null> {
+async function readCache(deps: SecretFreeDeps): Promise<SettingsSnapshot | null> {
   try {
     const raw = await deps.kv.get(SETTINGS_CACHE_KEY);
     if (!raw) return null;
@@ -44,11 +44,11 @@ async function readCache(deps: Deps): Promise<SettingsSnapshot | null> {
  * Reads never write the cache; only a change fills it, so traffic cannot use up a store's
  * daily write limit.
  */
-export async function getSettings(deps: Deps): Promise<SettingsSnapshot> {
+export async function getSettings(deps: SecretFreeDeps): Promise<SettingsSnapshot> {
   return (await readCache(deps)) ?? (await loadStoredSettings(deps));
 }
 
-export async function cacheSettings(deps: Deps, snapshot: SettingsSnapshot): Promise<void> {
+export async function cacheSettings(deps: SecretFreeDeps, snapshot: SettingsSnapshot): Promise<void> {
   try {
     await deps.kv.put(SETTINGS_CACHE_KEY, JSON.stringify(snapshot), { expirationTtl: CACHE_TTL_SECONDS });
   } catch (error) {
@@ -64,7 +64,7 @@ function requireRights(actor: Actor, keys: readonly string[]): void {
 }
 
 /** Turning a plugin on needs the operator's yes. Turning it off, or leaving it, always works. */
-function refusePluginsNotAllowed(deps: Deps, before: PluginState, after: PluginState): void {
+function refusePluginsNotAllowed(deps: SecretFreeDeps, before: PluginState, after: PluginState): void {
   for (const id of Object.keys(after)) {
     const turnedOn = isPluginOn(after, id) && !isPluginOn(before, id);
     if (turnedOn && !mayHavePlugin(deps.config.allowedPlugins, id)) {
@@ -90,7 +90,7 @@ function invalid(issues: readonly Issue[]): AppError {
  * one batch of two); no change runs one.
  */
 export async function updateSettings(
-  deps: Deps,
+  deps: SecretFreeDeps,
   actor: Actor,
   input: UpdateSettingsInput,
 ): Promise<SettingsSnapshot> {

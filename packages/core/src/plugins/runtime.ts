@@ -1,5 +1,6 @@
 import type { PluginInfo, PluginState } from "@pagewell/schemas";
 import type { Deps } from "../deps.js";
+import { pluginDeps } from "./context.js";
 import type { PluginGuide } from "./contract.js";
 import type { InstalledMcpTool, InstalledPlugin, PluginRegistry } from "./installed.js";
 import { isPluginOn } from "./state.js";
@@ -31,10 +32,11 @@ export function attachPluginHooks(registry: PluginRegistry, deps: Deps): void {
     on.set(id, asked);
     return asked;
   };
+  const safe = pluginDeps(deps);
   for (const plugin of registry) {
     for (const { event, handler } of plugin.hooks) {
       deps.hooks.on(event, async (payload) => {
-        if (await isOn(plugin.id)) await withTimeout(plugin.id, () => handler(payload as never, deps));
+        if (await isOn(plugin.id)) await withTimeout(plugin.id, () => handler(payload as never, safe));
       });
     }
   }

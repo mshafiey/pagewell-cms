@@ -1,7 +1,7 @@
 import type { Permission, PluginAbout, PluginAdminExtension, PluginManifest } from "@pagewell/schemas";
 import type { Actor } from "../actor.js";
 import type { Migration } from "../db/migrate.js";
-import type { Deps } from "../deps.js";
+import type { SecretFreeConfig, SecretFreeDeps } from "../deps.js";
 import type { HookEvents } from "../hooks.js";
 import type { ItemReader } from "../modules/items/items.public.js";
 import type { PluginPermission } from "../permissions/permissions.js";
@@ -19,6 +19,12 @@ export type Parser<T = unknown> = {
   ): { success: true; data: T } | { success: false; error?: { issues: readonly ParseIssue[] } };
 };
 
+/** The settings plugin code may read: never the server secret or anything else secret. */
+export type PluginConfig = SecretFreeConfig;
+
+/** What plugin handlers and hooks get: the request's services, with `config` cut to `PluginConfig`. */
+export type PluginDeps = SecretFreeDeps;
+
 /** JSON the server sends back as is. Plugins never answer HTML: visitors see what themes draw. */
 export type JsonAnswer = unknown;
 
@@ -30,7 +36,12 @@ export type PluginAdminRoute<I = unknown> = {
   permission: Permission;
   /** Schema of the JSON body (not for GET). A body that does not parse is a 400 before the handler. */
   input?: Parser<I>;
-  handler(call: { input: I; params: Record<string, string>; deps: Deps; actor: Actor }): Promise<JsonAnswer>;
+  handler(call: {
+    input: I;
+    params: Record<string, string>;
+    deps: PluginDeps;
+    actor: Actor;
+  }): Promise<JsonAnswer>;
 };
 
 /**
@@ -44,7 +55,7 @@ export type PluginPublicRoute = {
     params: Record<string, string>;
     query: URLSearchParams;
     read: ItemReader;
-    deps: Pick<PublicDeps, "clock" | "config" | "log">;
+    deps: Pick<PublicDeps, "clock" | "log"> & { config: PluginConfig };
   }): Promise<JsonAnswer | null>;
 };
 
@@ -57,7 +68,7 @@ export type PluginMcpTool<I = unknown> = {
   readOnly?: boolean;
   input: Parser<I>;
   permission: Permission;
-  handler(input: I, call: { deps: Deps; actor: Actor }): Promise<unknown>;
+  handler(input: I, call: { deps: PluginDeps; actor: Actor }): Promise<unknown>;
 };
 
 /** A content type kept in the core item store: one draft → publish workflow for every type. */
@@ -85,7 +96,7 @@ export type ContentType<T = unknown> = {
 /** A text the AI can read with `get_guide`. The id starts with `<plugin id>-`. */
 export type PluginGuide = { id: string; title: string; when: string; text: string };
 
-export type PluginHookHandler<P> = (payload: P, deps: Deps) => void | Promise<void>;
+export type PluginHookHandler<P> = (payload: P, deps: PluginDeps) => void | Promise<void>;
 
 /** What `setup` may register. Collected once at start; nothing here runs per request. */
 export type PluginContext = {

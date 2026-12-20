@@ -28,8 +28,38 @@ describe("checkPluginMigrations", () => {
     "ALTER TABLE shop_a RENAME TO posts2",
     "CREATE TABLE main.users2 (id text)",
     "PRAGMA foreign_keys = OFF",
+    // Bypasses of a scan that reads only the start or trusts comments and strings.
+    "-- note\nDROP TABLE users",
+    "/* shop_ */ DELETE FROM users",
+    "CREATE TABLE shop_a (id text); DROP TABLE users",
+    "INSERT INTO shop_a VALUES ('--'); DELETE FROM users",
+    "WITH x AS (SELECT 1) UPDATE users SET role = 'owner'",
+    "WITH x AS (SELECT 1) DELETE FROM sessions",
+    "CREATE VIRTUAL TABLE users_fts USING fts5(body)",
+    "CREATE TRIGGER shop_t AFTER INSERT ON shop_a BEGIN DELETE FROM users; END",
+    "CREATE VIEW shop_v AS SELECT * FROM users",
+    "INSERT INTO shop_a SELECT id FROM shop_b, users",
+    "INSERT INTO shop_a SELECT id FROM shop_b JOIN sessions ON 1",
+    "INSERT INTO shop_a SELECT id FROM shop_b JOIN shop_c JOIN users",
+    "INSERT INTO shop_a SELECT id FROM (users)",
+    "UPDATE shop_a SET x = (SELECT y FROM pragma_table_info('users'))",
+    "CREATE TABLE shop_a (id text); pragma writable_schema = 1",
+    "ATTACH DATABASE 'x.db' AS shop_x",
+    "SELECT load_extension('x')",
+    "VACUUM INTO 'copy.db'",
+    "BEGIN; DELETE FROM shop_a; COMMIT",
+    'UPDATE "users" SET role = 1',
   ])("refuses %s", (statement) => {
     expect(() => checkPluginMigrations("shop", [{ id: "0001_x", sql: statement }])).toThrow(/Plugin shop/);
+  });
+
+  it.each([
+    "INSERT INTO shop_a (id) VALUES ('DROP TABLE users; -- x') ON CONFLICT (id) DO UPDATE SET id = 'y'",
+    "CREATE TABLE shop_b (id text REFERENCES shop_a(id) ON UPDATE CASCADE ON DELETE SET NULL)",
+    "INSERT INTO shop_a SELECT id FROM shop_b s JOIN shop_c AS c ON s.id = c.id WHERE 1",
+    "CREATE TRIGGER shop_t BEFORE UPDATE OF id ON shop_a BEGIN SELECT 1 FROM (SELECT 1); END",
+  ])("accepts own-prefix SQL with keywords in a name's place: %s", (statement) => {
+    expect(() => checkPluginMigrations("shop", [{ id: "0001_x", sql: statement }])).not.toThrow();
   });
 
   it("refuses a bad or repeated migration id", () => {
@@ -56,6 +86,12 @@ describe("migratePlugins", () => {
     expect(await migratePlugins(db, registry)).toEqual({ shop: [] });
     const rows = await db.all<{ scope: string }>(sql`SELECT scope FROM pw_migrations WHERE scope = 'shop'`);
     expect(rows).toHaveLength(1);
+  });
+
+  it("checks the migrations itself, also for a registry not built by createPluginRegistry", async () => {
+    const good = createPluginRegistry([withSetup("shop", () => {})]);
+    const forged = [{ ...good[0], migrations: [{ id: "0001_a", sql: "DROP TABLE posts" }] }] as typeof good;
+    await expect(migratePlugins(await createTestDb(), forged)).rejects.toThrow(/touches "posts"/);
   });
 
   it("fails the start for a plugin whose migrations touch other names", () => {

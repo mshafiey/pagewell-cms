@@ -1,4 +1,4 @@
-import { OAuthError, verifyAccessToken } from "@pagewell/core";
+import { type Deps, OAuthError, verifyAccessToken } from "@pagewell/core";
 import {
   type McpReply,
   type McpServer,
@@ -73,8 +73,15 @@ function headerMismatch(c: Context<ServerEnv>, body: Body): string | null {
   return null;
 }
 
-/** `POST /mcp`: one JSON-RPC message, one reply; `202` with no body for a notification. */
-export function mcpRoutes(mcp: McpServer, siteOrigin: string | null): Hono<ServerEnv> {
+/**
+ * `POST /mcp`: one JSON-RPC message, one reply; `202` with no body for a notification. `hiddenOf` names
+ * the tools and guides this request leaves out (those of plugins that are off).
+ */
+export function mcpRoutes(
+  mcp: McpServer,
+  siteOrigin: string | null,
+  hiddenOf: (deps: Deps) => Promise<ReadonlySet<string>> = async () => new Set(),
+): Hono<ServerEnv> {
   return new Hono<ServerEnv>()
     .post("/", async (c) => {
       const body = (await c.req.json().catch(() => undefined)) as Body | undefined;
@@ -82,7 +89,9 @@ export function mcpRoutes(mcp: McpServer, siteOrigin: string | null): Hono<Serve
       const wrong = typeof body === "object" && body !== null ? headerMismatch(c, body) : null;
       if (wrong)
         return c.json(rpcError(body.id, -32600, `The ${wrong} header does not match the request`), 400);
-      const reply = await mcp.handle(body, { deps: c.get("deps"), actor: c.get("actor"), siteOrigin });
+      const deps = c.get("deps");
+      const hidden = await hiddenOf(deps);
+      const reply = await mcp.handle(body, { deps, actor: c.get("actor"), siteOrigin, hidden });
       if (!reply) return c.body(null, 202);
       return c.json(reply, reply.error?.code === UNSUPPORTED_PROTOCOL_VERSION ? 400 : 200);
     })

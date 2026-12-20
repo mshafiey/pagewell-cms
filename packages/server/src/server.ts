@@ -1,11 +1,17 @@
 import { assertNoSandbox, registerContentGuard } from "@pagewell/core";
+import type { PluginRegistry } from "@pagewell/core/plugins";
 import type { Platform } from "@pagewell/core/ports";
 import { type AdminOptions, createAdminApp } from "./admin/app.js";
 import type { RequestInfo } from "./env.js";
 import { type JobsReport, runJobs } from "./jobs.js";
 import { createPublicApp, type PublicOptions } from "./public/app.js";
 
-export type ServerOptions = { admin?: AdminOptions; public?: PublicOptions };
+export type ServerOptions = {
+  admin?: AdminOptions;
+  public?: PublicOptions;
+  /** The installed plugins, from `createPluginRegistry(config.plugins)` once at start. */
+  plugins?: PluginRegistry;
+};
 
 export type PagewellServer = {
   /** One request. The adapter serves the admin SPA (`/admin`) and the static files before this. */
@@ -24,15 +30,16 @@ const ADMIN_PATH = /^\/(?:api\/admin(?:\/|$)|mcp$|oauth\/|\.well-known\/oauth-|u
 export function createServer(options: ServerOptions = {}): PagewellServer {
   // Real content cannot be added while the sample site is on.
   registerContentGuard(assertNoSandbox);
-  const admin = createAdminApp(options.admin);
+  const plugins = options.plugins ?? [];
+  const admin = createAdminApp({ ...options.admin, plugins });
   // Links the AI gives and links on the site use one address.
   const siteOrigin = options.admin?.siteOrigin ?? undefined;
-  const site = createPublicApp({ ...(siteOrigin && { siteOrigin }), ...options.public });
+  const site = createPublicApp({ ...(siteOrigin && { siteOrigin }), ...options.public, plugins });
   return {
     fetch: async (request, info) => {
       const app = ADMIN_PATH.test(new URL(request.url).pathname) ? admin : site;
       return app.fetch(request, info);
     },
-    runJobs,
+    runJobs: (platform) => runJobs(platform, plugins),
   };
 }

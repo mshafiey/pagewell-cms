@@ -7,9 +7,10 @@ admin API, MCP, OAuth and the public site. It holds no platform code: an adapter
 ```ts
 import { createServer } from "@pagewell/server";
 
-// Once, at startup. Plugins bring their MCP tools and guides.
+// Once, at startup. The plugins bring their routes, MCP tools, guides and hooks (ADR 0029).
 const server = createServer({
-  admin: { mcp: { tools, guides }, siteOrigin: "https://example.com" },
+  plugins: createPluginRegistry(config.plugins),
+  admin: { siteOrigin: "https://example.com" },
 });
 
 // Per request: the adapter's platform and the caller's address.
@@ -43,6 +44,8 @@ await server.runJobs(platform);
 | `/api/admin/users`          | People: list, invite (the link is returned), name, role, (de)activate   |
 | `/api/admin/settings`       | Read and change the site settings                                       |
 | `/api/admin/audit`          | The audit log                                                           |
+| `GET /api/admin/plugins`    | The installed plugins with their status (the Apps screen)               |
+| `/api/admin/plugins/{id}/*` | A plugin's admin routes: session, origin check, then its guards         |
 
 ## Public site
 
@@ -56,6 +59,7 @@ await server.runJobs(platform);
 | `robots.txt`, `llms.txt`, sitemaps, RSS | Feeds, by the owner's AI switches                           |
 | `GET /media/...`                        | Media files with file headers (no query)                    |
 | `/api/public/*`                         | `posts`, `search`, `redirect`; `POST contact`, `newsletter` |
+| `GET /api/public/plugins/{id}/*`        | A plugin's reads: published items only, 404 while it is off |
 
 Every page and feed is kept in the `PageCache` port by site version, so a hit costs one query;
 any published change bumps the version. A test keeps every page under 50 queries on the biggest

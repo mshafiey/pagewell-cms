@@ -1,4 +1,4 @@
-import { AppError, createDeps, openUploadLink, useUploadLink } from "@pagewell/core";
+import { AppError, openUploadLink, useUploadLink } from "@pagewell/core";
 import { type Context, Hono } from "hono";
 import { html, raw } from "hono/html";
 import type { ServerEnv } from "../env.js";
@@ -35,7 +35,8 @@ const form = html`<p>Your AI asked for a photo. Choose one photo from this devic
 <form method="post" enctype="multipart/form-data"><input type="file" name="file" accept="${ACCEPT}" required aria-label="Photo"><br><button type="submit">Send the photo</button></form>
 <p class="note">The photo goes into your website's photo library. Visitors see it only when it is on a page you approve.</p>`;
 
-const depsOf = (c: Context<ServerEnv>) => createDeps(c.env.platform, crypto.randomUUID());
+// Built once per request by the app (with the plugin hooks on its bus).
+const depsOf = (c: Context<ServerEnv>) => c.get("deps");
 
 /** `/upload/:token`. A wrong or old token costs no database query; every refusal is a page in plain words. */
 export const uploadRoutes: Hono<ServerEnv> = new Hono<ServerEnv>()

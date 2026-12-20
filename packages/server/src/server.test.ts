@@ -1,4 +1,5 @@
-import { createPost, transitionPost } from "@pagewell/core";
+import { createPost, transitionPost, updateSettings } from "@pagewell/core";
+import { createPluginRegistry, definePlugin } from "@pagewell/core/plugins";
 import { describe, expect, it } from "vitest";
 import { WEEKLY_KEY } from "./jobs.js";
 import { addPost, doc, testSite } from "./public/public.test-utils.js";
@@ -58,6 +59,31 @@ describe("runJobs", () => {
     expect(second.ran).toEqual(["publish due content", "rebuild search index"]);
     platform.clock.advance(8 * 24 * 3600 * 1000);
     expect((await server.runJobs(platform)).ran).toContain("purge old trash");
+  });
+
+  it("puts plugin hooks on the jobs' bus: a scheduled post going live reaches them", async () => {
+    const site = await testSite(["en"]);
+    const { platform, deps, owner } = site;
+    const seen: string[] = [];
+    const watcher = definePlugin({
+      id: "watcher",
+      version: "1.0.0",
+      requires: "^0.1.0",
+      plan: "free",
+      about: { name: "Watcher", what: "Watches.", adds: "nothing.", icon: "grid" },
+      permissions: [],
+      setup: (ctx) => ctx.hooks.on("content:afterPublish", (event) => void seen.push(event.id)),
+    });
+    const server = createServer({ plugins: createPluginRegistry([watcher]) });
+    await updateSettings(deps, owner, { plugins: { watcher: "on" } });
+    const post = await createPost(deps, owner, {
+      translations: [{ locale: "en", title: "Later", slug: "later", body: doc("Soon") }],
+    });
+    const publishAt = new Date(Date.parse(platform.clock.now()) + 60_000).toISOString();
+    await transitionPost(deps, owner, post.id, { to: "scheduled", publishAt });
+    platform.clock.advance(120_000);
+    await server.runJobs(platform);
+    expect(seen).toEqual([post.id]);
   });
 
   it("keeps going when one job fails", async () => {

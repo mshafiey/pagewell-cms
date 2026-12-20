@@ -30,10 +30,13 @@ Option 3.
   is AI-safe), `getItem`, `listItems`. Visitors read through `itemReader`, published copies only.
   Items are in the backup's content part. No generic MCP tools per type: a plugin writes its own
   tool on `saveItemDraft` (simple first; one service keeps the drafts-only rule in one place).
-- **Own tables** come as `migrations` in the definition. Every object they name must start with
-  `<prefix>_` (a start-time scan; plugins run with full trust, so it catches mistakes, not
-  attacks). `migratePlugins` applies them after core, plugin by plugin in config order, each in
-  its own `pw_migrations` scope with checksums.
+- **Own tables** come as `migrations` in the definition. Every object they create, change, write
+  or read (`FROM`, `JOIN`, `REFERENCES` too) must start with `<prefix>_`. The scan drops comments
+  and strings first, allows only schema changes and writes, and refuses PRAGMA, ATTACH, DETACH
+  and VACUUM anywhere. It runs when the registry is built and again in `migratePlugins`, which
+  applies them after core, plugin by plugin in config order, each in its own `pw_migrations`
+  scope with checksums. Plugins still run with full trust; the scan stops mistakes and keeps a
+  migration away from core tables.
 - **The contract** (`@pagewell/core/plugins`, re-exported by `@pagewell/plugin-sdk`): manifest,
   `about`, permissions, Zod settings, `migrations`, and `setup(ctx)` with `hooks.on`,
   `routes.admin` (optional Zod `input`), `routes.public` (GET, gets the item reader, never the
@@ -41,8 +44,13 @@ Option 3.
   starts with `<plugin id>-`, passed to `buildGuides`) and `admin.extension`.
 - **Guards live in core.** Each route and tool is wrapped at start: plugin on, permission, input
   parse. Handlers answer JSON only; there is no way to answer HTML. An off plugin's routes are a
-  404 and its tools refuse. Hooks are attached per request and read the on/off state only when one
-  of their events fires, with a 2 s timeout.
+  404, and its MCP tools and guides are left out of that request's lists. Hooks are attached to
+  every bus (requests, upload and preview links, jobs) and read the on/off state only when one of
+  their events fires, with a 2 s timeout.
+- **No secrets in plugin code.** Handlers and hooks get `PluginDeps`: `config` holds only `env`,
+  `adminOrigin` and `allowedPlugins`, never `authSecret`. Every non-GET plugin admin request is
+  audited (`plugin.request`: plugin, method, route, actor, outcome). A route is served only when
+  the raw path starts with `/api/{admin,public}/plugins/<id>/`.
 - `CORE_VERSION` is the plugin API version, kept by hand with the contract; `requires` is a caret
   range of it. `@pagewell/plugin-sdk/testing` runs a plugin against a real core in a test.
 

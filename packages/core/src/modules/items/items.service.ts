@@ -2,7 +2,7 @@ import { type Item, ItemDraftInputSchema, type Locale } from "@pagewell/schemas"
 import { and, desc, eq, ne } from "drizzle-orm";
 import type { Actor } from "../../actor.js";
 import { items } from "../../db/schema/index.js";
-import type { Deps } from "../../deps.js";
+import type { SecretFreeDeps } from "../../deps.js";
 import { AppError } from "../../errors.js";
 import { requirePermission } from "../../permissions/permissions.js";
 import type { ContentType } from "../../plugins/contract.js";
@@ -32,7 +32,7 @@ function toItem(row: Row): Item {
   return { id, type, locale: row.locale as Locale, slug, data: row.draft, status, publishedAt, updatedAt };
 }
 
-async function findRow(deps: Deps, type: ContentType, id: string): Promise<Row> {
+async function findRow(deps: SecretFreeDeps, type: ContentType, id: string): Promise<Row> {
   const [row] = await deps.db
     .select()
     .from(items)
@@ -42,7 +42,13 @@ async function findRow(deps: Deps, type: ContentType, id: string): Promise<Row> 
   return row;
 }
 
-async function assertSlugFree(deps: Deps, type: ContentType, locale: string, slug: string, id: string) {
+async function assertSlugFree(
+  deps: SecretFreeDeps,
+  type: ContentType,
+  locale: string,
+  slug: string,
+  id: string,
+) {
   const [taken] = await deps.db
     .select({ id: items.id })
     .from(items)
@@ -51,7 +57,7 @@ async function assertSlugFree(deps: Deps, type: ContentType, locale: string, slu
   if (taken) throw new AppError("conflict", "This slug is already used", { slug: ["Already used"] });
 }
 
-async function changed(deps: Deps, actor: Actor, type: ContentType, id: string, action: string) {
+async function changed(deps: SecretFreeDeps, actor: Actor, type: ContentType, id: string, action: string) {
   await recordAudit(deps, actor, { action: `item.${action}`, targetType: type.id, targetId: id });
   await deps.hooks.emit("item:afterChange", { type: type.id, id, by: actor.userId });
 }
@@ -67,7 +73,12 @@ function keepLiveAddress(row: Row, locale: string, slug: string) {
  * Creates an item (no `id`) or saves a new draft of one. Drafts only: the live copy never changes
  * here, so the AI may call it when the type's `edit` permission allows (ADR 0007).
  */
-export async function saveItemDraft<T>(deps: Deps, actor: Actor, type: ContentType<T>, input: unknown) {
+export async function saveItemDraft<T>(
+  deps: SecretFreeDeps,
+  actor: Actor,
+  type: ContentType<T>,
+  input: unknown,
+) {
   requirePermission(actor, type.edit);
   const { id, locale, slug, data } = parseOrThrow(ItemDraftInputSchema, input, "Invalid item");
   const draft = parseOrThrow(type.fields, data, `Invalid ${type.label} item`) as Data;
@@ -97,7 +108,12 @@ function requirePublisher(actor: Actor, type: ContentType) {
 }
 
 /** Copies the draft to the live copy. */
-export async function publishItem(deps: Deps, actor: Actor, type: ContentType, id: string): Promise<Item> {
+export async function publishItem(
+  deps: SecretFreeDeps,
+  actor: Actor,
+  type: ContentType,
+  id: string,
+): Promise<Item> {
   requirePublisher(actor, type);
   const row = await findRow(deps, type, id);
   const now = deps.clock.now();
@@ -111,7 +127,12 @@ export async function publishItem(deps: Deps, actor: Actor, type: ContentType, i
 }
 
 /** Takes the item off the live site; the draft stays. */
-export async function unpublishItem(deps: Deps, actor: Actor, type: ContentType, id: string): Promise<Item> {
+export async function unpublishItem(
+  deps: SecretFreeDeps,
+  actor: Actor,
+  type: ContentType,
+  id: string,
+): Promise<Item> {
   requirePublisher(actor, type);
   await findRow(deps, type, id);
   const now = deps.clock.now();
@@ -124,14 +145,19 @@ export async function unpublishItem(deps: Deps, actor: Actor, type: ContentType,
   return toItem(await findRow(deps, type, id));
 }
 
-export async function getItem(deps: Deps, actor: Actor, type: ContentType, id: string): Promise<Item> {
+export async function getItem(
+  deps: SecretFreeDeps,
+  actor: Actor,
+  type: ContentType,
+  id: string,
+): Promise<Item> {
   requirePermission(actor, type.edit);
   return toItem(await findRow(deps, type, id));
 }
 
 /** Newest change first. */
 export async function listItems(
-  deps: Deps,
+  deps: SecretFreeDeps,
   actor: Actor,
   type: ContentType,
   options: { locale?: Locale; limit?: number } = {},

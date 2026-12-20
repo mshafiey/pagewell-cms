@@ -1,10 +1,11 @@
-import { AppError } from "@pagewell/core/public";
+import { AppError, type PluginRegistry } from "@pagewell/core/public";
 import { Hono } from "hono";
 import type { PublicEnv } from "../env.js";
 import { serveMediaFile } from "../internal/media-file.js";
 import { publicApi } from "./api.js";
 import { apiHeaders, onError, withDeps } from "./context.js";
 import { pageCsp } from "./headers.js";
+import { pluginPublicRoutes } from "./plugins.js";
 import { liveRoutes } from "./routes.js";
 
 export type PublicOptions = {
@@ -12,6 +13,8 @@ export type PublicOptions = {
   captchaHosts?: readonly string[];
   /** The public site's origin (`https://example.com`). Missing: the admin origin, as on one host. */
   siteOrigin?: string;
+  /** The installed plugins; their visitor reads are served at `/api/public/plugins/<id>`. */
+  plugins?: PluginRegistry;
 };
 
 /**
@@ -27,6 +30,7 @@ export function createPublicApp(options: PublicOptions = {}): Hono<PublicEnv> {
     return file ?? c.text("Not found", 404, { "cache-control": "no-store" });
   });
   app.use("/api/*", apiHeaders, withDeps(options.siteOrigin));
+  app.route("/api/public/plugins", pluginPublicRoutes(options.plugins ?? []));
   app.route("/api/public", publicApi);
   app.all("/api/*", () => {
     throw new AppError("not_found", "Not found");
