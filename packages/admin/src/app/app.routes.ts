@@ -37,6 +37,11 @@ export const routes: Routes = [
         title: "App settings",
       },
       {
+        path: "apps/:plugin/inbox/:form",
+        loadComponent: () => import("./apps/inbox").then((m) => m.Inbox),
+        title: "Inbox",
+      },
+      {
         path: "apps/:plugin/:screen",
         loadComponent: () => import("./apps/screen-list").then((m) => m.ScreenList),
         title: "App",

@@ -1,4 +1,4 @@
-import { getBusinessProfile, getSettings, listMenus, loadAiFacts } from "@pagewell/core";
+import { getBusinessProfile, getSettings, listMenus, loadAiFacts, pluginPageBases } from "@pagewell/core";
 import type { McpSiteInfoPart, Settings } from "@pagewell/schemas";
 import type { McpCall } from "../tool.js";
 
@@ -33,6 +33,8 @@ async function summary(call: McpCall, settings: Settings) {
     adminUrl: call.adminUrl,
     siteUrl: call.siteOrigin,
     addresses: SITE_ADDRESSES,
+    // The first address words of the apps' pages: a page or post slug that equals one is refused.
+    appAddresses: pluginPageBases().map((p) => ({ address: `/{language}/${p.base}/`, shows: p.label })),
   };
 }
 

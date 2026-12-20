@@ -17,6 +17,14 @@ export {
   saveItemDraft,
   unpublishItem,
 } from "../modules/items/items.service.js";
+export {
+  BLOCK_LOAD_READS,
+  BLOCK_POSTS_MAX,
+  type BlockLoadCall,
+  type BlockPost,
+  type BlockReader,
+} from "../modules/live/block-data.js";
+export { createPostDraft } from "../modules/posts/posts.drafts.js";
 export type { PluginPermission } from "../permissions/permissions.js";
 export { themeWithBlocks } from "./blocks.js";
 export { pluginPrefix } from "./context.js";
@@ -24,6 +32,8 @@ export {
   type ContentType,
   definePlugin,
   type FormStore,
+  type ItemFilterCall,
+  type ItemStructuredDataCall,
   type ItemView,
   type ItemViewCall,
   type JsonAnswer,
@@ -36,6 +46,7 @@ export {
   type PluginContext,
   type PluginDefinition,
   type PluginDeps,
+  type PluginFormInbox,
   type PluginGuide,
   type PluginHeadDef,
   type PluginHookHandler,
@@ -47,9 +58,12 @@ export {
   type PluginSampleItem,
   type PluginScreenDef,
   type PluginTheme,
+  type PostStructuredDataCall,
+  type StructuredDataMaker,
 } from "./contract.js";
 export { FORM_ENTRIES_MAX, listFormEntries, PLUGIN_FORM_MAX_BYTES, purgeFormEntries } from "./forms.js";
 export { pluginHeadHosts, pluginHeadTags } from "./head.js";
+export { getInboxEntry, INBOX_ENTRIES_MAX, listInboxEntries, setInboxStatus } from "./inbox.js";
 export type {
   InstalledAdminRoute,
   InstalledMcpTool,

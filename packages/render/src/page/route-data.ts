@@ -40,13 +40,14 @@ function shownListData(id: string, list: ShownList, media: Readonly<Record<strin
 /**
  * A page (or the home page) with its sections. The caller loads the page's lists into `site.ctx.lists`
  * first (else list sections are empty) and passes the newest posts its post sections asked for
- * (`postsWanted`). In the editor's preview (`site.ctx.pick`) every word gets its address and hidden
+ * (`postsWanted`) and what plugin sections loaded, shaped by the caller (`loaded`). In the editor's preview (`site.ctx.pick`) every word gets its address and hidden
  * sections stay.
  */
 export function pageData(
   site: SiteView,
   page: PageInput,
   newest: ReadonlyMap<string, readonly CardRow[]> = new Map(),
+  loaded: SectionMore = new Map(),
 ) {
   const { ctx } = site;
   const picked = ctx.pick ? pickedPage(page, ctx) : undefined;
@@ -58,6 +59,7 @@ export function pageData(
   const more: SectionMore = new Map([
     ...sectionPosts(site, page.blocks, newest),
     ...platformPieces(page.blocks, ctx),
+    ...loaded,
   ]);
   const richText = picked?.richText ?? richTextOf(site);
   const sections = sectionsData(blocks, { media, lists, richText, more });

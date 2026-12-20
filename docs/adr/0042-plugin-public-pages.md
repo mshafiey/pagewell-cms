@@ -65,8 +65,13 @@ Option 3: `page` in `contentTypes.register`.
 
 - An artwork page, an artist page with their artworks, a collection page and an FAQ page need no
   plugin HTML and no plugin route.
-- The search rebuild job (a new index text version) does not rebuild item rows yet; they are written
-  again on the next publish.
+- The search rebuild job builds item rows too (update): after posts and pages it walks the live
+  items (published copy only) of every registered type with `search`, under its own state key
+  (`searchIndexItems`), so a page reindex never repeats it. A new index text version, a new type with
+  `search`, or a plugin that adds `search` starts it; the sandbox writes sample item rows at once.
 - A top-level field filter scans the type's live rows (no index on JSON fields); fine for the item
   counts a small business has, a later index if one grows.
-- The admin does not yet warn when a page slug equals a plugin base.
+- A page or post slug equal to a registered base is refused on save (update), for people and the AI,
+  whether the plugin is on or off. A clash the item already had (a plugin installed later) is not
+  refused again; the AI's page and post tools warn about it, and `get_site_info` lists the bases
+  (`appAddresses`).

@@ -5,6 +5,7 @@ import type {
   PluginAbout,
   PluginAdminExtension,
   PluginManifest,
+  PluginPostDraft,
   PluginScreenField,
   PublishedItem,
   Theme,
@@ -13,7 +14,8 @@ import type { Actor } from "../actor.js";
 import type { Migration } from "../db/migrate.js";
 import type { SecretFreeConfig, SecretFreeDeps } from "../deps.js";
 import type { HookEvents } from "../hooks.js";
-import type { ItemReader } from "../modules/items/items.public.js";
+import type { ItemFilter, ItemReader } from "../modules/items/items.public.js";
+import type { BlockLoadCall } from "../modules/live/block-data.js";
 import type { PluginPermission } from "../permissions/permissions.js";
 import type { PublicDeps } from "../public/public-deps.js";
 
@@ -94,6 +96,9 @@ export type ItemViewCall<T> = {
   settings<S>(schema: Parser<S>): S;
 };
 
+/** What a page's `filter` gets: the plugin's settings parsed by `schema` (the defaults when unset). */
+export type ItemFilterCall = { settings<S>(schema: Parser<S>): S };
+
 /**
  * What a visitor sees of one item. `data` goes to the template as `item` after the theme rules: every
  * text is escaped, a field ending in `Html` is dropped, a rich-text field `x` becomes `xHtml` (the core
@@ -138,10 +143,59 @@ export type PluginItemPage<T> = {
     /** Items per page, 1 to 50. Default 12. */
     perPage?: number;
   };
+  /**
+   * Which published items have pages, from the plugin's settings (e.g. no page for sold works while a
+   * setting says so). The rule runs in the query of the item page, the list (its count and pager) and
+   * the sitemap, so they always agree. `null` or no function: every published item.
+   */
+  filter?(call: ItemFilterCall): ItemFilter | null;
+  /**
+   * schema.org data for the item's live page, e.g. `{ "@type": "VisualArtwork", artMedium: … }`. Goes
+   * on the page's `Article` node: your `@type` and extra properties, core's title, address and date
+   * win. Never on a guest preview. Return only what the page shows.
+   */
+  structuredData?(call: ItemStructuredDataCall<T>): Record<string, unknown> | null;
   /** Lists the items in the sitemap. Default false. */
   sitemap?: boolean;
   /** The words site search finds the item by in `locale`, made when it is published. No function: not found. */
   search?(data: T, locale: Locale): { title: string; text: string } | null;
+};
+
+/**
+ * A schema.org node for a live page (`StructuredDataSchema`): `@type` and plain properties, at most
+ * three levels, addresses absolute http(s). `null`: none. Pure and quick: runs for every page drawn.
+ * A node that throws or does not fit is dropped and logged.
+ */
+export type StructuredDataMaker<C> = (call: C) => Record<string, unknown> | null;
+
+/** What `page.structuredData` gets: the published item, what its page shows, and absolute addresses. */
+export type ItemStructuredDataCall<T> = {
+  item: PublishedItem & { data: T };
+  locale: Locale;
+  view: ItemView;
+  /** The page's absolute address. */
+  url: string;
+  /** The absolute address of the view's `image`, when it has one. */
+  imageUrl?: string;
+  settings<S>(schema: Parser<S>): S;
+};
+
+/** What a post maker gets: the facts the live post page shows, in the page's language. */
+export type PostStructuredDataCall = {
+  post: {
+    id: string;
+    title: string;
+    summary: string | null;
+    publishedAt: string;
+    authorName: string | null;
+    /** The category's address word, if the post has one. */
+    categorySlug: string | null;
+    tags: readonly string[];
+  };
+  locale: Locale;
+  url: string;
+  imageUrl?: string;
+  settings<S>(schema: Parser<S>): S;
 };
 
 /** A content type kept in the core item store: one draft → publish workflow for every type. */
@@ -187,6 +241,17 @@ export type PluginBlock<T = unknown> = {
   template: string;
   /** CSS for the template: logical properties only (`margin-inline-start`, `text-align: start`). */
   css?: string;
+  /**
+   * Reads published content when a page with the section is drawn (ADR 0047), e.g. the newest posts of
+   * the section's category. Its result joins the section's fields with the rules of an item view (text
+   * escaped, links checked, a `mediaId` gets its `photo`). All loaders of a page share
+   * `BLOCK_LOAD_READS` reads; a loader that fails or reads too much leaves the section its own fields.
+   */
+  load?: {
+    /** One line for the AI's design tools: the fields the loader adds, e.g. "posts: newest posts (title, url, date, photo)". */
+    adds: string;
+    run(call: BlockLoadCall<T>): Promise<Record<string, unknown>>;
+  };
 };
 
 /** A whole theme a plugin ships (`themes.add`). */
@@ -229,6 +294,29 @@ export type PluginPublicForm<I> = {
   enabledBy?: string;
   /** Entries one sender may leave per hour, 1 to `FORM_LIMIT_PER_HOUR` (the default). */
   perHour?: number;
+  /** An admin inbox for the entries, with a status per entry (ADR 0050). */
+  inbox?: PluginFormInbox<I>;
+};
+
+/**
+ * The admin inbox of a form (ADR 0050): core serves the list, an entry and its status under
+ * `/inbox/<form>/entries`, and the admin panel draws them at `/apps/<id>/inbox/<form>`. The table has
+ * a `status TEXT` column (and `post_id TEXT` with `post`). Entries are visitors' words: people only.
+ */
+export type PluginFormInbox<I> = {
+  /** The menu entry, e.g. "Reader tips". */
+  label: string;
+  /** Who may read the entries and change their status. */
+  permission: Permission;
+  /** 2 to 8 statuses, `[a-z][a-z0-9-]*`; a new entry gets the first. */
+  statuses: readonly string[];
+  /** How an entry shows, from `screenFields(fields)`; the first text field is its title in the list. */
+  fields: readonly PluginScreenField[];
+  /**
+   * "Make a post draft": core saves `draft(data)` with `createPostDraft` (the person needs
+   * `posts:create`), keeps the post id and sets `status`. An entry makes one post at most.
+   */
+  post?: { status: string; draft(data: I): PluginPostDraft };
 };
 
 /** What `forms.public` returns: pass it to `listFormEntries` to read the form's entries. */
@@ -241,6 +329,8 @@ export type FormStore<I = unknown> = {
    * returns): a block or page hides the form when this is false.
    */
   isOpen(settings: unknown): boolean;
+  /** With an inbox: the statuses (the first is a new entry's) and whether entries keep a post id. */
+  readonly inbox?: { readonly statuses: readonly string[]; readonly post: boolean };
 };
 
 /**
@@ -310,6 +400,12 @@ export type PluginContext = {
   guides: { add(guide: PluginGuide): void };
   screens: { add(screen: PluginScreenDef): void };
   head: { add(def: PluginHeadDef): void };
+  /**
+   * schema.org data for core posts' live pages (e.g. `NewsArticle`), once per plugin: your `@type` and
+   * extra properties go on the post's `Article` node; core's facts win. The first plugin that is on
+   * and gives a node is used.
+   */
+  structuredData: { posts(make: StructuredDataMaker<PostStructuredDataCall>): void };
   /**
    * Example items of one of the plugin's content types: the sandbox loads them, published, with the
    * sample site while the plugin is on, and removes them when the sandbox stops.

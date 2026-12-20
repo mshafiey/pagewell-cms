@@ -16,6 +16,8 @@ import {
   siteBase,
 } from "@pagewell/render";
 import { type Block, isListBlock, type RichTextDoc, SITE_DATA_POSTS, type SiteData } from "@pagewell/schemas";
+import type { Logger } from "../../logger.js";
+import { pluginBlockData } from "./block-data.js";
 import { allLiveLists } from "./lists.repo.js";
 import { countLiveCards, listLiveCards } from "./live.cards.js";
 import type { ReadDeps } from "./live.rules.js";
@@ -81,12 +83,18 @@ export async function newestPosts(
 }
 
 /** A page's site data with everything its sections show (the public page and the preview). */
-export async function livePageData(deps: ReadDeps, site: SiteView, rows: SiteRows, page: PageInput) {
-  const [withData, newest] = await Promise.all([
+export async function livePageData(
+  deps: ReadDeps & { log?: Logger },
+  site: SiteView,
+  rows: SiteRows,
+  page: PageInput,
+) {
+  const [withData, newest, loaded] = await Promise.all([
     withLists(deps, site, rows, page.blocks),
     newestPosts(deps, site, page.blocks),
+    pluginBlockData(deps, site, page.blocks),
   ]);
-  return { site: withData, data: pageData(withData, page, newest) };
+  return { site: withData, data: pageData(withData, page, newest, loaded) };
 }
 
 type PageRow = Awaited<ReturnType<typeof listLivePages>>[number];

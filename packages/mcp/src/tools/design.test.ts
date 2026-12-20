@@ -31,6 +31,7 @@ createPluginRegistry([
         fields: heading,
         sample: { heading: "New this week" },
         template: `<section class="shelf-row"><h2>{{heading}}</h2></section>`,
+        load: { adds: "items: the newest items (title, url, photo)", run: async () => ({ items: [] }) },
       });
     },
   }),
@@ -49,6 +50,7 @@ describe("plugin blocks in the design tools", () => {
     expect(guide.indexOf("`shelf-row`")).toBeGreaterThan(guide.indexOf("hero"));
     expect(guide).toContain("A row of the newest items with a heading.");
     expect(guide).toContain('{"heading":"New this week"}');
+    expect(guide).toContain("(do not set): items: the newest items (title, url, photo).");
   });
 
   it("are left out of the pages guide while their plugin is off", async () => {

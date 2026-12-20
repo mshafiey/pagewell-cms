@@ -1,5 +1,6 @@
 import { PluginAboutSchema, PluginManifestSchema } from "@pagewell/schemas";
 import { registerPluginBlocks } from "../blocks/plugin-blocks.js";
+import { registerPluginPageBases } from "../modules/slugs.js";
 import { registerPermissions } from "../permissions/permissions.js";
 import { CORE_PERMISSIONS } from "../permissions/roles.js";
 import { context, fail, pluginPrefix } from "./context.js";
@@ -7,9 +8,10 @@ import type { PluginDefinition } from "./contract.js";
 import { registerPluginThemes } from "./design.js";
 import { registerPluginHead } from "./head.js";
 import type { InstalledPlugin, PluginRegistry } from "./installed.js";
-import { checkPageBases } from "./item-pages.js";
+import { checkPageBases, itemPages } from "./item-pages.js";
 import { checkPluginMigrations } from "./migrations.js";
 import { checkPluginSettings, settingsRoutes } from "./settings.js";
+import { registerPluginStructuredData } from "./structured-data.js";
 import { CORE_VERSION, satisfiesCaret } from "./version.js";
 
 /** Runs `setup` once and keeps what it registered. After that the context is closed. */
@@ -31,6 +33,7 @@ function install(def: PluginDefinition): InstalledPlugin {
     guides: [],
     adminExtensions: [],
     screens: [],
+    inboxes: [],
     samples: [],
   };
   const permissions = new Set<string>([...CORE_PERMISSIONS, ...def.permissions.map((p) => p.permission)]);
@@ -91,8 +94,10 @@ export function createPluginRegistry(
     const plugin = install(def);
     // Before anything is kept for the process: a clash fails the start with nothing half-registered.
     checkPageBases([...registry, plugin]);
+    registerPluginPageBases(itemPages([plugin]).map((e) => ({ base: e.page.base, label: e.type.label })));
     registerPluginBlocks(plugin.blocks);
     registerPluginHead(plugin);
+    registerPluginStructuredData(plugin);
     registerPluginThemes(plugin);
     registry.push(plugin);
   }

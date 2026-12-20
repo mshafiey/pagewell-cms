@@ -72,12 +72,20 @@ function screenRoutes(name: string, type: ContentType): ScreenRoute[] {
   ];
 }
 
-/** Field keys are unique, and `choices` go with `choice` only (a screen's form or a settings form). */
+/**
+ * Field keys are unique; `choices` go with a choice or a list of choices, `item` with `list` and
+ * `fields` with `group`, each checked the same way (a screen's form or a settings form).
+ */
 export function checkScreenFields(id: string, what: string, fields: readonly PluginScreenField[]): void {
   if (new Set(fields.map((f) => f.key)).size !== fields.length)
     fail(id, `${what}: a field key is used twice`);
   for (const f of fields) {
-    if ((f.kind === "choice") !== Boolean(f.choices)) fail(id, `${what}: choices go with choice`);
+    const picks = f.kind === "choice" || (f.kind === "list" && f.item === "choice");
+    if (picks !== Boolean(f.choices)) fail(id, `${what}: choices go with choice`);
+    if ((f.kind === "list") !== Boolean(f.item)) fail(id, `${what}: item goes with list`);
+    if (f.maxItems !== undefined && f.kind !== "list") fail(id, `${what}: maxItems goes with list`);
+    if ((f.kind === "group") !== Boolean(f.fields)) fail(id, `${what}: fields go with group`);
+    if (f.fields) checkScreenFields(id, `${what} ${f.key}`, f.fields);
   }
 }
 
@@ -94,8 +102,9 @@ export function screens({ plugin, claim }: Collector): PluginContext["screens"] 
       const screen: PluginScreen = parsed.data;
       if (!plugin.contentTypes.includes(type))
         fail(plugin.id, `screen ${screen.name}: register its content type first`);
-      // The admin panel's settings form lives at `/apps/<plugin id>/settings`.
-      if (screen.name === "settings") fail(plugin.id, "the screen name settings is taken");
+      // `/apps/<plugin id>/settings` and `/apps/<plugin id>/inbox/<form>` are core screens.
+      if (screen.name === "settings" || screen.name === "inbox")
+        fail(plugin.id, `the screen name ${screen.name} is taken`);
       checkScreenFields(plugin.id, `screen ${screen.name}`, screen.fields);
       claim(`screen ${screen.name}`);
       plugin.screens.push(screen);

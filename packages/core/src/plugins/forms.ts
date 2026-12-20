@@ -7,6 +7,7 @@ import { loadStoredSettings } from "../modules/settings/settings.load.js";
 import type { Collector } from "./context.js";
 import { fail, pluginPrefix } from "./context.js";
 import type { FormStore, PluginContext, PluginPublicForm } from "./contract.js";
+import { checkInbox, inboxRoutes } from "./inbox.js";
 import { parseOrThrow } from "./parse.js";
 import { pluginSettingsIn } from "./settings.js";
 import { isPluginOn } from "./state.js";
@@ -28,9 +29,13 @@ async function countSince(db: Db, table: string, ipHash: string, since: string):
 }
 
 type Row = { id: string; data: string; ipHash: string; createdAt: string };
-const insertRow = (db: Db, table: string, row: Row) =>
-  db.run(sql`INSERT INTO ${tableOf(table)} (id, data, ip_hash, created_at)
-    VALUES (${row.id}, ${row.data}, ${row.ipHash}, ${row.createdAt})`);
+/** With an inbox, a new entry gets its first status. */
+const insertRow = (db: Db, table: string, row: Row, status: string | undefined) =>
+  status === undefined
+    ? db.run(sql`INSERT INTO ${tableOf(table)} (id, data, ip_hash, created_at)
+    VALUES (${row.id}, ${row.data}, ${row.ipHash}, ${row.createdAt})`)
+    : db.run(sql`INSERT INTO ${tableOf(table)} (id, data, ip_hash, created_at, status)
+    VALUES (${row.id}, ${row.data}, ${row.ipHash}, ${row.createdAt}, ${status})`);
 
 /** Each string (at any depth) that holds markup, by its field path. */
 function markupFields(value: unknown, path: string, out: FieldErrors): FieldErrors {
@@ -140,13 +145,25 @@ function formSwitch(c: Collector, form: PluginPublicForm<unknown>): (pluginSetti
 export function forms(c: Collector): PluginContext["forms"] {
   const { plugin } = c;
   return {
-    public(form) {
+    public<I>(form: PluginPublicForm<I>): FormStore<I> {
       const maxBytes = form.maxBytes ?? DEFAULT_MAX_BYTES;
       const perHour = form.perHour ?? FORM_LIMIT_PER_HOUR;
       checkForm(c, form.name, form.table, maxBytes);
       checkPerHour(plugin.id, form.name, perHour);
       const isOpen = formSwitch(c, form);
-      const store = { name: form.name, table: form.table, fields: form.fields, isOpen };
+      const inbox = checkInbox(c, form);
+      const store: FormStore<I> = {
+        name: form.name,
+        table: form.table,
+        fields: form.fields,
+        isOpen,
+        ...(inbox && { inbox: { statuses: inbox.statuses, post: inbox.post } }),
+      };
+      if (inbox) {
+        plugin.inboxes.push({ ...inbox, permission: form.inbox?.permission ?? "" });
+        plugin.adminRoutes.push(...inboxRoutes(c, store, form));
+      }
+      const firstStatus = inbox?.statuses[0];
       const schema = plugin.settings;
       plugin.publicForms.push({
         name: form.name,
@@ -165,7 +182,7 @@ export function forms(c: Collector): PluginContext["forms"] {
           const count = (ipHash: string, since: string) => countSince(deps.db, form.table, ipHash, since);
           const ipHash = await senderHash(deps, sender, now, count, perHour);
           const row = { id: deps.ids.newId(), data: JSON.stringify(fields), ipHash, createdAt: now };
-          await insertRow(deps.db, form.table, row);
+          await insertRow(deps.db, form.table, row, firstStatus);
         },
       });
       return store;

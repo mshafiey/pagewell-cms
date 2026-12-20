@@ -78,14 +78,36 @@ page: {
 - `view` returns only what visitors may see. The theme draws `item` with the theme rules: text is
   escaped, a field ending in `Html` is dropped, a rich-text field `x` becomes `xHtml`, an object with
   a `mediaId` gets its `photo` (with `srcset`), and a `url` or `href` stays only as a site path or an
-  http(s) link. `title`, `description` and `image` (a media id) fill the SEO and Open Graph tags.
+  http(s) link. An `alt` next to the `mediaId` (pick the page's language in `view`) wins over the
+  media library's alt text; without one the library's alt in the page's language is used. `title`, `description` and `image` (a media id) fill the SEO and Open Graph tags.
 - `view` may read other published items with `read` (`item`, `list` with `where`, `count`, `byIds`),
   at most 4 times. `itemLocale: "main"` is for items that hold every language, saved in the main one.
+- A page or post can no longer take `<base>` as its slug (a save is refused); a page that had it before
+  the plugin came keeps it, and the AI is warned. Pick a base an owner would not use as a page slug.
 - The theme's own `item-<base>.html` and `items-<base>.html` win over the plugin's templates. The list
   shows `perPage` items (at most 50, default 12) at `/<locale>/<base>/` and `/<locale>/<base>/<n>/`.
+- `filter({ settings })` decides from your settings which published items have pages: return
+  `{ field, equals }` or `{ field, not }` on a top-level field (e.g. `{ field: "status", not: "sold" }`
+  while a "hide sold" setting is on), or `null` for all. The rule runs in the query of the item page,
+  the list (its count and pager) and the sitemap, so they always agree. Site search still finds such
+  an item until it is unpublished.
 - `base` is lowercase letters, digits and hyphens, not a core word (`category`, `search`, …) and not
   used by another content type; a clash fails the start. While the plugin is on, its list wins over a
   core page with the same slug.
+
+## Structured data
+
+`page.structuredData({ item, view, locale, url, imageUrl, settings })` on a content type, and
+`ctx.structuredData.posts(({ post, locale, url, imageUrl, settings }) => …)` for core posts (once
+per plugin), return a schema.org node such as `{ "@type": "VisualArtwork", artMedium: "Oil" }` or
+`null` (ADR 0049). It goes on the page's `Article` node: your `@type` and extra properties, while
+core's title, address, date, image and writer win. Only live pages get it, never a guest preview.
+
+- The node is plain data: a `@type`, property names (no `@context` or `@id`), text, numbers,
+  yes/no and lists, at most three levels and 8000 characters; addresses are absolute http(s).
+  A node that throws or does not fit is dropped and logged; the page keeps core's node.
+- Return only what the page shows: never a value a setting hides (a price, an account).
+- For posts, the first plugin that is on and returns a node is used.
 
 ## Page blocks
 
@@ -95,6 +117,23 @@ and `css` (logical properties only) draw it unless the site's theme has its own 
 While the plugin is off, its sections show nothing (ADR 0031). `description` (one line, at most 200
 characters) and `sample` (one `data` object `fields` accepts, checked at start) are what the AI's design
 tools show: the "pages" guide and `get_theme` list the block with its fields (ADR 0044).
+
+### Block-data loaders
+
+A block can fill itself from published content when its page is drawn (ADR 0047):
+
+```ts
+load: {
+  adds: "posts: the newest posts of the section's category (title, url, date, photo)",
+  run: async ({ data, read }) => ({ posts: await read.posts({ categoryId: data.categoryId, limit: 4 }) }),
+},
+```
+
+`read` has the item reader and `posts`, `postsByCategory` (many sections in one query) and `postsByIds`
+(posts an editor picked), published only, in the page's language. All loaders of a page share
+`BLOCK_LOAD_READS` (6) reads; a loader that throws or reads too much leaves its section its own fields.
+The result joins the section's fields with the item-view rules (text escaped, links checked, a `mediaId`
+gets its `photo`). `adds` tells the AI's design tools which fields the loader fills in.
 
 ## Themes
 
@@ -123,12 +162,54 @@ it is false the form is a 404 and stores nothing, and `form.isOpen(call.settings
 page whether to show it. `perHour: 3` lowers the entries one sender may leave an hour (1 to 5, the core
 limit). The start fails for a field that is not a boolean setting or a `perHour` out of range.
 
+### Form inboxes
+
+Give a form an `inbox` and core serves its entries to the admin panel at `/apps/<id>/inbox/<form>` (ADR 0050):
+
+```ts
+ctx.forms.public({
+  name: "tip",
+  fields: TipFields,
+  table: "newsroom_tips",
+  inbox: {
+    label: "Reader tips",
+    permission: "newsroom:read_tips",
+    statuses: ["new", "used", "dismissed"], // a new entry gets the first
+    fields: screenFields(TipFields), // what an entry shows
+    post: {
+      status: "used",
+      draft: (tip) => ({
+        translations: [{ locale: tip.locale, title: tip.place ?? "Tip", bodyText: tip.what }],
+      }),
+    },
+  },
+});
+```
+
+The table needs `status TEXT NOT NULL` (and `post_id TEXT` with `post`). People with the permission list
+entries, change their status and, with `post`, make one post draft per entry; the AI never reaches the
+inbox routes. In plugin code, `listInboxEntries(deps, form, { status })`, `getInboxEntry` and
+`setInboxStatus` read and change entries without SQL. The AI sees entries only through an MCP tool the
+plugin writes, with the fields it may see.
+
+## Post drafts
+
+`createPostDraft(deps, actor, input)` makes a core post draft from the plugin's own data, e.g. a reader's
+tip (ADR 0048). `input` has `categoryId`, `tagIds`, `coverMediaId` (media library ids) and `translations`
+with `locale`, `title`, optional `slug` and `summary`, and `bodyText` (plain text; blank lines part
+paragraphs) or `body` (rich text). It is always a draft: the actor needs `posts:create`, and a person
+publishes it. Without `slug` one is made from the title (a short ending when it is taken). An MCP tool
+may call it; the AI then sees the post with `list_posts` and `get_post` like any draft.
+
 ## Schema screens
 
 `ctx.screens.add({ name, label, type, fields: screenFields(MyFields) })` gives one of your content
 types a list and an edit form in the admin panel, at `/apps/<id>/<name>`, with no admin code.
 `screenFields` reads the Zod object: strings become text inputs (longer than 200 characters a text
-box), numbers number inputs, booleans checkboxes, string enums a choice; labels come from
+box), numbers number inputs, booleans checkboxes, string enums a choice; a list of those a `list`
+(a text box with one entry per line, or a tick per choice) and an object of them a `group` (a box
+of its own inputs, left out while all are empty). Lists of objects and objects in objects are
+refused. The form follows the schema's input side, so a transform still gets an input. Labels come from
 `.meta({ title })`, `.describe()` or the `labels` argument. Core serves the routes under
 `/screens/<name>/items` with the type's permissions; publishing stays people-only (ADR 0036).
 
@@ -167,6 +248,7 @@ key, password or token that grants access. Plugin code gets no server secret eit
 | `definePlugin` and contract types                                       | The plugin definition and what `setup(ctx)` may register |
 | `saveItemDraft`, `publishItem`, `unpublishItem`, `getItem`, `listItems` | Items of the plugin's content types in the core store    |
 | `listFormEntries`                                                       | The newest entries of a visitor form                     |
+| `createPostDraft`                                                       | A core post draft from the plugin's data (never live)    |
 | `screenFields`                                                          | The form fields of a schema screen, from a Zod object    |
 | `readPluginSettings`                                                    | The plugin's settings, parsed by its schema              |
 | `CORE_VERSION`                                                          | The plugin API version `requires` is checked against     |

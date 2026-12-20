@@ -38,16 +38,36 @@ export const PluginAdminExtensionSchema = z.object({
 });
 export type PluginAdminExtension = z.infer<typeof PluginAdminExtensionSchema>;
 
-/**
- * One input of a schema screen's edit form: `text` (one line), `textarea`, `number`, `checkbox`, or
- * `choice` (one of `choices`). The plugin's Zod schema still checks every save; this only draws the form.
- */
-export const PluginScreenFieldSchema = z.strictObject({
-  key: z.string().regex(/^[a-zA-Z][a-zA-Z0-9]{0,39}$/, "Invalid field key"),
+const SCREEN_FIELD_KEY = z.string().regex(/^[a-zA-Z][a-zA-Z0-9]{0,39}$/, "Invalid field key");
+const SCREEN_CHOICES = z.array(requiredText(60)).min(1).max(30);
+const SCREEN_MAX_LENGTH = z.number().int().positive().max(100_000);
+
+/** An input that holds one value: the only kinds a `group` may hold. */
+export const PluginScreenFlatFieldSchema = z.strictObject({
+  key: SCREEN_FIELD_KEY,
   label: requiredText(60),
   kind: z.enum(["text", "textarea", "number", "checkbox", "choice"]),
-  choices: z.array(requiredText(60)).min(1).max(30).optional(),
-  maxLength: z.number().int().positive().max(100_000).optional(),
+  choices: SCREEN_CHOICES.optional(),
+  maxLength: SCREEN_MAX_LENGTH.optional(),
+});
+export type PluginScreenFlatField = z.infer<typeof PluginScreenFlatFieldSchema>;
+
+/**
+ * One input of a schema screen's edit form: `text` (one line), `textarea`, `number`, `checkbox`,
+ * `choice` (one of `choices`), `list` (several values of kind `item`, at most `maxItems`; a list of
+ * `choice` items picks from `choices`) or `group` (an object drawn as its own one-value `fields`).
+ * Lists of objects and groups in groups are not drawn. The plugin's Zod schema still checks every
+ * save; this only draws the form.
+ */
+export const PluginScreenFieldSchema = z.strictObject({
+  key: SCREEN_FIELD_KEY,
+  label: requiredText(60),
+  kind: z.enum(["text", "textarea", "number", "checkbox", "choice", "list", "group"]),
+  choices: SCREEN_CHOICES.optional(),
+  maxLength: SCREEN_MAX_LENGTH.optional(),
+  item: z.enum(["text", "number", "choice"]).optional(),
+  maxItems: z.number().int().min(1).max(100).optional(),
+  fields: z.array(PluginScreenFlatFieldSchema).min(1).max(20).optional(),
 });
 export type PluginScreenField = z.infer<typeof PluginScreenFieldSchema>;
 
@@ -61,6 +81,34 @@ export const PluginScreenSchema = z.strictObject({
   fields: z.array(PluginScreenFieldSchema).min(1).max(30),
 });
 export type PluginScreen = z.infer<typeof PluginScreenSchema>;
+
+/** A status of a form entry in an inbox (`new`, `used`, `dismissed`, …). */
+export const InboxStatusSchema = z.string().regex(/^[a-z][a-z0-9-]{0,20}$/, "Invalid status");
+
+/**
+ * An inbox for a plugin form's entries (`/apps/<id>/inbox/<form>`): the list, an entry's fields and
+ * its status. `post`: an entry can become a post draft. The first status is a new entry's.
+ */
+export const PluginInboxSchema = z.strictObject({
+  name: z.string().regex(/^[a-z][a-z0-9-]{0,30}$/, "Invalid form name"),
+  label: requiredText(40),
+  statuses: z.array(InboxStatusSchema).min(2).max(8),
+  fields: z.array(PluginScreenFieldSchema).min(1).max(30),
+  post: z.boolean(),
+});
+export type PluginInbox = z.infer<typeof PluginInboxSchema>;
+
+/** One entry as the inbox shows it: the parsed fields, never the sender's hash. */
+export type InboxEntry = {
+  id: string;
+  data: unknown;
+  status: string;
+  createdAt: string;
+  postId: string | null;
+};
+
+/** `PUT …/inbox/<form>/entries/<id>`: the entry's new status. */
+export const InboxStatusInputSchema = z.strictObject({ status: InboxStatusSchema });
 
 /**
  * What the owner reads on the Apps screen: a plain name, one "What is this?" sentence, what
@@ -94,5 +142,7 @@ export const PluginInfoSchema = z.object({
   screens: z.array(PluginScreenSchema),
   /** The settings form (`/apps/<id>/settings`); empty while the plugin is off or has none. */
   settings: z.array(PluginScreenFieldSchema),
+  /** The form inboxes; empty while the plugin is off. */
+  inboxes: z.array(PluginInboxSchema),
 });
 export type PluginInfo = z.infer<typeof PluginInfoSchema>;

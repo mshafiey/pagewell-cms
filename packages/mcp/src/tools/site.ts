@@ -64,7 +64,7 @@ function pluginBlocksText(blocks: readonly DesignBlock[]): string {
   if (blocks.length === 0) return "";
   const lines = blocks.map(
     (b) =>
-      `- \`${b.kind}\` (${b.label}, from the ${b.plugin} plugin): ${b.description} Fields: ${b.fields}. Example data: ${JSON.stringify(b.sample)}`,
+      `- \`${b.kind}\` (${b.label}, from the ${b.plugin} plugin): ${b.description} Fields: ${b.fields}. Example data: ${JSON.stringify(b.sample)}${b.adds ? ` Filled in when drawn, from published content (do not set): ${b.adds}.` : ""}`,
   );
   return `\n\n## Blocks from plugins\nUsed like the blocks above. The plugin draws them until the theme has its own section-<kind>.html.\n${lines.join("\n")}\n`;
 }
@@ -112,7 +112,7 @@ export const SITE_TOOLS: McpTool[] = [
     name: "get_site_info",
     readOnly: true,
     description:
-      'Facts about this site. part "summary" (default: languages, the public address and how page, post and category addresses are built), "profile" (Business and voice: read before you write), "brand" (tone, say / never say, example), "profileDraft" (the profile draft that waits for the owner: read it before you update it) or "menus" (the live site menus with their links; change them with change_website).',
+      'Facts about this site. part "summary" (default: languages, the public address and how page, post and category addresses are built; `appAddresses`: the words apps use, never a page or post slug), "profile" (Business and voice: read before you write), "brand" (tone, say / never say, example), "profileDraft" (the profile draft that waits for the owner: read it before you update it) or "menus" (the live site menus with their links; change them with change_website).',
     input: McpSiteInfoInputSchema.strict(),
     handler: ({ part }, call) => siteInfo(call, part),
   }),

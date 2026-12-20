@@ -90,4 +90,11 @@ describe("plugin blocks", () => {
     const sample = {} as { title: string };
     expect(() => createPluginRegistry([withBlock("blockg", { sample })])).toThrow(/sample/);
   });
+
+  it("refuse at start a loader without a function or without its one line for the AI", () => {
+    const run = async () => ({});
+    const bad = { blocki: { adds: "", run }, blockj: { adds: "posts", run: "x" } } as const;
+    for (const [id, load] of Object.entries(bad))
+      expect(() => createPluginRegistry([withBlock(id, { load: load as never })])).toThrow(/load/);
+  });
 });

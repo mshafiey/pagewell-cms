@@ -1,7 +1,14 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from "@angular/core";
 import { RouterLink, RouterLinkActive, RouterOutlet } from "@angular/router";
 import type { PluginInfo } from "@pagewell/schemas";
-import { listApps, type ScreenLink, screenLinks, settingsApps } from "../apps/apps.api";
+import {
+  type InboxLink,
+  inboxLinks,
+  listApps,
+  type ScreenLink,
+  screenLinks,
+  settingsApps,
+} from "../apps/apps.api";
 import { Api } from "../core/api";
 import { Auth } from "../core/auth";
 
@@ -47,6 +54,9 @@ import { Auth } from "../core/auth";
         @for (link of screens(); track link.plugin + "/" + link.screen.name) {
           <a [routerLink]="['/apps', link.plugin, link.screen.name]" routerLinkActive="active">{{ link.screen.label }}</a>
         }
+        @for (link of inboxes(); track link.plugin + "/" + link.inbox.name) {
+          <a [routerLink]="['/apps', link.plugin, 'inbox', link.inbox.name]" routerLinkActive="active">{{ link.inbox.label }}</a>
+        }
         @for (app of settings(); track app.id) {
           <a [routerLink]="['/apps', app.id, 'settings']" routerLinkActive="active">{{ app.about.name }} settings</a>
         }
@@ -59,15 +69,17 @@ import { Auth } from "../core/auth";
 })
 export class Shell {
   protected readonly auth = inject(Auth);
-  /** The screens and settings of the apps that are on; the menu works without them if they cannot load. */
+  /** The screens, inboxes and settings of the apps that are on; the menu works without them if they cannot load. */
   protected readonly screens = signal<ScreenLink[]>([]);
   protected readonly settings = signal<PluginInfo[]>([]);
+  protected readonly inboxes = signal<InboxLink[]>([]);
 
   constructor() {
     listApps(inject(Api)).then(
       (apps) => {
         this.screens.set(screenLinks(apps));
         this.settings.set(settingsApps(apps));
+        this.inboxes.set(inboxLinks(apps));
       },
       () => this.screens.set([]),
     );
