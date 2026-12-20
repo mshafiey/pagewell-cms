@@ -53,14 +53,19 @@ copies lose it on the canvas, but the original was stored as sent and is served 
   by `uploadMedia` and `replaceMediaFile`): the admin upload, a replace, the upload link and the
   AI's uploads all pass there.
 - No pixel is decoded or encoded, so quality is unchanged. Only segment and chunk headers are
-  walked, with a step limit, then the kept bytes are copied once: about 1 ms of CPU for a 5 MB
-  photo. A file that looks odd in any way is stored unchanged; an upload never fails here.
-- JPEG: APP1 (Exif, XMP), APP13 (IPTC) and COM before the scan are dropped; APP0, APP2 (ICC
-  colour profile), APP14 and the image data stay. A photo turned by Exif (Orientation 2–8) gets a
-  new 36-byte Exif block with only the Orientation, so it does not show rotated. A broken Exif
-  block keeps the file unchanged, so a turned photo is never stored the wrong way round.
-- PNG: eXIf, tEXt, zTXt, iTXt and tIME are dropped. WebP: EXIF and XMP are dropped, their VP8X
-  flag bits cleared and the RIFF size fixed.
+  walked, with step limits, then the kept bytes are copied once. In a JPEG the image data is
+  crossed with a native search for 0xFF (stuffed bytes and restart markers skipped): about 3 ms
+  of CPU for a 5 MB photo. A file that looks odd in any way is stored unchanged; an upload never
+  fails here.
+- A photo turned by Exif (Orientation 2–8) keeps a new 26-byte Exif block with only the
+  Orientation, so it does not show rotated. A broken Exif block keeps the file unchanged, so a
+  turned photo is never stored the wrong way round.
+- JPEG: APP1 (Exif, XMP), APP13 (IPTC) and COM are dropped up to the end marker, also between
+  the scans of a progressive photo; APP0, APP2 (ICC colour profile), APP14, the tables and the
+  image data stay. Bytes after the end marker are kept as they are.
+- PNG: eXIf, tEXt, zTXt, iTXt and tIME are dropped; the new eXIf goes after IHDR. WebP: EXIF and
+  XMP are dropped, the new EXIF goes last with its VP8X flag kept, the XMP flag is cleared and
+  the RIFF size fixed.
 - AVIF (and PDF) are stored unchanged for now: their metadata sits in nested boxes; a later step.
 - The size checks run on the sent bytes (the declared size is the uploaded size); the quota, the
   saved `size` and the variant limit use the stored bytes. The AI's same-file hash stays the hash
