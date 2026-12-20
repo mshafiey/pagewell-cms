@@ -38,16 +38,36 @@ export const PluginAdminExtensionSchema = z.object({
 });
 export type PluginAdminExtension = z.infer<typeof PluginAdminExtensionSchema>;
 
-/**
- * One input of a schema screen's edit form: `text` (one line), `textarea`, `number`, `checkbox`, or
- * `choice` (one of `choices`). The plugin's Zod schema still checks every save; this only draws the form.
- */
-export const PluginScreenFieldSchema = z.strictObject({
-  key: z.string().regex(/^[a-zA-Z][a-zA-Z0-9]{0,39}$/, "Invalid field key"),
+const SCREEN_FIELD_KEY = z.string().regex(/^[a-zA-Z][a-zA-Z0-9]{0,39}$/, "Invalid field key");
+const SCREEN_CHOICES = z.array(requiredText(60)).min(1).max(30);
+const SCREEN_MAX_LENGTH = z.number().int().positive().max(100_000);
+
+/** An input that holds one value: the only kinds a `group` may hold. */
+export const PluginScreenFlatFieldSchema = z.strictObject({
+  key: SCREEN_FIELD_KEY,
   label: requiredText(60),
   kind: z.enum(["text", "textarea", "number", "checkbox", "choice"]),
-  choices: z.array(requiredText(60)).min(1).max(30).optional(),
-  maxLength: z.number().int().positive().max(100_000).optional(),
+  choices: SCREEN_CHOICES.optional(),
+  maxLength: SCREEN_MAX_LENGTH.optional(),
+});
+export type PluginScreenFlatField = z.infer<typeof PluginScreenFlatFieldSchema>;
+
+/**
+ * One input of a schema screen's edit form: `text` (one line), `textarea`, `number`, `checkbox`,
+ * `choice` (one of `choices`), `list` (several values of kind `item`, at most `maxItems`; a list of
+ * `choice` items picks from `choices`) or `group` (an object drawn as its own one-value `fields`).
+ * Lists of objects and groups in groups are not drawn. The plugin's Zod schema still checks every
+ * save; this only draws the form.
+ */
+export const PluginScreenFieldSchema = z.strictObject({
+  key: SCREEN_FIELD_KEY,
+  label: requiredText(60),
+  kind: z.enum(["text", "textarea", "number", "checkbox", "choice", "list", "group"]),
+  choices: SCREEN_CHOICES.optional(),
+  maxLength: SCREEN_MAX_LENGTH.optional(),
+  item: z.enum(["text", "number", "choice"]).optional(),
+  maxItems: z.number().int().min(1).max(100).optional(),
+  fields: z.array(PluginScreenFlatFieldSchema).min(1).max(20).optional(),
 });
 export type PluginScreenField = z.infer<typeof PluginScreenFieldSchema>;
 
