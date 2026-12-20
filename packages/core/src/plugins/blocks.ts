@@ -35,14 +35,17 @@ export function checkLook(id: string, name: string, template: string, css: strin
 export const isOneLine = (text: unknown): boolean =>
   typeof text === "string" && text.trim() !== "" && text.length <= 200 && !/[\r\n]/.test(text);
 
-/** The sample as given when the block's own schema takes it as an object; else undefined. */
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === "object" && value !== null && !Array.isArray(value);
+
+/** The sample as given when it is an object (block data always is) and the block's own schema takes it; else undefined. */
 function checkSample(
   fields: PluginBlockEntry["fields"],
   sample: unknown,
 ): Record<string, unknown> | undefined {
+  if (!isRecord(sample)) return undefined;
   const parsed = fields.safeParse(sample);
-  const ok = parsed.success && typeof parsed.data === "object" && parsed.data !== null;
-  return ok && !Array.isArray(parsed.data) ? (sample as Record<string, unknown>) : undefined;
+  return parsed.success && isRecord(parsed.data) ? sample : undefined;
 }
 
 /** `blocks.add`: a section kind `<plugin id>-<name>`, checked at start like a theme file. */

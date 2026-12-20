@@ -80,6 +80,12 @@ describe("plugin blocks", () => {
       expect(() => createPluginRegistry([withBlock(id, { description })])).toThrow(/description/);
   });
 
+  it("refuse at start a sample that is not an object even when their fields turn it into one", () => {
+    const fields = { safeParse: (v: unknown) => titled.safeParse(typeof v === "string" ? { title: v } : v) };
+    const sample = "Road closed today" as unknown as { title: string };
+    expect(() => createPluginRegistry([withBlock("blockh", { fields, sample })])).toThrow(/sample/);
+  });
+
   it("refuse at start a sample their own fields do not pass", () => {
     const sample = {} as { title: string };
     expect(() => createPluginRegistry([withBlock("blockg", { sample })])).toThrow(/sample/);
