@@ -20,6 +20,8 @@ export interface RenderMedia {
   srcset?: string;
   width?: number;
   height?: number;
+  /** The media library's alt text in the page's language: used when the image node gives none. */
+  alt?: string;
 }
 
 export type MediaMap = Readonly<Record<string, RenderMedia>> | undefined;

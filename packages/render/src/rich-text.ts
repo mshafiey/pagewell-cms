@@ -81,7 +81,8 @@ function renderImage(node: RichTextNode, ctx: Ctx): string {
   const media = mediaId ? ctx.options.media?.[mediaId] : undefined;
   const url = media ? safeMediaUrl(media.url) : null;
   if (!media || !url) return "";
-  const alt = escapeHtml(node.attrs?.alt ?? "");
+  // The post's own alt is written in the post's language, so it wins over the library's.
+  const alt = escapeHtml(node.attrs?.alt?.trim() || media.alt || "");
   return `<img src="${escapeHtml(url)}"${srcsetAttrs(media)} alt="${alt}"${sizeAttrs(media)} loading="lazy" decoding="async">`;
 }
 

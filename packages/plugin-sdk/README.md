@@ -78,7 +78,8 @@ page: {
 - `view` returns only what visitors may see. The theme draws `item` with the theme rules: text is
   escaped, a field ending in `Html` is dropped, a rich-text field `x` becomes `xHtml`, an object with
   a `mediaId` gets its `photo` (with `srcset`), and a `url` or `href` stays only as a site path or an
-  http(s) link. `title`, `description` and `image` (a media id) fill the SEO and Open Graph tags.
+  http(s) link. An `alt` next to the `mediaId` (pick the page's language in `view`) wins over the
+  media library's alt text; without one the library's alt in the page's language is used. `title`, `description` and `image` (a media id) fill the SEO and Open Graph tags.
 - `view` may read other published items with `read` (`item`, `list` with `where`, `count`, `byIds`),
   at most 4 times. `itemLocale: "main"` is for items that hold every language, saved in the main one.
 - The theme's own `item-<base>.html` and `items-<base>.html` win over the plugin's templates. The list

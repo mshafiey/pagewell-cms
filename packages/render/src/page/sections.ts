@@ -64,6 +64,15 @@ function extras(k: string, v: string, src: SectionSources, split: Split): Record
   return out;
 }
 
+/**
+ * An object's own `alt` next to its `mediaId` is written for this page's language (a section of one
+ * translation, or what a plugin view picked for the page), so it wins over the media library's alt.
+ */
+function ownAlt(data: Record<string, unknown>, out: Record<string, unknown>): void {
+  const alt = typeof data.alt === "string" ? data.alt.trim() : "";
+  if (alt && isRecord(out.photo)) out.photo = { ...out.photo, alt };
+}
+
 function fields(data: Record<string, unknown>, src: SectionSources, split: Split): Record<string, unknown> {
   const out: Record<string, unknown> = {};
   for (const [k, v] of Object.entries(data)) {
@@ -72,6 +81,7 @@ function fields(data: Record<string, unknown>, src: SectionSources, split: Split
     else out[k] = value(v, src, split);
     if (typeof v === "string") Object.assign(out, extras(k, v, src, split));
   }
+  ownAlt(data, out);
   return out;
 }
 
