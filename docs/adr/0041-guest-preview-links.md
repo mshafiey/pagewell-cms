@@ -23,8 +23,7 @@ Option 3. This is a **deliberate, narrow exception** to ADR 0008: a person who h
 see **one** draft, read-only, drawn like its public page. Nothing else about the rule changes.
 
 - **What.** One link = one draft post or page (status `draft` or `in_review`, not in the trash) in one
-  language. Plugin items have no public page in core yet, so they have no guest link either; they get
-  one when they get a page.
+  language, or one draft plugin item (see "Plugin items").
 - **Who makes it.** A signed-in person with edit rights on that draft (`posts:edit`, or
   `posts:edit_own` on their own post; `pages:edit`). Create and revoke are audited
   (`preview_link.create`, `preview_link.revoke`), without the secret.
@@ -41,6 +40,26 @@ see **one** draft, read-only, drawn like its public page. Nothing else about the
   app and `@pagewell/core/public` do not change: they still read published rows only. The rest of the
   page (theme, menus, texts, lists) is the live site, never the site preview.
 - **Input.** Only the token, checked with Zod (43 base64url characters) before any query.
+
+## Plugin items
+
+Added after ADR 0042 gave plugin content types public pages.
+
+- **Which.** A plugin item (core `items` table) with no live copy, of a content type with a `page`.
+  Other types are refused with a clear message, and so is an item while its plugin is off. Edit rights
+  are the type's own `edit` permission. A link's language must be one the item's page is shown in: its
+  own, or any site language for an `itemLocale: "main"` type.
+- **Ends.** `publishItem` deletes the item's links in the same batch as the publish; unpublishing does
+  not bring them back. The insert's guard is the item still having no live copy and the `updated_at`
+  as read, so a share that a publish overtook writes nothing.
+- **Drawn.** The draft goes through the type's own `view` and template (`viewItem`, and the server's
+  item drawing, shared with the live page), so every ADR 0042 data rule holds: text escaped, photos
+  only from a `mediaId`, links only site paths or http(s). Without the plugins' head tags, like the
+  other guest previews. The view's `read` still reads published items only.
+- **Gone.** The link answers the same plain 404 when the plugin is off, the type has lost its page,
+  the item is live, or it was moved to another language.
+- **Admin.** The schema screen's item editor (ADR 0036) shows "Share preview link" for a draft item
+  when its type has a page; the screen's list answer says so (`page`).
 
 ## Threat model
 
@@ -62,5 +81,7 @@ see **one** draft, read-only, drawn like its public page. Nothing else about the
 - One new table, `preview_links` (migration `0003_preview_links`); ended links are dropped when a new
   link is made.
 - A view costs one link query, two draft queries and the live site's own reads (7 in the test).
-- The admin page editor shows "Share preview link" for a page that is not live. Posts get it when the
-  admin has a post editor.
+- The admin page editor shows "Share preview link" for a page that is not live, and the plugin item
+  editor for a draft item with a public page. Posts get it when the admin has a post editor.
+- An item view costs one link query, the settings, one item query, the view's reads and the live site's
+  own reads (at most 8 in the test).

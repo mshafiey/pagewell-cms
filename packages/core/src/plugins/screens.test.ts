@@ -71,8 +71,11 @@ describe("plugin schema screens", () => {
     const list = (await (await call("GET", "/screens/things/items")).run(t.deps)) as {
       items: unknown[];
       locales: string[];
+      page: unknown;
     };
     expect(list.items).toHaveLength(1);
+    // A type without a public page: its drafts get no guest preview link.
+    expect(list.page).toBeNull();
     expect(list.locales.length).toBeGreaterThan(0);
     const publish = await call("POST", "/screens/things/items/:id/publish");
     expect(await publish.run(t.deps, { id: made.id })).toMatchObject({ status: "published" });

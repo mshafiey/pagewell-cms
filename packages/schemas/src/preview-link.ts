@@ -6,8 +6,8 @@ export const PREVIEW_LINK_DEFAULT_DAYS = 7;
 /** The longest a guest preview link may last. */
 export const PREVIEW_LINK_MAX_DAYS = 30;
 
-/** What a guest preview link shows: one draft post or page. */
-export const PreviewTargetKindSchema = z.enum(["post", "page"]);
+/** What a guest preview link shows: one draft post, page or plugin item (of a type with a public page). */
+export const PreviewTargetKindSchema = z.enum(["post", "page", "item"]);
 export type PreviewTargetKind = z.infer<typeof PreviewTargetKindSchema>;
 
 /**

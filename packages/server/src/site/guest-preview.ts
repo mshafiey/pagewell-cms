@@ -1,8 +1,16 @@
-import { type Deps, findPreviewPage, findPreviewPost, openPreviewLink } from "@pagewell/core";
+import {
+  type Deps,
+  findPreviewPage,
+  findPreviewPost,
+  openPreviewLink,
+  viewPreviewItem,
+} from "@pagewell/core";
+import type { PluginRegistry } from "@pagewell/core/plugins";
 import {
   bodyMediaIds,
   buildSiteView,
   findLiveTheme,
+  itemPages,
   listLiveCards,
   livePageData,
   liveSiteRows,
@@ -10,8 +18,9 @@ import {
   pageBlocks,
 } from "@pagewell/core/public";
 import { href, type LiveTheme, postRouteData, type Seo, STARTER_LIVE } from "@pagewell/render";
-import type { Locale } from "@pagewell/schemas";
+import type { Locale, Settings } from "@pagewell/schemas";
 import { drawWith } from "../public/draw.js";
+import { itemDrawing } from "../public/item-pages.js";
 
 // A guest preview (ADR 0041): one draft drawn the way its public page will look, for a person who has the
 // secret link. The rest of the page (menus, texts, theme, lists) is the live site, never the site preview,
@@ -19,14 +28,16 @@ import { drawWith } from "../public/draw.js";
 
 type Target = NonNullable<Awaited<ReturnType<typeof openPreviewLink>>>;
 
-/** The live site in the link's language, with the photos the draft shows. */
-async function liveSite(deps: Deps, locale: Locale, extraMedia: readonly string[]) {
-  const [{ settings }, themeRow] = await Promise.all([loadStoredSettings(deps), findLiveTheme(deps)]);
-  if (!settings.locales.includes(locale)) return null;
+/** The live site in the link's language, with the photos the draft shows. `known`: settings already read. */
+async function liveSite(deps: Deps, locale: Locale, extraMedia: readonly string[], known?: Settings) {
+  const [settings, themeRow] = await Promise.all([
+    known ?? loadStoredSettings(deps).then((s) => s.settings),
+    findLiveTheme(deps),
+  ]);
   const rows = liveSiteRows(deps, settings);
-  const { site } = await buildSiteView(deps, locale, rows, { origin: "", extraMedia });
+  const { site, localeOk } = await buildSiteView(deps, locale, rows, { origin: "", extraMedia });
   const theme: LiveTheme = themeRow ? { files: themeRow.files, updatedAt: themeRow.updatedAt } : STARTER_LIVE;
-  return { site, rows, theme };
+  return { site, rows, theme, localeOk };
 }
 
 async function drawPost(deps: Deps, id: string, locale: Locale): Promise<string | null> {
@@ -34,7 +45,7 @@ async function drawPost(deps: Deps, id: string, locale: Locale): Promise<string 
   if (!found) return null;
   const { post, tags } = found;
   const live = await liveSite(deps, locale, bodyMediaIds(post.body.content));
-  if (!live) return null;
+  if (!live.localeOk) return null;
   const cards = post.categoryId
     ? await listLiveCards(deps, locale, { categoryId: post.categoryId, limit: 4 })
     : [];
@@ -53,7 +64,7 @@ async function drawPage(deps: Deps, id: string, locale: Locale): Promise<string 
   if (!page) return null;
   const { blocks, mediaIds } = pageBlocks(page.blocks);
   const live = await liveSite(deps, locale, mediaIds);
-  if (!live) return null;
+  if (!live.localeOk) return null;
   const url = href(locale, page.isHome ? [] : [page.slug]);
   const seo: Seo = { title: page.seoTitle ?? page.title, path: url, noindex: true };
   const input = { id: page.id, title: page.title, url, isHome: page.isHome, blocks };
@@ -61,11 +72,28 @@ async function drawPage(deps: Deps, id: string, locale: Locale): Promise<string 
   return drawWith(live.theme, made, seo, page.isHome ? "home" : "page");
 }
 
+/** A draft plugin item drawn by its type's public page: the same view, template and data rules. */
+async function drawItemDraft(deps: Deps, plugins: PluginRegistry, id: string, locale: Locale) {
+  const { settings } = await loadStoredSettings(deps);
+  const found = await viewPreviewItem(deps, settings, itemPages(plugins), id, locale);
+  if (!found) return null;
+  const load = (media: readonly string[]) => liveSite(deps, locale, media, settings);
+  const d = await itemDrawing(load, settings, found.entry, locale, found);
+  if (!d) return null;
+  // The live page's own drawing minus its plugin head tags, as for the other guest previews.
+  return drawWith(d.live.theme ?? STARTER_LIVE, d.data(), { ...d.seo, noindex: true }, d.kind);
+}
+
 /** The page a guest link shows now, or null for a wrong, ended or revoked link, or a draft that is gone. */
-export async function drawGuestPreview(deps: Deps, token: string): Promise<string | null> {
+export async function drawGuestPreview(
+  deps: Deps,
+  token: string,
+  plugins: PluginRegistry = [],
+): Promise<string | null> {
   const target: Target | null = await openPreviewLink(deps, token);
   if (!target) return null;
   const locale = target.locale as Locale;
+  if (target.kind === "item") return drawItemDraft(deps, plugins, target.targetId, locale);
   return target.kind === "post"
     ? drawPost(deps, target.targetId, locale)
     : drawPage(deps, target.targetId, locale);

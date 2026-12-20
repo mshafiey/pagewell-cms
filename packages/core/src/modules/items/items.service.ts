@@ -1,6 +1,7 @@
 import { type Item, ItemDraftInputSchema, type Locale } from "@pagewell/schemas";
 import { and, desc, eq, ne } from "drizzle-orm";
 import type { Actor } from "../../actor.js";
+import { runBatch } from "../../db/db.js";
 import { items } from "../../db/schema/index.js";
 import type { SecretFreeDeps } from "../../deps.js";
 import { AppError } from "../../errors.js";
@@ -9,6 +10,7 @@ import type { ContentType } from "../../plugins/contract.js";
 import { parseOrThrow } from "../../plugins/parse.js";
 import { recordAudit } from "../audit/audit.service.js";
 import { assertMayAddContent } from "../content-guard.js";
+import { deleteLinksOf } from "../preview-links/preview-links.repo.js";
 import { emitSiteChanged } from "../site-changed.js";
 import { indexItem } from "./items.search.js";
 
@@ -108,7 +110,7 @@ function requirePublisher(actor: Actor, type: ContentType) {
   if (actor.type === "ai") throw new AppError("forbidden", "AI clients cannot publish");
 }
 
-/** Copies the draft to the live copy. */
+/** Copies the draft to the live copy. Its guest preview links end in the same batch, for good. */
 export async function publishItem(
   deps: SecretFreeDeps,
   actor: Actor,
@@ -118,10 +120,11 @@ export async function publishItem(
   requirePublisher(actor, type);
   const row = await findRow(deps, type, id);
   const now = deps.clock.now();
-  await deps.db
-    .update(items)
-    .set({ published: row.draft, publishedAt: now, updatedBy: actor.userId, updatedAt: now })
-    .where(eq(items.id, id));
+  const set = { published: row.draft, publishedAt: now, updatedBy: actor.userId, updatedAt: now };
+  await runBatch(deps.db, [
+    deps.db.update(items).set(set).where(eq(items.id, id)),
+    deleteLinksOf(deps.db, "item", id),
+  ]);
   await indexItem(deps.db, type, row, row.draft);
   await changed(deps, actor, type, id, "publish");
   await emitSiteChanged(deps, "content", actor);

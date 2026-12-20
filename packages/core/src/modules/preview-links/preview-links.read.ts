@@ -1,6 +1,7 @@
-import type { BlockEnvelope, Locale } from "@pagewell/schemas";
+import type { BlockEnvelope, Locale, PublishedItem, Settings } from "@pagewell/schemas";
 import { and, eq, inArray, isNull } from "drizzle-orm";
 import {
+  items,
   media,
   pages,
   pageTranslations,
@@ -11,6 +12,8 @@ import {
   users,
 } from "../../db/schema/index.js";
 import type { Deps } from "../../deps.js";
+import type { ItemPageEntry } from "../../plugins/item-pages.js";
+import { type ItemPageView, itemLocaleFor, itemPageServed, viewItem } from "../items/items.pages.js";
 import type { LivePost } from "../live/live.items.js";
 import { cardColumns, coverJoin } from "../live/live.rules.js";
 
@@ -77,4 +80,31 @@ export async function findPreviewPage(deps: ReadDeps, id: string, locale: Locale
     .where(and(eq(pages.id, id), inArray(pages.status, DRAFT), isNull(pages.trashedAt)))
     .limit(1);
   return row as (typeof row & { blocks: BlockEnvelope[] }) | undefined;
+}
+
+/**
+ * A draft plugin item (no live copy) through its type's public page view (ADR 0042), as the live page
+ * would show it in `locale`. Null when its type has no page here, the page is not served (plugin off, not
+ * a site language), or the item is live or saved in another language. One query plus the view's.
+ */
+export async function viewPreviewItem(
+  deps: ReadDeps,
+  settings: Settings,
+  pages: readonly ItemPageEntry[],
+  id: string,
+  locale: Locale,
+): Promise<(ItemPageView & { entry: ItemPageEntry }) | null> {
+  const [row] = await deps.db
+    .select({ id: items.id, type: items.type, locale: items.locale, slug: items.slug, data: items.draft })
+    .from(items)
+    .where(and(eq(items.id, id), isNull(items.published)))
+    .limit(1);
+  const entry = row && pages.find((e) => e.type.id === row.type);
+  if (!entry || !itemPageServed(settings, entry, locale)) return null;
+  if (row.locale !== itemLocaleFor(settings, entry, locale)) return null;
+  // Like a draft post, the page shows today as its go-live date.
+  const { slug, data } = row;
+  const item: PublishedItem = { id, locale: row.locale as Locale, slug, data, publishedAt: deps.clock.now() };
+  const found = await viewItem(deps, settings, entry, locale, item);
+  return found && { ...found, entry };
 }

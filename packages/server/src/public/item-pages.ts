@@ -52,16 +52,21 @@ const alternatesOf = (settings: Settings, entry: ItemPageEntry, locale: Locale, 
     path: href(l, [entry.page.base, slug]),
   }));
 
-/** Draws a found item. Separate from the read, so a later preview can draw a draft the same way. */
-export async function drawItem(
-  c: C,
+/** The live site with the photos a page shows, loaded the way the serving app loads it. */
+export type SiteLoader = (media: readonly string[]) => Promise<LiveSite>;
+
+/**
+ * What drawing a found item takes: the site with the page's templates, the SEO tags and the route data.
+ * Separate from the read and the drawing, so a guest preview draws a draft item the same way.
+ */
+export async function itemDrawing(
+  load: SiteLoader,
   settings: Settings,
   entry: ItemPageEntry,
   locale: Locale,
   { item, view }: ItemPageView,
 ) {
-  const media = viewMediaIds([view.data, view.image && { mediaId: view.image }]);
-  const live = await loadSite(c, locale, media, settings);
+  const live = await load(viewMediaIds([view.data, view.image && { mediaId: view.image }]));
   if (!live.localeOk) return null;
   const path = href(locale, [entry.page.base, item.slug]);
   const image = view.image ? live.site.ctx.media[view.image]?.url : undefined;
@@ -76,7 +81,20 @@ export async function drawItem(
   };
   const shown = { url: path, data: view.data, title: view.title };
   const data = () => ({ site: live.site, data: itemRouteData(live.site, shown) });
-  return drawPage(themed(live, entry), seo, `item-${entry.page.base}`, data, c.get("deps").log);
+  return { live: themed(live, entry), seo, kind: `item-${entry.page.base}` as const, data };
+}
+
+/** Draws a found item on the public site. */
+export async function drawItem(
+  c: C,
+  settings: Settings,
+  entry: ItemPageEntry,
+  locale: Locale,
+  found: ItemPageView,
+) {
+  const load: SiteLoader = (media) => loadSite(c, locale, media, settings);
+  const d = await itemDrawing(load, settings, entry, locale, found);
+  return d && drawPage(d.live, d.seo, d.kind, d.data, c.get("deps").log);
 }
 
 /** `/<locale>/<base>/<slug>/`: a published item while its plugin is on. */
