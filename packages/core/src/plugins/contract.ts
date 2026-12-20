@@ -7,6 +7,7 @@ import type {
   PluginManifest,
   PluginScreenField,
   PublishedItem,
+  RichTextDoc,
   Theme,
 } from "@pagewell/schemas";
 import type { Actor } from "../actor.js";
@@ -323,6 +324,30 @@ export type PluginScreenDef = {
 /** One sample item for the sandbox: its address and data in every locale Pagewell supports. */
 export type PluginSampleItem<T = unknown> = Record<Locale, { slug: string; data: T }>;
 
+/** One block of a sample page: a core block or a plugin block (`<plugin id>-<name>`) with its data. */
+export type PluginSampleBlock = { type: string; data: Record<string, unknown> };
+
+/**
+ * A core page for the sandbox (`samples.pages`), in every locale Pagewell supports, so a sample site
+ * of the business shows the plugin's blocks. Loaded, published, while the plugin is on.
+ */
+export type PluginSamplePage = {
+  /** Unique among the plugin's sample pages and posts. */
+  key: string;
+  /** This page becomes the sample's home page (the first plugin in config order that asks wins). */
+  home?: true;
+  /** A link to the page in the sample's main menu, labelled in every locale. */
+  menu?: Record<Locale, string>;
+  t: Record<Locale, { title: string; slug: string; blocks: readonly PluginSampleBlock[] }>;
+};
+
+/** A core post for the sandbox (`samples.posts`), in every locale; published `daysAgo` days before the load. */
+export type PluginSamplePost = {
+  key: string;
+  daysAgo: number;
+  t: Record<Locale, { title: string; slug: string; summary: string; body: RichTextDoc }>;
+};
+
 /**
  * Tags for the <head> of live pages (`head.add`, ADR 0038), e.g. an analytics counter: only an
  * external script file, a named meta tag or a preconnect hint, each checked on every page. Scripts
@@ -384,7 +409,13 @@ export type PluginContext = {
    * Example items of one of the plugin's content types: the sandbox loads them, published, with the
    * sample site while the plugin is on, and removes them when the sandbox stops.
    */
-  samples: { add<T>(type: ContentType<T>, items: readonly PluginSampleItem<T>[]): void };
+  samples: {
+    add<T>(type: ContentType<T>, items: readonly PluginSampleItem<T>[]): void;
+    /** Core pages for the sample site, with the plugin's blocks; once per plugin. */
+    pages(list: readonly PluginSamplePage[]): void;
+    /** Core posts for the sample site; once per plugin. */
+    posts(list: readonly PluginSamplePost[]): void;
+  };
   admin: { extension(extension: PluginAdminExtension): void };
 };
 

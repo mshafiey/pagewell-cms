@@ -1,0 +1,38 @@
+import type { PluginSamples } from "../../plugins/samples.js";
+import type { Sample, SampleMenuItem, SamplePage } from "./sample.js";
+
+// The pages and posts of the plugins that are on, added to a core sample (ADR 0050). Pure.
+
+/** Points menu links at `to` instead of the page `from` (the home page a plugin replaced). */
+const relink = (items: SampleMenuItem[], from: string, to: string): SampleMenuItem[] =>
+  items.map((m) => ({
+    ...m,
+    to: "page" in m.to && m.to.page === from ? { page: to } : m.to,
+    ...(m.children && { children: relink(m.children, from, to) }),
+  }));
+
+/**
+ * The sample with the plugins' pages and posts after its own. A plugin page with `home` becomes the
+ * home page (the first in config order): the core home stays as a plain page, and menu links to it
+ * go to the new home. A plugin page with `menu` gets a link at the end of the main menu.
+ */
+export function withPluginContent(sample: Sample, plugins: Pick<PluginSamples, "pages" | "posts">): Sample {
+  if (plugins.pages.length === 0 && plugins.posts.length === 0) return sample;
+  const home = plugins.pages.find((p) => p.home);
+  const coreHome = sample.pages.find((p) => p.home);
+  const pages: SamplePage[] = [
+    ...sample.pages.map(({ home: isHome, ...p }) => (isHome && !home ? { ...p, home: isHome } : p)),
+    // A plugin block is not in core's `Block` union: the sandbox checks it like any saved page.
+    ...plugins.pages.map(
+      (p) => ({ key: p.key, ...(p === home && { home: true as const }), t: p.t }) as SamplePage,
+    ),
+  ];
+  const links = plugins.pages.flatMap((p) => (p.menu ? [{ label: p.menu, to: { page: p.key } }] : []));
+  const menu = home && coreHome ? relink(sample.menu, coreHome.key, home.key) : sample.menu;
+  return {
+    ...sample,
+    pages,
+    posts: [...sample.posts, ...plugins.posts],
+    menu: [...menu, ...links],
+  };
+}

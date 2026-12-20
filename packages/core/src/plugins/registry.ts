@@ -9,6 +9,7 @@ import { registerPluginHead } from "./head.js";
 import type { InstalledPlugin, PluginRegistry } from "./installed.js";
 import { checkPageBases } from "./item-pages.js";
 import { checkPluginMigrations } from "./migrations.js";
+import { checkSampleContent } from "./sample-content.js";
 import { checkPluginSettings, settingsRoutes } from "./settings.js";
 import { registerPluginStructuredData } from "./structured-data.js";
 import { CORE_VERSION, satisfiesCaret } from "./version.js";
@@ -33,6 +34,8 @@ function install(def: PluginDefinition): InstalledPlugin {
     adminExtensions: [],
     screens: [],
     samples: [],
+    samplePages: [],
+    samplePosts: [],
   };
   const permissions = new Set<string>([...CORE_PERMISSIONS, ...def.permissions.map((p) => p.permission)]);
   const seen = new Set<string>();
@@ -93,6 +96,7 @@ export function createPluginRegistry(
     // Before anything is kept for the process: a clash fails the start with nothing half-registered.
     checkPageBases([...registry, plugin]);
     registerPluginBlocks(plugin.blocks);
+    checkSampleContent([...registry, plugin]);
     registerPluginHead(plugin);
     registerPluginStructuredData(plugin);
     registerPluginThemes(plugin);

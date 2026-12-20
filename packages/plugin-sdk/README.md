@@ -187,6 +187,28 @@ refused. The form follows the schema's input side, so a transform still gets an 
 `slug` and `data` in every locale Pagewell supports. When the owner tries the sandbox while your
 plugin is on, they load published with the sample site and leave with it (ADR 0037).
 
+`ctx.samples.pages([...])` and `ctx.samples.posts([...])` ship core pages and posts for the sample
+site, so a sandbox of your business shows your blocks (ADR 0050). Each has a `key` and, in every
+locale, a `title` and `slug`; a page has `blocks` (core blocks and plugin blocks as `{ type, data }`),
+a post a `summary`, a rich-text `body` and `daysAgo`. A page with `home: true` becomes the home page
+(the first plugin in config order wins); `menu` (a label per locale) adds it to the main menu. At
+start every block passes its check and no slug repeats one of the core samples or another plugin's.
+
+```ts
+ctx.samples.pages([
+  {
+    key: "front",
+    home: true,
+    menu: { en: "Today", fa: "امروز", de: "Heute" },
+    t: {
+      en: { title: "Today", slug: "today", blocks: [{ type: "faq-list", data: { heading: "Questions" } }] },
+      fa: { title: "امروز", slug: "emruz", blocks: [{ type: "faq-list", data: { heading: "پرسش‌ها" } }] },
+      de: { title: "Heute", slug: "heute", blocks: [{ type: "faq-list", data: { heading: "Fragen" } }] },
+    },
+  },
+]);
+```
+
 ## Page-head tags
 
 `ctx.head.add({ scriptHosts, connectHosts, tags(settings) })` adds tags to the <head> of live pages

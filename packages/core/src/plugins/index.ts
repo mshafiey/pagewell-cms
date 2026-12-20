@@ -54,7 +54,10 @@ export {
   type PluginMcpTool,
   type PluginPublicForm,
   type PluginPublicRoute,
+  type PluginSampleBlock,
   type PluginSampleItem,
+  type PluginSamplePage,
+  type PluginSamplePost,
   type PluginScreenDef,
   type PluginTheme,
   type PostStructuredDataCall,
@@ -84,7 +87,14 @@ export {
   pluginGuides,
   pluginTools,
 } from "./runtime.js";
-export { PLUGIN_SAMPLE_MAX, type PluginSampleSet, pluginSamples } from "./samples.js";
+export { PLUGIN_SAMPLE_CONTENT_MAX } from "./sample-content.js";
+export {
+  NO_PLUGIN_SAMPLES,
+  PLUGIN_SAMPLE_MAX,
+  type PluginSampleSet,
+  type PluginSamples,
+  pluginSamples,
+} from "./samples.js";
 export { readPluginSettings } from "./settings.js";
 export { isPluginOn } from "./state.js";
 export { CORE_VERSION, satisfiesCaret } from "./version.js";

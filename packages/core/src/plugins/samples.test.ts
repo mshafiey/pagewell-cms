@@ -52,8 +52,8 @@ afterAll(() => registerContentGuard(null));
 
 describe("plugin samples", () => {
   it("come only from plugins that are on", () => {
-    expect(pluginSamples(registry, {})).toEqual([]);
-    expect(pluginSamples(registry, { samply: "on" }).map((s) => s.items.length)).toEqual([2]);
+    expect(pluginSamples(registry, {})).toEqual({ items: [], pages: [], posts: [] });
+    expect(pluginSamples(registry, { samply: "on" }).items.map((s) => s.items.length)).toEqual([2]);
   });
 
   it("load published with the sample site and leave with it", async () => {
