@@ -44,7 +44,7 @@ export async function proposePostChange(
   if (!isLive(post)) throw new AppError("conflict", notLive("post"));
   assertBaseRevision("post", post.updatedAt, input.baseRevision);
   const next = nextPostContent(actor, post, input.change);
-  await assertSlugsFree(deps.db, next.translations, { type: "post", id: post.id });
+  await assertSlugsFree(deps.db, next.translations, { type: "post", id: post.id }, post.translations);
   const photos = newRefs(postMediaRefs(next.translations), postMediaRefs(post.translations));
   await assertMediaExist(deps.db, actor, photos);
   const title = next.translations[0]?.title ?? "";
