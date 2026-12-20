@@ -1,7 +1,7 @@
 import type { PreviewLink, PreviewTargetKind } from "@pagewell/schemas";
-import { and, asc, eq, gt, lte } from "drizzle-orm";
-import { type BatchStatement, type Db, runBatch } from "../../db/db.js";
-import { previewLinks } from "../../db/schema/index.js";
+import { and, asc, eq, exists, gt, isNull, lte } from "drizzle-orm";
+import { type BatchStatement, batchGuardWith, type Db, runGuarded } from "../../db/db.js";
+import { pages, posts, previewLinks } from "../../db/schema/index.js";
 
 type Row = typeof previewLinks.$inferSelect;
 
@@ -15,9 +15,35 @@ const columns = {
   expiresAt: previewLinks.expiresAt,
 };
 
-/** A new link, and the links of every draft that ran out are dropped in the same batch. */
-export function insertPreviewLink(db: Db, row: Row, also: readonly BatchStatement[]) {
-  return runBatch(db, [
+/** The draft as the service read it: a link is stored only while the row still has this state. */
+export type SeenDraft = { kind: PreviewTargetKind; id: string; status: string; updatedAt: string };
+
+/** True while the draft row still has the status and `updated_at` the service read, and is not trashed. */
+function stillAsSeen(db: Db, seen: SeenDraft) {
+  const t = seen.kind === "post" ? posts : pages;
+  return exists(
+    db
+      .select({ id: t.id })
+      .from(t)
+      .where(
+        and(
+          eq(t.id, seen.id),
+          eq(t.status, seen.status as "draft"),
+          eq(t.updatedAt, seen.updatedAt),
+          isNull(t.trashedAt),
+        ),
+      ),
+  );
+}
+
+/**
+ * A new link, guarded in the same batch by the draft's state: a publish or schedule that ran after the
+ * read (and deleted the links) stops the batch, so no link outlives it. Ended links are dropped too.
+ * False when the guard stopped it (nothing written).
+ */
+export function insertPreviewLink(db: Db, row: Row, seen: SeenDraft, also: readonly BatchStatement[]) {
+  return runGuarded(db, [
+    batchGuardWith(db, stillAsSeen(db, seen)),
     db.delete(previewLinks).where(lte(previewLinks.expiresAt, row.createdAt)),
     db.insert(previewLinks).values(row),
     ...also,

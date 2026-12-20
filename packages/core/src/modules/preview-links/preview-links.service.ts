@@ -95,9 +95,14 @@ export async function createPreviewLink(
     targetId: target.id,
     meta: { link: link.id, days: input.days },
   });
-  await insertPreviewLink(deps.db, { ...link, tokenHash: await sha256Hex(token) }, [
-    insertAuditRow(deps.db, audit),
-  ]);
+  const seen = { kind: input.kind, id: target.id, status: target.status, updatedAt: target.updatedAt };
+  const row = { ...link, tokenHash: await sha256Hex(token) };
+  if (!(await insertPreviewLink(deps.db, row, seen, [insertAuditRow(deps.db, audit)]))) {
+    throw new AppError(
+      "conflict",
+      "This draft changed while you shared it (it may be live now). Open it again and share.",
+    );
+  }
   return { link, path: `${GUEST_PREVIEW_PREFIX}${token}` };
 }
 

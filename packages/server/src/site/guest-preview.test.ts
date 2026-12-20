@@ -1,4 +1,4 @@
-import { createPage, deleteForever, transitionPost, trashPost, updatePost } from "@pagewell/core";
+import { createPage, createPost, deleteForever, transitionPost, trashPost, updatePost } from "@pagewell/core";
 import { describe, expect, it } from "vitest";
 import { addPost, doc, type TestSite, testSite } from "../public/public.test-utils.js";
 import { connectAiApp } from "../server.test-utils.js";
@@ -87,6 +87,32 @@ describe("guest preview link", () => {
     await expectPlain404(await guest(other, trashed.path));
     await deleteForever(other.deps, other.owner, "post", trashed.post.id);
     await expectPlain404(await guest(other, trashed.path));
+  });
+
+  it("shows the chosen translation of a draft, right to left in an RTL language and left to right in an LTR one", async () => {
+    const site = await testSite(["en", "fa"]);
+    const post = await createPost(site.deps, site.owner, {
+      translations: [
+        { locale: "en", title: "Spring show", slug: "spring", body: doc("English text") },
+        { locale: "fa", title: "نمایشگاه بهار", slug: "spring-fa", body: doc("متن فارسی") },
+      ],
+    });
+    const shown = async (locale: string) => {
+      const res = await site.call("POST", "/api/admin/preview-links", {
+        cookie: site.cookie,
+        body: { kind: "post", id: post.id, locale },
+      });
+      const { path } = (await res.json()) as { path: string };
+      return (await guest(site, path)).text();
+    };
+    const rtl = await shown("fa");
+    expect(rtl).toContain('<html lang="fa" dir="rtl">');
+    expect(rtl).toContain("نمایشگاه بهار");
+    expect(rtl).not.toContain("English text");
+    const ltr = await shown("en");
+    expect(ltr).toContain('<html lang="en" dir="ltr">');
+    expect(ltr).toContain("Spring show");
+    expect(ltr).not.toContain("متن فارسی");
   });
 
   it("shows a draft page with the live site around it", async () => {

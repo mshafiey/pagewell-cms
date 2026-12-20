@@ -35,6 +35,8 @@ see **one** draft, read-only, drawn like its public page. Nothing else about the
 - **Lifetime.** 7 days unless the person chooses 1 to 30. Revoke ends it at once. Scheduling or
   publishing the draft deletes its links for good (moving it back to draft does not bring them back).
   Trashed or deleted drafts are not found. The page shows the draft as it is at view time.
+  The link is written in one batch with a guard on the draft's status and `updated_at` as read, so a
+  share that a publish or schedule overtook writes nothing and is refused.
 - **Where.** `GET /preview/draft/<token>` on the admin app, next to the theme preview link. The public
   app and `@pagewell/core/public` do not change: they still read published rows only. The rest of the
   page (theme, menus, texts, lists) is the live site, never the site preview.

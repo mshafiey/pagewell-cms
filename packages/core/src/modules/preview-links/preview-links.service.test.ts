@@ -1,5 +1,6 @@
+import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
-import { previewLinks } from "../../db/schema/index.js";
+import { posts, previewLinks } from "../../db/schema/index.js";
 import type { TestDeps } from "../../testing/index.js";
 import { sha256Hex } from "../auth/crypto.js";
 import { aiAs, as, auditRows, contentTestDeps, OTHER } from "../content.test-utils.js";
@@ -87,6 +88,32 @@ describe("createPreviewLink", () => {
     await expect(share(post.id, { locale: "fa" })).rejects.toMatchObject({ code: "validation" });
     await transitionPost(t.deps, owner, post.id, { to: "published" });
     await expect(share(post.id)).rejects.toMatchObject({ code: "conflict" });
+  });
+  it("refuses a share that a publish overtook between the read and the write", async () => {
+    const post = await draftPost();
+    // The publish lands after the service read the draft, right before its batch runs.
+    const db = t.deps.db;
+    const racing = new Proxy(db, {
+      get(target, key, receiver) {
+        if (key !== "batch") return Reflect.get(target, key, receiver);
+        return async (statements: Parameters<typeof db.batch>[0]) => {
+          await target
+            .update(posts)
+            .set({ status: "published", publishedAt: t.clock.now(), updatedAt: "2026-01-02T00:00:00.000Z" })
+            .where(eq(posts.id, post.id));
+          return target.batch(statements);
+        };
+      },
+    });
+    const deps = { ...t.deps, db: racing };
+    await expect(
+      createPreviewLink(deps, owner, { kind: "post", id: post.id, locale: "en" }),
+    ).rejects.toMatchObject({ code: "conflict" });
+    expect(await t.deps.db.select().from(previewLinks)).toHaveLength(0);
+    expect(await auditRows(t, "preview_link.create")).toHaveLength(0);
+    // Back to draft: still no link from the overtaken share.
+    await transitionPost(t.deps, owner, post.id, { to: "draft" });
+    expect(await t.deps.db.select().from(previewLinks)).toHaveLength(0);
   });
 });
 
