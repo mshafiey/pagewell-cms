@@ -3,6 +3,7 @@ import type { AddressInfo } from "node:net";
 import { isIP } from "node:net";
 import { type Http2Bindings, type HttpBindings, serve } from "@hono/node-server";
 import { createLogger } from "@pagewell/core";
+import { migratePlugins } from "@pagewell/core/plugins";
 import type { CoreConfig } from "@pagewell/core/ports";
 import { createServer, JOBS_EVERY_MINUTES, type PagewellServer, type ServerOptions } from "@pagewell/server";
 import { installedAdminDir } from "./admin.js";
@@ -29,7 +30,7 @@ export type NodeOptions = NodePlatformOptions & {
    * `null` turns the admin app off (`/admin` then shows a short note; the admin API still answers).
    */
   adminDir?: string | null;
-  /** Server options (the MCP tools and guides plugins bring). */
+  /** Server options: the installed plugins, extra MCP tools and guides. */
   server?: ServerOptions;
 };
 
@@ -82,6 +83,8 @@ function startJobs(server: PagewellServer, platform: NodePlatform): () => void {
  */
 export async function startNode(config: CoreConfig, options: NodeOptions): Promise<NodeSite> {
   const platform = await createNodePlatform(config, options);
+  // Core is migrated when the database opens; the plugins' own tables come right after.
+  if (options.server?.plugins) await migratePlugins(platform.db, options.server.plugins);
   const siteOrigin = options.siteOrigin;
   const server = createServer({
     ...options.server,

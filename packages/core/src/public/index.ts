@@ -71,6 +71,9 @@ export {
 } from "../modules/search/search.service.js";
 export { liveBrand } from "../modules/settings/settings.defaults.js";
 export { loadStoredSettings, type SettingsSnapshot } from "../modules/settings/settings.load.js";
+// Plugin public routes: finding them; their guards and the published-only reader are wrapped in at start.
+export type { InstalledPublicRoute, PluginRegistry } from "../plugins/installed.js";
+export { findPlugin, matchRoute } from "../plugins/runtime.js";
 export { ipRateKey } from "../rate-key.js";
 export { type SiteTextValues, siteTextsOf } from "../widgets/site-texts.js";
 export { createPublicDeps, type PublicDeps } from "./public-deps.js";

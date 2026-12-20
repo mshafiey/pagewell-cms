@@ -1,4 +1,5 @@
 import { AppError, readSiteVersion } from "@pagewell/core";
+import { attachPluginHooks, type PluginRegistry } from "@pagewell/core/plugins";
 import { createMcpServer, type McpOptions } from "@pagewell/mcp";
 import { MAX_MEDIA_BYTES } from "@pagewell/schemas";
 import { type Context, Hono } from "hono";
@@ -17,6 +18,7 @@ import { mcpRoutes, mcpToken } from "./mcp.routes.js";
 import { mediaRoutes, UPLOAD_PATH } from "./media.routes.js";
 import { oauthAdminRoutes, oauthMachineRoutes } from "./oauth.routes.js";
 import { passkeyRoutes } from "./passkey.routes.js";
+import { pluginAdminRoutes, pluginMcpOptions } from "./plugins.routes.js";
 import { pagesRoutes, postsRoutes } from "./posts.routes.js";
 import { previewRoutes } from "./preview.routes.js";
 import {
@@ -48,6 +50,8 @@ export type AdminOptions = {
   mcp?: McpOptions;
   /** The public site's address for links the AI gives, or null when it is not known. */
   siteOrigin?: string | null;
+  /** The installed plugins (`createPluginRegistry`, once at start). Each stays off until an owner turns it on. */
+  plugins?: PluginRegistry;
 };
 
 const ROUTES: readonly [string, Hono<ServerEnv>][] = [
@@ -102,10 +106,18 @@ function ownHeaderRoutes(app: Hono<ServerEnv>) {
  * every state change needs the admin origin. Sessions and roles are checked per route and in the services.
  */
 export function createAdminApp(options: AdminOptions = {}) {
-  const mcp = createMcpServer({ render: mcpRender, ...options.mcp });
+  const plugins = options.plugins ?? [];
+  const mcp = createMcpServer({ render: mcpRender, ...pluginMcpOptions(plugins, options.mcp) });
   const app = new Hono<ServerEnv>();
   ownHeaderRoutes(app);
   app.use("*", apiHeaders, requestContext);
+  // Plugin hooks join each request's bus; they read the on/off state only when one of their events fires.
+  if (plugins.length) {
+    app.use("*", async (c, next) => {
+      attachPluginHooks(plugins, c.get("deps"));
+      await next();
+    });
+  }
   app.use("/api/admin/*", rateLimit("admin"));
   // Sign-in forms get a tighter count; reads (the session, the login settings) do not.
   const authLimit = rateLimit("auth", authKey);
@@ -119,6 +131,7 @@ export function createAdminApp(options: AdminOptions = {}) {
   });
   app.use("/api/admin/*", sameOrigin);
   for (const [path, routes] of ROUTES) app.route(path, routes);
+  app.route("/api/admin/plugins", pluginAdminRoutes(plugins));
 
   // AI apps: OAuth is their only lock.
   app.use("/oauth/*", rateLimit("open"));

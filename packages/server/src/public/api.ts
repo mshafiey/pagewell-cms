@@ -38,7 +38,7 @@ const tooLarge = (maxSize: number) =>
   });
 
 /** GET and HEAD everywhere, POST only on the forms; one count on the public limit before any query. */
-const apiRules = createMiddleware<PublicEnv>(async (c, next) => {
+export const apiRules = createMiddleware<PublicEnv>(async (c, next) => {
   const isForm = c.req.method === "POST" && FORMS.has(c.req.path);
   if (c.req.method !== "GET" && c.req.method !== "HEAD" && !isForm) {
     const body = { error: { code: "validation", message: "Method not allowed" } };
