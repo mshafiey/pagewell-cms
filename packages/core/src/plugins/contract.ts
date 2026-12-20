@@ -295,8 +295,25 @@ export type PluginPublicForm<I> = {
   enabledBy?: string;
   /** Entries one sender may leave per hour, 1 to `FORM_LIMIT_PER_HOUR` (the default). */
   perHour?: number;
+  /** Photos a visitor may send with an entry (ADR 0051). The table then has a `photos TEXT` column. */
+  photos?: PluginFormPhotos;
   /** An admin inbox for the entries, with a status per entry (ADR 0050). */
   inbox?: PluginFormInbox<I>;
+};
+
+/**
+ * Visitor photos with a form entry (ADR 0051): sent as `multipart/form-data` (`payload` = the JSON
+ * body, `photo` = each file). Core keeps JPEG, PNG and WebP only (by their bytes), removes hidden
+ * photo data (location, camera), and stores them in the plugin's own storage prefix, never in the
+ * media library: they are not public, and a purge of old entries removes them too.
+ */
+export type PluginFormPhotos = {
+  /** Photos per entry, 1 to `FORM_PHOTOS_MAX` (3). */
+  max: number;
+  /** Largest photo in bytes, 64 KiB to `FORM_PHOTO_MAX_BYTES` (5 MiB). Default 2 MiB. */
+  maxBytes?: number;
+  /** Who may see the photos in the admin (people only, never the AI). */
+  permission: Permission;
 };
 
 /**
@@ -330,6 +347,8 @@ export type FormStore<I = unknown> = {
    * returns): a block or page hides the form when this is false.
    */
   isOpen(settings: unknown): boolean;
+  /** With photos: entries keep the names of their photos (`listFormEntries` gives them as `photos`), kept in `folder`. */
+  readonly photos?: { readonly max: number; readonly folder: string };
   /** With an inbox: the statuses (the first is a new entry's) and whether entries keep a post id. */
   readonly inbox?: { readonly statuses: readonly string[]; readonly post: boolean };
 };

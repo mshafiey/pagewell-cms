@@ -55,4 +55,5 @@ Each lasting design choice has one short record here (ADR 0001). Copy
 | [0048](0048-post-drafts-from-plugins.md)                    | Post drafts from plugins                                      | proposed |
 | [0049](0049-plugin-structured-data.md)                      | Plugin structured data (JSON-LD) on live pages                | proposed |
 | [0050](0050-plugin-form-inboxes.md)                         | Plugin form inboxes                                           | proposed |
-| [0051](0051-plugin-fields-on-posts.md)                      | Plugin fields on core posts                                   | proposed |
+| [0051](0051-visitor-photos-with-plugin-forms.md)            | Visitor photos with plugin forms                              | proposed |
+| [0052](0052-plugin-fields-on-posts.md)                      | Plugin fields on core posts                                   | proposed |

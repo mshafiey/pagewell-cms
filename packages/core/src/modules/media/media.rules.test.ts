@@ -86,6 +86,13 @@ describe("isStorageKey", () => {
     expect(isStorageKey(backupKey("2026-03-01T00:00:00.000Z"))).toBe(true);
   });
 
+  it("takes a plugin form's photo keys, and no other key under plugins/", () => {
+    expect(isStorageKey("plugins/news_desk/tip/01jc0000000000000000000abc-1.jpg")).toBe(true);
+    expect(isStorageKey("plugins/news_desk/tip/01jc0000000000000000000abc-4.jpg")).toBe(false);
+    expect(isStorageKey("plugins/news_desk/tip/../x.jpg")).toBe(false);
+    expect(isStorageKey("plugins/news_desk/tip/01jc0000000000000000000abc-1.svg")).toBe(false);
+  });
+
   it("refuses paths that leave the store or name another file", () => {
     for (const key of [
       "../etc/passwd",

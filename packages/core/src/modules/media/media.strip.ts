@@ -2,9 +2,12 @@ import type { MediaMimeType } from "@pagewell/schemas";
 
 // Hidden photo data (EXIF with GPS, XMP, IPTC, text comments) removed from an original upload.
 // Only segment and chunk headers are walked: no pixel is decoded or encoded, so quality stays and
-// the CPU cost is tiny. Anything unexpected gives the input back unchanged: an upload never breaks.
+// the CPU cost is tiny. `stripMetadata` gives an odd file back unchanged (an owner upload never
+// breaks); `stripMetadataStrict` refuses it (a visitor photo must be clean, ADR 0051).
 
 type Part = Uint8Array;
+/** A stripper's answer: the new bytes, "clean" (nothing to drop) or "odd" (cannot be sure). */
+type Stripped = ArrayBuffer | "clean" | "odd";
 const MAX_STEPS = 10_000;
 /** JPEG: 0xFF bytes looked at inside the image data. A photo has far fewer; a hostile file stops here. */
 const MAX_SCAN_STEPS = 200_000;
@@ -90,10 +93,11 @@ function jpegMeta(b: Uint8Array, start: number) {
  * JPEG: drops APP1 (Exif, XMP), APP13 (IPTC) and COM anywhere up to the end of the image, also
  * between the scans of a progressive photo; keeps ICC (APP2), every table and the image data.
  */
-function stripJpeg(b: Uint8Array): ArrayBuffer | null {
+function stripJpeg(b: Uint8Array): Stripped {
   const start = b[3] === 0xe0 ? 4 + view(b).getUint16(4) : 2; // a new Exif goes after SOI and JFIF
   const meta = jpegMeta(b, start);
-  if (!meta || (meta.drops.length === 0 && meta.end === b.length)) return null;
+  if (!meta) return "odd";
+  if (meta.drops.length === 0 && meta.end === b.length) return "clean";
   const parts: Part[] = [b.subarray(0, start)];
   if (turned(meta.orientation)) {
     parts.push(
@@ -133,27 +137,27 @@ function pngOrientation(o: number): Part {
 const PNG_DROP = new Set(["eXIf", "tEXt", "zTXt", "iTXt", "tIME"]);
 
 /** PNG: drops the Exif, text and time chunks (a turned photo keeps a new orientation-only eXIf). */
-function stripPng(b: Uint8Array): ArrayBuffer | null {
+function stripPng(b: Uint8Array): Stripped {
   const v = view(b);
   const parts: Part[] = [b.subarray(0, 8)];
   let [at, orientation] = [8, 1];
   for (let step = 0; step < MAX_STEPS; step++) {
     const end = at + 12 + v.getUint32(at);
     const type = tag(b, at + 4);
-    if (end > b.length) return null;
+    if (end > b.length) return "odd";
     if (type === "eXIf" && orientation === 1) orientation = exifOrientation(b.subarray(at + 8, end - 4));
     if (!PNG_DROP.has(type)) parts.push(b.subarray(at, end));
     at = end;
     if (type !== "IEND") continue;
-    if (parts.length === step + 2) return null; // nothing dropped
-    // Before the image data, after IHDR, where viewers read it.
+    if (parts.length === step + 2 && at === b.length) return "clean";
+    // Before the image data, after IHDR, where viewers read it. Bytes after IEND are dropped.
     if (turned(orientation)) parts.splice(2, 0, pngOrientation(orientation));
-    return join([...parts, b.subarray(at)]);
+    return join(parts);
   }
-  return null;
+  return "odd";
 }
 
-/** The WebP chunks after VP8X without EXIF and XMP, and the first Exif orientation; null when odd or clean. */
+/** The WebP chunks after VP8X without EXIF and XMP, the first Exif orientation and if any was dropped; null when odd. */
 function webpChunks(b: Uint8Array, riffEnd: number) {
   const v = view(b);
   const kept: Part[] = [];
@@ -169,40 +173,62 @@ function webpChunks(b: Uint8Array, riffEnd: number) {
     else kept.push(b.subarray(at, end));
     at = end;
   }
-  return at === riffEnd && dropped ? { kept, orientation } : null;
+  return at === riffEnd ? { kept, orientation, dropped } : null;
+}
+
+/** A simple WebP (one VP8 or VP8L chunk, no room for metadata): clean, cut to the RIFF, or odd. */
+function simpleWebp(b: Uint8Array, riffEnd: number): Stripped {
+  const size = view(b).getUint32(16, true);
+  const end = 20 + size + (size & 1);
+  if (!["VP8 ", "VP8L"].includes(tag(b, 12)) || end !== riffEnd) return "odd";
+  return riffEnd === b.length ? "clean" : b.slice(0, riffEnd).buffer;
 }
 
 /** WebP: drops the EXIF and XMP chunks (a turned photo keeps a new orientation-only EXIF), fixes flags and size. */
-function stripWebp(b: Uint8Array): ArrayBuffer | null {
+function stripWebp(b: Uint8Array): Stripped {
   const v = view(b);
   const riffEnd = 8 + v.getUint32(4, true);
-  if (tag(b, 12) !== "VP8X" || v.getUint32(16, true) !== 10 || riffEnd > b.length) return null;
+  if (riffEnd > b.length || riffEnd < 20) return "odd";
+  if (tag(b, 12) !== "VP8X") return simpleWebp(b, riffEnd);
+  if (v.getUint32(16, true) !== 10) return "odd";
   const vp8x = b.slice(12, 30);
   const flags = vp8x[8] ?? 0;
   const walk = webpChunks(b, riffEnd);
-  if (!walk) return null;
+  if (!walk) return "odd";
+  if (!walk.dropped && riffEnd === b.length) return "clean";
   const keep = turned(walk.orientation);
   // EXIF goes last, after the image data; its flag stays only when it is written back.
   if (keep)
     walk.kept.push(Uint8Array.of(0x45, 0x58, 0x49, 0x46, 26, 0, 0, 0), orientationExif(walk.orientation));
   vp8x[8] = flags & (keep ? ~0x04 : ~0x0c); // XMP 0x04, EXIF 0x08
-  const out = join([b.slice(0, 12), vp8x, ...walk.kept, b.subarray(riffEnd)]);
-  new DataView(out).setUint32(4, out.byteLength - 8 - (b.length - riffEnd), true);
+  const out = join([b.slice(0, 12), vp8x, ...walk.kept]); // bytes after the RIFF are dropped
+  new DataView(out).setUint32(4, out.byteLength - 8, true);
   return out;
 }
 
-const STRIPPERS: Partial<Record<MediaMimeType, (b: Uint8Array) => ArrayBuffer | null>> = {
+const STRIPPERS: Partial<Record<MediaMimeType, (b: Uint8Array) => Stripped>> = {
   "image/jpeg": stripJpeg,
   "image/png": stripPng,
   "image/webp": stripWebp,
 };
 
+function strip(body: ArrayBuffer, mimeType: MediaMimeType): Stripped {
+  const stripper = STRIPPERS[mimeType];
+  try {
+    return stripper ? stripper(new Uint8Array(body)) : "odd";
+  } catch {
+    return "odd"; // a header pointed past the end (RangeError)
+  }
+}
+
 /** The file without hidden photo data, or the same buffer when there is none, the type is not handled or the file is odd. */
 export function stripMetadata(body: ArrayBuffer, mimeType: MediaMimeType): ArrayBuffer {
-  const strip = STRIPPERS[mimeType];
-  try {
-    return strip?.(new Uint8Array(body)) ?? body;
-  } catch {
-    return body; // a header pointed past the end (RangeError)
-  }
+  const out = strip(body, mimeType);
+  return typeof out === "string" ? body : out;
+}
+
+/** The file without hidden photo data, or null when that cannot be made sure (an odd file or an unhandled type). */
+export function stripMetadataStrict(body: ArrayBuffer, mimeType: MediaMimeType): ArrayBuffer | null {
+  const out = strip(body, mimeType);
+  return out === "odd" ? null : out === "clean" ? body : out;
 }

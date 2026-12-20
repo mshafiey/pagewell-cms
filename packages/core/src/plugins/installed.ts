@@ -13,6 +13,7 @@ import type { Migration } from "../db/migrate.js";
 import type { Deps } from "../deps.js";
 import type { HookEvents } from "../hooks.js";
 import type { FormSender } from "../modules/forms/forms.service.js";
+import type { Storage, StoredObject } from "../ports/storage.js";
 import type { PublicDeps } from "../public/public-deps.js";
 import type {
   ContentType,
@@ -45,14 +46,26 @@ export type InstalledPublicRoute = {
   }): Promise<JsonAnswer | null>;
 };
 
+/** A form body: the JSON part and, with photos, the files a visitor sent (ADR 0051). */
+export type FormBody = { json: unknown; files: readonly ArrayBuffer[] };
+
 /** A visitor form with its guards wrapped in; the server adds the size cap, Origin and captcha checks. */
 export type InstalledPublicForm = {
   name: string;
   maxBytes: number;
+  /** With photos: the most photo bytes one entry may add to the body, and who may see them. */
+  photos?: {
+    maxBytes: number;
+    permission: Permission;
+    /** One stored photo by its name (`<entry id>-<n>.<ext>`), or null. */
+    read(storage: Storage, name: string): Promise<StoredObject | null>;
+  };
   submit(call: {
     /** Reads the body; called only once the form is open, so a closed form never reads it (ADR 0043). */
-    readBody(): Promise<unknown>;
+    readBody(): Promise<FormBody>;
     deps: PublicDeps;
+    /** Where photos go (only a form with photos writes). */
+    storage: Storage;
     /** Checks the Origin and the captcha token; returns the sender for the hourly limit. */
     human(captchaToken: string): Promise<FormSender>;
   }): Promise<void>;
