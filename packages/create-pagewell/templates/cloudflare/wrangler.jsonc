@@ -1,0 +1,44 @@
+// The site's Worker. Bindings keep their names (DB, MEDIA, KV, ASSETS, RL_*): the code looks for them.
+// Secrets are not here: set them with `wrangler secret put <NAME>` (see README.md).
+{
+  "name": "{{name}}",
+  "main": "src/worker.ts",
+  "compatibility_date": "2026-11-01",
+  "minify": true,
+  "observability": { "enabled": true },
+  // `npm run build` writes public/. Fonts and page scripts are free static files; every other path runs
+  // the Worker (pages, /admin, the APIs).
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS",
+    "html_handling": "none",
+    "run_worker_first": ["/*", "!/fonts/*", "!/ui.js", "!/forms.js"]
+  },
+  // Make it with `wrangler d1 create {{name}}` and put its id here. `npm run build` writes the migrations.
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "{{name}}",
+      "database_id": "00000000-0000-0000-0000-000000000000",
+      "migrations_dir": "migrations"
+    }
+  ],
+  // Make it with `wrangler r2 bucket create {{name}}-media`.
+  "r2_buckets": [{ "binding": "MEDIA", "bucket_name": "{{name}}-media" }],
+  // Make it with `wrangler kv namespace create KV` and put its id here.
+  "kv_namespaces": [{ "binding": "KV", "id": "00000000000000000000000000000000" }],
+  // One binding per rule of Pagewell's rate limits, with the same numbers. `namespace_id` must be
+  // unique in your Cloudflare account.
+  "ratelimits": [
+    { "name": "RL_ADMIN", "namespace_id": "1001", "simple": { "limit": 300, "period": 60 } },
+    { "name": "RL_AUTH", "namespace_id": "1002", "simple": { "limit": 20, "period": 60 } },
+    { "name": "RL_ACCOUNT", "namespace_id": "1003", "simple": { "limit": 5, "period": 60 } },
+    { "name": "RL_OPEN", "namespace_id": "1004", "simple": { "limit": 60, "period": 60 } },
+    { "name": "RL_MCP", "namespace_id": "1005", "simple": { "limit": 120, "period": 60 } },
+    { "name": "RL_PUBLIC", "namespace_id": "1006", "simple": { "limit": 60, "period": 60 } }
+  ],
+  // The background jobs, every 5 minutes.
+  "triggers": { "crons": ["*/5 * * * *"] },
+  // Public settings only. On this computer, `.dev.vars` overrides them.
+  "vars": { "PUBLIC_URL": "https://example.com", "TURNSTILE_SITE_KEY": "" }
+}

@@ -14,13 +14,14 @@ export type MigrateOptions = {
 const byId = (a: Migration, b: Migration) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
 const BREAKPOINT = "--> statement-breakpoint";
 
-const TRACKING_TABLE = sql`CREATE TABLE IF NOT EXISTS pw_migrations (
+const TRACKING_TABLE_SQL = `CREATE TABLE IF NOT EXISTS pw_migrations (
   scope TEXT NOT NULL,
   id TEXT NOT NULL,
   checksum TEXT NOT NULL,
   applied_at TEXT NOT NULL,
   PRIMARY KEY (scope, id)
 )`;
+const TRACKING_TABLE = sql.raw(TRACKING_TABLE_SQL);
 
 /** The statements of a migration file. Chunks that hold only comments are dropped. */
 export function splitStatements(source: string): string[] {
@@ -45,6 +46,24 @@ function checkApplied(scope: string, known: readonly Migration[], applied: Reado
   }
 }
 
+/** The migrations of one scope not applied yet, in apply order, each with its checksum. */
+async function pending(db: Db, migrations: readonly Migration[], scope: string) {
+  const rows = await db.all<{ id: string; checksum: string }>(
+    sql`SELECT id, checksum FROM pw_migrations WHERE scope = ${scope}`,
+  );
+  const applied = new Map(rows.map((r) => [r.id, r.checksum]));
+  checkApplied(scope, migrations, applied);
+  const todo: { migration: Migration; checksum: string }[] = [];
+  for (const migration of [...migrations].sort(byId)) {
+    const checksum = await migrationChecksum(migration.sql);
+    const seen = applied.get(migration.id);
+    if (seen === undefined) todo.push({ migration, checksum });
+    else if (seen !== checksum)
+      throw new Error(`Migration ${scope}/${migration.id} changed after it was applied.`);
+  }
+  return todo;
+}
+
 /**
  * Applies the pending migrations of one scope in id order and returns their ids. Each migration
  * runs as one batch together with its row in `pw_migrations`, so it applies fully or not at all.
@@ -53,20 +72,8 @@ function checkApplied(scope: string, known: readonly Migration[], applied: Reado
 export async function migrate(db: Db, migrations: readonly Migration[], options: MigrateOptions = {}) {
   const { scope = "core", clock = systemClock } = options;
   await db.run(TRACKING_TABLE);
-  const rows = await db.all<{ id: string; checksum: string }>(
-    sql`SELECT id, checksum FROM pw_migrations WHERE scope = ${scope}`,
-  );
-  const applied = new Map(rows.map((r) => [r.id, r.checksum]));
-  checkApplied(scope, migrations, applied);
   const done: string[] = [];
-  for (const migration of [...migrations].sort(byId)) {
-    const checksum = await migrationChecksum(migration.sql);
-    const seen = applied.get(migration.id);
-    if (seen !== undefined) {
-      if (seen !== checksum)
-        throw new Error(`Migration ${scope}/${migration.id} changed after it was applied.`);
-      continue;
-    }
+  for (const { migration, checksum } of await pending(db, migrations, scope)) {
     const statements: BatchStatement[] = splitStatements(migration.sql).map((s) => db.run(sql.raw(s)));
     statements.push(
       db.run(
@@ -77,4 +84,34 @@ export async function migrate(db: Db, migrations: readonly Migration[], options:
     done.push(migration.id);
   }
   return done;
+}
+
+/**
+ * The ids of the migrations of one scope not applied yet, without changing anything. For a platform
+ * that applies migrations outside requests: a request only checks (one query).
+ */
+export async function pendingMigrations(db: Db, migrations: readonly Migration[], scope = "core") {
+  const tracked = await db.get(
+    sql`SELECT 1 AS ok FROM sqlite_master WHERE type = 'table' AND name = 'pw_migrations'`,
+  );
+  if (!tracked) return [...migrations].sort(byId).map((m) => m.id);
+  return (await pending(db, migrations, scope)).map((p) => p.migration.id);
+}
+
+const quote = (text: string) => `'${text.replaceAll("'", "''")}'`;
+
+/**
+ * One migration as a plain SQL script for a tool that applies files (`wrangler d1 migrations apply`):
+ * its statements, then its row in `pw_migrations`, so `migrate` and `pendingMigrations` see it as applied.
+ */
+export async function migrationScript(migration: Migration, scope = "core", appliedAt = systemClock.now()) {
+  const checksum = await migrationChecksum(migration.sql);
+  const row = [scope, migration.id, checksum, appliedAt].map(quote).join(", ");
+  return [
+    TRACKING_TABLE_SQL,
+    ...splitStatements(migration.sql).map((s) => s.replace(/;\s*$/, "")),
+    `INSERT INTO pw_migrations (scope, id, checksum, applied_at) VALUES (${row})`,
+  ]
+    .join(";\n")
+    .concat(";\n");
 }

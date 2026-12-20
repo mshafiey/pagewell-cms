@@ -1,39 +1,10 @@
-import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { diskAssets } from "./assets.js";
+import { memoryAssets } from "@pagewell/core/ports";
+import { describe, expect, it } from "vitest";
 import { serveStatic } from "./static.js";
 
-let dir: string;
-beforeAll(async () => {
-  dir = await mkdtemp(join(tmpdir(), "pw-assets-"));
-  await mkdir(join(dir, "assets/fonts"), { recursive: true });
-  await writeFile(join(dir, "assets/ui.js"), "export {};");
-  await writeFile(join(dir, "assets/fonts/inter.woff2"), "font");
-  await writeFile(join(dir, "secret.txt"), "outside");
-});
-afterAll(() => rm(dir, { recursive: true, force: true }));
-
+const site = memoryAssets({ "ui.js": "export {};", "fonts/inter.woff2": "font" });
 const get = (path: string, method = "GET") =>
-  serveStatic(new Request(`http://localhost${path}`, { method }), diskAssets(join(dir, "assets")));
-
-describe("diskAssets", () => {
-  it("reads files inside its folder and nothing outside", async () => {
-    const assets = diskAssets(join(dir, "assets"));
-    expect(await assets.read("fonts/inter.woff2")).not.toBeNull();
-    for (const path of [
-      "../secret.txt",
-      "fonts/../../secret.txt",
-      "/etc/hostname",
-      ".hidden",
-      "fonts\\inter.woff2",
-    ]) {
-      expect(await assets.read(path), path).toBeNull();
-    }
-    expect(await assets.read("missing.js")).toBeNull();
-  });
-});
+  serveStatic(new Request(`http://localhost${path}`, { method }), site);
 
 describe("serveStatic", () => {
   it("serves the page script and a font with their types", async () => {
@@ -64,14 +35,9 @@ describe("serveStatic with the admin app", () => {
   const admin = (path: string, method = "GET") =>
     serveStatic(
       new Request(`http://localhost${path}`, { method }),
-      diskAssets(join(dir, "assets")),
-      diskAssets(join(dir, "admin")),
+      site,
+      memoryAssets({ "index.html": "<pw-root></pw-root>", "main-AB12_c-.js": "boot();" }),
     );
-  beforeAll(async () => {
-    await mkdir(join(dir, "admin"), { recursive: true });
-    await writeFile(join(dir, "admin/index.html"), "<pw-root></pw-root>");
-    await writeFile(join(dir, "admin/main-AB12_c-.js"), "boot();");
-  });
 
   it("serves the app page for every app route, with a CSP that allows only its own scripts", async () => {
     for (const path of ["/admin/", "/admin/login", "/admin/pages/01ABC/edit"]) {

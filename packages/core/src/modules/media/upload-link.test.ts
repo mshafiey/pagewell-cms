@@ -2,6 +2,8 @@ import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
 import type { Actor } from "../../actor.js";
 import { oauthClients, oauthGrants, userRoles } from "../../db/schema/index.js";
+import { clockMs } from "../../ports/clock.js";
+import type { Kv } from "../../ports/kv.js";
 import type { TestDeps } from "../../testing/index.js";
 import { mediaTestDeps, USER, wholePng } from "./media.test-utils.js";
 import {
@@ -23,6 +25,27 @@ const aiWith = (grantId: string | undefined): Actor => ({
 });
 const ai = () => aiWith(GRANT);
 const png = () => ({ bytes: wholePng(1), mimeType: "image/png" });
+
+/** Workers KV's rule in a fake: a second write (put or delete) to a key within a second is refused. */
+function oneWritePerSecond(kv: Kv, now: () => number): Kv {
+  const last = new Map<string, number>();
+  const write = (key: string) => {
+    const at = last.get(key);
+    if (at !== undefined && now() - at < 1000) throw new Error("429 Too Many Requests");
+    last.set(key, now());
+  };
+  return {
+    get: (key) => kv.get(key),
+    put: async (key, value, options) => {
+      write(key);
+      await kv.put(key, value, options);
+    },
+    delete: async (key) => {
+      write(key);
+      await kv.delete(key);
+    },
+  };
+}
 
 let t: TestDeps;
 beforeEach(async () => {
@@ -85,5 +108,33 @@ describe("the upload link", () => {
     const person: Actor = { type: "user", userId: USER, role: "owner" };
     await expect(newUploadLink(t.deps, person)).rejects.toMatchObject({ code: "forbidden" });
     await expect(newUploadLink(t.deps, aiWith(undefined))).rejects.toMatchObject({ code: "forbidden" });
+  });
+
+  it("keeps to one write a second per key, as Workers KV asks", async () => {
+    t.deps.kv = oneWritePerSecond(t.deps.kv, () => clockMs(t.clock));
+    const link = await newUploadLink(t.deps, ai());
+    const media = await useUploadLink(t.deps, link.token, png());
+    expect(await uploadLinkResult(t.deps, ai(), link.uploadId)).toMatchObject({ media: { id: media.id } });
+    expect(await openUploadLink(t.deps, link.token)).toBeNull();
+  });
+
+  it("frees the link after a failed upload, in a minute when the store refuses the quick delete", async () => {
+    t.deps.kv = oneWritePerSecond(t.deps.kv, () => clockMs(t.clock));
+    const storage = t.deps.storage;
+    t.deps.storage = { ...storage, put: () => Promise.reject(new Error("storage down")) };
+    const link = await newUploadLink(t.deps, ai());
+    await expect(useUploadLink(t.deps, link.token, png())).rejects.toThrow("storage down");
+    expect(await openUploadLink(t.deps, link.token)).toBeNull();
+    t.clock.advance(60_000);
+    t.deps.storage = storage;
+    expect(await useUploadLink(t.deps, link.token, png())).toMatchObject({ uploadedBy: USER });
+  });
+
+  it("frees the link at once after a failed upload when the store allows the delete", async () => {
+    const storage = t.deps.storage;
+    t.deps.storage = { ...storage, put: () => Promise.reject(new Error("storage down")) };
+    const link = await newUploadLink(t.deps, ai());
+    await expect(useUploadLink(t.deps, link.token, png())).rejects.toThrow("storage down");
+    expect(await openUploadLink(t.deps, link.token)).not.toBeNull();
   });
 });

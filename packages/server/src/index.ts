@@ -5,3 +5,4 @@ export { createPublicApp, type PublicOptions } from "./public/app.js";
 export { createServer, type PagewellServer, type ServerOptions } from "./server.js";
 export { mcpRender } from "./site/mcp-render.js";
 export { drawSitePreview, drawThemePage } from "./site/preview.js";
+export { serveStatic } from "./static/static.js";

@@ -1,0 +1,5 @@
+# Names only. `wrangler dev` reads .dev.vars (this computer only, never committed).
+# Signs sign-ins: 32+ random bytes, e.g. `openssl rand -base64 32`.
+PAGEWELL_SECRET=
+# The local address of `wrangler dev`.
+PUBLIC_URL=http://localhost:8787

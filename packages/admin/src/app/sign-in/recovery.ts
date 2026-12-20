@@ -1,13 +1,14 @@
-import { ChangeDetectionStrategy, Component, inject, signal } from "@angular/core";
+import { ChangeDetectionStrategy, Component, inject, signal, viewChild } from "@angular/core";
 import { Router, RouterLink } from "@angular/router";
 import { errorMessage } from "../core/api";
 import { Auth } from "../core/auth";
 import { AuthCard } from "./auth-card";
+import { Captcha } from "./captcha";
 
 /** A new password with one of the recovery codes shown at setup. A second factor is still asked after. */
 @Component({
   selector: "pw-recovery",
-  imports: [AuthCard, RouterLink],
+  imports: [AuthCard, Captcha, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <pw-auth-card title="Use a recovery code">
@@ -26,7 +27,10 @@ import { AuthCard } from "./auth-card";
           <label class="field">New password
             <input name="password" type="password" autocomplete="new-password" (input)="password.set(value($event))" />
           </label>
-          <button type="submit" [disabled]="busy() || !login() || !code() || !password()">Set the new password</button>
+          <pw-captcha (token)="captchaToken.set($event)" />
+          <button type="submit" [disabled]="busy() || !login() || !code() || !password() || !captchaToken()">
+            Set the new password
+          </button>
         </form>
         <p class="muted"><a routerLink="/login">Back to sign in</a></p>
       }
@@ -43,6 +47,8 @@ export class Recovery {
   protected readonly busy = signal(false);
   protected readonly error = signal("");
   protected readonly codesLeft = signal<number | null>(null);
+  protected readonly captchaToken = signal("");
+  private readonly captcha = viewChild(Captcha);
 
   protected value(event: Event): string {
     return (event.target as HTMLInputElement).value;
@@ -52,11 +58,17 @@ export class Recovery {
     this.busy.set(true);
     this.error.set("");
     try {
-      const left = await this.auth.recover(this.login().trim(), this.code().trim(), this.password());
+      const left = await this.auth.recover(
+        this.login().trim(),
+        this.code().trim(),
+        this.password(),
+        this.captchaToken(),
+      );
       // The account has a second factor: the sign-in screen asks for it.
       if (left === false) await this.router.navigateByUrl("/login");
       else this.codesLeft.set(left);
     } catch (err) {
+      this.captcha()?.reset();
       this.error.set(errorMessage(err, "That code did not work."));
     } finally {
       this.busy.set(false);

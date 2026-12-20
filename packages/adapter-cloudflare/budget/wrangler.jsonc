@@ -1,0 +1,7 @@
+// Only for `pnpm budget`: Wrangler bundles this Worker with --dry-run (nothing is deployed).
+{
+  "name": "pagewell-budget",
+  "main": "worker.js",
+  "compatibility_date": "2026-11-01",
+  "minify": true
+}

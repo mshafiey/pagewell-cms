@@ -1,0 +1,49 @@
+{
+  "name": "@pagewell/adapter-cloudflare",
+  "version": "0.0.0",
+  "description": "Run Pagewell on Cloudflare Workers: D1, R2, KV, the edge cache, rate-limit bindings, Cron Triggers and static assets.",
+  "license": "AGPL-3.0-only",
+  "type": "module",
+  "exports": {
+    ".": {
+      "@pagewell/source": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "src",
+    "!dist/.tsbuildinfo",
+    "!dist/**/*.test.*",
+    "!dist/**/*.test-utils.*",
+    "!src/**/*.test.ts",
+    "!src/**/*.test-utils.ts",
+    "README.md",
+    "LICENSE"
+  ],
+  "sideEffects": false,
+  "scripts": {
+    "budget": "node scripts/budget.mjs"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/mshafiey/pagewell-cms.git",
+    "directory": "packages/adapter-cloudflare"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "dependencies": {
+    "@pagewell/core": "workspace:*",
+    "@pagewell/server": "workspace:*",
+    "drizzle-orm": "0.45.4"
+  },
+  "devDependencies": {
+    "@pagewell/plugin-analytics": "workspace:*",
+    "wrangler": "4.176.0"
+  },
+  "pagewell": {
+    "gzipBudget": 10240
+  }
+}

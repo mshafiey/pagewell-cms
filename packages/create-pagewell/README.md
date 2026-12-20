@@ -13,7 +13,7 @@ It asks nothing, so a script or an AI agent can run it too. Node 22.18 or newer.
 
 | Option                | What it does                                         |
 | --------------------- | ---------------------------------------------------- |
-| `--platform <name>`   | Where the site runs: `node` (Cloudflare comes later) |
+| `--platform <name>`   | Where the site runs: `node` or `cloudflare`          |
 | `--no-install`        | Write the files only; do not run the package manager |
 | `--help`, `--version` |                                                      |
 
@@ -31,5 +31,9 @@ With npm, put options after `--`: `npm create pagewell@latest my-site -- --no-in
 | `.env.example`           | Names only                                                                |
 | `.env`                   | One random `PAGEWELL_SECRET` for this computer; gitignored, never printed |
 | `.gitignore`             | Keeps `.env*` and `data/` out of git                                      |
+
+With `--platform cloudflare` it writes `wrangler.jsonc`, `src/worker.ts`, `.dev.vars.example` and a
+local `.dev.vars` (one random `PAGEWELL_SECRET`) instead of the `.env` files; see the generated
+`README.md` for the Cloudflare resources and secrets.
 
 The folder must be new or empty; otherwise nothing is written (exit 1). Wrong use exits 2.
