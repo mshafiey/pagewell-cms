@@ -49,8 +49,9 @@ const sendTo =
   (plugin: typeof switchy) =>
   (t: TestDeps, title: string, ip = "198.51.100.7") =>
     plugin?.publicForms[0]?.submit({
-      readBody: async () => body(title),
+      readBody: async () => ({ json: body(title), files: [] }),
       deps: t.deps,
+      storage: t.storage,
       human: async () => ({ ip }),
     });
 const rows = async (t: TestDeps, table: string) =>

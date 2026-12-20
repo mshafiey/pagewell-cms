@@ -1,4 +1,4 @@
-# 0051 Run a site from a pinned core commit
+# 0053 Run a site from a pinned core commit
 
 - Status: proposed
 - Date: 2026-12-20

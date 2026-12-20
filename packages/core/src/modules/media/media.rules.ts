@@ -70,7 +70,11 @@ export function mediaKeyFromPath(rawPath: string): string | null {
 // The weekly backup slots (`backupKey`): the only key core writes outside `media/`.
 const BACKUP_KEY = /^backups\/weekly-\d\.json$/;
 
-/** True for a key core writes to storage (a media file or a backup slot). File stores refuse any other. */
+// Visitor photos of plugin forms (ADR 0051): `plugins/<prefix>/<form>/<entry id>-<n>.<ext>`, never served publicly.
+const PLUGIN_PHOTO_KEY =
+  /^plugins\/[a-z][a-z0-9_]{0,40}\/[a-z][a-z0-9-]{0,30}\/[0-9a-z]{26}-[1-3]\.(?:jpg|png|webp)$/;
+
+/** True for a key core writes to storage (a media file, a backup slot or a form photo). File stores refuse any other. */
 export function isStorageKey(key: string): boolean {
-  return MEDIA_KEY.test(key) || BACKUP_KEY.test(key);
+  return MEDIA_KEY.test(key) || BACKUP_KEY.test(key) || PLUGIN_PHOTO_KEY.test(key);
 }

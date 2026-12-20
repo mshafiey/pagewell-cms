@@ -45,7 +45,7 @@ export type PluginTest = TestDeps & {
    * Sends a visitor form (`forms.public`) through the core guards, as a visitor at `ip` who solved
    * the captcha. The server adds the body size cap and the Origin check.
    */
-  send(form: string, body: unknown, ip?: string): Promise<void>;
+  send(form: string, body: unknown, ip?: string, files?: readonly ArrayBuffer[]): Promise<void>;
   /** The <head> tags live pages get now, from every plugin that is on (checked against the allow-list). */
   headTags(): Promise<HeadTag[]>;
   /** Calls an MCP tool by the name clients see (`<prefix>_<name>`). */
@@ -102,12 +102,13 @@ export async function testPlugin(definition: PluginDefinition): Promise<PluginTe
       const job = plugin.jobs.find((j) => j.name === `${plugin.id}: ${name}`) ?? missing(`job ${name}`);
       return job.run(t.deps);
     },
-    async send(name, body, ip = "198.51.100.1") {
+    async send(name, body, ip = "198.51.100.1", files = []) {
       const form = plugin.publicForms.find((f) => f.name === name) ?? missing(`form ${name}`);
       const { db, clock, ids, config, log } = t.deps;
       await form.submit({
-        readBody: async () => body,
+        readBody: async () => ({ json: body, files }),
         deps: { db, clock, ids, config, log },
+        storage: t.storage,
         human: async () => ({ ip }),
       });
     },
