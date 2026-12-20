@@ -1,0 +1,111 @@
+import { ChangeDetectionStrategy, Component, inject, signal } from "@angular/core";
+import type { ApprovalItem } from "@pagewell/schemas";
+import { Api, errorMessage } from "../core/api";
+import { approveRequest, canAnswer, listApprovals, sendBackRequest } from "./approvals.api";
+
+const KIND: Record<ApprovalItem["type"], string> = {
+  post: "Post",
+  page: "Page",
+  profile: "Business and voice",
+  proposal: "Suggestion",
+};
+
+/** Everything that waits for this person: approve makes it live, send back returns it with a reason. */
+@Component({
+  selector: "pw-approvals",
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  styles: `
+    ul {
+      list-style: none;
+      padding: 0;
+    }
+    h2 {
+      font-size: 1.1rem;
+      margin-block: 0.2rem;
+    }
+  `,
+  template: `
+    <h1>Approvals</h1>
+    @if (items() === null && !error()) {
+      <p class="muted">Loading…</p>
+    } @else if (items()?.length === 0) {
+      <p class="muted">Nothing waits for you.</p>
+    }
+    <ul class="stack">
+      @for (item of items(); track item.type + item.id) {
+        <li class="card stack" [attr.aria-label]="item.title">
+          <p class="muted">{{ kind[item.type] }}{{ item.byAi ? " from your AI assistant" : "" }}</p>
+          <h2>{{ item.title }}</h2>
+          @if (item.note) { <p>“{{ item.note }}”</p> }
+          @if (canAnswer(item)) {
+            <label class="field">Reason, if you send it back
+              <input name="note" (input)="notes.set(item.id, value($event))" />
+            </label>
+            <div class="row">
+              <button type="button" [disabled]="busy()" (click)="approve(item)">Approve</button>
+              <button type="button" class="secondary" [disabled]="busy()" (click)="sendBack(item)">Send back</button>
+            </div>
+          } @else {
+            <p class="muted">Open it on its own screen to answer.</p>
+          }
+        </li>
+      }
+    </ul>
+    @if (notice()) { <p role="status" class="ok">{{ notice() }}</p> }
+    @if (error()) { <p role="alert" class="error">{{ error() }}</p> }
+  `,
+})
+export class Approvals {
+  private readonly api = inject(Api);
+  protected readonly kind = KIND;
+  protected readonly canAnswer = canAnswer;
+  protected readonly items = signal<ApprovalItem[] | null>(null);
+  protected readonly busy = signal(false);
+  protected readonly notice = signal("");
+  protected readonly error = signal("");
+  protected readonly notes = new Map<string | null, string>();
+
+  constructor() {
+    void this.load();
+  }
+
+  protected value(event: Event): string {
+    return (event.target as HTMLInputElement).value;
+  }
+
+  protected approve(item: ApprovalItem): Promise<void> {
+    return this.answer(item, approveRequest(item), `Approved: ${item.title}`);
+  }
+
+  protected sendBack(item: ApprovalItem): Promise<void> {
+    const note = this.notes.get(item.id)?.trim() ?? "";
+    if (!note) {
+      this.error.set("Write the reason first, so the sender knows what to change.");
+      return Promise.resolve();
+    }
+    return this.answer(item, sendBackRequest(item, note), `Sent back: ${item.title}`);
+  }
+
+  private async answer(item: ApprovalItem, request: { path: string; body: unknown }, done: string) {
+    this.busy.set(true);
+    this.notice.set("");
+    this.error.set("");
+    try {
+      await this.api.post(request.path, request.body);
+      this.items.update((all) => all?.filter((i) => i !== item) ?? null);
+      this.notice.set(done);
+    } catch (err) {
+      this.error.set(errorMessage(err, "Could not save your answer."));
+    } finally {
+      this.busy.set(false);
+    }
+  }
+
+  private async load(): Promise<void> {
+    try {
+      this.items.set((await listApprovals(this.api)).items);
+    } catch (err) {
+      this.error.set(errorMessage(err, "Could not load what waits for you."));
+    }
+  }
+}

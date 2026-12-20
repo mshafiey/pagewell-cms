@@ -12,6 +12,7 @@
     "target": "ES2022",
     "module": "preserve",
     "moduleResolution": "bundler",
+    "customConditions": ["@pagewell/source"],
     "lib": ["ES2023", "DOM", "DOM.Iterable"],
     "types": []
   },

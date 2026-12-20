@@ -37,6 +37,8 @@ import { Auth } from "../core/auth";
       <strong>Pagewell</strong>
       <nav aria-label="Main">
         <a routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">Home</a>
+        <a routerLink="/pages" routerLinkActive="active">Pages</a>
+        <a routerLink="/approvals" routerLinkActive="active">Approvals</a>
       </nav>
       <span class="muted">{{ auth.user()?.username }}</span>
       <button type="button" class="secondary" (click)="signOut()">Sign out</button>

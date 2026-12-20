@@ -15,6 +15,21 @@ export const routes: Routes = [
     loadComponent: () => import("./shell/shell").then((m) => m.Shell),
     children: [
       { path: "", loadComponent: () => import("./shell/home").then((m) => m.Home), title: "Pagewell admin" },
+      {
+        path: "pages",
+        loadComponent: () => import("./pages/pages-list").then((m) => m.PagesList),
+        title: "Pages",
+      },
+      {
+        path: "pages/:id",
+        loadComponent: () => import("./pages/page-edit").then((m) => m.PageEdit),
+        title: "Edit page",
+      },
+      {
+        path: "approvals",
+        loadComponent: () => import("./approvals/approvals").then((m) => m.Approvals),
+        title: "Approvals",
+      },
     ],
   },
   { path: "**", redirectTo: "" },
