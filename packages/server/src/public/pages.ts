@@ -142,7 +142,7 @@ export async function slugPage(c: C, locale: Locale, slug: string) {
 }
 
 /** Page numbers to show: first, last and two each side of the current one. */
-const windowOf = (count: number, page: number) =>
+export const windowOf = (count: number, page: number) =>
   Array.from({ length: count }, (_, i) => i + 1).filter(
     (n) => n === 1 || n === count || Math.abs(n - page) <= 2,
   );

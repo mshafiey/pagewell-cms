@@ -3,6 +3,7 @@ import {
   type EachItem,
   href,
   type LiveTheme,
+  type PageKind,
   platformData,
   renderPage,
   renderUnderConstruction,
@@ -11,7 +12,6 @@ import {
   STARTER_LIVE,
   TemplateError,
 } from "@pagewell/render";
-import type { RouteType } from "@pagewell/schemas";
 
 /** What every drawn page needs: the shared site part and the site's live theme (none: the starter theme). */
 export type DrawSite = { site: SiteView; theme: LiveTheme | undefined };
@@ -23,7 +23,7 @@ export function drawWith(
   theme: LiveTheme,
   { site, data }: RouteData,
   seo: Seo,
-  type: RouteType,
+  type: PageKind,
   options: { query?: string; each?: EachItem } = {},
 ): string {
   const pw = platformData(site.ctx, href(site.ctx.locale, ["search"]), options.query ?? "");
@@ -46,7 +46,7 @@ function withHeadTags({ site, data }: RouteData, log: Logger): RouteData {
 export async function drawPage(
   { site, theme }: DrawSite,
   seo: Seo,
-  type: RouteType,
+  type: PageKind,
   data: () => Promise<RouteData> | RouteData,
   log: Logger,
   query = "",

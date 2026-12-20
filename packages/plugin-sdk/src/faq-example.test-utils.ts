@@ -1,4 +1,4 @@
-import { LocaleSchema, plainText, SlugSchema } from "@pagewell/schemas";
+import { type Locale, LocaleSchema, plainText, SlugSchema } from "@pagewell/schemas";
 import { z } from "zod";
 import {
   definePlugin,
@@ -10,7 +10,7 @@ import {
   screenFields,
 } from "./index.js";
 
-// The example plugin of the README: a content type, a public route, admin routes, an MCP draft tool,
+// The example plugin of the README: a content type with public pages, a public route, admin routes, an MCP draft tool,
 // a schema screen, sandbox samples, a page block, a theme, settings, a weekly job and a visitor form whose entries go to the plugin's own table.
 
 const QuestionFields = z.strictObject({
@@ -45,6 +45,9 @@ const FaqSettings = z.strictObject({
   keepAskedDays: z.number().int().min(30).max(365).default(90),
 });
 
+/** The list page's title in every language Pagewell supports. */
+const LIST_TITLES: Record<Locale, string> = { en: "Questions", fa: "پرسش‌ها", de: "Fragen" };
+
 const DraftInput = z.strictObject({ locale: LocaleSchema, slug: SlugSchema, ...QuestionFields.shape });
 
 export const faq = definePlugin({
@@ -73,6 +76,26 @@ export const faq = definePlugin({
       fields: QuestionFields,
       edit: "faq:edit_draft",
       publish: "faq:publish",
+      // Each published question gets a page at `/<locale>/questions/<slug>/`, and the list at `/<locale>/questions/`.
+      page: {
+        base: "questions",
+        // Only what visitors may see; every value is escaped when the theme draws it.
+        view: ({ item }) => ({
+          title: item.data.question,
+          description: item.data.answer.slice(0, 160),
+          data: { question: item.data.question, answer: item.data.answer, topic: item.data.topic },
+        }),
+        template: `<article class="faq-question"><h1>{{item.question}}</h1><p>{{item.answer}}</p></article>`,
+        css: ".faq-question { padding-block: 2rem; text-align: start; }",
+        list: {
+          title: (locale) => LIST_TITLES[locale],
+          card: (item) => ({ question: item.data.question }),
+          template: `<h1>{{list.title}}</h1><ul>{{#items}}<li><a href="{{url}}">{{question}}</a></li>{{/items}}</ul>{{>pw.pager}}`,
+          perPage: 20,
+        },
+        sitemap: true,
+        search: (data) => ({ title: data.question, text: data.answer }),
+      },
     });
     // The admin panel draws a list and an edit form for it at `/apps/faq/questions`.
     ctx.screens.add({

@@ -18,18 +18,17 @@ export function pluginCssIssue(css: string): string | undefined {
   return undefined;
 }
 
-/** The template and CSS pass the same checks as a theme's own files (parse, markup, RTL-safe CSS). */
-function checkLook(id: string, kind: string, template: string, css: string): void {
-  if (template.length > MAX_TEMPLATE || css.length > MAX_TEMPLATE)
-    fail(id, `block ${kind}: template too long`);
-  const file = `section-${kind}.html`;
+/** A template (the part `name`) and its CSS pass the same checks as a theme's own files (parse, markup, RTL-safe CSS). */
+export function checkLook(id: string, name: string, template: string, css: string): void {
+  if (template.length > MAX_TEMPLATE || css.length > MAX_TEMPLATE) fail(id, `${name}: template too long`);
+  const file = `${name}.html`;
   const issues = checkTheme({ [file]: template, "theme.css": css }).filter(
     (i) => i.level === "error" && (i.file === file || (i.file === "theme.css" && css !== "")),
   );
   const first = issues[0];
-  if (first) fail(id, `block ${kind}: ${first.file}: ${first.message}`);
+  if (first) fail(id, `${name}: ${first.file}: ${first.message}`);
   const physical = pluginCssIssue(css);
-  if (physical) fail(id, `block ${kind}: css: ${physical}`);
+  if (physical) fail(id, `${name}: css: ${physical}`);
 }
 
 /** `blocks.add`: a section kind `<plugin id>-<name>`, checked at start like a theme file. */
@@ -42,7 +41,7 @@ export function blocks({ plugin, claim }: Collector): PluginContext["blocks"] {
       if (CORE_KINDS.has(kind)) fail(plugin.id, `block ${kind} has the name of a core block`);
       if (!block.label.trim() || block.label.length > 60) fail(plugin.id, `invalid block label: ${kind}`);
       const css = block.css ?? "";
-      checkLook(plugin.id, kind, block.template, css);
+      checkLook(plugin.id, `section-${kind}`, block.template, css);
       claim(`block ${block.name}`);
       plugin.blocks.push({
         kind,

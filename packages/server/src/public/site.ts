@@ -5,7 +5,7 @@ import {
   loadStoredSettings,
   type SiteRows,
 } from "@pagewell/core/public";
-import type { Locale } from "@pagewell/schemas";
+import type { Locale, Settings } from "@pagewell/schemas";
 import type { Context } from "hono";
 import type { PublicEnv } from "../env.js";
 import type { DrawSite } from "./draw.js";
@@ -18,10 +18,21 @@ export type LiveSite = DrawSite & { rows: SiteRows; localeOk: boolean };
 /** The settings straight from the database: a page must match the site version it is cached under. */
 export const settingsOf = (c: C) => loadStoredSettings(c.get("deps"));
 
-/** The site as visitors see it in `locale` (published rows only), with the photos the page shows. */
-export async function loadSite(c: C, locale: Locale | undefined, extraMedia: readonly string[] = []) {
+/**
+ * The site as visitors see it in `locale` (published rows only), with the photos the page shows.
+ * `known`: the settings this request already read (saves the query).
+ */
+export async function loadSite(
+  c: C,
+  locale: Locale | undefined,
+  extraMedia: readonly string[] = [],
+  known?: Settings,
+) {
   const deps = c.get("deps");
-  const [{ settings }, themeRow] = await Promise.all([settingsOf(c), findLiveTheme(deps)]);
+  const [settings, themeRow] = await Promise.all([
+    known ?? settingsOf(c).then((s) => s.settings),
+    findLiveTheme(deps),
+  ]);
   const rows = liveSiteRows(deps, settings);
   const captchaSiteKey = c.env.platform.captcha.siteKey;
   const { site, localeOk } = await buildSiteView(deps, locale, rows, {

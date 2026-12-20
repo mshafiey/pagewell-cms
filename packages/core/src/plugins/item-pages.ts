@@ -1,0 +1,62 @@
+import { checkLook } from "./blocks.js";
+import { fail } from "./context.js";
+import type { ContentType, PluginItemPage } from "./contract.js";
+import type { PluginRegistry } from "./installed.js";
+
+// Public pages of plugin content types (ADR 0042): the checks at start. Drawing lives in the server.
+
+/** One address word after the language: plain lowercase letters, digits and hyphens. */
+const BASE = /^[a-z][a-z0-9-]{0,39}$/;
+/** Words core uses, or will, right after the language. A plugin page may not take them. */
+export const RESERVED_BASES = new Set([
+  "api",
+  "author",
+  "category",
+  "feed",
+  "lang",
+  "media",
+  "page",
+  "preview",
+  "search",
+  "tag",
+]);
+const MAX_PER_PAGE = 50;
+export const DEFAULT_PER_PAGE = 12;
+
+/** A content type with public pages, and the plugin it belongs to. */
+export type ItemPageEntry = { pluginId: string; type: ContentType; page: PluginItemPage<unknown> };
+
+/** `page` of `contentTypes.register`: a safe base and templates that pass the theme checks. */
+export function checkItemPage(pluginId: string, page: PluginItemPage<unknown>): void {
+  const { base } = page;
+  if (!BASE.test(base)) fail(pluginId, `invalid page base: ${base}`);
+  if (RESERVED_BASES.has(base)) fail(pluginId, `page base ${base} is a core address`);
+  if (typeof page.view !== "function") fail(pluginId, `page ${base}: view is not a function`);
+  const css = page.css ?? "";
+  checkLook(pluginId, `item-${base}`, page.template, css);
+  if (!page.list) return;
+  const per = page.list.perPage ?? DEFAULT_PER_PAGE;
+  if (!Number.isInteger(per) || per < 1 || per > MAX_PER_PAGE)
+    fail(pluginId, `page ${base}: perPage is 1 to ${MAX_PER_PAGE}`);
+  checkLook(pluginId, `items-${base}`, page.list.template, "");
+}
+
+/** Every content type with public pages, in config order. */
+export const itemPages = (registry: PluginRegistry): ItemPageEntry[] =>
+  registry.flatMap((p) =>
+    p.contentTypes.flatMap((type) => (type.page ? [{ pluginId: p.id, type, page: type.page }] : [])),
+  );
+
+/** Two content types (of one plugin or two) cannot share an address. A start error, never a request. */
+export function checkPageBases(registry: PluginRegistry): void {
+  const seen = new Map<string, string>();
+  for (const { pluginId, type, page } of itemPages(registry)) {
+    const owner = seen.get(page.base);
+    if (owner) fail(pluginId, `page base ${page.base} is already used by ${owner}`);
+    seen.set(page.base, type.id);
+  }
+}
+
+/** The content type whose pages live at `base`. */
+export const findItemPage = (registry: PluginRegistry, base: string): ItemPageEntry | undefined =>
+  itemPages(registry).find((e) => e.page.base === base);

@@ -1,7 +1,14 @@
 // `@pagewell/core/plugins`: the plugin contract (ADR 0029). What `@pagewell/plugin-sdk` re-exports for
 // plugin authors, plus what the server uses to mount plugins. Everything here is semver-covered.
 
-export { type ItemReader, itemReader, PUBLIC_ITEMS_MAX } from "../modules/items/items.public.js";
+export { ITEM_VIEW_READS } from "../modules/items/items.pages.js";
+export {
+  type ItemFilter,
+  type ItemQuery,
+  type ItemReader,
+  itemReader,
+  PUBLIC_ITEMS_MAX,
+} from "../modules/items/items.public.js";
 export {
   getItem,
   ITEMS_LIST_MAX,
@@ -17,6 +24,8 @@ export {
   type ContentType,
   definePlugin,
   type FormStore,
+  type ItemView,
+  type ItemViewCall,
   type JsonAnswer,
   type ParseIssue,
   type Parser,
@@ -30,6 +39,7 @@ export {
   type PluginGuide,
   type PluginHeadDef,
   type PluginHookHandler,
+  type PluginItemPage,
   type PluginJob,
   type PluginMcpTool,
   type PluginPublicForm,
@@ -48,6 +58,7 @@ export type {
   InstalledPublicRoute,
   PluginRegistry,
 } from "./installed.js";
+export { RESERVED_BASES } from "./item-pages.js";
 export { pluginJobs } from "./jobs.js";
 export { checkPluginMigrations, migratePlugins } from "./migrations.js";
 export { createPluginRegistry } from "./registry.js";

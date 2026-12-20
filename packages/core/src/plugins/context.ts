@@ -8,6 +8,7 @@ import type { PluginConfig, PluginContext, PluginDeps, PluginHookHandler } from 
 import { forms } from "./forms.js";
 import { head } from "./head.js";
 import type { InstalledPlugin } from "./installed.js";
+import { checkItemPage } from "./item-pages.js";
 import { jobs } from "./jobs.js";
 import { parseOrThrow } from "./parse.js";
 import { samples } from "./samples.js";
@@ -132,6 +133,7 @@ function contentTypes({ plugin, claim, known }: Collector): PluginContext["conte
       known(def.publish);
       // A person makes things live: the publish permission can never reach the AI.
       if (isAiSafe(def.publish)) fail(plugin.id, `publish permission must not be AI-safe: ${def.publish}`);
+      if (def.page) checkItemPage(plugin.id, def.page as never);
       const type = { id: `${plugin.id}:${def.name}`, ...def };
       plugin.contentTypes.push(type);
       return type;

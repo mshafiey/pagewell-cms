@@ -4,7 +4,7 @@ import type { ShownList } from "./lists.js";
 import { pickedPage } from "./pick-page.js";
 import { platformPieces } from "./platform.js";
 import { type SectionMore, sectionPosts } from "./section-posts.js";
-import { photoOf, sectionsData, withKindFields, withOwnFields } from "./sections.js";
+import { itemFields, photoOf, sectionsData, withKindFields, withOwnFields } from "./sections.js";
 import { postData, siteBase, withoutHtml } from "./site-data.js";
 import type { CardRow, MediaRef, SiteView } from "./types.js";
 
@@ -123,6 +123,44 @@ export function categoryRouteData(
       pages: view.pages.map((p) => ({ n: p.n, url: p.href, current: p.current })),
       ...(view.newerHref && { newer: view.newerHref }),
       ...(view.olderHref && { older: view.olderHref }),
+    },
+  };
+}
+
+/** What a plugin item page or list shows of one item: its address and its view's data. */
+export type ItemInput = { url: string; data: Record<string, unknown> };
+
+const itemOf = (site: SiteView, { url, data }: ItemInput) => {
+  const own = itemFields(data, { media: site.ctx.media, lists: {}, richText: richTextOf(site) });
+  return { ...own, url }; // the server's address wins
+};
+
+/** A plugin item page (ADR 0042): the item as `item`, with the site data. */
+export function itemRouteData(site: SiteView, item: ItemInput & { title: string }) {
+  const data = { ...itemOf(site, item), title: item.title };
+  withOwnFields(data);
+  return { ...siteBase(site), item: data };
+}
+
+/** A plugin item list page: `list` (title, url), `items`, `total` and `pager` (`{{>pw.pager}}`). */
+export function itemListRouteData(
+  site: SiteView,
+  list: { title: string; url: string },
+  items: readonly ItemInput[],
+  total: number,
+  pager: { pages: (Link & { n: number; current: boolean })[]; newerHref?: string; olderHref?: string },
+) {
+  const shown = items.map((i) => itemOf(site, i));
+  withOwnFields(shown);
+  return {
+    ...siteBase(site),
+    list,
+    items: shown,
+    total,
+    pager: {
+      pages: pager.pages.map((p) => ({ n: p.n, url: p.href, current: p.current })),
+      ...(pager.newerHref && { newer: pager.newerHref }),
+      ...(pager.olderHref && { older: pager.olderHref }),
     },
   };
 }

@@ -10,6 +10,7 @@ import { parseOrThrow } from "../../plugins/parse.js";
 import { recordAudit } from "../audit/audit.service.js";
 import { assertMayAddContent } from "../content-guard.js";
 import { emitSiteChanged } from "../site-changed.js";
+import { indexItem } from "./items.search.js";
 
 declare module "../../hooks.js" {
   interface HookEvents {
@@ -121,6 +122,7 @@ export async function publishItem(
     .update(items)
     .set({ published: row.draft, publishedAt: now, updatedBy: actor.userId, updatedAt: now })
     .where(eq(items.id, id));
+  await indexItem(deps.db, type, row, row.draft);
   await changed(deps, actor, type, id, "publish");
   await emitSiteChanged(deps, "content", actor);
   return toItem(await findRow(deps, type, id));
@@ -134,12 +136,13 @@ export async function unpublishItem(
   id: string,
 ): Promise<Item> {
   requirePublisher(actor, type);
-  await findRow(deps, type, id);
+  const row = await findRow(deps, type, id);
   const now = deps.clock.now();
   await deps.db
     .update(items)
     .set({ published: null, publishedAt: null, updatedBy: actor.userId, updatedAt: now })
     .where(eq(items.id, id));
+  await indexItem(deps.db, type, row, null);
   await changed(deps, actor, type, id, "unpublish");
   await emitSiteChanged(deps, "content", actor);
   return toItem(await findRow(deps, type, id));
