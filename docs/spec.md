@@ -202,7 +202,8 @@ clean-words check passes.
       block-data loaders (`load` on a block reads published posts and items when drawn, 6 reads a
       page, ADR 0047); post drafts from plugin data (`createPostDraft`, drafts only, ADR 0048);
       form inboxes (`inbox` on `forms.public`: statuses, core routes, an admin screen, ADR 0050);
-      visitor photos with a form (`photos`: checked, stripped, private plugin storage, ADR 0051).
+      visitor photos with a form (`photos`: checked, stripped, private plugin storage, ADR 0051); plugin fields on posts
+      (`postFields.add`, people save them, `get_post` shows them, ADR 0052).
       Not yet:
       item trash and revisions.
 - [x] P20: `create-pagewell` + `@pagewell/cli` (`dev`, `doctor`, `migrate`, owner reset,

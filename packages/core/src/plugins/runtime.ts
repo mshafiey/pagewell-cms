@@ -65,6 +65,8 @@ export function listPlugins(
       inboxes: on
         ? plugin.inboxes.flatMap(({ permission, ...inbox }) => (may(permission) ? [inbox] : []))
         : [],
+      postFields:
+        on && plugin.postFields ? { label: plugin.postFields.label, fields: plugin.postFields.fields } : null,
     };
   });
 }

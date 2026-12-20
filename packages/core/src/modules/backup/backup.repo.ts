@@ -28,6 +28,7 @@ const EXPORT_PARTS = {
     posts: t.posts,
     post_translations: t.postTranslations,
     post_tags: t.postTags,
+    post_plugin_fields: t.postPluginFields,
     pages: t.pages,
     page_translations: t.pageTranslations,
     form_messages: t.formMessages,
