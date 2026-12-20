@@ -33,6 +33,7 @@ export {
   type PluginMcpTool,
   type PluginPublicForm,
   type PluginPublicRoute,
+  type PluginScreenDef,
   type PluginTheme,
 } from "./contract.js";
 export { FORM_ENTRIES_MAX, listFormEntries, PLUGIN_FORM_MAX_BYTES, purgeFormEntries } from "./forms.js";

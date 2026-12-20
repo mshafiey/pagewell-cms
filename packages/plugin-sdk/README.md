@@ -85,6 +85,15 @@ parsed `fields` in `table`: a `<prefix>_*` table your migration creates with `id
 `ip_hash` and `created_at` columns. Read entries with `listFormEntries(deps, form)`; remove old ones with
 `purgeFormEntries(deps, form, days)` from a weekly job (ADR 0030).
 
+## Schema screens
+
+`ctx.screens.add({ name, label, type, fields: screenFields(MyFields) })` gives one of your content
+types a list and an edit form in the admin panel, at `/apps/<id>/<name>`, with no admin code.
+`screenFields` reads the Zod object: strings become text inputs (longer than 200 characters a text
+box), numbers number inputs, booleans checkboxes, string enums a choice; labels come from
+`.meta({ title })`, `.describe()` or the `labels` argument. Core serves the routes under
+`/screens/<name>/items` with the type's permissions; publishing stays people-only (ADR 0036).
+
 ## Exports
 
 | Export                                                                  | What it does                                             |
@@ -92,6 +101,7 @@ parsed `fields` in `table`: a `<prefix>_*` table your migration creates with `id
 | `definePlugin` and contract types                                       | The plugin definition and what `setup(ctx)` may register |
 | `saveItemDraft`, `publishItem`, `unpublishItem`, `getItem`, `listItems` | Items of the plugin's content types in the core store    |
 | `listFormEntries`                                                       | The newest entries of a visitor form                     |
+| `screenFields`                                                          | The form fields of a schema screen, from a Zod object    |
 | `CORE_VERSION`                                                          | The plugin API version `requires` is checked against     |
 
 ## Exports (`./testing`)

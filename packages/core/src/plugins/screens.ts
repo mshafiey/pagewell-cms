@@ -1,0 +1,99 @@
+import { type Permission, type PluginScreen, PluginScreenSchema } from "@pagewell/schemas";
+import type { Actor } from "../actor.js";
+import {
+  getItem,
+  listItems,
+  publishItem,
+  saveItemDraft,
+  unpublishItem,
+} from "../modules/items/items.service.js";
+import { getSettings } from "../modules/settings/settings.service.js";
+import { requirePermission } from "../permissions/permissions.js";
+import { type Collector, fail, pluginDeps } from "./context.js";
+import type { ContentType, PluginContext, PluginDeps } from "./contract.js";
+import { offPluginRoute, pluginIsOn } from "./state-check.js";
+
+type Call = { body: unknown; params: Record<string, string>; deps: PluginDeps; actor: Actor };
+type ScreenRoute = {
+  method: "GET" | "POST";
+  path: string;
+  permission: Permission;
+  run(call: Call): Promise<unknown>;
+};
+
+/** The list and the form need the site's languages to offer a locale for a new item. */
+async function listAnswer(deps: PluginDeps, actor: Actor, type: ContentType) {
+  const { settings } = await getSettings(deps);
+  return { items: await listItems(deps, actor, type), locales: settings.locales };
+}
+
+/** The five routes of one screen: list, read, save a draft, publish, take off the site. */
+function screenRoutes(name: string, type: ContentType): ScreenRoute[] {
+  const base = `/screens/${name}/items`;
+  const id = (call: Call) => call.params.id ?? "";
+  return [
+    { method: "GET", path: base, permission: type.edit, run: (c) => listAnswer(c.deps, c.actor, type) },
+    {
+      method: "GET",
+      path: `${base}/:id`,
+      permission: type.edit,
+      run: (c) => getItem(c.deps, c.actor, type, id(c)),
+    },
+    // `saveItemDraft` parses the body itself: address strictly, data with the type's own schema.
+    {
+      method: "POST",
+      path: base,
+      permission: type.edit,
+      run: (c) => saveItemDraft(c.deps, c.actor, type, c.body),
+    },
+    {
+      method: "POST",
+      path: `${base}/:id/publish`,
+      permission: type.publish,
+      run: (c) => publishItem(c.deps, c.actor, type, id(c)),
+    },
+    {
+      method: "POST",
+      path: `${base}/:id/unpublish`,
+      permission: type.publish,
+      run: (c) => unpublishItem(c.deps, c.actor, type, id(c)),
+    },
+  ];
+}
+
+/**
+ * `screens.add`: an admin screen for one of the plugin's own content types. Core adds its routes
+ * under `/screens/<name>/items` with the type's permissions and the plugin-on check; the admin
+ * panel draws the list and the form from the field list, so the plugin ships no admin code.
+ */
+export function screens({ plugin, claim }: Collector): PluginContext["screens"] {
+  return {
+    add({ type, ...def }) {
+      const parsed = PluginScreenSchema.safeParse(def);
+      if (!parsed.success) fail(plugin.id, `invalid screen: ${def.name}`);
+      const screen: PluginScreen = parsed.data;
+      if (!plugin.contentTypes.includes(type))
+        fail(plugin.id, `screen ${screen.name}: register its content type first`);
+      const keys = new Set(screen.fields.map((f) => f.key));
+      if (keys.size !== screen.fields.length)
+        fail(plugin.id, `screen ${screen.name}: a field key is used twice`);
+      for (const f of screen.fields) {
+        if ((f.kind === "choice") !== Boolean(f.choices))
+          fail(plugin.id, `screen ${screen.name}: choices go with choice`);
+      }
+      claim(`screen ${screen.name}`);
+      plugin.screens.push(screen);
+      for (const route of screenRoutes(screen.name, type)) {
+        claim(`admin route ${route.method} ${route.path}`);
+        plugin.adminRoutes.push({
+          ...route,
+          async run(call) {
+            if (!(await pluginIsOn(call.deps, plugin.id))) throw offPluginRoute();
+            requirePermission(call.actor, route.permission);
+            return route.run({ ...call, deps: pluginDeps(call.deps) });
+          },
+        });
+      }
+    },
+  };
+}

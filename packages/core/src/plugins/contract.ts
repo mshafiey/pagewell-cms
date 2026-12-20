@@ -1,4 +1,11 @@
-import type { Permission, PluginAbout, PluginAdminExtension, PluginManifest, Theme } from "@pagewell/schemas";
+import type {
+  Permission,
+  PluginAbout,
+  PluginAdminExtension,
+  PluginManifest,
+  PluginScreenField,
+  Theme,
+} from "@pagewell/schemas";
 import type { Actor } from "../actor.js";
 import type { Migration } from "../db/migrate.js";
 import type { SecretFreeConfig, SecretFreeDeps } from "../deps.js";
@@ -151,6 +158,19 @@ export type FormStore<I = unknown> = {
   readonly fields: Parser<I>;
 };
 
+/**
+ * An admin screen for one of the plugin's content types (`screens.add`): a list and an edit form the
+ * admin panel draws from `fields`. `@pagewell/plugin-sdk` makes the fields from a Zod object (`screenFields`).
+ */
+export type PluginScreenDef = {
+  /** `[a-z][a-z0-9-]*`; the admin path is `/apps/<plugin id>/<name>`. */
+  name: string;
+  /** The menu entry. */
+  label: string;
+  type: ContentType;
+  fields: readonly PluginScreenField[];
+};
+
 /** A text the AI can read with `get_guide`. The id starts with `<plugin id>-`. */
 export type PluginGuide = { id: string; title: string; when: string; text: string };
 
@@ -177,6 +197,7 @@ export type PluginContext = {
   themes: { add(def: { name: string; theme: Theme }): PluginTheme };
   jobs: { add(job: PluginJob): void };
   guides: { add(guide: PluginGuide): void };
+  screens: { add(screen: PluginScreenDef): void };
   admin: { extension(extension: PluginAdminExtension): void };
 };
 

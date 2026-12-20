@@ -1,0 +1,123 @@
+import { describe, expect, it } from "vitest";
+import { createTestDeps } from "../testing/index.js";
+import type { PluginContext, PluginDefinition } from "./contract.js";
+import { ai, author, editor, tiny, titled, turnOn } from "./plugins.test-utils.js";
+import { createPluginRegistry } from "./registry.js";
+import { listPlugins } from "./runtime.js";
+
+const FIELDS = [{ key: "title", label: "Title", kind: "text" as const }];
+
+const thing = (ctx: PluginContext, id: string) =>
+  ctx.contentTypes.register({
+    name: "thing",
+    label: "Things",
+    fields: titled,
+    edit: `${id}:edit_draft`,
+    publish: `${id}:publish`,
+  });
+
+const withScreen = (id: string, screen: (ctx: PluginContext) => void): PluginDefinition => ({
+  ...tiny(id),
+  setup: screen,
+});
+
+const [screeny] = createPluginRegistry([
+  withScreen("screeny", (ctx) =>
+    ctx.screens.add({ name: "things", label: "Things", type: thing(ctx, "screeny"), fields: FIELDS }),
+  ),
+]);
+
+const call = async (method: string, path: string, actor = editor, body?: unknown) => {
+  const route = screeny?.adminRoutes.find((r) => r.method === method && r.path === path);
+  if (!route) throw new Error(`no route ${method} ${path}`);
+  return {
+    route,
+    run: (deps: Parameters<typeof route.run>[0]["deps"], params = {}) =>
+      route.run({ body, params, deps, actor }),
+  };
+};
+
+describe("plugin schema screens", () => {
+  it("add a list, read, save, publish and unpublish route with the type's permissions", () => {
+    expect(screeny?.adminRoutes.map((r) => `${r.method} ${r.path} ${r.permission}`)).toEqual([
+      "GET /screens/things/items screeny:edit_draft",
+      "GET /screens/things/items/:id screeny:edit_draft",
+      "POST /screens/things/items screeny:edit_draft",
+      "POST /screens/things/items/:id/publish screeny:publish",
+      "POST /screens/things/items/:id/unpublish screeny:publish",
+    ]);
+  });
+
+  it("are listed for the admin panel only while the plugin is on", () => {
+    const registry = screeny ? [screeny] : [];
+    expect(listPlugins(registry, {})[0]?.screens).toEqual([]);
+    expect(listPlugins(registry, { screeny: "on" })[0]?.screens).toEqual([
+      { name: "things", label: "Things", fields: FIELDS },
+    ]);
+  });
+
+  it("save a draft, list it with the site's languages and publish it", async () => {
+    const t = await createTestDeps();
+    await turnOn(t, "screeny");
+    const save = await call("POST", "/screens/things/items", editor, {
+      locale: "en",
+      slug: "one",
+      data: { title: "One" },
+    });
+    const made = (await save.run(t.deps)) as { id: string; status: string };
+    expect(made.status).toBe("draft");
+    const list = (await (await call("GET", "/screens/things/items")).run(t.deps)) as {
+      items: unknown[];
+      locales: string[];
+    };
+    expect(list.items).toHaveLength(1);
+    expect(list.locales.length).toBeGreaterThan(0);
+    const publish = await call("POST", "/screens/things/items/:id/publish");
+    expect(await publish.run(t.deps, { id: made.id })).toMatchObject({ status: "published" });
+  });
+
+  it("check the plugin is on, the permission and the type's schema", async () => {
+    const t = await createTestDeps();
+    const list = await call("GET", "/screens/things/items", author);
+    await expect(list.run(t.deps)).rejects.toMatchObject({ code: "not_found" });
+    await turnOn(t, "screeny");
+    await expect(list.run(t.deps)).rejects.toMatchObject({ code: "forbidden" });
+    const bad = await call("POST", "/screens/things/items", editor, { locale: "en", slug: "x", data: {} });
+    await expect(bad.run(t.deps)).rejects.toMatchObject({ code: "validation" });
+    const save = await call("POST", "/screens/things/items", ai, {
+      locale: "en",
+      slug: "y",
+      data: { title: "Y" },
+    });
+    const made = (await save.run(t.deps)) as { id: string };
+    const publish = await call("POST", "/screens/things/items/:id/publish", ai);
+    await expect(publish.run(t.deps, { id: made.id })).rejects.toMatchObject({ code: "forbidden" });
+  });
+
+  it("refuse at start a bad screen, another plugin's type, repeated keys and choices without a choice", () => {
+    const make = (screen: (ctx: PluginContext, id: string) => void) => {
+      const id = `bad${Math.random().toString(36).slice(2, 8)}`;
+      return () => createPluginRegistry([withScreen(id, (ctx) => screen(ctx, id))]);
+    };
+    const add =
+      (fields: unknown, name = "things") =>
+      (ctx: PluginContext, id: string) =>
+        ctx.screens.add({ name, label: "Things", type: thing(ctx, id), fields: fields as typeof FIELDS });
+    expect(make(add(FIELDS, "Bad Name"))).toThrow(/invalid screen/);
+    expect(make(add([...FIELDS, ...FIELDS]))).toThrow(/used twice/);
+    expect(make(add([{ key: "a", label: "A", kind: "choice" }]))).toThrow(/choices go with choice/);
+    expect(make(add([{ key: "a", label: "A", kind: "text", choices: ["x"] }]))).toThrow(
+      /choices go with choice/,
+    );
+    const foreign = {
+      id: "other:thing",
+      label: "X",
+      fields: titled,
+      edit: "pages:edit",
+      publish: "pages:publish",
+    };
+    expect(make((ctx) => ctx.screens.add({ name: "x", label: "X", type: foreign, fields: FIELDS }))).toThrow(
+      /register its content type first/,
+    );
+  });
+});

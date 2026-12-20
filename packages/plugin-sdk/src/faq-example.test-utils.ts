@@ -1,13 +1,21 @@
 import { LocaleSchema, plainText, SlugSchema } from "@pagewell/schemas";
 import { z } from "zod";
-import { definePlugin, listFormEntries, publishItem, purgeFormEntries, saveItemDraft } from "./index.js";
+import {
+  definePlugin,
+  listFormEntries,
+  publishItem,
+  purgeFormEntries,
+  saveItemDraft,
+  screenFields,
+} from "./index.js";
 
 // The example plugin of the README: a content type, a public route, admin routes, an MCP draft tool,
-// a page block, a theme, a weekly job and a visitor form whose entries go to the plugin's own table.
+// a schema screen, a page block, a theme, a weekly job and a visitor form whose entries go to the plugin's own table.
 
 const QuestionFields = z.strictObject({
   question: z.string().trim().min(1).max(200),
   answer: z.string().trim().min(1).max(2000),
+  topic: z.enum(["Opening hours", "Delivery", "Other"]).optional(),
 });
 
 /** A small whole theme: each route's template, the frame and its CSS (logical properties only). */
@@ -56,6 +64,13 @@ export const faq = definePlugin({
       fields: QuestionFields,
       edit: "faq:edit_draft",
       publish: "faq:publish",
+    });
+    // The admin panel draws a list and an edit form for it at `/apps/faq/questions`.
+    ctx.screens.add({
+      name: "questions",
+      label: "Questions",
+      type: question,
+      fields: screenFields(QuestionFields),
     });
     ctx.routes.public({
       path: "/questions",

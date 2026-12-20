@@ -1,4 +1,10 @@
-import type { Permission, PluginAbout, PluginAdminExtension, PluginManifest } from "@pagewell/schemas";
+import type {
+  Permission,
+  PluginAbout,
+  PluginAdminExtension,
+  PluginManifest,
+  PluginScreen,
+} from "@pagewell/schemas";
 import type { Actor } from "../actor.js";
 import type { PluginBlockEntry } from "../blocks/plugin-blocks.js";
 import type { Migration } from "../db/migrate.js";
@@ -72,6 +78,7 @@ export type InstalledPlugin = PluginManifest & {
   mcpTools: InstalledMcpTool[];
   guides: PluginGuide[];
   adminExtensions: PluginAdminExtension[];
+  screens: PluginScreen[];
 };
 
 export type PluginRegistry = readonly InstalledPlugin[];
