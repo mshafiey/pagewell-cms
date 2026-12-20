@@ -21,6 +21,8 @@ import type {
   Parser,
   PluginGuide,
   PluginHookHandler,
+  PluginSamplePage,
+  PluginSamplePost,
   PluginTheme,
 } from "./contract.js";
 import type { PluginHeadEntry } from "./head.js";
@@ -104,6 +106,9 @@ export type InstalledPlugin = PluginManifest & {
   /** Admin inboxes of its forms (ADR 0050). */
   inboxes: (PluginInbox & { permission: Permission })[];
   samples: PluginSampleSet[];
+  /** Core pages and posts for the sample site (`samples.pages`, `samples.posts`). */
+  samplePages: PluginSamplePage[];
+  samplePosts: PluginSamplePost[];
   /** Tags for live pages' <head>, once per plugin. */
   head?: PluginHeadEntry;
   /** schema.org data for core posts, once per plugin. */

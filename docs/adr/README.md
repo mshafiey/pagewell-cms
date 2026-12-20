@@ -58,3 +58,4 @@ Each lasting design choice has one short record here (ADR 0001). Copy
 | [0051](0051-visitor-photos-with-plugin-forms.md)            | Visitor photos with plugin forms                              | proposed |
 | [0052](0052-plugin-fields-on-posts.md)                      | Plugin fields on core posts                                   | proposed |
 | [0053](0053-run-a-site-from-a-core-commit.md)               | Run a site from a pinned core commit                          | proposed |
+| [0054](0054-plugin-sample-pages-and-posts.md)               | Plugin sample pages and posts                                 | proposed |

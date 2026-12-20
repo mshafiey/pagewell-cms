@@ -20,7 +20,7 @@ import {
   throwAwaySiteChanges,
   undoSiteChange,
 } from "@pagewell/core";
-import { type PluginRegistry, pluginSamples } from "@pagewell/core/plugins";
+import { NO_PLUGIN_SAMPLES, type PluginRegistry, pluginSamples } from "@pagewell/core/plugins";
 import {
   ChangeSiteInputSchema,
   ExportPartQuerySchema,
@@ -88,9 +88,9 @@ export const siteSetupRoutes: Hono<ServerEnv> = new Hono<ServerEnv>()
     return c.body(null, 204);
   });
 
-/** The sample items of the plugins that are on, loaded with the sample site. */
+/** The sample items, pages and posts of the plugins that are on, loaded with the sample site. */
 async function samplesOf(registry: PluginRegistry, c: Context<ServerEnv>) {
-  if (registry.length === 0) return [];
+  if (registry.length === 0) return NO_PLUGIN_SAMPLES;
   return pluginSamples(registry, (await getSettings(c.get("deps"))).settings.plugins);
 }
 
