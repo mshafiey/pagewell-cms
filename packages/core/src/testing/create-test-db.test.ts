@@ -15,7 +15,7 @@ describe("createTestDb", () => {
     const db = await createTestDb();
     const rows = await db.all<{ name: string }>(sql`SELECT name FROM sqlite_master WHERE type = 'table'`);
     const names = new Set(rows.map((r) => r.name));
-    expect(tables).toHaveLength(43);
+    expect(tables).toHaveLength(44);
     for (const table of tables) expect(names).toContain(getTableConfig(table).name);
     expect(names).toContain("search_index");
     expect(names).toContain("pw_migrations");

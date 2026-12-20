@@ -135,6 +135,20 @@ const post = await findLivePost(deps, "en", "hello"); // undefined for a draft
 
 A post page reads 8 statements: version, settings, post, tags, slugs, menus and the two neighbours.
 
+## Exports (`./plugins`)
+
+The plugin contract, version 2 (ADR 0029). Plugin authors import it through `@pagewell/plugin-sdk`.
+
+| Export                                                                          | What it does                                                                                                  |
+| ------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| `definePlugin`, `PluginDefinition`, `PluginContext`                             | A plugin: manifest, `about`, permissions, Zod settings, own `migrations` and `setup(ctx)` that only registers |
+| `createPluginRegistry(defs)`                                                    | Start-time checks (manifest, version, names, permissions, migrations) and the guarded routes, tools and hooks |
+| `migratePlugins(db, registry)`                                                  | Applies the plugins' own migrations after core, each in its own scope; only `<prefix>_*` names                |
+| `saveItemDraft`, `publishItem`, `unpublishItem`, `getItem`, `listItems`         | The generic item store for content types: drafts for people and the AI, publishing for people only            |
+| `itemReader(db)`                                                                | Published copies of items for public routes, never drafts                                                     |
+| `attachPluginHooks`, `listPlugins`, `pluginTools`, `pluginGuides`, `matchRoute` | What the server uses to mount plugins                                                                         |
+| `CORE_VERSION`, `satisfiesCaret`                                                | The plugin API version a plugin's `requires` caret range is checked against                                   |
+
 ## Exports (`./sandbox`)
 
 The sample sites as plain data (`SAMPLES`, `SAMPLE_BUSINESS`, the `Sample*` types and the

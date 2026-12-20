@@ -31,6 +31,7 @@ const EXPORT_PARTS = {
     pages: t.pages,
     page_translations: t.pageTranslations,
     form_messages: t.formMessages,
+    items: t.items,
   },
   media: {
     media: t.media,

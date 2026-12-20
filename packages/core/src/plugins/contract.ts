@@ -1,0 +1,120 @@
+import type { Permission, PluginAbout, PluginAdminExtension, PluginManifest } from "@pagewell/schemas";
+import type { Actor } from "../actor.js";
+import type { Migration } from "../db/migrate.js";
+import type { Deps } from "../deps.js";
+import type { HookEvents } from "../hooks.js";
+import type { ItemReader } from "../modules/items/items.public.js";
+import type { PluginPermission } from "../permissions/permissions.js";
+import type { PublicDeps } from "../public/public-deps.js";
+
+// The plugin contract, version 2 (ADR 0029). Types and `definePlugin` only; the registry enforces the rules.
+
+/** One parse problem: where, and why (never the value). */
+export type ParseIssue = { path: readonly PropertyKey[]; message: string };
+
+/** Anything with Zod's `safeParse`; the handler gets the parsed value. */
+export type Parser<T = unknown> = {
+  safeParse(
+    value: unknown,
+  ): { success: true; data: T } | { success: false; error?: { issues: readonly ParseIssue[] } };
+};
+
+/** JSON the server sends back as is. Plugins never answer HTML: visitors see what themes draw. */
+export type JsonAnswer = unknown;
+
+/** Served at `/api/admin/plugins/<id><path>` after the session, the origin check and `permission`. */
+export type PluginAdminRoute<I = unknown> = {
+  method: "GET" | "POST" | "PUT" | "DELETE";
+  /** `/entries` or `/entries/:id`: plain segments and `:params` only. */
+  path: string;
+  permission: Permission;
+  /** Schema of the JSON body (not for GET). A body that does not parse is a 400 before the handler. */
+  input?: Parser<I>;
+  handler(call: { input: I; params: Record<string, string>; deps: Deps; actor: Actor }): Promise<JsonAnswer>;
+};
+
+/**
+ * A read for visitors at `/api/public/plugins/<id><path>` (GET only). It gets the published-only
+ * reader, never the database: public answers come from published rows only (ADR 0008).
+ * `null` is a 404.
+ */
+export type PluginPublicRoute = {
+  path: string;
+  handler(call: {
+    params: Record<string, string>;
+    query: URLSearchParams;
+    read: ItemReader;
+    deps: Pick<PublicDeps, "clock" | "config" | "log">;
+  }): Promise<JsonAnswer | null>;
+};
+
+/** An MCP tool, named `<prefix>_<name>` for clients. `permission` must be AI-safe (drafts only, ADR 0007). */
+export type PluginMcpTool<I = unknown> = {
+  /** `[a-z][a-z0-9_]*`. */
+  name: string;
+  description: string;
+  /** Only reads: AI apps may call it without asking the person each time. */
+  readOnly?: boolean;
+  input: Parser<I>;
+  permission: Permission;
+  handler(input: I, call: { deps: Deps; actor: Actor }): Promise<unknown>;
+};
+
+/** A content type kept in the core item store: one draft → publish workflow for every type. */
+export type PluginContentTypeDef<T> = {
+  /** `[a-z][a-z0-9-]*`; the type id is `<plugin id>:<name>`. */
+  name: string;
+  label: string;
+  /** Schema of an item's data, checked on every draft save. */
+  fields: Parser<T>;
+  /** Who may read and edit drafts. May be AI-safe. */
+  edit: Permission;
+  /** Who may publish and unpublish. Never AI-safe: a person makes things live. */
+  publish: Permission;
+};
+
+/** What `contentTypes.register` returns: pass it to the item services and the reader. */
+export type ContentType<T = unknown> = {
+  readonly id: string;
+  readonly label: string;
+  readonly fields: Parser<T>;
+  readonly edit: Permission;
+  readonly publish: Permission;
+};
+
+/** A text the AI can read with `get_guide`. The id starts with `<plugin id>-`. */
+export type PluginGuide = { id: string; title: string; when: string; text: string };
+
+export type PluginHookHandler<P> = (payload: P, deps: Deps) => void | Promise<void>;
+
+/** What `setup` may register. Collected once at start; nothing here runs per request. */
+export type PluginContext = {
+  hooks: {
+    /** Runs on each request's bus, only while the plugin is on; a slow or failing handler never breaks a save. */
+    on<K extends keyof HookEvents & string>(event: K, handler: PluginHookHandler<HookEvents[K]>): void;
+  };
+  routes: {
+    admin<I>(route: PluginAdminRoute<I>): void;
+    public(route: PluginPublicRoute): void;
+  };
+  contentTypes: { register<T>(def: PluginContentTypeDef<T>): ContentType<T> };
+  mcp: { tool<I>(tool: PluginMcpTool<I>): void };
+  guides: { add(guide: PluginGuide): void };
+  admin: { extension(extension: PluginAdminExtension): void };
+};
+
+export type PluginDefinition = PluginManifest & {
+  /** The words on the Apps screen. */
+  about: PluginAbout;
+  /** New permissions and the built-in roles that get them. Resource = the plugin prefix. */
+  permissions: readonly PluginPermission[];
+  /** Zod schema of the plugin's own settings (`settings.pluginSettings.<id>`). */
+  settings?: Parser;
+  /** The plugin's own tables, for private data. Every object name starts with `<prefix>_`. */
+  migrations?: readonly Migration[];
+  /** Called once at start, also for plugins that are off. Registers only, no I/O. */
+  setup(ctx: PluginContext): void;
+};
+
+/** Gives a plugin file the contract's types. The checks run in `createPluginRegistry`. */
+export const definePlugin = (definition: PluginDefinition): PluginDefinition => definition;

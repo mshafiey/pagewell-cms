@@ -33,3 +33,4 @@ Each lasting design choice has one short record here (ADR 0001). Copy
 | [0026](0026-http-security-review-fixes.md)                  | HTTP security review: site origin, caller address, plain http | proposed |
 | [0027](0027-node-adapter-and-outgoing-fetch.md)             | Node adapter and the outgoing-fetch port                      | proposed |
 | [0028](0028-admin-app-build-and-serving.md)                 | The admin app: how it is built and served                     | proposed |
+| [0029](0029-plugin-contract-v2-and-item-store.md)           | Plugin contract v2 and the generic item store                 | proposed |

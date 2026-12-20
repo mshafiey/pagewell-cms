@@ -19,6 +19,8 @@
     { "path": "packages/knowledge" },
     { "path": "packages/mcp" },
     { "path": "packages/server" },
-    { "path": "packages/adapter-node" }
+    { "path": "packages/adapter-node" },
+    { "path": "packages/plugin-sdk" },
+    { "path": "plugins/analytics" }
   ]
 }

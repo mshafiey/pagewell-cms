@@ -8,6 +8,7 @@ export * from "./brand.js";
 export * from "./business.js";
 export * from "./common.js";
 export * from "./embed.js";
+export * from "./item.js";
 export * from "./json-schema.js";
 export * from "./list.js";
 export * from "./mcp.js";

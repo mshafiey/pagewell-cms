@@ -1,0 +1,78 @@
+import { PluginAboutSchema, PluginManifestSchema } from "@pagewell/schemas";
+import { registerPermissions } from "../permissions/permissions.js";
+import { CORE_PERMISSIONS } from "../permissions/roles.js";
+import { context, fail, pluginPrefix } from "./context.js";
+import type { PluginDefinition } from "./contract.js";
+import type { InstalledPlugin, PluginRegistry } from "./installed.js";
+import { checkPluginMigrations } from "./migrations.js";
+import { CORE_VERSION, satisfiesCaret } from "./version.js";
+
+/** Runs `setup` once and keeps what it registered. After that the context is closed. */
+function install(def: PluginDefinition): InstalledPlugin {
+  const { id, version, requires, plan, settings, about } = def;
+  const plugin: InstalledPlugin = {
+    ...{ id, version, requires, plan, about, migrations: def.migrations ?? [] },
+    ...(settings && { settings }),
+    hooks: [],
+    adminRoutes: [],
+    publicRoutes: [],
+    contentTypes: [],
+    mcpTools: [],
+    guides: [],
+    adminExtensions: [],
+  };
+  const permissions = new Set<string>([...CORE_PERMISSIONS, ...def.permissions.map((p) => p.permission)]);
+  const seen = new Set<string>();
+  let open = true;
+  def.setup(
+    context({
+      plugin,
+      claim(key) {
+        if (!open) fail(id, "register only inside setup()");
+        if (key && seen.has(key)) fail(id, `registered twice: ${key}`);
+        if (key) seen.add(key);
+      },
+      known(permission) {
+        if (!permissions.has(permission)) fail(id, `unknown permission: ${permission}`);
+      },
+    }),
+  );
+  open = false;
+  return plugin;
+}
+
+function checkManifest(def: PluginDefinition, prefixes: readonly string[], coreVersion: string): string {
+  if (!PluginManifestSchema.safeParse(def).success) fail(String(def.id), "invalid manifest");
+  if (!PluginAboutSchema.safeParse(def.about).success) fail(def.id, "invalid about (name, what, adds, icon)");
+  const prefix = pluginPrefix(def.id);
+  // The same id twice, or `news` next to `news-x`: both could own `news_x_*` permissions, tables and tools.
+  const clash = prefixes.find((p) => `${p}_`.startsWith(`${prefix}_`) || `${prefix}_`.startsWith(`${p}_`));
+  if (clash) fail(def.id, `name clashes with installed plugin prefix ${clash}`);
+  if (!satisfiesCaret(coreVersion, def.requires))
+    fail(def.id, `needs core ${def.requires}, this is ${coreVersion}`);
+  for (const { permission } of def.permissions) {
+    const resource = permission.split(":")[0] ?? "";
+    if (resource !== prefix && !resource.startsWith(`${prefix}_`)) {
+      fail(def.id, `permission must start with ${prefix}: ${permission}`);
+    }
+  }
+  checkPluginMigrations(def.id, def.migrations ?? []);
+  return prefix;
+}
+
+/**
+ * Checks and installs the plugins of the app's config, in config order. Call once at start: it adds
+ * the plugins' permissions to the global list, so a bad plugin fails the start (and CI), never a
+ * request. Installing is not enabling: a plugin stays off until an owner turns it on.
+ */
+export function createPluginRegistry(
+  definitions: readonly PluginDefinition[],
+  coreVersion = CORE_VERSION,
+): PluginRegistry {
+  const prefixes: string[] = [];
+  return definitions.map((def) => {
+    prefixes.push(checkManifest(def, prefixes, coreVersion));
+    registerPermissions(def.permissions);
+    return install(def);
+  });
+}
