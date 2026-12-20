@@ -189,7 +189,7 @@ export type PluginBlock<T = unknown> = {
   /** CSS for the template: logical properties only (`margin-inline-start`, `text-align: start`). */
   css?: string;
   /**
-   * Reads published content when a page with the section is drawn (ADR 0045), e.g. the newest posts of
+   * Reads published content when a page with the section is drawn (ADR 0046), e.g. the newest posts of
    * the section's category. Its result joins the section's fields with the rules of an item view (text
    * escaped, links checked, a `mediaId` gets its `photo`). All loaders of a page share
    * `BLOCK_LOAD_READS` reads; a loader that fails or reads too much leaves the section its own fields.

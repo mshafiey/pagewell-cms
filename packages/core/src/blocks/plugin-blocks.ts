@@ -24,7 +24,7 @@ export type PluginBlockEntry = {
   /** The theme part `section-<kind>.html` a theme gets unless it has its own. */
   template: string;
   css: string;
-  /** Reads published content when the section is drawn (ADR 0045). */
+  /** Reads published content when the section is drawn (ADR 0046). */
   load?: (call: BlockLoadCall<unknown>) => Promise<unknown>;
   /** One line for the AI: the fields the loader adds to the section. Set with `load`. */
   adds?: string;

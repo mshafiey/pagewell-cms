@@ -1,4 +1,4 @@
-# 0045 Block-data loaders
+# 0046 Block-data loaders
 
 - Status: proposed
 - Date: 2026-12-20
