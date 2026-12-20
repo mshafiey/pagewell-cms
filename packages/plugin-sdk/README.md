@@ -53,7 +53,7 @@ export const faq = definePlugin({
 });
 ```
 
-The full example with an admin publish route, a guide and a page block is
+The full example with an admin publish route, a guide, a page block and a theme is
 `src/faq-example.test-utils.ts`.
 
 ## Page blocks
@@ -62,6 +62,12 @@ The full example with an admin publish route, a guide and a page block is
 can hold. `fields` checks its data on every page save; `template` (theme syntax) and `css` (logical
 properties only) draw it unless the site's theme has its own `section-<kind>.html`. While the plugin is
 off, its sections show nothing (ADR 0031).
+
+## Themes
+
+`ctx.themes.add({ name, theme })` ships a whole theme, checked at start like any theme (logical CSS
+properties only). Core serves `POST /api/admin/plugins/<id>/themes/<name>`, which puts it in the site
+preview; a person makes it live with Apply (ADR 0032).
 
 ## Exports
 

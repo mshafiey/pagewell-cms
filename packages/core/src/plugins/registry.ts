@@ -19,6 +19,7 @@ function install(def: PluginDefinition): InstalledPlugin {
     publicRoutes: [],
     contentTypes: [],
     blocks: [],
+    themes: [],
     mcpTools: [],
     guides: [],
     adminExtensions: [],

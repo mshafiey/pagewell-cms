@@ -7,6 +7,7 @@ import type { PluginConfig, PluginContext, PluginDeps, PluginHookHandler } from 
 import type { InstalledPlugin } from "./installed.js";
 import { parseOrThrow } from "./parse.js";
 import { offPluginRoute, pluginIsOn, pluginIsOnForVisitors } from "./state-check.js";
+import { themes } from "./themes.js";
 
 const METHODS = new Set(["GET", "POST", "PUT", "DELETE"]);
 const ROUTE_PATH = /^(\/:?[a-z][a-zA-Z0-9-]*){1,6}$/;
@@ -135,6 +136,7 @@ export function context(c: Collector): PluginContext {
     contentTypes: contentTypes(c),
     mcp: mcp(c),
     blocks: blocks(c),
+    themes: themes(c),
     guides: {
       add(guide) {
         // Guide ids are lowercase letters and hyphens (the `get_guide` input); core checks the rest.

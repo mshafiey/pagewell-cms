@@ -3,12 +3,26 @@ import { z } from "zod";
 import { definePlugin, publishItem, saveItemDraft } from "./index.js";
 
 // The example plugin of the README: a content type, a public route, an admin route, an MCP draft tool
-// and a page block.
+// a page block and a theme.
 
 const QuestionFields = z.strictObject({
   question: z.string().trim().min(1).max(200),
   answer: z.string().trim().min(1).max(2000),
 });
+
+/** A small whole theme: each route's template, the frame and its CSS (logical properties only). */
+const PLAIN_THEME = {
+  name: "Plain questions",
+  files: {
+    "layout.html": `<header class="top">{{>pw.logo}}</header><main id="main">{{>body}}</main>`,
+    "page.html": `<article><h1>{{page.title}}</h1>{{#page.sections}}{{>section}}{{/page.sections}}</article>`,
+    "post.html": `<article><h1>{{post.title}}</h1>{{post.bodyHtml}}</article>`,
+    "category.html": `<h1>{{category.name}}</h1>`,
+    "search.html": `{{>pw.search}}`,
+    "not-found.html": `<h1>{{words.notFound}}</h1>`,
+    "theme.css": ".top { padding-inline-start: 1rem; text-align: start; }",
+  },
+};
 
 const DraftInput = z.strictObject({ locale: LocaleSchema, slug: SlugSchema, ...QuestionFields.shape });
 
@@ -66,6 +80,8 @@ export const faq = definePlugin({
       template: `<section class="faq-ask-us"><h2>{{heading}}</h2></section>`,
       css: ".faq-ask-us { padding-block: 2rem; text-align: start; }",
     });
+    // `POST /api/admin/plugins/faq/themes/plain` puts it in the site preview; Apply makes it live.
+    ctx.themes.add({ name: "plain", theme: PLAIN_THEME });
     ctx.guides.add({
       id: "faq-writing",
       title: "Writing questions and answers",
