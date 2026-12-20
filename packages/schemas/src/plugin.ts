@@ -39,6 +39,30 @@ export const PluginAdminExtensionSchema = z.object({
 export type PluginAdminExtension = z.infer<typeof PluginAdminExtensionSchema>;
 
 /**
+ * One input of a schema screen's edit form: `text` (one line), `textarea`, `number`, `checkbox`, or
+ * `choice` (one of `choices`). The plugin's Zod schema still checks every save; this only draws the form.
+ */
+export const PluginScreenFieldSchema = z.strictObject({
+  key: z.string().regex(/^[a-zA-Z][a-zA-Z0-9]{0,39}$/, "Invalid field key"),
+  label: requiredText(60),
+  kind: z.enum(["text", "textarea", "number", "checkbox", "choice"]),
+  choices: z.array(requiredText(60)).min(1).max(30).optional(),
+  maxLength: z.number().int().positive().max(100_000).optional(),
+});
+export type PluginScreenField = z.infer<typeof PluginScreenFieldSchema>;
+
+/**
+ * An admin screen drawn from a plugin content type: a list of its items and an edit form. The admin
+ * panel draws every screen the same way, so a plugin ships no admin code for it.
+ */
+export const PluginScreenSchema = z.strictObject({
+  name: z.string().regex(/^[a-z][a-z0-9-]{0,30}$/, "Invalid screen name"),
+  label: requiredText(40),
+  fields: z.array(PluginScreenFieldSchema).min(1).max(30),
+});
+export type PluginScreen = z.infer<typeof PluginScreenSchema>;
+
+/**
  * What the owner reads on the Apps screen: a plain name, one "What is this?" sentence, what
  * the app adds to the site or the admin, an icon name and, when it has one, the admin path of its own screen.
  */
@@ -58,7 +82,7 @@ export const PluginAboutSchema = z.strictObject({
 });
 export type PluginAbout = z.infer<typeof PluginAboutSchema>;
 
-/** One plugin this site may have, as the admin panel sees it. `admin` is empty while the plugin is off. */
+/** One plugin this site may have, as the admin panel sees it. `admin` and `screens` are empty while the plugin is off. */
 export const PluginInfoSchema = z.object({
   id: PluginIdSchema,
   about: PluginAboutSchema,
@@ -66,5 +90,7 @@ export const PluginInfoSchema = z.object({
   plan: PluginPlanSchema,
   status: PluginStatusSchema,
   admin: z.array(PluginAdminExtensionSchema),
+  /** Schema screens; empty while the plugin is off. */
+  screens: z.array(PluginScreenSchema),
 });
 export type PluginInfo = z.infer<typeof PluginInfoSchema>;

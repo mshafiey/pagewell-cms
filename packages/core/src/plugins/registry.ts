@@ -25,6 +25,7 @@ function install(def: PluginDefinition): InstalledPlugin {
     mcpTools: [],
     guides: [],
     adminExtensions: [],
+    screens: [],
   };
   const permissions = new Set<string>([...CORE_PERMISSIONS, ...def.permissions.map((p) => p.permission)]);
   const seen = new Set<string>();

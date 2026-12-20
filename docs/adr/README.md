@@ -40,3 +40,4 @@ Each lasting design choice has one short record here (ADR 0001). Copy
 | [0033](0033-plugin-jobs.md)                                 | Plugin jobs                                                   | proposed |
 | [0034](0034-project-config-and-cli.md)                      | Project config and the pagewell command                       | proposed |
 | [0035](0035-cloudflare-adapter.md)                          | The Cloudflare adapter                                        | proposed |
+| [0036](0036-plugin-schema-screens.md)                       | Plugin schema screens                                         | proposed |

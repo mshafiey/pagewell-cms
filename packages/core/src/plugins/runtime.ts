@@ -42,7 +42,7 @@ export function attachPluginHooks(registry: PluginRegistry, deps: Deps): void {
   }
 }
 
-/** Every installed plugin with its status, for the Apps screen. An off plugin shows no admin pages. */
+/** Every installed plugin with its status, for the Apps screen. An off plugin shows no admin pages or screens. */
 export function listPlugins(registry: PluginRegistry, state: PluginState): PluginInfo[] {
   return registry.map((plugin) => {
     const on = isPluginOn(state, plugin.id);
@@ -53,6 +53,7 @@ export function listPlugins(registry: PluginRegistry, state: PluginState): Plugi
       plan: plugin.plan,
       status: (on && state[plugin.id]) || "off",
       admin: on ? plugin.adminExtensions : [],
+      screens: on ? plugin.screens : [],
     };
   });
 }

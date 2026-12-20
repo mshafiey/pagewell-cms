@@ -26,9 +26,11 @@ export {
   type PluginPermission,
   type PluginPublicForm,
   type PluginPublicRoute,
+  type PluginScreenDef,
   type PluginTheme,
   publishItem,
   purgeFormEntries,
   saveItemDraft,
   unpublishItem,
 } from "@pagewell/core/plugins";
+export { type JsonSchemaSource, screenFields } from "./screen-fields.js";
