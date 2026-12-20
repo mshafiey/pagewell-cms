@@ -28,6 +28,7 @@ export {
   type PluginDeps,
   type PluginGuide,
   type PluginHookHandler,
+  type PluginJob,
   type PluginMcpTool,
   type PluginPublicRoute,
   type PluginTheme,
@@ -39,6 +40,7 @@ export type {
   InstalledPublicRoute,
   PluginRegistry,
 } from "./installed.js";
+export { pluginJobs } from "./jobs.js";
 export { checkPluginMigrations, migratePlugins } from "./migrations.js";
 export { createPluginRegistry } from "./registry.js";
 export {

@@ -20,6 +20,7 @@ function install(def: PluginDefinition): InstalledPlugin {
     contentTypes: [],
     blocks: [],
     themes: [],
+    jobs: [],
     mcpTools: [],
     guides: [],
     adminExtensions: [],

@@ -48,6 +48,11 @@ describe("the example plugin", () => {
     expect(done.step).toBeTruthy();
   });
 
+  it("runs its weekly job while on", async () => {
+    expect(t.plugin.jobs.map((j) => `${j.name} (${j.every})`)).toEqual(["faq: weekly-note (week)"]);
+    expect(await t.job("weekly-note")).toBe("noted");
+  });
+
   it("the AI cannot publish, even through the plugin's own route", async () => {
     const made = (await t.tool("faq_create_question_draft", draft)) as { id: string };
     const ai = aiAs("owner");
@@ -69,9 +74,10 @@ describe("the example plugin", () => {
 });
 
 describe("a plugin that is off", () => {
-  it("has no routes and its tools refuse", async () => {
+  it("has no routes, its tools refuse and its jobs do nothing", async () => {
     const t = await testPlugin(faq);
     await expect(t.visit("/questions", { locale: "en" })).rejects.toMatchObject({ code: "not_found" });
     await expect(t.tool("faq_create_question_draft", draft)).rejects.toThrow(/is off/);
+    expect(await t.job("weekly-note")).toBe("off");
   });
 });

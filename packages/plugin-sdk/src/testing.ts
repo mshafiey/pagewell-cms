@@ -37,6 +37,8 @@ export type PluginTest = TestDeps & {
   admin(method: string, path: string, call: AdminCall): Promise<unknown>;
   /** Calls a public route by path below `/api/public/plugins/<id>`, as a visitor; `null` is a 404. */
   visit(path: string, query?: Record<string, string>): Promise<unknown>;
+  /** Runs one of the plugin's jobs by its name, as the jobs runner does (an off plugin's job answers "off"). */
+  job(name: string): Promise<unknown>;
   /** Calls an MCP tool by the name clients see (`<prefix>_<name>`). */
   tool(name: string, input: unknown, actor?: Actor): Promise<unknown>;
 };
@@ -82,6 +84,10 @@ export async function testPlugin(definition: PluginDefinition): Promise<PluginTe
       const { db, clock, ids, config, log } = t.deps;
       const deps = { db, clock, ids, config, log };
       return found.route.run({ params: found.params, query: new URLSearchParams(query), deps });
+    },
+    async job(name) {
+      const job = plugin.jobs.find((j) => j.name === `${plugin.id}: ${name}`) ?? missing(`job ${name}`);
+      return job.run(t.deps);
     },
     async tool(name, input, actor = aiAs()) {
       const tool = plugin.mcpTools.find((x) => x.name === name) ?? missing(`tool ${name}`);
