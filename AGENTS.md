@@ -52,6 +52,9 @@ command. Never publish to npm; releases run only in GitHub Actions.
 - `pnpm check` is green and new code has tests.
 - A changeset exists if a published package changed.
 - An ADR exists if a decision was made (`docs/adr/0000-template.md`, next free number).
+- **The AI knows about it.** Anything new (block, field, content type, setting, form, theme,
+  route the owner uses) is visible to the AI through the MCP tools and the guides in
+  `@pagewell/knowledge`. Update them in the same PR, or say in the PR why the AI needs nothing.
 - The PR follows `CONTRIBUTING.md`: one topic, Conventional Commit title, template filled in.
 
 ## Code style

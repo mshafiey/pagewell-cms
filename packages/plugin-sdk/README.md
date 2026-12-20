@@ -185,4 +185,8 @@ guards as the server: `turnOn()`, `admin(method, path, { actor, body })`, `visit
   `<prefix>_<name>`, content types `<id>:<name>`, guides `<id>-*` (prefix = id with `-` as `_`).
 - MCP tools use an AI-safe permission (drafts only). A content type's `publish` permission is
   never AI-safe. Handlers answer JSON; visitors' routes read published items only.
+- **The AI must know every feature.** Pagewell is MCP-first: each thing a plugin adds must be
+  visible to the AI. Blocks give `description` and `sample` (ADR 0044); content types, settings
+  and forms give labels the AI reads; anything else the owner's AI should use gets an MCP tool or a
+  guide (`<id>-*`). When you add or change a feature, update these in the same change.
 - `setup` only registers. A new plugin is off until an owner turns it on.

@@ -15,4 +15,5 @@ Refs: #<!-- issue -->, ADR <!-- number, if a decision was made -->
 - [ ] Tests added or changed for new behavior
 - [ ] Changeset added, or no published package changed
 - [ ] Docs and ADRs updated where needed
+- [ ] The AI can see it: MCP tools or guides updated, or the PR says why not needed
 - [ ] No secrets, no personal data, no real customer content

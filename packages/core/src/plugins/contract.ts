@@ -281,7 +281,12 @@ export type PluginGuide = { id: string; title: string; when: string; text: strin
 
 export type PluginHookHandler<P> = (payload: P, deps: PluginDeps) => void | Promise<void>;
 
-/** What `setup` may register. Collected once at start; nothing here runs per request. */
+/**
+ * What `setup` may register. Collected once at start; nothing here runs per request.
+ * Rule: Pagewell is MCP-first, so everything a plugin adds must be visible to the AI (block
+ * `description` and `sample`, labels, MCP tools or guides). A new extension point here must also
+ * show what it adds in the MCP tools or `@pagewell/knowledge` (ADR 0044).
+ */
 export type PluginContext = {
   hooks: {
     /** Runs on each request's bus, only while the plugin is on; a slow or failing handler never breaks a save. */
