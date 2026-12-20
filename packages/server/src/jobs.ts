@@ -27,10 +27,20 @@ type Job = [name: string, run: (deps: Deps) => Promise<unknown>];
 const ofPlugins = (plugins: PluginRegistry, every: "run" | "week"): Job[] =>
   pluginJobs(plugins, every).map((job): Job => [job.name, (deps) => job.run(deps)]);
 
-/** Every run: due posts and pages go live (one query when none is due), then the search index catches up. */
-const FREQUENT: readonly Job[] = [
+/**
+ * Every run: due posts and pages go live (one query when none is due), then the search index catches
+ * up, plugin items included (every registered content type, so a plugin turned on again is ready).
+ */
+const frequent = (plugins: PluginRegistry): Job[] => [
   ["publish due content", publishDueContent],
-  ["rebuild search index", rebuildSearchIndex],
+  [
+    "rebuild search index",
+    (deps) =>
+      rebuildSearchIndex(
+        deps,
+        plugins.flatMap((p) => p.contentTypes),
+      ),
+  ],
 ];
 
 /** Once a week: the backup first, then the clean-ups, each on its own (one failing leaves the others). */
@@ -69,7 +79,7 @@ export async function runJobs(platform: Platform, plugins: PluginRegistry = []):
   registerSearchIndex(deps);
   registerSiteVersion(deps);
   const report: JobsReport = { ran: [], failed: [] };
-  await runAll(deps, [...FREQUENT, ...ofPlugins(plugins, "run")], report);
+  await runAll(deps, [...frequent(plugins), ...ofPlugins(plugins, "run")], report);
   if ((await platform.kv.get(WEEKLY_KEY)) !== null) return report;
   const before = report.failed.length;
   await runAll(deps, WEEKLY, report);
