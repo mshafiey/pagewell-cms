@@ -11,6 +11,7 @@ export {
   unpublishItem,
 } from "../modules/items/items.service.js";
 export type { PluginPermission } from "../permissions/permissions.js";
+export { themeWithBlocks } from "./blocks.js";
 export { pluginPrefix } from "./context.js";
 export {
   type ContentType,
@@ -19,6 +20,7 @@ export {
   type ParseIssue,
   type Parser,
   type PluginAdminRoute,
+  type PluginBlock,
   type PluginConfig,
   type PluginContentTypeDef,
   type PluginContext,

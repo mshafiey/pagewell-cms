@@ -1,5 +1,6 @@
 import type { Permission, PluginAbout, PluginAdminExtension, PluginManifest } from "@pagewell/schemas";
 import type { Actor } from "../actor.js";
+import type { PluginBlockEntry } from "../blocks/plugin-blocks.js";
 import type { Migration } from "../db/migrate.js";
 import type { Deps } from "../deps.js";
 import type { HookEvents } from "../hooks.js";
@@ -43,6 +44,7 @@ export type InstalledPlugin = PluginManifest & {
   adminRoutes: InstalledAdminRoute[];
   publicRoutes: InstalledPublicRoute[];
   contentTypes: ContentType[];
+  blocks: PluginBlockEntry[];
   mcpTools: InstalledMcpTool[];
   guides: PluginGuide[];
   adminExtensions: PluginAdminExtension[];

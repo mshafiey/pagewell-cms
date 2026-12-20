@@ -53,7 +53,15 @@ export const faq = definePlugin({
 });
 ```
 
-The full example with an admin publish route and a guide is `src/faq-example.test-utils.ts`.
+The full example with an admin publish route, a guide and a page block is
+`src/faq-example.test-utils.ts`.
+
+## Page blocks
+
+`ctx.blocks.add({ name, label, fields, template, css })` adds a section kind `<id>-<name>` that pages
+can hold. `fields` checks its data on every page save; `template` (theme syntax) and `css` (logical
+properties only) draw it unless the site's theme has its own `section-<kind>.html`. While the plugin is
+off, its sections show nothing (ADR 0031).
 
 ## Exports
 

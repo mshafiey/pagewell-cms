@@ -93,6 +93,22 @@ export type ContentType<T = unknown> = {
   readonly publish: Permission;
 };
 
+/**
+ * A page block (a section kind) the page designer and the AI can add, as `<plugin id>-<name>`.
+ * Its data is checked by `fields` on every page save. The theme draws it with its own
+ * `section-<kind>.html` if it has one, else with `template`. While the plugin is off, it shows nothing.
+ */
+export type PluginBlock<T = unknown> = {
+  /** `[a-z][a-z0-9-]*`; the block type is `<plugin id>-<name>`. */
+  name: string;
+  label: string;
+  fields: Parser<T>;
+  /** A theme template (the theme engine's syntax), drawn with the section's fields. */
+  template: string;
+  /** CSS for the template: logical properties only (`margin-inline-start`, `text-align: start`). */
+  css?: string;
+};
+
 /** A text the AI can read with `get_guide`. The id starts with `<plugin id>-`. */
 export type PluginGuide = { id: string; title: string; when: string; text: string };
 
@@ -110,6 +126,7 @@ export type PluginContext = {
   };
   contentTypes: { register<T>(def: PluginContentTypeDef<T>): ContentType<T> };
   mcp: { tool<I>(tool: PluginMcpTool<I>): void };
+  blocks: { add<T>(block: PluginBlock<T>): void };
   guides: { add(guide: PluginGuide): void };
   admin: { extension(extension: PluginAdminExtension): void };
 };

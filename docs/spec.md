@@ -184,6 +184,10 @@ clean-words check passes.
       `<prefix>_*` tables; guards wrapped by the registry; `@pagewell/plugin-sdk/testing`.
       `@pagewell/server` mounts them at `/api/admin/plugins/<id>` and `/api/public/plugins/<id>`,
       with plugin MCP tools, guides and hooks; adapter-node applies plugin migrations at start.
+- [ ] P19B: Plugin extension points for business repos — done when: an example plugin uses each
+      point, with SDK tests green. In order, one small PR each: public forms (ADR 0030), blocks
+      (ADR 0031), themes, jobs; then schema screens and samples.
+      Done: blocks (`blocks.add`, drawn by the theme while the plugin is on).
 - [ ] P20: `create-pagewell` + `@pagewell/cli` (`dev`, `doctor`, `migrate`, owner reset,
       jobs run) — done when: a generated project starts with `npm run dev`; `doctor` prints
       only "set" or "missing"; first `0.x` release.

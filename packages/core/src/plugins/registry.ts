@@ -1,4 +1,5 @@
 import { PluginAboutSchema, PluginManifestSchema } from "@pagewell/schemas";
+import { registerPluginBlocks } from "../blocks/plugin-blocks.js";
 import { registerPermissions } from "../permissions/permissions.js";
 import { CORE_PERMISSIONS } from "../permissions/roles.js";
 import { context, fail, pluginPrefix } from "./context.js";
@@ -17,6 +18,7 @@ function install(def: PluginDefinition): InstalledPlugin {
     adminRoutes: [],
     publicRoutes: [],
     contentTypes: [],
+    blocks: [],
     mcpTools: [],
     guides: [],
     adminExtensions: [],
@@ -73,6 +75,8 @@ export function createPluginRegistry(
   return definitions.map((def) => {
     prefixes.push(checkManifest(def, prefixes, coreVersion));
     registerPermissions(def.permissions);
-    return install(def);
+    const plugin = install(def);
+    registerPluginBlocks(plugin.blocks);
+    return plugin;
   });
 }

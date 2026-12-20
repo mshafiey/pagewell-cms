@@ -10,6 +10,7 @@ export {
   listItems,
   type Parser,
   type PluginAdminRoute,
+  type PluginBlock,
   type PluginConfig,
   type PluginContentTypeDef,
   type PluginContext,

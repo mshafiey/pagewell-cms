@@ -2,7 +2,8 @@ import { LocaleSchema, SlugSchema } from "@pagewell/schemas";
 import { z } from "zod";
 import { definePlugin, publishItem, saveItemDraft } from "./index.js";
 
-// The example plugin of the README: a content type, a public route, an admin route and an MCP draft tool.
+// The example plugin of the README: a content type, a public route, an admin route, an MCP draft tool
+// and a page block.
 
 const QuestionFields = z.strictObject({
   question: z.string().trim().min(1).max(200),
@@ -56,6 +57,14 @@ export const faq = definePlugin({
       permission: "faq:edit_draft",
       handler: ({ locale, slug, ...data }, { deps, actor }) =>
         saveItemDraft(deps, actor, question, { locale, slug, data }),
+    });
+    // A section the page designer and the AI can add: `{ type: "faq-ask-us", data: { heading } }`.
+    ctx.blocks.add({
+      name: "ask-us",
+      label: "Ask us",
+      fields: z.strictObject({ heading: z.string().trim().min(1).max(120) }),
+      template: `<section class="faq-ask-us"><h2>{{heading}}</h2></section>`,
+      css: ".faq-ask-us { padding-block: 2rem; text-align: start; }",
     });
     ctx.guides.add({
       id: "faq-writing",
