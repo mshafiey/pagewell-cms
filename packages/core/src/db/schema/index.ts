@@ -7,6 +7,7 @@ export * from "./forms.js";
 export * from "./items.js";
 export * from "./media.js";
 export * from "./oauth.js";
+export * from "./post-fields.js";
 export * from "./preview-links.js";
 export * from "./proposals.js";
 export * from "./roles.js";

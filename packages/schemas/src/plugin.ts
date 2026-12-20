@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { cappedRecord, requiredText, SlugSchema } from "./common.js";
+import { cappedRecord, IdSchema, requiredText, SlugSchema } from "./common.js";
 
 /** `trial` and `licensed` are for paid plugins. */
 export const PluginStatusSchema = z.enum(["off", "on", "trial", "licensed"]);
@@ -114,5 +114,12 @@ export const PluginInfoSchema = z.object({
   screens: z.array(PluginScreenSchema),
   /** The settings form (`/apps/<id>/settings`); empty while the plugin is off or has none. */
   settings: z.array(PluginScreenFieldSchema),
+  /** Its extra fields on core posts (drawn in the post's fields form); null while off or none. */
+  postFields: z.object({ label: requiredText(40), fields: z.array(PluginScreenFieldSchema) }).nullable(),
 });
+
+/** `/api/admin/posts/<id>/plugin-fields/<plugin>`. */
+export const PostPluginFieldsParamSchema = z.object({ id: IdSchema, plugin: PluginIdSchema });
+/** The body of that `PUT`: an object; the plugin's own schema checks what is in it. */
+export const PostPluginFieldsBodySchema = z.record(z.string().max(40), z.unknown());
 export type PluginInfo = z.infer<typeof PluginInfoSchema>;

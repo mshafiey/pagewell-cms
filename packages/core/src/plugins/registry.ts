@@ -9,6 +9,7 @@ import { registerPluginHead } from "./head.js";
 import type { InstalledPlugin, PluginRegistry } from "./installed.js";
 import { checkPageBases } from "./item-pages.js";
 import { checkPluginMigrations } from "./migrations.js";
+import { registerPluginPostFields } from "./post-fields.js";
 import { checkPluginSettings, settingsRoutes } from "./settings.js";
 import { CORE_VERSION, satisfiesCaret } from "./version.js";
 
@@ -93,6 +94,7 @@ export function createPluginRegistry(
     checkPageBases([...registry, plugin]);
     registerPluginBlocks(plugin.blocks);
     registerPluginHead(plugin);
+    registerPluginPostFields(plugin);
     registerPluginThemes(plugin);
     registry.push(plugin);
   }

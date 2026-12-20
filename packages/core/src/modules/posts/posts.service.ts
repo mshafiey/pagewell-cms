@@ -85,6 +85,13 @@ export async function countPosts(deps: Deps, actor: Actor): Promise<PostCounts> 
   return countPostTabs(deps.db);
 }
 
+/** A post the actor may change now: edit right, not in the trash, and a live one only with publish rights. */
+export async function getWritablePost(deps: Deps, actor: Actor, id: string): Promise<Post> {
+  const post = await getEditable(deps, actor, id);
+  requireDraftOrPublisher(actor, post);
+  return post;
+}
+
 export async function getPost(deps: Deps, actor: Actor, id: string): Promise<Post> {
   requirePermission(actor, "posts:read");
   return getLive(deps, id);

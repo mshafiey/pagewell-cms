@@ -22,6 +22,7 @@ import type {
   PluginTheme,
 } from "./contract.js";
 import type { PluginHeadEntry } from "./head.js";
+import type { PluginPostFieldsEntry } from "./post-fields.js";
 import type { PluginSampleSet } from "./samples.js";
 
 /** An admin route with its guards wrapped in: plugin on, `permission`, then the body parse. */
@@ -88,6 +89,8 @@ export type InstalledPlugin = PluginManifest & {
   samples: PluginSampleSet[];
   /** Tags for live pages' <head>, once per plugin. */
   head?: PluginHeadEntry;
+  /** Extra fields on core posts, once per plugin. */
+  postFields?: PluginPostFieldsEntry;
 };
 
 export type PluginRegistry = readonly InstalledPlugin[];

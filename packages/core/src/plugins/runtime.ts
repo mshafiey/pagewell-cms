@@ -55,6 +55,8 @@ export function listPlugins(registry: PluginRegistry, state: PluginState): Plugi
       admin: on ? plugin.adminExtensions : [],
       screens: on ? plugin.screens : [],
       settings: on ? plugin.settingsFields : [],
+      postFields:
+        on && plugin.postFields ? { label: plugin.postFields.label, fields: plugin.postFields.fields } : null,
     };
   });
 }

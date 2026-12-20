@@ -11,6 +11,7 @@ import type { InstalledPlugin } from "./installed.js";
 import { checkItemPage } from "./item-pages.js";
 import { jobs } from "./jobs.js";
 import { parseOrThrow } from "./parse.js";
+import { postFields } from "./post-fields.js";
 import { samples } from "./samples.js";
 import { screens } from "./screens.js";
 import { pluginSettingsIn } from "./settings.js";
@@ -160,6 +161,7 @@ export function context(c: Collector): PluginContext {
     screens: screens(c),
     samples: samples(c),
     head: head(c),
+    postFields: postFields(c),
     guides: {
       add(guide) {
         // Guide ids are lowercase letters and hyphens (the `get_guide` input); core checks the rest.

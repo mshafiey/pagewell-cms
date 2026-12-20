@@ -141,6 +141,16 @@ refused. The form follows the schema's input side, so a transform still gets an 
 `.meta({ title })`, `.describe()` or the `labels` argument. Core serves the routes under
 `/screens/<name>/items` with the type's permissions; publishing stays people-only (ADR 0036).
 
+## Fields on posts
+
+`ctx.postFields.add({ label, description, schema, fields: screenFields(schema) })` (once per plugin)
+adds typed fields to every core post, for example a corrections note. Core keeps one row per post
+and plugin, checks every save with `schema`, and serves `GET /api/admin/posts/<id>/plugin-fields` and
+`PUT …/plugin-fields/<id>`: people only, with the post's own rights (a live post needs publish rights),
+while the plugin is on. The admin panel draws the form at `/posts/<id>/fields` (linked from Approvals).
+The AI reads them in `get_post` as `pluginFields` with your `label` and one-line `description`, and
+cannot change them (ADR 0048). Public pages do not show them yet.
+
 ## Sandbox samples
 
 `ctx.samples.add(type, items)` ships example items of one of your content types: each item has a
