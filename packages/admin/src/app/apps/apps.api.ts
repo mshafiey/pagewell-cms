@@ -3,7 +3,8 @@ import type { Api } from "../core/api";
 
 /** A screen of an app that is on, with the app it belongs to: one menu entry. */
 export type ScreenLink = { plugin: string; screen: PluginScreen };
-export type ScreenList = { items: Item[]; locales: Locale[] };
+/** `page`: the type has a public page, so its drafts can get a guest preview link. */
+export type ScreenList = { items: Item[]; locales: Locale[]; page: { mainLocale: Locale | null } | null };
 /** What the edit form sends: `id` is missing for a new item. */
 export type ItemDraft = { id?: string; locale: Locale; slug: string; data: Record<string, unknown> };
 

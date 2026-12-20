@@ -26,10 +26,16 @@ type ScreenRoute = {
   run(call: Call): Promise<unknown>;
 };
 
-/** The list and the form need the site's languages to offer a locale for a new item. */
+/**
+ * The list and the form need the site's languages to offer a locale for a new item. `page`: the type
+ * has a public page, so a draft can get a guest preview link; `mainLocale` is set for an item of every
+ * language (`itemLocale: "main"`), whose page shows in each site language only when saved in that one.
+ */
 async function listAnswer(deps: PluginDeps, actor: Actor, type: ContentType) {
   const { settings } = await getSettings(deps);
-  return { items: await listItems(deps, actor, type), locales: settings.locales };
+  const mainLocale = type.page?.itemLocale === "main" ? settings.defaultLocale : null;
+  const page = type.page ? { mainLocale } : null;
+  return { items: await listItems(deps, actor, type), locales: settings.locales, page };
 }
 
 /** The five routes of one screen: list, read, save a draft, publish, take off the site. */

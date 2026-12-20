@@ -1,4 +1,5 @@
-import type { Item, PluginScreenField } from "@pagewell/schemas";
+import type { Item, Locale, PluginScreenField } from "@pagewell/schemas";
+import type { ScreenList } from "./apps.api";
 
 /** What the form inputs hold: text for text, number and choice inputs, a flag for checkboxes. */
 export type FormValues = Record<string, string | boolean>;
@@ -57,4 +58,19 @@ export function settingsBody(
 ): Record<string, unknown> {
   const kept = Object.entries(stored).filter(([key]) => !fields.some((f) => f.key === key));
   return { ...Object.fromEntries(kept), ...itemData(fields, values) };
+}
+
+/**
+ * The languages a guest preview link may show a draft item in: those its public page is shown in. None
+ * without a page; for an item of every language, each site language, but only while it is saved in the
+ * main one (the page reads it there); else the item's own language.
+ */
+export function itemShareLocales(
+  page: ScreenList["page"],
+  siteLocales: readonly Locale[],
+  item: Item,
+): Locale[] {
+  if (!page) return [];
+  if (!page.mainLocale) return [item.locale];
+  return item.locale === page.mainLocale ? [...siteLocales] : [];
 }

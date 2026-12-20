@@ -65,7 +65,6 @@ const ROUTES: readonly [string, Hono<ServerEnv>][] = [
   ["/api/admin/audit", auditRoutes],
   ["/api/admin/posts", postsRoutes],
   ["/api/admin/pages", pagesRoutes],
-  ["/api/admin/preview-links", previewLinksRoutes],
   ["/api/admin/categories", categoriesRoutes],
   ["/api/admin/tags", tagsRoutes],
   ["/api/admin/menus", menusRoutes],
@@ -105,7 +104,7 @@ function ownHeaderRoutes(app: Hono<ServerEnv>, plugins: PluginRegistry) {
   app.post("/upload/*", sameOrigin, uploadLimit);
   app.route("/upload", uploadRoutes);
   app.use("/preview/*", fallbackApiHeaders, rateLimit("open"), linkDeps);
-  app.route("/preview", previewRoutes);
+  app.route("/preview", previewRoutes(plugins));
 }
 
 /**
@@ -141,6 +140,7 @@ export function createAdminApp(options: AdminOptions = {}) {
   app.use("/api/admin/*", sameOrigin);
   for (const [path, routes] of ROUTES) app.route(path, routes);
   app.route("/api/admin/sandbox", sandboxRoutes(plugins));
+  app.route("/api/admin/preview-links", previewLinksRoutes(plugins));
   app.route("/api/admin/plugins", pluginAdminRoutes(plugins));
 
   // AI apps: OAuth is their only lock.

@@ -1,4 +1,5 @@
 import { readThemePreviewToken } from "@pagewell/core";
+import type { PluginRegistry } from "@pagewell/core/plugins";
 import { PREVIEW_PATH } from "@pagewell/schemas";
 import { Hono } from "hono";
 import type { ServerEnv } from "../env.js";
@@ -35,29 +36,30 @@ const guestAnswer = (body: string, status = 200) => new Response(body, { status,
 const GUEST_NOT_FOUND = "Not found";
 
 /** `GET /preview/theme/:token[?path=/<locale>/about/]`: the drawn page, or 404 for a wrong or old link. */
-export const previewRoutes: Hono<ServerEnv> = new Hono<ServerEnv>()
-  .get("/draft/:token", async (c) => {
-    const deps = c.get("deps");
-    try {
-      const html = await drawGuestPreview(deps, c.req.param("token"));
-      return html === null ? guestAnswer(GUEST_NOT_FOUND, 404) : guestAnswer(html);
-    } catch {
-      // Neither the secret nor any draft text goes to the log.
-      deps.log.warn("guest preview failed");
-      return guestAnswer("This preview cannot be shown right now.", 500);
-    }
-  })
-  .get("/theme/:token", async (c) => {
-    const deps = c.get("deps");
-    const read = await readThemePreviewToken(deps, deps.config.authSecret, c.req.param("token"));
-    if (!read?.theme) return answer("This preview link has run out. Ask your AI for a new one.", 404);
-    const asked = c.req.query("path");
-    const path = asked && PREVIEW_PATH.test(asked) ? asked : read.path;
-    try {
-      return answer(await drawThemePage(deps, read.theme, path));
-    } catch (e) {
-      // A theme that cannot draw this page: a plain answer with these headers, not the JSON error.
-      deps.log.warn("theme preview failed", { reason: e instanceof Error ? e.message : "unknown" });
-      return answer("This page cannot be shown with the theme yet.", 500);
-    }
-  });
+export const previewRoutes = (plugins: PluginRegistry): Hono<ServerEnv> =>
+  new Hono<ServerEnv>()
+    .get("/draft/:token", async (c) => {
+      const deps = c.get("deps");
+      try {
+        const html = await drawGuestPreview(deps, c.req.param("token"), plugins);
+        return html === null ? guestAnswer(GUEST_NOT_FOUND, 404) : guestAnswer(html);
+      } catch {
+        // Neither the secret nor any draft text goes to the log.
+        deps.log.warn("guest preview failed");
+        return guestAnswer("This preview cannot be shown right now.", 500);
+      }
+    })
+    .get("/theme/:token", async (c) => {
+      const deps = c.get("deps");
+      const read = await readThemePreviewToken(deps, deps.config.authSecret, c.req.param("token"));
+      if (!read?.theme) return answer("This preview link has run out. Ask your AI for a new one.", 404);
+      const asked = c.req.query("path");
+      const path = asked && PREVIEW_PATH.test(asked) ? asked : read.path;
+      try {
+        return answer(await drawThemePage(deps, read.theme, path));
+      } catch (e) {
+        // A theme that cannot draw this page: a plain answer with these headers, not the JSON error.
+        deps.log.warn("theme preview failed", { reason: e instanceof Error ? e.message : "unknown" });
+        return answer("This page cannot be shown with the theme yet.", 500);
+      }
+    });

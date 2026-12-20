@@ -1,7 +1,7 @@
 import type { PreviewLink, PreviewTargetKind } from "@pagewell/schemas";
-import { and, asc, eq, exists, gt, isNull, lte } from "drizzle-orm";
+import { and, asc, eq, exists, gt, isNull, lte, type SQL } from "drizzle-orm";
 import { type BatchStatement, batchGuardWith, type Db, runGuarded } from "../../db/db.js";
-import { pages, posts, previewLinks } from "../../db/schema/index.js";
+import { items, pages, posts, previewLinks } from "../../db/schema/index.js";
 
 type Row = typeof previewLinks.$inferSelect;
 
@@ -19,7 +19,8 @@ const columns = {
 export type SeenDraft = { kind: PreviewTargetKind; id: string; status: string; updatedAt: string };
 
 /** True while the draft row still has the status and `updated_at` the service read, and is not trashed. */
-function stillAsSeen(db: Db, seen: SeenDraft) {
+function stillAsSeen(db: Db, seen: SeenDraft): SQL {
+  if (seen.kind === "item") return itemStillAsSeen(db, seen);
   const t = seen.kind === "post" ? posts : pages;
   return exists(
     db
@@ -35,6 +36,15 @@ function stillAsSeen(db: Db, seen: SeenDraft) {
       ),
   );
 }
+
+/** An item is a draft while it has no live copy; any save or publish changes its `updated_at`. */
+const itemStillAsSeen = (db: Db, seen: SeenDraft) =>
+  exists(
+    db
+      .select({ id: items.id })
+      .from(items)
+      .where(and(eq(items.id, seen.id), isNull(items.published), eq(items.updatedAt, seen.updatedAt))),
+  );
 
 /**
  * A new link, guarded in the same batch by the draft's state: a publish or schedule that ran after the

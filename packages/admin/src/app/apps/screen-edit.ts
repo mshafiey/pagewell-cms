@@ -3,24 +3,27 @@ import { Router, RouterLink } from "@angular/router";
 import type { Item, Locale, PluginScreen } from "@pagewell/schemas";
 import { Api, errorMessage } from "../core/api";
 import { localeName } from "../core/locale-name";
+import { PreviewLinks } from "../preview-links/preview-links";
 import {
   findScreen,
   listScreenItems,
   listScreens,
   readScreenItem,
+  type ScreenList,
   saveScreenItem,
   setScreenItemLive,
 } from "./apps.api";
 import { ScreenFields } from "./screen-fields";
-import { type FormValues, formValues, ITEM_STATUS, itemData } from "./screen-form";
+import { type FormValues, formValues, ITEM_STATUS, itemData, itemShareLocales } from "./screen-form";
 
 /**
  * One item of an app's content type: its language, address and the fields the app's screen lists.
- * Saving keeps a draft; visitors see it only after "Make live".
+ * Saving keeps a draft; visitors see it only after "Make live". A draft of a type with a public page
+ * can be shown to a guest with a preview link (ADR 0041).
  */
 @Component({
   selector: "pw-screen-edit",
-  imports: [RouterLink, ScreenFields],
+  imports: [RouterLink, ScreenFields, PreviewLinks],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <p><a [routerLink]="['/apps', plugin(), name()]">← {{ screen()?.label ?? "Back" }}</a></p>
@@ -47,6 +50,11 @@ import { type FormValues, formValues, ITEM_STATUS, itemData } from "./screen-for
           }
         </div>
       </form>
+      @if (item(); as item) {
+        @if (item.status === "draft" && shareLocales(item).length) {
+          <pw-preview-links [target]="{ kind: 'item', id: item.id }" [locales]="shareLocales(item)" />
+        }
+      }
     } @else if (!error()) {
       <p class="muted">Loading…</p>
     }
@@ -65,6 +73,8 @@ export class ScreenEdit implements OnInit {
   protected readonly screen = signal<PluginScreen | null>(null);
   protected readonly item = signal<Item | null>(null);
   protected readonly locales = signal<Locale[]>([]);
+  /** The type's public page, when it has one: only then can a draft be shared. */
+  protected readonly page = signal<ScreenList["page"]>(null);
   protected readonly locale = signal("");
   protected readonly slug = signal("");
   protected readonly values = signal<FormValues>({});
@@ -73,6 +83,8 @@ export class ScreenEdit implements OnInit {
   protected readonly error = signal("");
   protected readonly language = (locale: string) => localeName(locale);
   protected readonly value = (e: Event) => (e.target as HTMLInputElement).value;
+  /** The languages a guest link may show this draft in: none without a public page. */
+  protected readonly shareLocales = (item: Item) => itemShareLocales(this.page(), this.locales(), item);
 
   ngOnInit(): void {
     void this.load();
@@ -122,6 +134,7 @@ export class ScreenEdit implements OnInit {
       const item = id === "new" ? null : await readScreenItem(this.api, this.plugin(), this.name(), id);
       const screen = findScreen(links, this.plugin(), this.name());
       this.locales.set(list.locales);
+      this.page.set(list.page);
       this.item.set(item);
       this.locale.set(item?.locale ?? list.locales[0] ?? "");
       this.slug.set(item?.slug ?? "");

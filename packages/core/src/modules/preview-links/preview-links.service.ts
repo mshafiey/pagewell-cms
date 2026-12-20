@@ -3,8 +3,6 @@ import {
   type CreatePreviewLinkInput,
   CreatePreviewLinkInputSchema,
   GUEST_PREVIEW_PREFIX,
-  type Page,
-  type Post,
   type PreviewLink,
   type PreviewLinkListQuery,
   type PreviewTargetKind,
@@ -13,14 +11,10 @@ import {
 import type { Actor } from "../../actor.js";
 import type { Deps } from "../../deps.js";
 import { AppError } from "../../errors.js";
-import { can } from "../../permissions/permissions.js";
+import type { PluginRegistry } from "../../plugins/installed.js";
 import { insertAuditRow } from "../audit/audit.repo.js";
 import { auditRow, recordAudit } from "../audit/audit.service.js";
 import { randomToken, safeEqual, sha256Hex } from "../auth/crypto.js";
-import { findPage } from "../pages/pages.repo.js";
-import { findPost } from "../posts/posts.repo.js";
-import { canEditPost } from "../posts/posts.service.js";
-import { PREVIEWABLE } from "./preview-links.end.js";
 import {
   deleteLink,
   findLinkById,
@@ -28,6 +22,7 @@ import {
   insertPreviewLink,
   listOpenLinks,
 } from "./preview-links.repo.js";
+import { findShareTarget } from "./preview-links.targets.js";
 
 // Guest preview links (ADR 0041): a person with edit rights shares one draft with someone who is not
 // signed in. The link's secret is the key; only its SHA-256 is stored. People only: the AI writes
@@ -41,41 +36,43 @@ function requirePerson(actor: Actor): void {
   }
 }
 
-async function findTarget(deps: Deps, kind: PreviewTargetKind, id: string): Promise<Post | Page | undefined> {
-  return kind === "post" ? findPost(deps.db, id) : findPage(deps.db, id);
-}
-
-const mayEdit = (actor: Actor, kind: PreviewTargetKind, target: Post | Page | undefined) =>
-  kind === "post"
-    ? target
-      ? canEditPost(actor, target as Post)
-      : can(actor, "posts:edit")
-    : can(actor, "pages:edit");
+const NO_PERMISSION = "You do not have permission to do this";
 
 /** The draft, when this person may edit it; else `forbidden` or `not_found`. */
-async function editableTarget(deps: Deps, actor: Actor, kind: PreviewTargetKind, id: string) {
+async function editableTarget(
+  deps: Deps,
+  actor: Actor,
+  kind: PreviewTargetKind,
+  id: string,
+  plugins: PluginRegistry,
+) {
   requirePerson(actor);
-  const target = await findTarget(deps, kind, id);
-  if (!mayEdit(actor, kind, target)) throw new AppError("forbidden", "You do not have permission to do this");
+  const { target, mayEdit } = await findShareTarget(deps, actor, kind, id, plugins);
+  if (!mayEdit) throw new AppError("forbidden", NO_PERMISSION);
   if (!target) throw new AppError("not_found", "This draft does not exist");
   return target;
 }
 
-/** A new link to one draft. The address is in the answer this one time; it cannot be read again. */
+/**
+ * A new link to one draft. The address is in the answer this one time; it cannot be read again.
+ * `plugins`: the installed plugins, whose content types with a public page can be shared too.
+ */
 export async function createPreviewLink(
   deps: Deps,
   actor: Actor,
   raw: CreatePreviewLinkInput,
+  plugins: PluginRegistry = [],
 ): Promise<CreatedPreviewLink> {
   const input = CreatePreviewLinkInputSchema.parse(raw);
-  const target = await editableTarget(deps, actor, input.kind, input.id);
-  if (!PREVIEWABLE.has(target.status) || target.trashedAt) {
+  const target = await editableTarget(deps, actor, input.kind, input.id, plugins);
+  if (target.refused) throw new AppError("conflict", target.refused);
+  if (!target.draft) {
     throw new AppError(
       "conflict",
       "Only a draft can be shared. This one is live, scheduled or in the trash.",
     );
   }
-  if (!target.translations.some((t) => t.locale === input.locale)) {
+  if (!target.locales.includes(input.locale)) {
     throw new AppError("validation", "The draft has no text in this language", { locale: ["Not written"] });
   }
   const token = randomToken();
@@ -111,19 +108,24 @@ export async function listPreviewLinks(
   deps: Deps,
   actor: Actor,
   query: PreviewLinkListQuery,
+  plugins: PluginRegistry = [],
 ): Promise<PreviewLink[]> {
-  await editableTarget(deps, actor, query.kind, query.id);
+  await editableTarget(deps, actor, query.kind, query.id, plugins);
   return listOpenLinks(deps.db, query.kind, query.id, deps.clock.now());
 }
 
 /** Ends one link now. A link that is already gone counts as ended. */
-export async function revokePreviewLink(deps: Deps, actor: Actor, linkId: string): Promise<void> {
+export async function revokePreviewLink(
+  deps: Deps,
+  actor: Actor,
+  linkId: string,
+  plugins: PluginRegistry = [],
+): Promise<void> {
   requirePerson(actor);
   const link = await findLinkById(deps.db, linkId);
   if (!link) return;
-  const target = await findTarget(deps, link.kind, link.targetId);
-  if (!mayEdit(actor, link.kind, target))
-    throw new AppError("forbidden", "You do not have permission to do this");
+  const { mayEdit } = await findShareTarget(deps, actor, link.kind, link.targetId, plugins);
+  if (!mayEdit) throw new AppError("forbidden", NO_PERMISSION);
   await deleteLink(deps.db, link.id);
   await recordAudit(deps, actor, {
     action: "preview_link.revoke",

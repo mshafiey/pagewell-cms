@@ -31,7 +31,7 @@ function cappedReader(read: ItemReader, max: number): ItemReader {
 }
 
 /** The page is served: a language of the site, and its plugin is on. */
-const served = (settings: Settings, entry: ItemPageEntry, locale: Locale) =>
+export const itemPageServed = (settings: Settings, entry: ItemPageEntry, locale: Locale) =>
   settings.locales.includes(locale) && isPluginOn(settings.plugins, entry.pluginId);
 
 /** Where the items are saved: the page's language, or the main one for items of every language. */
@@ -68,7 +68,7 @@ export async function findLiveItemPage(
   locale: Locale,
   slug: string,
 ): Promise<ItemPageView | null> {
-  if (!served(settings, entry, locale)) return null;
+  if (!itemPageServed(settings, entry, locale)) return null;
   const item = await itemReader(deps.db).item(entry.type, itemLocaleFor(settings, entry, locale), slug);
   return item && viewItem(deps, settings, entry, locale, item);
 }
@@ -105,7 +105,7 @@ export async function findLiveItemList(
   n: number,
 ): Promise<ItemListPage | null> {
   const list = entry.page.list;
-  if (!list || !served(settings, entry, locale)) return null;
+  if (!list || !itemPageServed(settings, entry, locale)) return null;
   const perPage = list.perPage ?? DEFAULT_PER_PAGE;
   if (!pageInBounds(n, perPage)) return null;
   const at = itemLocaleFor(settings, entry, locale);

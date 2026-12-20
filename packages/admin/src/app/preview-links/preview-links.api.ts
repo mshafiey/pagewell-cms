@@ -15,3 +15,7 @@ export const revokePreviewLink = (api: Api, linkId: string) =>
 
 /** The whole address to give a guest: the admin host serves guest previews. */
 export const previewAddress = (path: string, origin = location.origin) => new URL(path, origin).href;
+
+/** The language a new link shows: the person's choice while it is still offered, else the first one. */
+export const keepLocale = (locales: readonly string[], picked: string): string =>
+  locales.includes(picked) ? picked : (locales[0] ?? "");
