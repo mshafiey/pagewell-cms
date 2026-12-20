@@ -87,3 +87,5 @@ export async function createTestDeps(config: Partial<CoreConfig> = {}): Promise<
   };
   return { deps, clock, kv, storage, queries, logs: entries };
 }
+
+export { DB_CONTRACT, type DbContractCheck } from "./db-contract.js";
