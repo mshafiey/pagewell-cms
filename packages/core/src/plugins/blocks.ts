@@ -31,6 +31,23 @@ export function checkLook(id: string, name: string, template: string, css: strin
   if (physical) fail(id, `${name}: css: ${physical}`);
 }
 
+/** One plain line for the AI's design tools, 1 to 200 characters (a plugin in plain JS may send anything). */
+export const isOneLine = (text: unknown): boolean =>
+  typeof text === "string" && text.trim() !== "" && text.length <= 200 && !/[\r\n]/.test(text);
+
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === "object" && value !== null && !Array.isArray(value);
+
+/** The sample as given when it is an object (block data always is) and the block's own schema takes it; else undefined. */
+function checkSample(
+  fields: PluginBlockEntry["fields"],
+  sample: unknown,
+): Record<string, unknown> | undefined {
+  if (!isRecord(sample)) return undefined;
+  const parsed = fields.safeParse(sample);
+  return parsed.success && isRecord(parsed.data) ? sample : undefined;
+}
+
 /** `blocks.add`: a section kind `<plugin id>-<name>`, checked at start like a theme file. */
 export function blocks({ plugin, claim }: Collector): PluginContext["blocks"] {
   return {
@@ -40,6 +57,9 @@ export function blocks({ plugin, claim }: Collector): PluginContext["blocks"] {
         fail(plugin.id, `invalid block name: ${block.name}`);
       if (CORE_KINDS.has(kind)) fail(plugin.id, `block ${kind} has the name of a core block`);
       if (!block.label.trim() || block.label.length > 60) fail(plugin.id, `invalid block label: ${kind}`);
+      if (!isOneLine(block.description)) fail(plugin.id, `invalid block description: ${kind}`);
+      const sample = checkSample(block.fields, block.sample);
+      if (!sample) fail(plugin.id, `block ${kind}: the sample does not pass the block's fields`);
       const css = block.css ?? "";
       checkLook(plugin.id, `section-${kind}`, block.template, css);
       claim(`block ${block.name}`);
@@ -47,7 +67,9 @@ export function blocks({ plugin, claim }: Collector): PluginContext["blocks"] {
         kind,
         pluginId: plugin.id,
         label: block.label,
+        description: block.description,
         fields: block.fields,
+        sample,
         template: block.template,
         css,
       });

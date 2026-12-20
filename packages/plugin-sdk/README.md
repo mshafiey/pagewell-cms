@@ -89,16 +89,19 @@ page: {
 
 ## Page blocks
 
-`ctx.blocks.add({ name, label, fields, template, css })` adds a section kind `<id>-<name>` that pages
-can hold. `fields` checks its data on every page save; `template` (theme syntax) and `css` (logical
-properties only) draw it unless the site's theme has its own `section-<kind>.html`. While the plugin is
-off, its sections show nothing (ADR 0031).
+`ctx.blocks.add({ name, label, description, fields, sample, template, css })` adds a section kind
+`<id>-<name>` that pages can hold. `fields` checks its data on every page save; `template` (theme syntax)
+and `css` (logical properties only) draw it unless the site's theme has its own `section-<kind>.html`.
+While the plugin is off, its sections show nothing (ADR 0031). `description` (one line, at most 200
+characters) and `sample` (one `data` object `fields` accepts, checked at start) are what the AI's design
+tools show: the "pages" guide and `get_theme` list the block with its fields (ADR 0044).
 
 ## Themes
 
-`ctx.themes.add({ name, theme })` ships a whole theme, checked at start like any theme (logical CSS
-properties only). Core serves `POST /api/admin/plugins/<id>/themes/<name>`, which puts it in the site
-preview; a person makes it live with Apply (ADR 0032).
+`ctx.themes.add({ name, theme, description })` ships a whole theme, checked at start like any theme
+(logical CSS properties only). Core serves `POST /api/admin/plugins/<id>/themes/<name>`, which puts it in
+the site preview; a person makes it live with Apply (ADR 0032). `description` is optional: one line that
+`get_theme` shows the AI next to the theme's id and name (ADR 0044).
 
 ## Jobs
 

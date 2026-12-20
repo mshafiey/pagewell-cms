@@ -3,6 +3,7 @@ import { type Theme, ThemeSchema, type ThemeView } from "@pagewell/schemas";
 import type { Actor } from "../../actor.js";
 import type { Deps } from "../../deps.js";
 import { AppError } from "../../errors.js";
+import { pluginBlockNotes, readPluginDesign } from "../../plugins/design.js";
 import { readBlob, signBlob } from "../auth/signed-blob.js";
 import { listLivePages } from "../live/live.site.js";
 import { findDraftParts } from "./draft.repo.js";
@@ -40,14 +41,23 @@ async function sectionKinds(deps: Deps): Promise<string[]> {
   return [...new Set(pages.flatMap((p) => (p.blocks ?? []).map((b) => b.type)))];
 }
 
-/** The theme (its files only when asked), and every issue: errors and notes (`check_theme`). */
+/**
+ * The theme (its files only when asked), every issue (errors and notes, `check_theme`), and the blocks and
+ * themes of the plugins that are on. A plugin block the theme does not draw gets a note, not an error.
+ */
 export async function getTheme(deps: Deps, actor: Actor, withFiles: boolean): Promise<ThemeView> {
   requireEditor(actor);
   const { theme, state } = await themeNow(deps);
-  if (!theme) return { state, theme: null, issues: [] };
-  const issues = checkTheme(theme.files, await sectionKinds(deps));
+  const design = await readPluginDesign(deps);
+  const plugins = design.blocks.length + design.themes.length > 0 ? { plugins: design } : {};
+  if (!theme) return { state, theme: null, issues: [], ...plugins };
+  // A plugin block has the plugin's template: its own note says so instead of "shows nothing".
+  const pluginKinds = new Set(design.blocks.map((b) => b.kind));
+  const kinds = (await sectionKinds(deps)).filter((k) => !pluginKinds.has(k));
+  const issues = [...checkTheme(theme.files, kinds), ...pluginBlockNotes(theme.files, design.blocks)];
   const files = Object.entries(theme.files).map(([name, text]) => ({ name, size: text.length }));
-  return { state, theme: { name: theme.name, files, ...(withFiles && { code: theme.files }) }, issues };
+  const view = { name: theme.name, files, ...(withFiles && { code: theme.files }) };
+  return { state, theme: view, issues, ...plugins };
 }
 
 /** A private link for one page of the site drawn with the theme draft. The token is the only key. */

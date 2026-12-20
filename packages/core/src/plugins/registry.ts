@@ -4,6 +4,7 @@ import { registerPermissions } from "../permissions/permissions.js";
 import { CORE_PERMISSIONS } from "../permissions/roles.js";
 import { context, fail, pluginPrefix } from "./context.js";
 import type { PluginDefinition } from "./contract.js";
+import { registerPluginThemes } from "./design.js";
 import { registerPluginHead } from "./head.js";
 import type { InstalledPlugin, PluginRegistry } from "./installed.js";
 import { checkPageBases } from "./item-pages.js";
@@ -92,6 +93,7 @@ export function createPluginRegistry(
     checkPageBases([...registry, plugin]);
     registerPluginBlocks(plugin.blocks);
     registerPluginHead(plugin);
+    registerPluginThemes(plugin);
     registry.push(plugin);
   }
   return registry;
