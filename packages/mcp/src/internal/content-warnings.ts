@@ -1,4 +1,12 @@
-import { type Actor, type Deps, getMedia, getSettings, listCategoryTree } from "@pagewell/core";
+import {
+  type Actor,
+  type Deps,
+  getMedia,
+  getSettings,
+  listCategoryTree,
+  pluginBaseMessage,
+  pluginPageOf,
+} from "@pagewell/core";
 import { type LimitedField, TEXT_LIMITS } from "@pagewell/knowledge";
 import type { Block, Page, Post } from "@pagewell/schemas";
 
@@ -89,10 +97,18 @@ function translationWarnings(t: Page["translations"][number]): string[] {
   return out;
 }
 
+/** A slug that an app's pages took after it was saved (a plugin installed later): the save is not refused. */
+const appAddresses = (item: { translations: { locale: string; slug: string }[] }) =>
+  item.translations.flatMap((t) => {
+    const label = pluginPageOf(t.slug);
+    return label ? [`${t.locale}: ${pluginBaseMessage(t.slug, label)}`] : [];
+  });
+
 /** What a person would fix on a page before it goes live. */
 export async function pageWarnings(deps: Deps, actor: Actor, page: Page): Promise<string[]> {
   return [
     ...tooLong(page),
+    ...appAddresses(page),
     ...missingLanguages(page, await siteLocales(deps)),
     ...(await missingCategories(deps, actor, page)),
     ...page.translations.flatMap(translationWarnings),
@@ -101,7 +117,7 @@ export async function pageWarnings(deps: Deps, actor: Actor, page: Page): Promis
 
 /** What a person would fix on a post; one media read only when the post has a cover. */
 export async function postWarnings(deps: Deps, actor: Actor, post: Post): Promise<string[]> {
-  const out = [...tooLong(post), ...missingLanguages(post, await siteLocales(deps))];
+  const out = [...tooLong(post), ...appAddresses(post), ...missingLanguages(post, await siteLocales(deps))];
   for (const t of post.translations) {
     if (!t.summary?.trim()) {
       out.push(`${t.locale}: no \`summary\` (one or two sentences, ≤ ${TEXT_LIMITS.summary} characters)`);

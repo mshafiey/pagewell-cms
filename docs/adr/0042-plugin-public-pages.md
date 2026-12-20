@@ -69,4 +69,7 @@ Option 3: `page` in `contentTypes.register`.
   again on the next publish.
 - A top-level field filter scans the type's live rows (no index on JSON fields); fine for the item
   counts a small business has, a later index if one grows.
-- The admin does not yet warn when a page slug equals a plugin base.
+- A page or post slug equal to a registered base is refused on save (update), for people and the AI,
+  whether the plugin is on or off. A clash the item already had (a plugin installed later) is not
+  refused again; the AI's page and post tools warn about it, and `get_site_info` lists the bases
+  (`appAddresses`).

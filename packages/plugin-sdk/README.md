@@ -82,6 +82,8 @@ page: {
   media library's alt text; without one the library's alt in the page's language is used. `title`, `description` and `image` (a media id) fill the SEO and Open Graph tags.
 - `view` may read other published items with `read` (`item`, `list` with `where`, `count`, `byIds`),
   at most 4 times. `itemLocale: "main"` is for items that hold every language, saved in the main one.
+- A page or post can no longer take `<base>` as its slug (a save is refused); a page that had it before
+  the plugin came keeps it, and the AI is warned. Pick a base an owner would not use as a page slug.
 - The theme's own `item-<base>.html` and `items-<base>.html` win over the plugin's templates. The list
   shows `perPage` items (at most 50, default 12) at `/<locale>/<base>/` and `/<locale>/<base>/<n>/`.
 - `filter({ settings })` decides from your settings which published items have pages: return
