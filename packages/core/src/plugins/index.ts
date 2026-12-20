@@ -24,6 +24,7 @@ export {
   type BlockPost,
   type BlockReader,
 } from "../modules/live/block-data.js";
+export { createPostDraft } from "../modules/posts/posts.drafts.js";
 export type { PluginPermission } from "../permissions/permissions.js";
 export { themeWithBlocks } from "./blocks.js";
 export { pluginPrefix } from "./context.js";
