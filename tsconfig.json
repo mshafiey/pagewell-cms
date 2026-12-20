@@ -20,6 +20,7 @@
     { "path": "packages/mcp" },
     { "path": "packages/server" },
     { "path": "packages/adapter-node" },
+    { "path": "packages/assets" },
     { "path": "packages/plugin-sdk" },
     { "path": "packages/cli" },
     { "path": "packages/create-pagewell" },

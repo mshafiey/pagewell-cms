@@ -195,5 +195,7 @@ clean-words check passes.
 - [x] P20: `create-pagewell` + `@pagewell/cli` (`dev`, `doctor`, `migrate`, owner reset,
       jobs run) — done when: a generated project starts with `npm run dev`; `doctor` prints
       only "set" or "missing"; first `0.x` release.
+      `@pagewell/assets` ships the page scripts (`ui.js`, `forms.js`) and the OFL fonts; `pagewell dev`
+      serves it by default. Sample photos are not shipped until their licence is clear.
 - [ ] P21: `@pagewell/adapter-cloudflare` + budget check — done when: the contract suite
       passes on local D1 and the budget check is green.

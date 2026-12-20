@@ -1,6 +1,7 @@
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { type NodeSite, startNode } from "@pagewell/adapter-node";
+import { ASSETS_DIR } from "@pagewell/assets";
 import { createDeps, createSetupLink } from "@pagewell/core";
 import { createPluginRegistry } from "@pagewell/core/plugins";
 import { CliError, loadProjectConfig } from "./config.js";
@@ -12,8 +13,8 @@ export type DevOptions = {
   /** The built admin app's folder; `null` turns it off. Default: the installed `@pagewell/admin`. */
   adminDir?: string | null;
   /**
-   * The site's shipped files (`samples/`, `ui.js`, `forms.js`, `fonts/`); `null` turns them off.
-   * Default: the project's `assets` folder when it exists.
+   * The site's shipped files (`ui.js`, `forms.js`, `fonts/`, `samples/`); `null` turns them off.
+   * Default: the project's `assets` folder when it exists, else the installed `@pagewell/assets`.
    */
   assetsDir?: string | null;
 };
@@ -22,11 +23,10 @@ export type DevOptions = {
 export function assetsDirOf(dir: string, option: string | null | undefined): string | undefined {
   if (option !== undefined) return option ?? undefined;
   const folder = join(dir, "assets");
-  return existsSync(folder) ? folder : undefined;
+  return existsSync(folder) ? folder : ASSETS_DIR;
 }
 
-const NO_ASSETS =
-  "No assets folder: page scripts, fonts and sample photos are off. Set up the site without the sample site.";
+const NO_ASSETS = "Assets are off: page scripts, fonts and sample photos are not served.";
 
 async function listen(start: () => Promise<NodeSite>, port: number): Promise<NodeSite> {
   try {

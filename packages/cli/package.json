@@ -39,6 +39,7 @@
   },
   "dependencies": {
     "@pagewell/adapter-node": "workspace:*",
+    "@pagewell/assets": "workspace:*",
     "@pagewell/core": "workspace:*",
     "@pagewell/server": "workspace:*",
     "zod": "4.6.7"

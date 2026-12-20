@@ -1,0 +1,123 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { describe, expect, it, vi } from "vitest";
+import { ASSETS_DIR } from "./index.js";
+
+const FORMS_JS = readFileSync(join(ASSETS_DIR, "forms.js"), "utf8");
+
+type Submit = (e: { preventDefault: () => void }) => void;
+type Field = {
+  value: string;
+  type?: string;
+  checked?: boolean;
+  getAttribute?: (name: string) => string | null;
+};
+
+/** A form with just what `forms.js` touches; `fields` by name, `labelled` are the `data-label` fields. */
+function fakeForm(attrs: Record<string, string>, fields: Record<string, Field>, labelled: Field[] = []) {
+  let submit: Submit | undefined;
+  const msg = { textContent: "", hidden: true, dataset: {} as Record<string, string> };
+  const button = { disabled: false };
+  const form = {
+    dataset: {} as Record<string, string>,
+    reset: vi.fn(),
+    getAttribute: (name: string) => attrs[name] ?? null,
+    addEventListener: (_type: string, fn: Submit) => {
+      submit = fn;
+    },
+    querySelector: (sel: string) => {
+      if (sel === ".pb-msg") return msg;
+      if (sel === ".pb-ts") return {};
+      if (sel.startsWith("button")) return button;
+      if (sel.startsWith("textarea")) return fields.message ?? null;
+      return fields[/name="([a-z]+)"/.exec(sel)?.[1] ?? ""] ?? null;
+    },
+    querySelectorAll: () => labelled,
+  };
+  return { form, msg, submit: () => submit };
+}
+
+/** Runs the script on one form; the bot check is solved at once with the token "tok". */
+function run(form: object) {
+  const fetch = vi.fn(async () => ({ ok: true }));
+  const turnstile = {
+    render: (_box: unknown, o: { callback: (v: string) => void }) => o.callback("tok"),
+    reset() {},
+  };
+  const window = { turnstile };
+  const head = { appendChild: (s: { onload: () => void }) => s.onload() };
+  const document = { querySelectorAll: () => [form], createElement: () => ({}), head };
+  new Function("document", "window", "fetch", FORMS_JS)(document, window, fetch);
+  return fetch;
+}
+
+const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
+const field = (value: string): Field => ({ value });
+
+describe("forms.js", () => {
+  it.each(["contact", "request", "newsletter"])(
+    "stops Send and says why when the site has no bot check key (%s)",
+    (kind) => {
+      const f = fakeForm({ "data-pw-form": kind, "data-site-key": "", "data-off": "Not set up yet" }, {});
+      const fetch = run(f.form);
+      const preventDefault = vi.fn();
+      f.submit()?.({ preventDefault });
+      expect(preventDefault).toHaveBeenCalled();
+      expect(f.msg).toMatchObject({ hidden: false, textContent: "Not set up yet" });
+      expect(fetch).not.toHaveBeenCalled();
+    },
+  );
+
+  it("posts a contact message as JSON with the bot check token", async () => {
+    const fields = {
+      name: field("Sam"),
+      email: field("sam@example.test"),
+      locale: field("en"),
+      website: field(""),
+      message: field(" Hello "),
+    };
+    const f = fakeForm(
+      { "data-pw-form": "contact", "data-site-key": "key", "data-thanks": "Thanks" },
+      fields,
+    );
+    const fetch = run(f.form);
+    await flush();
+    f.submit()?.({ preventDefault() {} });
+    const [url, init] = fetch.mock.calls[0] as unknown as [string, { body: string }];
+    expect(url).toBe("/api/public/contact");
+    expect(JSON.parse(init.body)).toEqual({
+      email: "sam@example.test",
+      locale: "en",
+      captchaToken: "tok",
+      website: "",
+      name: "Sam",
+      message: "Hello",
+    });
+    await flush();
+    expect(f.msg.textContent).toBe("Thanks");
+  });
+
+  it("sends a newsletter sign-up without name and message", async () => {
+    const fields = { email: field("sam@example.test"), locale: field("fa"), website: field("") };
+    const f = fakeForm({ "data-pw-form": "newsletter", "data-site-key": "key" }, fields);
+    const fetch = run(f.form);
+    await flush();
+    f.submit()?.({ preventDefault() {} });
+    const [url, init] = fetch.mock.calls[0] as unknown as [string, { body: string }];
+    expect(url).toBe("/api/public/newsletter");
+    expect(Object.keys(JSON.parse(init.body))).toEqual(["email", "locale", "captchaToken", "website"]);
+  });
+
+  it("joins a request's labelled fields into one message under its subject", async () => {
+    const labelled: Field = { value: "Monday", getAttribute: () => "Day" };
+    const skipped: Field = { value: "Tuesday", type: "radio", checked: false, getAttribute: () => "Day" };
+    const fields = { name: field("Sam"), email: field("sam@example.test"), locale: field("en") };
+    const attrs = { "data-pw-form": "request", "data-site-key": "key", "data-subject": "Booking" };
+    const f = fakeForm(attrs, fields, [labelled, skipped]);
+    const fetch = run(f.form);
+    await flush();
+    f.submit()?.({ preventDefault() {} });
+    const [, init] = fetch.mock.calls[0] as unknown as [string, { body: string }];
+    expect(JSON.parse(init.body).message).toBe("Booking\nDay: Monday");
+  });
+});
