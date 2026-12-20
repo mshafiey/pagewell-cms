@@ -59,6 +59,7 @@ in plain words, at most five points, most useful first. Never say "SEO", "meta" 
 - Summary (excerpt): one or two sentences, ≤ ${TEXT_LIMITS.summary} characters, the words people would search for.
 - First paragraph answers the question the title raises.
 - Address (slug): short, words joined with "-", no dates unless the date is the point.
+- Not the first address word of an app's pages (for example the word its list lives at): the site refuses it.
 - Photos have a short alt text that says what is in them.
 - Each language has its own title and summary, not a copy.
 - Links to one or two related posts or pages (\`search_content\` finds published ones).

@@ -302,7 +302,13 @@ export {
 export { changeWebsite, getWebsiteMap } from "./modules/site-draft/website.service.js";
 export { checkWebsite } from "./modules/site-draft/website-check.service.js";
 export { type StartSamples, setupSite } from "./modules/site-setup/site-setup.service.js";
-export { assertSlugsFree, type LocaleSlug } from "./modules/slugs.js";
+export {
+  assertSlugsFree,
+  type LocaleSlug,
+  pluginBaseMessage,
+  pluginPageBases,
+  pluginPageOf,
+} from "./modules/slugs.js";
 export { MAX_CATEGORY_DEPTH } from "./modules/taxonomy/taxonomy.rules.js";
 export {
   createCategory,
