@@ -74,14 +74,17 @@ export async function storePhotos(
   photos: readonly CheckedPhoto[],
 ): Promise<string[]> {
   const names = photos.map((p, i) => `${entryId.toLowerCase()}-${i + 1}.${MEDIA_EXTENSIONS[p.type][0]}`);
-  await Promise.all(
-    photos.map((p, i) =>
-      storage.put(`${folder}${names[i] ?? ""}`, p.bytes, {
-        contentType: p.type,
-        cacheControl: "private, no-store",
-      }),
-    ),
-  );
+  const put = (p: CheckedPhoto, i: number) =>
+    storage.put(`${folder}${names[i] ?? ""}`, p.bytes, {
+      contentType: p.type,
+      cacheControl: "private, no-store",
+    });
+  try {
+    await Promise.all(photos.map(put));
+  } catch (e) {
+    await deletePhotos(storage, folder, names); // none left behind when one write fails
+    throw e;
+  }
   return names;
 }
 
