@@ -24,7 +24,9 @@ const bars = definePlugin({
     ctx.blocks.add({
       name: "notice",
       label: "Notice bar",
+      description: "A bar with one short notice for visitors.",
       fields,
+      sample: { text: "Closed on Monday" },
       template: `<aside class="bars-notice">{{text}}</aside>`,
       css: ".bars-notice { padding-inline: 1rem; }",
     });

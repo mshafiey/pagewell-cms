@@ -15,7 +15,11 @@ export type PluginBlockEntry = {
   kind: string;
   pluginId: string;
   label: string;
+  /** One sentence for the AI's design tools. */
+  description: string;
   fields: DataParser;
+  /** One valid `data` object: the AI's example. */
+  sample: Record<string, unknown>;
   /** The theme part `section-<kind>.html` a theme gets unless it has its own. */
   template: string;
   css: string;

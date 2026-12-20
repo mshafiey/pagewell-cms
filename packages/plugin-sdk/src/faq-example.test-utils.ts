@@ -161,12 +161,14 @@ export const faq = definePlugin({
     ctx.blocks.add({
       name: "ask-us",
       label: "Ask us",
+      description: "A heading that invites visitors to send a question.",
       fields: z.strictObject({ heading: z.string().trim().min(1).max(120) }),
+      sample: { heading: "Ask us anything" },
       template: `<section class="faq-ask-us"><h2>{{heading}}</h2></section>`,
       css: ".faq-ask-us { padding-block: 2rem; text-align: start; }",
     });
     // `POST /api/admin/plugins/faq/themes/plain` puts it in the site preview; Apply makes it live.
-    ctx.themes.add({ name: "plain", theme: PLAIN_THEME });
+    ctx.themes.add({ name: "plain", theme: PLAIN_THEME, description: "Plain, quiet pages with large text." });
     // Background work: once a week, visitors' questions older than the owner's setting are removed.
     ctx.jobs.add({
       name: "forget-old-questions",

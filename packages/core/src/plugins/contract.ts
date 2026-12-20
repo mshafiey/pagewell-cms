@@ -178,7 +178,11 @@ export type PluginBlock<T = unknown> = {
   /** `[a-z][a-z0-9-]*`; the block type is `<plugin id>-<name>`. */
   name: string;
   label: string;
+  /** One plain sentence for the AI's design tools: what the section shows. At most 200 characters. */
+  description: string;
   fields: Parser<T>;
+  /** One valid `data` object, shown to the AI as an example. A sample `fields` refuses is a start error. */
+  sample: T;
   /** A theme template (the theme engine's syntax), drawn with the section's fields. */
   template: string;
   /** CSS for the template: logical properties only (`margin-inline-start`, `text-align: start`). */
@@ -186,7 +190,7 @@ export type PluginBlock<T = unknown> = {
 };
 
 /** A whole theme a plugin ships (`themes.add`). */
-export type PluginTheme = { readonly id: string; readonly theme: Theme };
+export type PluginTheme = { readonly id: string; readonly theme: Theme; readonly description?: string };
 
 /**
  * Background work the jobs runner calls while the plugin is on, e.g. removing old rows from the
@@ -294,8 +298,9 @@ export type PluginContext = {
   /**
    * A whole theme (templates and CSS, checked like any theme, logical CSS properties only). `name` is
    * `[a-z][a-z0-9-]*`. Core serves `POST /themes/<name>`: it puts the theme in the site preview.
+   * `description`: one line (at most 200 characters) the AI's design tools show next to the theme.
    */
-  themes: { add(def: { name: string; theme: Theme }): PluginTheme };
+  themes: { add(def: { name: string; theme: Theme; description?: string }): PluginTheme };
   jobs: { add(job: PluginJob): void };
   guides: { add(guide: PluginGuide): void };
   screens: { add(screen: PluginScreenDef): void };

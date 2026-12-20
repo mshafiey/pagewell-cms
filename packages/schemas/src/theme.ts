@@ -59,11 +59,25 @@ export const ThemeFileChangesSchema = z
 /** One finding of `checkTheme`: an error stops Apply; a note is shown to the owner and the AI. */
 export type ThemeIssue = { file: string; level: "error" | "note"; message: string; at?: number };
 
-/** What `get_theme` and the editor's Theme tab read: `code` only when asked. */
+/** A page block of a plugin that is on, for the AI's design tools. `fields`: `name*: type, …` (`*` = required). */
+export type DesignBlock = {
+  kind: string;
+  label: string;
+  description: string;
+  fields: string;
+  sample: Record<string, unknown>;
+  plugin: string;
+};
+
+/** A theme of a plugin that is on. A person puts it in the site preview from the admin. */
+export type DesignTheme = { id: string; name: string; description?: string };
+
+/** What `get_theme` and the editor's Theme tab read: `code` only when asked; `plugins` only when there are any. */
 export type ThemeView = {
   state: "draft" | "live" | "none";
   theme: { name: string; files: { name: string; size: number }[]; code?: ThemeFiles } | null;
   issues: ThemeIssue[];
+  plugins?: { blocks: DesignBlock[]; themes: DesignTheme[] };
 };
 
 /** MCP `get_theme`. */

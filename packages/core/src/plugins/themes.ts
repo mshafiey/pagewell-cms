@@ -4,7 +4,7 @@ import type { Actor } from "../actor.js";
 import type { Deps } from "../deps.js";
 import { changeParts } from "../modules/site-draft/site-draft.service.js";
 import { requirePermission } from "../permissions/permissions.js";
-import { pluginCssIssue } from "./blocks.js";
+import { isOneLine, pluginCssIssue } from "./blocks.js";
 import { type Collector, fail } from "./context.js";
 import type { PluginContext, PluginTheme } from "./contract.js";
 import { offPluginRoute, pluginIsOn } from "./state-check.js";
@@ -41,9 +41,15 @@ export function themes({ plugin, claim }: Collector): PluginContext["themes"] {
     add(def) {
       if (!THEME_NAME.test(def.name)) fail(plugin.id, `invalid theme name: ${def.name}`);
       checkPluginTheme(plugin.id, def.name, def.theme);
+      if (def.description !== undefined && !isOneLine(def.description))
+        fail(plugin.id, `invalid theme description: ${def.name}`);
       const path = `/themes/${def.name}`;
       claim(`admin route POST ${path}`);
-      const theme: PluginTheme = { id: `${plugin.id}:${def.name}`, theme: def.theme };
+      const theme: PluginTheme = {
+        id: `${plugin.id}:${def.name}`,
+        theme: def.theme,
+        ...(def.description !== undefined && { description: def.description }),
+      };
       plugin.themes.push(theme);
       plugin.adminRoutes.push({
         method: "POST",

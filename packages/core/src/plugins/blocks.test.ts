@@ -19,7 +19,9 @@ const titled = {
 const bar: PluginBlock<{ title: string }> = {
   name: "bar",
   label: "Bar",
+  description: "A thin bar with one line of news.",
   fields: titled,
+  sample: { title: "Road closed today" },
   template: `<aside class="bar">{{title}}</aside>`,
   css: ".bar { padding-inline-start: 1rem; }",
 };
@@ -66,5 +68,20 @@ describe("plugin blocks", () => {
     expect(() => createPluginRegistry([withBlock("blockc", { css: ".x { margin-left: 1rem; }" })])).toThrow(
       /left or right/,
     );
+  });
+
+  it("refuse at start a description that is empty, over 200 characters or more than one line", () => {
+    const bad: [string, string][] = [
+      ["blockd", " "],
+      ["blocke", "a".repeat(201)],
+      ["blockf", "One.\nTwo."],
+    ];
+    for (const [id, description] of bad)
+      expect(() => createPluginRegistry([withBlock(id, { description })])).toThrow(/description/);
+  });
+
+  it("refuse at start a sample their own fields do not pass", () => {
+    const sample = {} as { title: string };
+    expect(() => createPluginRegistry([withBlock("blockg", { sample })])).toThrow(/sample/);
   });
 });

@@ -5,6 +5,8 @@ import {
   isUnderConstruction,
   listAiNotes,
   listPendingReviews,
+  PAGES_GUIDE,
+  readPluginDesign,
   saveBusinessDraft,
 } from "@pagewell/core";
 import {
@@ -18,6 +20,7 @@ import {
 import {
   BusinessAiDraftSchema,
   type BusinessProfile,
+  type DesignBlock,
   McpEmptyInputSchema,
   McpGuideInputSchema,
   McpIdInputSchema,
@@ -54,6 +57,16 @@ async function getStarted(call: McpCall) {
     ...(design && { designWizard: DESIGN_GUIDE.text }),
     site,
   };
+}
+
+/** The page blocks of the plugins that are on, after the core ones of the "pages" guide, one line each. */
+function pluginBlocksText(blocks: readonly DesignBlock[]): string {
+  if (blocks.length === 0) return "";
+  const lines = blocks.map(
+    (b) =>
+      `- \`${b.kind}\` (${b.label}, from the ${b.plugin} plugin): ${b.description} Fields: ${b.fields}. Example data: ${JSON.stringify(b.sample)}`,
+  );
+  return `\n\n## Blocks from plugins\nUsed like the blocks above. The plugin draws them until the theme has its own section-<kind>.html.\n${lines.join("\n")}\n`;
 }
 
 /** What the profile draft holds after a save, so the AI sees a list it replaced by mistake. */
@@ -107,13 +120,14 @@ export const SITE_TOOLS: McpTool[] = [
     name: "get_guide",
     readOnly: true,
     description:
-      'Read one guide before you start: "write-post", "pages" (every page block and its fields), "content" (search first, lengths), "seo-review", "business", "design", or the writing pack for this kind of site ("pack-…"; the "get-started" guide lists them all).',
+      'Read one guide before you start: "write-post", "pages" (every page block and its fields, those of the site\'s plugins too), "content" (search first, lengths), "seo-review", "business", "design", or the writing pack for this kind of site ("pack-…"; the "get-started" guide lists them all).',
     input: McpGuideInputSchema,
-    handler: async ({ id }, { guides }) => {
+    handler: async ({ id }, { guides, deps }) => {
       const guide = Object.hasOwn(guides, id) ? guides[id] : undefined;
       if (!guide)
         throw new AppError("not_found", `No guide "${id}". Guides: ${Object.keys(guides).join(", ")}`);
-      return guide.text;
+      if (id !== PAGES_GUIDE.id) return guide.text;
+      return guide.text + pluginBlocksText((await readPluginDesign(deps)).blocks);
     },
   }),
   tool({

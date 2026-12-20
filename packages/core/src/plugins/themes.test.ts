@@ -7,8 +7,8 @@ import { author, turnOn, withSetup } from "./plugins.test-utils.js";
 import { createPluginRegistry } from "./registry.js";
 
 const calm = { name: "Calm", files: { ...STARTER_THEME } };
-const withTheme = (id: string, theme: unknown, name = "calm") =>
-  withSetup(id, (ctx) => ctx.themes.add({ name, theme: theme as typeof calm }));
+const withTheme = (id: string, theme: unknown, name = "calm", description?: string) =>
+  withSetup(id, (ctx) => ctx.themes.add({ name, theme: theme as typeof calm, description }));
 
 const [themy] = createPluginRegistry([withTheme("themy", calm)]);
 const pick = themy?.adminRoutes.find((r) => r.path === "/themes/calm");
@@ -46,5 +46,11 @@ describe("plugin themes", () => {
     const physical = { name: "X", files: { ...STARTER_THEME, "theme.css": ".a { margin-right: 1px; }" } };
     expect(() => createPluginRegistry([withTheme("themc", physical)])).toThrow(/left or right/);
     expect(() => createPluginRegistry([withTheme("themd", calm, "Calm")])).toThrow(/theme name/);
+  });
+
+  it("refuse at start a description of more than one line", () => {
+    expect(() => createPluginRegistry([withTheme("theme", calm, "calm", "One.\nTwo.")])).toThrow(
+      /description/,
+    );
   });
 });
