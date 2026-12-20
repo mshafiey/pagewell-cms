@@ -21,6 +21,7 @@ import type { PublicEnv } from "../env.js";
 import { tagParam } from "./cache.js";
 import { drawPage } from "./draw.js";
 import { type LiveSite, loadSite } from "./site.js";
+import { withPostData } from "./structured-data.js";
 
 // One function per page kind: read the published rows, give the theme their data. `null` = not found.
 
@@ -107,9 +108,10 @@ async function postPage(c: C, locale: Locale, slug: string, post: LivePost) {
     older: near.older,
     newer: near.newer,
   };
+  const facts = { categorySlug: cat?.slug ?? null, tags: tags.map((t) => t.name) };
   return drawPage(
     live,
-    seo,
+    withPostData(live.site, seo, post, facts, log(c)),
     "post",
     () => ({ site: live.site, data: postRouteData(live.site, post, more) }),
     log(c),

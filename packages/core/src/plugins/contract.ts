@@ -149,10 +149,53 @@ export type PluginItemPage<T> = {
    * the sitemap, so they always agree. `null` or no function: every published item.
    */
   filter?(call: ItemFilterCall): ItemFilter | null;
+  /**
+   * schema.org data for the item's live page, e.g. `{ "@type": "VisualArtwork", artMedium: … }`. Goes
+   * on the page's `Article` node: your `@type` and extra properties, core's title, address and date
+   * win. Never on a guest preview. Return only what the page shows.
+   */
+  structuredData?(call: ItemStructuredDataCall<T>): Record<string, unknown> | null;
   /** Lists the items in the sitemap. Default false. */
   sitemap?: boolean;
   /** The words site search finds the item by in `locale`, made when it is published. No function: not found. */
   search?(data: T, locale: Locale): { title: string; text: string } | null;
+};
+
+/**
+ * A schema.org node for a live page (`StructuredDataSchema`): `@type` and plain properties, at most
+ * three levels, addresses absolute http(s). `null`: none. Pure and quick: runs for every page drawn.
+ * A node that throws or does not fit is dropped and logged.
+ */
+export type StructuredDataMaker<C> = (call: C) => Record<string, unknown> | null;
+
+/** What `page.structuredData` gets: the published item, what its page shows, and absolute addresses. */
+export type ItemStructuredDataCall<T> = {
+  item: PublishedItem & { data: T };
+  locale: Locale;
+  view: ItemView;
+  /** The page's absolute address. */
+  url: string;
+  /** The absolute address of the view's `image`, when it has one. */
+  imageUrl?: string;
+  settings<S>(schema: Parser<S>): S;
+};
+
+/** What a post maker gets: the facts the live post page shows, in the page's language. */
+export type PostStructuredDataCall = {
+  post: {
+    id: string;
+    title: string;
+    summary: string | null;
+    publishedAt: string;
+    authorName: string | null;
+    /** The category's address word, if the post has one. */
+    categorySlug: string | null;
+    tags: readonly string[];
+  };
+  locale: Locale;
+  url: string;
+  imageUrl?: string;
+  settings<S>(schema: Parser<S>): S;
 };
 
 /** A content type kept in the core item store: one draft → publish workflow for every type. */
@@ -332,6 +375,12 @@ export type PluginContext = {
   guides: { add(guide: PluginGuide): void };
   screens: { add(screen: PluginScreenDef): void };
   head: { add(def: PluginHeadDef): void };
+  /**
+   * schema.org data for core posts' live pages (e.g. `NewsArticle`), once per plugin: your `@type` and
+   * extra properties go on the post's `Article` node; core's facts win. The first plugin that is on
+   * and gives a node is used.
+   */
+  structuredData: { posts(make: StructuredDataMaker<PostStructuredDataCall>): void };
   /**
    * Extra typed fields on core posts (e.g. a corrections note), once per plugin: stored per post,
    * checked by `schema`, drawn in the admin post form from `fields`, read by the AI with `get_post`.
