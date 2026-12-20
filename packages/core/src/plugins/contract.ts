@@ -14,6 +14,7 @@ import type { Migration } from "../db/migrate.js";
 import type { SecretFreeConfig, SecretFreeDeps } from "../deps.js";
 import type { HookEvents } from "../hooks.js";
 import type { ItemReader } from "../modules/items/items.public.js";
+import type { BlockLoadCall } from "../modules/live/block-data.js";
 import type { PluginPermission } from "../permissions/permissions.js";
 import type { PublicDeps } from "../public/public-deps.js";
 
@@ -187,6 +188,17 @@ export type PluginBlock<T = unknown> = {
   template: string;
   /** CSS for the template: logical properties only (`margin-inline-start`, `text-align: start`). */
   css?: string;
+  /**
+   * Reads published content when a page with the section is drawn (ADR 0045), e.g. the newest posts of
+   * the section's category. Its result joins the section's fields with the rules of an item view (text
+   * escaped, links checked, a `mediaId` gets its `photo`). All loaders of a page share
+   * `BLOCK_LOAD_READS` reads; a loader that fails or reads too much leaves the section its own fields.
+   */
+  load?: {
+    /** One line for the AI's design tools: the fields the loader adds, e.g. "posts: newest posts (title, url, date, photo)". */
+    adds: string;
+    run(call: BlockLoadCall<T>): Promise<Record<string, unknown>>;
+  };
 };
 
 /** A whole theme a plugin ships (`themes.add`). */

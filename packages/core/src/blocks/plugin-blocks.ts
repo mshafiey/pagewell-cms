@@ -1,4 +1,5 @@
 import type { BlockEnvelope } from "@pagewell/schemas";
+import type { BlockLoadCall } from "../modules/live/block-data.js";
 
 // The page blocks plugins add (`ctx.blocks.add`), for the whole process, like plugin permissions.
 // Core keeps them apart from its closed block union: a plugin block is checked by its own schema.
@@ -23,6 +24,10 @@ export type PluginBlockEntry = {
   /** The theme part `section-<kind>.html` a theme gets unless it has its own. */
   template: string;
   css: string;
+  /** Reads published content when the section is drawn (ADR 0045). */
+  load?: (call: BlockLoadCall<unknown>) => Promise<unknown>;
+  /** One line for the AI: the fields the loader adds to the section. Set with `load`. */
+  adds?: string;
 };
 
 const entries = new Map<string, PluginBlockEntry>();

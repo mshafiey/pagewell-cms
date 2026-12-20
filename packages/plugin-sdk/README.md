@@ -96,6 +96,23 @@ While the plugin is off, its sections show nothing (ADR 0031). `description` (on
 characters) and `sample` (one `data` object `fields` accepts, checked at start) are what the AI's design
 tools show: the "pages" guide and `get_theme` list the block with its fields (ADR 0044).
 
+### Block-data loaders
+
+A block can fill itself from published content when its page is drawn (ADR 0045):
+
+```ts
+load: {
+  adds: "posts: the newest posts of the section's category (title, url, date, photo)",
+  run: async ({ data, read }) => ({ posts: await read.posts({ categoryId: data.categoryId, limit: 4 }) }),
+},
+```
+
+`read` has the item reader and `posts`, `postsByCategory` (many sections in one query) and `postsByIds`
+(posts an editor picked), published only, in the page's language. All loaders of a page share
+`BLOCK_LOAD_READS` (6) reads; a loader that throws or reads too much leaves its section its own fields.
+The result joins the section's fields with the item-view rules (text escaped, links checked, a `mediaId`
+gets its `photo`). `adds` tells the AI's design tools which fields the loader fills in.
+
 ## Themes
 
 `ctx.themes.add({ name, theme, description })` ships a whole theme, checked at start like any theme
