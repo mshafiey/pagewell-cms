@@ -2,6 +2,7 @@ import type {
   Permission,
   PluginAbout,
   PluginAdminExtension,
+  PluginInbox,
   PluginManifest,
   PluginScreen,
   PluginScreenField,
@@ -86,6 +87,8 @@ export type InstalledPlugin = PluginManifest & {
   guides: PluginGuide[];
   adminExtensions: PluginAdminExtension[];
   screens: PluginScreen[];
+  /** Admin inboxes of its forms (ADR 0050). */
+  inboxes: (PluginInbox & { permission: Permission })[];
   samples: PluginSampleSet[];
   /** Tags for live pages' <head>, once per plugin. */
   head?: PluginHeadEntry;
