@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { cappedRecord, IdSchema, requiredText, SlugSchema } from "./common.js";
+import { cappedRecord, IdSchema, type Locale, LocaleSchema, requiredText, SlugSchema } from "./common.js";
 
 /** `trial` and `licensed` are for paid plugins. */
 export const PluginStatusSchema = z.enum(["off", "on", "trial", "licensed"]);
@@ -155,3 +155,32 @@ export const PostPluginFieldsParamSchema = z.object({ id: IdSchema, plugin: Plug
 /** The body of that `PUT`: an object; the plugin's own schema checks what is in it. */
 export const PostPluginFieldsBodySchema = z.record(z.string().max(40), z.unknown());
 export type PluginInfo = z.infer<typeof PluginInfoSchema>;
+
+/**
+ * Field names the theme check trusts as a whole link (`url`, `href`) or a load (`src`, `srcset`), any
+ * case: only core may make them. The render check and plugin words both read this one list.
+ */
+export const LINK_FIELD_NAMES = ["url", "href", "src", "srcset"] as const;
+/** Most words one plugin adds, and the longest text (ADR 0059). */
+export const PLUGIN_WORDS_MAX = 50;
+export const PLUGIN_WORD_CHARS = 200;
+/** A plugin word's key: a plain name, never printed raw (`…Html`) nor read as a link or load field. */
+export const PluginWordKeySchema = z
+  .string()
+  .regex(/^[a-z][A-Za-z0-9]{0,39}$/, "a plain name")
+  .refine((k) => !k.endsWith("Html"), "never ends in Html")
+  .refine((k) => !(LINK_FIELD_NAMES as readonly string[]).includes(k.toLowerCase()), "a link field name");
+/** `ctx.words.add`: 1 to 50 keys, each a text of 1 to 200 characters in every supported locale. */
+export const PluginWordsSchema = z
+  .record(
+    PluginWordKeySchema,
+    z.strictObject(
+      Object.fromEntries(
+        LocaleSchema.options.map((l) => [l, z.string().trim().min(1).max(PLUGIN_WORD_CHARS)]),
+      ) as Record<Locale, z.ZodString>,
+    ),
+  )
+  .refine((w) => {
+    const n = Object.keys(w).length;
+    return n > 0 && n <= PLUGIN_WORDS_MAX;
+  }, `1 to ${PLUGIN_WORDS_MAX} words`);

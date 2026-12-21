@@ -29,6 +29,7 @@ import type { PluginHeadEntry } from "./head.js";
 import type { PluginPostFieldsEntry } from "./post-fields.js";
 import type { PluginSampleSet } from "./samples.js";
 import type { PostStructuredDataEntry } from "./structured-data.js";
+import type { PluginWords } from "./words.js";
 
 /** An admin route with its guards wrapped in: plugin on, `permission`, then the body parse. */
 export type InstalledAdminRoute = {
@@ -115,6 +116,8 @@ export type InstalledPlugin = PluginManifest & {
   postStructuredData?: PostStructuredDataEntry;
   /** Extra fields on core posts, once per plugin. */
   postFields?: PluginPostFieldsEntry;
+  /** Theme words in every supported locale (`words.add`). */
+  words?: PluginWords;
 };
 
 export type PluginRegistry = readonly InstalledPlugin[];

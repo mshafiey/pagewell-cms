@@ -152,5 +152,6 @@ export function siteBase(site: SiteView) {
     hours: hoursData(site),
     brand: brandData(site.brand.look, locale, site.ctx.media[site.brand.look.logo ?? ""]),
     words: themeWords(locale),
+    appWords: site.ctx.appWords ?? {},
   };
 }

@@ -19,6 +19,7 @@ import { isPluginOn } from "./state.js";
 import { offPluginRoute, pluginIsOn } from "./state-check.js";
 import { structuredData } from "./structured-data.js";
 import { themes } from "./themes.js";
+import { words } from "./words.js";
 
 const METHODS = new Set(["GET", "POST", "PUT", "DELETE"]);
 const ROUTE_PATH = /^(\/:?[a-z][a-zA-Z0-9-]*){1,6}$/;
@@ -164,6 +165,7 @@ export function context(c: Collector): PluginContext {
     head: head(c),
     structuredData: structuredData(c),
     postFields: postFields(c),
+    words: words(c),
     guides: {
       add(guide) {
         // Guide ids are lowercase letters and hyphens (the `get_guide` input); core checks the rest.

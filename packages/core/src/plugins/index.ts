@@ -111,3 +111,4 @@ export {
 export { readPluginSettings } from "./settings.js";
 export { isPluginOn } from "./state.js";
 export { CORE_VERSION, satisfiesCaret } from "./version.js";
+export { type PluginWords, pluginWordsIn } from "./words.js";
