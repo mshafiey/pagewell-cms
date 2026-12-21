@@ -1,6 +1,6 @@
 import type { MediaVariantWidth } from "@pagewell/schemas";
-import { and, eq, isNotNull, isNull } from "drizzle-orm";
-import { media, pages, posts, postTranslations } from "../../db/schema/index.js";
+import { and, eq, isNotNull, isNull, sql } from "drizzle-orm";
+import { media, pages, postPluginFields, posts, postTranslations } from "../../db/schema/index.js";
 import type { Deps } from "../../deps.js";
 
 // The conditions every public read shares: published and not in the trash. Drafts, items in
@@ -8,6 +8,12 @@ import type { Deps } from "../../deps.js";
 
 /** What the public read side needs: the database only. */
 export type ReadDeps = Pick<Deps, "db">;
+
+/**
+ * When a post last changed for its readers: its own edit, or a plugin field saved on it (a corrections
+ * note changes the page without touching the post row). Same query, no extra read.
+ */
+export const postChangedAt = sql<string>`max(${posts.updatedAt}, coalesce((select max(f.updated_at) from ${postPluginFields} f where f.post_id = ${posts.id}), ${posts.updatedAt}))`;
 
 export const livePost = and(
   eq(posts.type, "post"),
