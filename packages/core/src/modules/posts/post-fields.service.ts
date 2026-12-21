@@ -9,6 +9,7 @@ import { allPluginPostFields, pluginPostFields } from "../../plugins/post-fields
 import { isPluginOn } from "../../plugins/state.js";
 import { recordAudit } from "../audit/audit.service.js";
 import { getSettings } from "../settings/settings.service.js";
+import { emitSiteChanged } from "../site-changed.js";
 import { changedMeanwhile } from "./posts.save.js";
 import { getPost, getWritablePost } from "./posts.service.js";
 
@@ -86,5 +87,7 @@ export async function savePostPluginFields(
   ]);
   if (!ok) throw changedMeanwhile();
   await recordAudit(deps, actor, { action: "post.update", targetType: "post", targetId: postId });
+  // A live post shows these fields on its page (ADR 0056): cached pages must be drawn again.
+  if (seen.status === "published") await emitSiteChanged(deps, "content", actor);
   return data;
 }

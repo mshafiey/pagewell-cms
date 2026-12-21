@@ -26,9 +26,11 @@ Option 2.
   plugin that is on declares post fields.
 - The structured-data maker gets `fields`: its own plugin's fields only, or `null`.
 - The theme gets `post.fields.<plugin id with _ for ->`, shaped like a plugin item's view (ADR 0042):
-  rich text becomes `…Html` made by core, a field already named `…Html` is dropped, unsafe links dropped.
+  rich text becomes `…Html` made by core, a field already named `…Html` is dropped, unsafe links dropped,
+  a `mediaId` gets its `photo` (the fields are read before the page's one media read, which takes their ids).
 - Guest previews and the admin preview do not call it.
-- Fields have no draft copy: a change on a live post shows at once. Only people with publish rights may
+- Fields have no draft copy: a change on a live post shows at once (the save sends `site:changed`, so
+  cached pages are drawn again). Only people with publish rights may
   make it (ADR 0052, with the state re-checked in the write).
 
 ## Consequences
