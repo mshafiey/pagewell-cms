@@ -1,6 +1,8 @@
 // `@pagewell/core/public`: everything the public site may use. Reads return published,
 // untrashed rows only; the only writes are the visitor forms (contact, newsletter, plugin forms). No sessions,
 // no drafts, no admin services (ADR 0008). A test keeps this list read-only.
+
+export { type KeysetStart, keysetCursor } from "../db/keyset.js";
 export { AppError, type ErrorCode, toErrorResponse } from "../errors.js";
 export { createLogger, type Logger } from "../logger.js";
 export { requireHuman } from "../modules/auth/captcha.js";
@@ -23,17 +25,10 @@ export {
 } from "../modules/items/items.pages.js";
 export {
   type ItemFilter,
-  listFeedItems,
   listLiveItemAddresses,
   listLiveItemSlugs,
+  listPublishedItems,
 } from "../modules/items/items.public.js";
-export {
-  type FeedRow,
-  type FeedStart,
-  feedCursor,
-  listFeedPages,
-  listFeedPosts,
-} from "../modules/live/feed.js";
 export { allLiveLists, findLiveLists } from "../modules/live/lists.repo.js";
 export {
   type CardFilter,
@@ -71,6 +66,12 @@ export {
   type PublicPost,
   type PublicPostPage,
 } from "../modules/live/public-posts.js";
+export {
+  itemFeedRow,
+  listPublishedPages,
+  listPublishedPosts,
+  type PublishedRow,
+} from "../modules/live/published-feed.js";
 export {
   buildSiteData,
   livePageData,

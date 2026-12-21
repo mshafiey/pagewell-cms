@@ -1,4 +1,4 @@
-import { createPost, transitionPost, trashPost, updatePost } from "@pagewell/core";
+import { createPost, setHomePage, transitionPost, trashPost, updatePost } from "@pagewell/core";
 import { media, mediaTranslations } from "@pagewell/core/db";
 import { createPluginRegistry, definePlugin, publishItem, saveItemDraft } from "@pagewell/core/plugins";
 import { describe, expect, it } from "vitest";
@@ -72,7 +72,11 @@ const plugins = createPluginRegistry([
         label: "Notes",
         page: {
           ...page("notes"),
-          feed: (data: Note) => (data.hidden ? null : { title: data.title, summary: "A note" }),
+          feed: (data: Note) => {
+            if (data.title === "Throws") throw new Error("A broken feed");
+            if (data.title === "Bad") return { title: data.title, image: "not-a-media-id" };
+            return data.hidden ? null : { title: data.title, summary: "A note" };
+          },
         },
       });
       types.memo = ctx.contentTypes.register({
@@ -126,13 +130,17 @@ describe("public site: published-items feed", () => {
     expect(feed).toMatchObject({ hasMore: false, types: ["post", "page"] });
   });
 
-  it("lists live pages with their search description", async () => {
+  it("lists live pages, the home page at the language's own address", async () => {
     const s = await testSite(["en"]);
+    const home = await addPage(s, "en", "welcome");
+    await setHomePage(s.deps, s.owner, home.id);
     await addPage(s, "en", "about");
     const feed = await read(s, "locale=en&type=page");
-    expect(feed.items).toEqual([
-      expect.objectContaining({ type: "page", url: "https://admin.example.test/en/about/", image: null }),
+    expect(feed.items.map((i) => i.url).sort()).toEqual([
+      "https://admin.example.test/en/",
+      "https://admin.example.test/en/about/",
     ]);
+    expect(feed.items[0]).toMatchObject({ type: "page", image: null });
   });
 
   it("pages through with the cursor, and a changed post comes again at the end", async () => {
@@ -192,6 +200,20 @@ describe("public site: published-items feed", () => {
       "Last note",
     ]);
     expect((await s.call("GET", "/api/public/feed?locale=en&type=notes:memo")).status).toBe(404);
+  });
+
+  it("leaves out an item whose feed throws or gives a bad entry, and pages past it", async () => {
+    const s = await testSite(["en"], { plugins });
+    await s.call("PUT", "/api/admin/settings", { cookie: s.cookie, body: { plugins: { notes: "on" } } });
+    await addNote(s, "first", { title: "First note" });
+    await addNote(s, "throws", { title: "Throws" });
+    await addNote(s, "bad", { title: "Bad" });
+    await addNote(s, "last", { title: "Last note" });
+    const feed = await read(s, "locale=en&type=notes:note&limit=3");
+    expect(titles(feed)).toEqual(["First note"]);
+    expect(feed.hasMore).toBe(true);
+    const next = await read(s, `locale=en&type=notes:note&cursor=${feed.nextCursor}`);
+    expect(titles(next)).toEqual(["Last note"]);
   });
 
   it("refuses a bad query, an unknown type and a language the site does not use", async () => {

@@ -130,6 +130,7 @@ page: {
 - `feed(data, locale)` puts the type in the published-items feed (`/api/public/feed`, ADR 0062), which
   other sites and apps read: return `{ title, summary?, image? }` (`image` is a media id) with only what
   the item's page shows, or `null` to leave an item out. Pure and quick, no reads. No `feed`: not in it.
+  Titles up to 200 characters, summaries up to 500; a `feed` that throws or gives more drops the item.
 - `base` is lowercase letters, digits and hyphens, not a core word (`category`, `search`, …) and not
   used by another content type; a clash fails the start. While the plugin is on, its list wins over a
   core page with the same slug.
