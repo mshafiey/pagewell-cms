@@ -1,15 +1,11 @@
 import { z } from "zod";
 import { DateTimeSchema, IdSchema, LocaleSchema, perLocale, requiredText } from "./common.js";
+import { MEDIA_MIME_TYPES, MEDIA_VARIANT_WIDTHS } from "./media-files.js";
 import { PaginationQuerySchema } from "./pagination.js";
 
-// Allow-list. SVG is left out on purpose: it can carry scripts.
-export const MediaMimeTypeSchema = z.enum([
-  "image/jpeg",
-  "image/png",
-  "image/webp",
-  "image/avif",
-  "application/pdf",
-]);
+export * from "./media-files.js";
+
+export const MediaMimeTypeSchema = z.enum(MEDIA_MIME_TYPES);
 export type MediaMimeType = z.infer<typeof MediaMimeTypeSchema>;
 
 export const MAX_MEDIA_BYTES = 10 * 1024 * 1024;
@@ -34,24 +30,7 @@ export const MEDIA_EXTENSIONS: Record<MediaMimeType, readonly string[]> = {
   "application/pdf": ["pdf"],
 };
 
-/** Smaller copies of an image, made in the browser. Only these widths are accepted. */
-export const MEDIA_VARIANT_WIDTHS = [480, 960, 1600] as const;
 export const MediaVariantWidthSchema = z.literal(MEDIA_VARIANT_WIDTHS);
-export type MediaVariantWidth = z.infer<typeof MediaVariantWidthSchema>;
-
-/** The copies worth making for an image this wide: each fixed width narrower than it (never upscaled). */
-export const variantWidthsFor = (width: number): MediaVariantWidth[] =>
-  MEDIA_VARIANT_WIDTHS.filter((w) => w < width);
-
-/** The height of a copy scaled down to `toWidth`, keeping the ratio; at least 1 px. */
-export const scaledHeight = (width: number, height: number, toWidth: number): number =>
-  Math.max(1, Math.round((height * toWidth) / width));
-
-/** `media/2026/11/<ulid>.webp` → `media/2026/11/<ulid>-480.webp`: a copy is stored next to its original. */
-export function variantKey(key: string, width: MediaVariantWidth): string {
-  const dot = key.lastIndexOf(".");
-  return `${key.slice(0, dot)}-${width}${key.slice(dot)}`;
-}
 
 // Letters, digits, space and `._()-` only; no leading dot. Keeps Content-Disposition safe.
 const FILENAME_PATTERN = /^(?!\.)[\p{L}\p{N} ._()-]+$/u;
