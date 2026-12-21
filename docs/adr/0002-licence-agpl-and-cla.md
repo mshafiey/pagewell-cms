@@ -27,6 +27,6 @@ using the code in private or commercial work or offering another licence later.
 
 ## Consequences
 
-- Some companies avoid AGPL; acceptable for a practice and portfolio project.
+- Some companies avoid AGPL; this trade-off is acceptable for the project at this stage.
 - A commercial licence can be added later without asking contributors again.
 - CLA adds friction for first-time contributors; the bot keeps it to one click.
