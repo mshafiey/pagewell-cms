@@ -1,5 +1,5 @@
 import { dirOf } from "@pagewell/i18n";
-import type { Brand, RouteType, ThemeFiles } from "@pagewell/schemas";
+import type { Brand, RouteType, ThemeFiles, ThemeWords } from "@pagewell/schemas";
 import { html, raw, toHtml } from "../internal/html.js";
 import { type EachItem, type Parts, parseTemplate, renderTemplate } from "../theme-engine.js";
 import { brandCss } from "./brand.js";
@@ -8,6 +8,7 @@ import { headTagsHtml } from "./head-tags.js";
 import { placeMarks } from "./pick.js";
 import { PLATFORM_TEMPLATES } from "./platform.js";
 import { seoTags, verificationTags } from "./seo.js";
+import { readThemeWords, themeWordsIn } from "./theme-words.js";
 import type { RenderContext, Seo } from "./types.js";
 import { UI } from "./words.js";
 
@@ -17,18 +18,33 @@ import { UI } from "./words.js";
 /** A theme as it is live: its files and when they last changed (the key of the parsed copy). */
 export type LiveTheme = { files: ThemeFiles; updatedAt: string };
 
-/** Parsed templates of the live theme, kept in memory until the theme changes. */
-let parsed: { key: string; parts: Parts } | undefined;
+type Parsed = { key: string; parts: Parts; words: ThemeWords };
+/** Parsed templates and words of the live theme, kept in memory until the theme changes. */
+let parsed: Parsed | undefined;
 
-function partsOf(theme: LiveTheme): Parts {
+function parsedOf(theme: LiveTheme): Parsed {
   if (parsed?.key !== theme.updatedAt) {
     const own = Object.entries(theme.files).flatMap(([name, src]) =>
       name.endsWith(".html") ? [[name.slice(0, -5), parseTemplate(src)] as const] : [],
     );
-    parsed = { key: theme.updatedAt, parts: { ...Object.fromEntries(own), ...PLATFORM_TEMPLATES } };
+    // `checkTheme` refuses a bad `words.json` before a theme is saved; one that slipped past adds no words.
+    const read = readThemeWords(theme.files);
+    const words = "words" in read ? read.words : {};
+    parsed = { key: theme.updatedAt, parts: { ...Object.fromEntries(own), ...PLATFORM_TEMPLATES }, words };
   }
-  return parsed.parts;
+  return parsed;
 }
+
+/** The fixed words of this page: Pagewell's, with the theme's own in this language on top (ADR 0060). */
+const withThemeWords = (
+  data: Record<string, unknown>,
+  words: ThemeWords,
+  locale: RenderContext["locale"],
+) => {
+  const own = themeWordsIn(words, locale);
+  if (Object.keys(own).length === 0) return data;
+  return { ...data, words: { ...(data.words as Record<string, string> | undefined), ...own } };
+};
 
 /** A route type, or a plugin item page's own template (`item-<base>`, `items-<base>`, ADR 0042). */
 export type PageKind = RouteType | `item-${string}` | `items-${string}`;
@@ -71,10 +87,15 @@ export function renderPage(
   each?: EachItem,
 ): string {
   const c = site.ctx;
-  const parts = partsOf(theme);
+  const { parts, words } = parsedOf(theme);
   const body = parts[routeFile(type, parts)] ?? [];
   const layout = parts.layout ?? [];
-  const drawn = renderTemplate(layout, withSwitch(data, seo), { ...parts, body }, each);
+  const drawn = renderTemplate(
+    layout,
+    withSwitch(withThemeWords(data, words, c.locale), seo),
+    { ...parts, body },
+    each,
+  );
   // The editor's preview: the marks in the data become `data-r` addresses.
   const page = c.pick ? placeMarks(drawn) : drawn;
   // The brand comes first, then the CSS of the platform's parts, then the theme's. `checkTheme` refuses a

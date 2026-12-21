@@ -1,6 +1,7 @@
-import { THEME_REQUIRED_FILES, type ThemeFiles, type ThemeIssue } from "@pagewell/schemas";
+import { THEME_REQUIRED_FILES, THEME_WORDS_FILE, type ThemeFiles, type ThemeIssue } from "@pagewell/schemas";
 import { cssIssues } from "./internal/theme-css.js";
 import { markupIssues } from "./internal/theme-markup.js";
+import { readThemeWords } from "./page/theme-words.js";
 import { type Node, parseTemplate, type Template, TemplateError } from "./theme-engine.js";
 
 /** The parts the platform draws, and `body`: the route's template inside the layout. */
@@ -57,6 +58,8 @@ export function checkTheme(files: ThemeFiles, sectionKinds: readonly string[] = 
   for (const f of THEME_REQUIRED_FILES) if (!(f in files)) issues.push(error(f, "This file is missing"));
   const parsed = parseAll(files, issues);
   for (const m of cssIssues(files["theme.css"] ?? "")) issues.push(error("theme.css", m));
+  const words = readThemeWords(files);
+  if ("error" in words) issues.push(error(THEME_WORDS_FILE, words.error));
   issues.push(...missingParts(parsed), ...missingSections(parsed, sectionKinds));
   return issues;
 }

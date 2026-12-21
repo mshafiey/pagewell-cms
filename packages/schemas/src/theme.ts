@@ -1,7 +1,9 @@
 import { z } from "zod";
+import { type Locale, LocaleSchema } from "./common.js";
+import { PLUGIN_WORD_CHARS, PLUGIN_WORDS_MAX, PluginWordKeySchema } from "./plugin.js";
 
-// A theme: logic-less templates + one CSS file, written by the owner's AI or by hand. The shape and the size caps
-// live here; what a file may contain is checked in `@pagewell/render` (`checkTheme`).
+// A theme: logic-less templates, one CSS file and optional words, written by the owner's AI or by hand. The
+// shape and the size caps live here; what a file may contain is checked in `@pagewell/render` (`checkTheme`).
 
 /** Template files every theme has; `home.html` is optional (the home page uses `page.html` without it). */
 export const THEME_REQUIRED_FILES = [
@@ -19,10 +21,16 @@ export const THEME_FILE_SIZE_MAX = 60_000;
 /** Below the test preview's 200 KB per part, with room for the JSON around it. */
 export const THEME_SIZE_MAX = 180_000;
 
-/** `page.html`, `section-hero.html`, `theme.css`: lower case, a dash between words. */
+/** The theme's own fixed texts per language (ADR 0060); its only JSON file. */
+export const THEME_WORDS_FILE = "words.json";
+
+/** `page.html`, `section-hero.html`, `theme.css`: lower case, a dash between words; or `words.json`. */
 export const ThemeFileNameSchema = z
   .string()
-  .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*\.(?:html|css)$/, "A file name like section-hero.html or theme.css");
+  .regex(
+    /^(?:[a-z0-9]+(?:-[a-z0-9]+)*\.(?:html|css)|words\.json)$/,
+    "A file name like section-hero.html, theme.css or words.json",
+  );
 
 export const ThemeFilesSchema = z
   .record(
@@ -49,6 +57,28 @@ export const ThemeSchema = z.strictObject({
   files: ThemeFilesSchema,
 });
 export type Theme = z.infer<typeof ThemeSchema>;
+
+/**
+ * `words.json` (ADR 0060): the plugin word rules of ADR 0059 (1 to 50 plain keys, no link, load or `Html`
+ * names, 1 to 200 characters), but a key needs only one language: a page in a language the key lacks
+ * falls back to Pagewell's own word of that key, else has none.
+ */
+export const ThemeWordsSchema = z
+  .record(
+    PluginWordKeySchema,
+    z
+      .strictObject(
+        Object.fromEntries(
+          LocaleSchema.options.map((l) => [l, z.string().trim().min(1).max(PLUGIN_WORD_CHARS).optional()]),
+        ) as Record<Locale, z.ZodOptional<z.ZodString>>,
+      )
+      .refine((t) => Object.values(t).some((v) => v !== undefined), "a text in at least one language"),
+  )
+  .refine((w) => {
+    const n = Object.keys(w).length;
+    return n > 0 && n <= PLUGIN_WORDS_MAX;
+  }, `1 to ${PLUGIN_WORDS_MAX} words`);
+export type ThemeWords = z.infer<typeof ThemeWordsSchema>;
 
 /** A small theme fix sends only the files it changes. */
 export const ThemeFileChangesSchema = z
@@ -77,7 +107,13 @@ export type DesignTheme = { id: string; name: string; description?: string };
 /** What `get_theme` and the editor's Theme tab read: `code` only when asked; `plugins` only when there are any. */
 export type ThemeView = {
   state: "draft" | "live" | "none";
-  theme: { name: string; files: { name: string; size: number }[]; code?: ThemeFiles } | null;
+  /** `words`: the theme's own words when its `words.json` is valid (ADR 0060). */
+  theme: {
+    name: string;
+    files: { name: string; size: number }[];
+    words?: ThemeWords;
+    code?: ThemeFiles;
+  } | null;
   issues: ThemeIssue[];
   plugins?: { blocks: DesignBlock[]; themes: DesignTheme[] };
 };
