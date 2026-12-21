@@ -93,13 +93,18 @@ export async function listLiveAddresses(deps: ReadDeps, locale: Locale, limit: n
     .orderBy(desc(pages.updatedAt), desc(pages.id))
     .limit(limit);
   const postRows = await deps.db
-    .select({ slug: postTranslations.slug, updatedAt: posts.updatedAt })
+    .select({ slug: postTranslations.slug, updatedAt: posts.updatedAt, publishedAt: posts.publishedAt })
     .from(posts)
     .innerJoin(postTranslations, postIn(locale))
     .where(livePost)
     .orderBy(desc(posts.publishedAt))
     .limit(Math.max(limit - pageRows.length, 0));
-  return [...pageRows, ...postRows];
+  // A post scheduled in advance goes live after its last edit: its live date is the later one.
+  const later = (a: string, b: string | null) => (b && b > a ? b : a);
+  return [
+    ...pageRows,
+    ...postRows.map((r) => ({ slug: r.slug, updatedAt: later(r.updatedAt, r.publishedAt) })),
+  ];
 }
 
 /** Every live page in one language, the home page first. */

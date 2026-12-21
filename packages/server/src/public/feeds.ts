@@ -21,9 +21,13 @@ export function buildRss(
   return `<?xml version="1.0" encoding="UTF-8"?>\n<rss version="2.0"><channel><title>${esc(siteName)}</title><link>${home}</link><description>${esc(siteName)}</description><language>${locale}</language>${entries.join("")}</channel></rss>\n`;
 }
 
+/** One sitemap address and, when known, when its live content last changed. */
+export type SitemapEntry = { loc: string; lastmod?: string | undefined };
+
 /** One locale's addresses (each page lists its other languages itself, with `hreflang` in the head). */
-export function buildSitemap(urls: readonly string[]): string {
-  const items = urls.map((u) => `<url><loc>${esc(u)}</loc></url>`).join("");
+export function buildSitemap(entries: readonly SitemapEntry[]): string {
+  const lastmod = (at: string | undefined) => (at ? `<lastmod>${esc(at)}</lastmod>` : "");
+  const items = entries.map((e) => `<url><loc>${esc(e.loc)}</loc>${lastmod(e.lastmod)}</url>`).join("");
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${items}</urlset>\n`;
 }
 

@@ -23,6 +23,15 @@ describe("structured data", () => {
     });
   });
 
+  it("gives a changed post dateModified, which a plugin node cannot replace", () => {
+    const seo = { ...article, publishedAt: "2026-12-20", modifiedAt: "2026-12-21" };
+    const structuredData = { "@type": "NewsArticle", dateModified: "1999-01-01" };
+    expect(JSON.parse(ld(seoTags({ ...seo, structuredData }, ctx)))).toMatchObject({
+      datePublished: "2026-12-20",
+      dateModified: "2026-12-21",
+    });
+  });
+
   it("puts a plugin's @type and extra properties on the Article, while core's facts win", () => {
     const structuredData = { "@type": "NewsArticle", headline: "Forged", dateline: "Harbour town" };
     const node = JSON.parse(ld(seoTags({ ...article, structuredData }, ctx)));

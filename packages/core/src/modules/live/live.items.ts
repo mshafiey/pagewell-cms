@@ -21,6 +21,8 @@ export type LivePost = LiveCardRow & {
   seoTitle: string | null;
   seoDescription: string | null;
   authorName: string | null;
+  /** When the live post last changed (an edit, or going live). */
+  updatedAt: string;
 };
 
 /** A live post by its slug in one locale, with its body, search texts and the writer's name. */
@@ -36,6 +38,7 @@ export async function findLivePost(
       seoTitle: postTranslations.seoTitle,
       seoDescription: postTranslations.seoDescription,
       authorName: users.displayName,
+      updatedAt: posts.updatedAt,
     })
     .from(posts)
     .innerJoin(postTranslations, eq(postTranslations.postId, posts.id))

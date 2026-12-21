@@ -56,7 +56,8 @@ export async function findPreviewPost(deps: ReadDeps, id: string, locale: Locale
     .where(eq(postTags.postId, id))
     .orderBy(tagTranslations.name);
   // A draft has no go-live time yet: the page shows today, as it will on the day it goes live.
-  const post: LivePost = { ...row, publishedAt: row.publishedAt ?? deps.clock.now() };
+  const publishedAt = row.publishedAt ?? deps.clock.now();
+  const post: LivePost = { ...row, publishedAt, updatedAt: publishedAt }; // a draft has no "changed since"
   return { post, tags: tags.map((t) => t.name) };
 }
 
