@@ -129,7 +129,11 @@ export async function deliverWebhooks(deps: Deps, site: WebhookSite): Promise<nu
   const url = hook && safePublicUrl(hook.url);
   if (!hook || !url) return 0;
   const oldestKept = sql`(select id from ${webhookOutbox} order by id desc limit 1 offset ${WEBHOOK_OUTBOX_MAX - 1})`;
-  await deps.db.delete(webhookOutbox).where(lt(webhookOutbox.id, oldestKept));
+  const dropped = await deps.db
+    .delete(webhookOutbox)
+    .where(lt(webhookOutbox.id, oldestKept))
+    .returning({ id: webhookOutbox.id });
+  if (dropped.length) deps.log.warn("webhook changes dropped over the cap", { count: dropped.length });
   const due = await deps.db
     .select()
     .from(webhookOutbox)

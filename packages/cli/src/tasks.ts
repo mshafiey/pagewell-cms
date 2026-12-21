@@ -26,12 +26,21 @@ export function migrate(dir: string, env: Env, out: Out): Promise<number> {
   });
 }
 
+/** The public site origin from `PUBLIC_URL`, for the links in webhook messages; null unless a valid http(s) address. */
+export function publicOrigin(env: Env): string | null {
+  if (!isSet(env, "PUBLIC_URL")) return null;
+  try {
+    const url = new URL(env.PUBLIC_URL as string);
+    return /^https?:$/.test(url.protocol) && url.origin !== "null" ? url.origin : null;
+  } catch {
+    return null;
+  }
+}
+
 /** `pagewell jobs run`: runs the background jobs once, for a host that schedules them itself. */
 export function jobsRun(dir: string, env: Env, out: Out): Promise<number> {
   return withSite(dir, env, out, async (site) => {
-    // The public address, for the links in webhook messages; unknown on a local run without it.
-    const origin = isSet(env, "PUBLIC_URL") ? new URL(env.PUBLIC_URL as string).origin : null;
-    const report = await runJobs(site.platform, site.plugins, origin);
+    const report = await runJobs(site.platform, site.plugins, publicOrigin(env));
     out(`Jobs ran: ${report.ran.join(", ") || "none"}.`);
     if (report.failed.length === 0) return 0;
     out(`Jobs failed: ${report.failed.join(", ")}. The log above says why.`);

@@ -234,5 +234,6 @@ describe("webhook outbox and sending", () => {
     expect(rows).toHaveLength(WEBHOOK_OUTBOX_MAX);
     expect(rows.some((r) => r.targetId === "p0")).toBe(false);
     expect(rows.some((r) => r.targetId === `p${WEBHOOK_OUTBOX_MAX + 4}`)).toBe(true);
+    expect(JSON.stringify(t.logs)).toContain('"count":5');
   });
 });
