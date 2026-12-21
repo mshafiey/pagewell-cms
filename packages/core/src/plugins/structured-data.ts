@@ -1,4 +1,5 @@
 import { type Locale, type Settings, StructuredDataSchema } from "@pagewell/schemas";
+import type { LivePostFields } from "../modules/live/live.post-fields.js";
 import { type Collector, fail } from "./context.js";
 import type { Parser, PluginContext, PostStructuredDataCall, StructuredDataMaker } from "./contract.js";
 import type { InstalledPlugin } from "./installed.js";
@@ -63,12 +64,17 @@ const settingsOf = (settings: Settings, pluginId: string) => (schema: Parser<unk
  */
 export function postStructuredData(
   settings: Settings,
-  call: Omit<PostStructuredDataCall, "settings">,
+  call: Omit<PostStructuredDataCall, "settings" | "fields"> & { postFields: LivePostFields },
   onRefused?: (pluginId: string) => void,
 ): Checked | undefined {
+  const { postFields, ...facts } = call;
   for (const entry of postMakers.values()) {
     if (!isPluginOn(settings.plugins, entry.pluginId)) continue;
-    const full = { ...call, settings: settingsOf(settings, entry.pluginId) } as PostStructuredDataCall;
+    const full = {
+      ...facts,
+      fields: postFields[entry.pluginId] ?? null,
+      settings: settingsOf(settings, entry.pluginId),
+    } as PostStructuredDataCall;
     const node = checked(
       () => entry.make(full),
       () => onRefused?.(entry.pluginId),

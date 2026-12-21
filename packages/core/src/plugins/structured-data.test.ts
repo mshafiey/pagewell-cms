@@ -26,9 +26,10 @@ createPluginRegistry([
     }),
   ),
   withData("sdnews", (ctx) =>
-    ctx.structuredData.posts(({ settings }) => ({
+    ctx.structuredData.posts(({ settings, fields }) => ({
       "@type": "NewsArticle",
       articleSection: settings(sectionOf).section,
+      ...(typeof fields?.note === "string" && { correction: fields.note }),
     })),
   ),
 ]);
@@ -50,6 +51,7 @@ const call = {
   },
   locale: "en" as const,
   url: "https://example.com/en/storm/",
+  postFields: {},
 };
 
 describe("plugin structured data for posts", () => {
@@ -58,6 +60,15 @@ describe("plugin structured data for posts", () => {
     expect(postStructuredData(on({ sdnews: "on" }), call)).toEqual({
       "@type": "NewsArticle",
       articleSection: "Local",
+    });
+  });
+
+  it("gives each plugin only its own fields of the live post", () => {
+    const postFields = { sdnews: { note: "Date fixed." }, sdbroken: { note: "Not yours." } };
+    expect(postStructuredData(on({ sdnews: "on" }), { ...call, postFields })).toEqual({
+      "@type": "NewsArticle",
+      articleSection: "Local",
+      correction: "Date fixed.",
     });
   });
 

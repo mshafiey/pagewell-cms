@@ -197,6 +197,8 @@ export type PostStructuredDataCall = {
   locale: Locale;
   url: string;
   imageUrl?: string;
+  /** This plugin's own fields of the live post (`postFields.add`, ADR 0056), or null when it has none. */
+  fields: Readonly<Record<string, unknown>> | null;
   settings<S>(schema: Parser<S>): S;
 };
 
