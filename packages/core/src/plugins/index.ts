@@ -75,6 +75,7 @@ export {
 } from "./forms.js";
 export { pluginHeadHosts, pluginHeadTags } from "./head.js";
 export { getInboxEntry, INBOX_ENTRIES_MAX, listInboxEntries, setInboxStatus } from "./inbox.js";
+export { claimInboxEntry, draftFromInboxEntry } from "./inbox-posts.js";
 export type {
   InstalledAdminRoute,
   InstalledMcpTool,

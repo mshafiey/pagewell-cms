@@ -1,9 +1,17 @@
-import { getPost } from "@pagewell/core";
+import { getPost, listPosts } from "@pagewell/core";
 import { createPluginRegistry, listPlugins } from "@pagewell/core/plugins";
 import { plainText } from "@pagewell/schemas";
 import { beforeEach, describe, expect, it } from "vitest";
 import { z } from "zod";
-import { definePlugin, listInboxEntries, type PluginPublicForm, setInboxStatus } from "./index.js";
+import {
+  claimInboxEntry,
+  definePlugin,
+  draftFromInboxEntry,
+  getInboxEntry,
+  listInboxEntries,
+  type PluginPublicForm,
+  setInboxStatus,
+} from "./index.js";
 import { screenFields } from "./screen-fields.js";
 import { aiAs, type PluginTest, personAs, testPlugin } from "./testing.js";
 
@@ -56,6 +64,13 @@ const entries = async (t: PluginTest) =>
   ).items;
 
 const DESK = desk();
+const FORM = {
+  name: "idea",
+  table: "desk_ideas",
+  fields: Idea,
+  isOpen: () => true,
+  inbox: { statuses: inbox.statuses, post: true },
+};
 
 describe("form inboxes", () => {
   let t: PluginTest;
@@ -131,5 +146,50 @@ describe("form inboxes", () => {
         desk({ inbox: { ...inbox, statuses: ["new"], permission: "posts:read" } }, TABLE, "deskd"),
       ]),
     ).toThrow(/inbox/);
+  });
+
+  it("claims an entry once: of two calls at once, one wins and the other writes nothing", async () => {
+    const [entry] = await entries(t);
+    const id = entry?.id ?? "";
+    const claim = () => claimInboxEntry(t.deps, aiAs("owner"), FORM, id, { from: "new", to: "used" });
+    const [a, b] = await Promise.all([claim(), claim()]);
+    expect([a, b].filter(Boolean)).toHaveLength(1);
+    expect(await getInboxEntry(t.deps, FORM, id)).toMatchObject({ status: "used" });
+    await expect(claim()).resolves.toBeNull();
+    await expect(claimInboxEntry(t.deps, null, FORM, id, { from: "used", to: "gone" })).rejects.toMatchObject(
+      { code: "validation" },
+    );
+  });
+
+  it("makes one AI post draft per entry and links it, even when asked twice at once", async () => {
+    const [entry] = await entries(t);
+    const id = entry?.id ?? "";
+    const step = {
+      from: "new",
+      to: "used",
+      draft: (d: Idea) => ({ translations: [{ locale: "en" as const, title: d.headline }] }),
+    };
+    const ai = aiAs("owner");
+    const [a, b] = await Promise.all([
+      draftFromInboxEntry(t.deps, ai, FORM, id, step),
+      draftFromInboxEntry(t.deps, ai, FORM, id, step),
+    ]);
+    const won = a ?? b;
+    expect([a, b].filter(Boolean)).toHaveLength(1);
+    expect(await getInboxEntry(t.deps, FORM, id)).toMatchObject({ status: "used", postId: won?.postId });
+    expect(await getPost(t.deps, editor, won?.postId ?? "")).toMatchObject({ status: "draft" });
+    expect(
+      (await listPosts(t.deps, editor, { limit: 20, trashed: "false", ai: "false" })).items,
+    ).toHaveLength(1);
+  });
+
+  it("gives the entry back when the draft is refused", async () => {
+    const [entry] = await entries(t);
+    const id = entry?.id ?? "";
+    const bad = { from: "new", to: "used", draft: () => ({ translations: [] }) };
+    await expect(draftFromInboxEntry(t.deps, editor, FORM, id, bad)).rejects.toMatchObject({
+      code: "validation",
+    });
+    expect(await getInboxEntry(t.deps, FORM, id)).toMatchObject({ status: "new", postId: null });
   });
 });
