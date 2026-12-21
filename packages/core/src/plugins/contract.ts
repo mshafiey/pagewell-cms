@@ -108,8 +108,9 @@ export type ItemFilterCall = { settings<S>(schema: Parser<S>): S };
  * rich-text renderer) and an object with a `mediaId` gets its `photo` (with `srcset`).
  */
 export type ItemView = {
-  /** The page's `<title>` and Open Graph title. */
+  /** The page's `<title>` and Open Graph title (at most 70 characters shows whole in results). */
   title: string;
+  /** What search results and link cards show (at most 160 characters). `checkSeo` asks for one. */
   description?: string;
   /** Media id of the Open Graph image. */
   image?: string;
@@ -158,8 +159,11 @@ export type PluginItemPage<T> = {
    * win. Never on a guest preview. Return only what the page shows.
    */
   structuredData?(call: ItemStructuredDataCall<T>): Record<string, unknown> | null;
-  /** Lists the items in the sitemap. Default false. */
-  sitemap?: boolean;
+  /**
+   * The items are in the sitemap (default). To leave them out, say why in `{ off: "…" }` (10 to 200
+   * characters, e.g. pages that only repeat another page). `false` is refused at start (ADR 0058).
+   */
+  sitemap?: true | { off: string };
   /** The words site search finds the item by in `locale`, made when it is published. No function: not found. */
   search?(data: T, locale: Locale): { title: string; text: string } | null;
 };

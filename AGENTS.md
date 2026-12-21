@@ -55,6 +55,8 @@ command. Never publish to npm; releases run only in GitHub Actions.
 - **The AI knows about it.** Anything new (block, field, content type, setting, form, theme,
   route the owner uses) is visible to the AI through the MCP tools and the guides in
   `@pagewell/knowledge`. Update them in the same PR, or say in the PR why the AI needs nothing.
+- **SEO stays on.** Every public plugin page passes `checkSeo` in its tests; new page data that
+  search engines read is shown to the AI by `check_seo` or `get_site_info` part `seo`.
 - The PR follows `CONTRIBUTING.md`: one topic, Conventional Commit title, template filled in.
 
 ## Code style

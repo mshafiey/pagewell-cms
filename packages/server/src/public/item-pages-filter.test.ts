@@ -106,7 +106,7 @@ describe("public site: a plugin list filter from a setting", () => {
     expect((await s.call("GET", "/en/works/2/")).status).toBe(404);
     expect((await s.call("GET", "/en/works/sea/")).status).toBe(404);
     const sitemap = await (await s.call("GET", "/sitemap-en.xml")).text();
-    expect(sitemap).toContain("/en/works/hill/");
+    expect(sitemap).toMatch(/\/en\/works\/hill\/<\/loc><lastmod>\d{4}-/);
     expect(sitemap).not.toContain("/en/works/sea/");
   });
 

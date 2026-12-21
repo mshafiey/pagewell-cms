@@ -106,6 +106,7 @@ export {
   type PluginSampleSet,
   type PluginSamples,
   pluginSamples,
+  sampleItemRows,
 } from "./samples.js";
 export { readPluginSettings } from "./settings.js";
 export { isPluginOn } from "./state.js";

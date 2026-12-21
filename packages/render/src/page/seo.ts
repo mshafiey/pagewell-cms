@@ -15,6 +15,7 @@ function coreNode(seo: Seo, c: RenderContext, url: string, image?: string) {
       url,
       ...(image && { image: [image] }),
       ...(seo.publishedAt && { datePublished: seo.publishedAt }),
+      ...(seo.modifiedAt && { dateModified: seo.modifiedAt }),
       ...(seo.author && { author: { "@type": "Person", name: seo.author } }),
       publisher: { "@type": "Organization", name: c.site.name },
     };

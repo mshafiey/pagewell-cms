@@ -12,7 +12,15 @@ import {
   tagTranslations,
   users,
 } from "../../db/schema/index.js";
-import { cardColumns, coverJoin, type LiveCardRow, livePage, livePost, type ReadDeps } from "./live.rules.js";
+import {
+  cardColumns,
+  coverJoin,
+  type LiveCardRow,
+  livePage,
+  livePost,
+  postChangedAt,
+  type ReadDeps,
+} from "./live.rules.js";
 
 // One live item for a public page. One query each.
 
@@ -21,6 +29,8 @@ export type LivePost = LiveCardRow & {
   seoTitle: string | null;
   seoDescription: string | null;
   authorName: string | null;
+  /** When the live post last changed (an edit, or going live). */
+  updatedAt: string;
 };
 
 /** A live post by its slug in one locale, with its body, search texts and the writer's name. */
@@ -36,6 +46,7 @@ export async function findLivePost(
       seoTitle: postTranslations.seoTitle,
       seoDescription: postTranslations.seoDescription,
       authorName: users.displayName,
+      updatedAt: postChangedAt,
     })
     .from(posts)
     .innerJoin(postTranslations, eq(postTranslations.postId, posts.id))
