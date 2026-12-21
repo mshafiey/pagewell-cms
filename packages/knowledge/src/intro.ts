@@ -29,7 +29,7 @@ What the business is and how it sounds. You read it before you write anything.
 - "Write an About us page." (read the "pages" guide first: every block and its fields; then \`create_draft_page\`)
 - "Draft a page for our workshops."
 - "Change the heading on the About page." (\`list_pages\`, \`get_page\`, then \`update_draft_page\`)
-- "How can people find this page?" (read "seo-review")
+- "How can people find this page?" (read "seo-review"; \`check_seo\` checks the whole site)
 - "Show these numbers as a chart." / "Add our video." / "Add a row of photos to swipe." (page blocks "chart",
   "embed", "slider"; the "pages" guide has the fields.)
 

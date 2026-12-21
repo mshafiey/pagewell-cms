@@ -5,6 +5,7 @@
  */
 export const NAMED_TOOLS = [
   "change_website",
+  "check_seo",
   "check_website",
   "create_draft_page",
   "create_draft_post",
