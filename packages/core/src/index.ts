@@ -203,6 +203,11 @@ export {
   updatePost,
 } from "./modules/posts/posts.service.js";
 export {
+  answerPreviewLink,
+  listGuestAnswers,
+  openAnswerLink,
+} from "./modules/preview-links/preview-links.answer.js";
+export {
   findPreviewPage,
   findPreviewPost,
   viewPreviewItem,

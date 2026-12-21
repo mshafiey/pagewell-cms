@@ -24,6 +24,8 @@ const NOT_EXPORTED = [
   "site_version",
   // History of older versions and finished or waiting AI work; the live content itself is exported.
   ...["revisions", "proposals", "ai_notes"],
+  // Guests' answers to shared drafts: review history in a guest's own words.
+  "guest_answers",
   // The open site preview: without its steps it could not be applied.
   ...["site_draft", "site_draft_steps", "site_draft_step_parts", "site_applied", "site_applied_parts"],
 ];

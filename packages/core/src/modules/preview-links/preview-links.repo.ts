@@ -1,7 +1,7 @@
-import type { PreviewLink, PreviewTargetKind } from "@pagewell/schemas";
-import { and, asc, eq, exists, gt, isNull, lte, type SQL } from "drizzle-orm";
+import type { GuestAnswer, PreviewLink, PreviewTargetKind } from "@pagewell/schemas";
+import { and, asc, desc, eq, exists, getTableColumns, gt, isNull, lte, type SQL } from "drizzle-orm";
 import { type BatchStatement, batchGuardWith, type Db, runGuarded } from "../../db/db.js";
-import { items, pages, posts, previewLinks } from "../../db/schema/index.js";
+import { guestAnswers, items, pages, posts, previewLinks } from "../../db/schema/index.js";
 
 type Row = typeof previewLinks.$inferSelect;
 
@@ -13,6 +13,7 @@ const columns = {
   createdBy: previewLinks.createdBy,
   createdAt: previewLinks.createdAt,
   expiresAt: previewLinks.expiresAt,
+  answer: previewLinks.asksAnswer,
 };
 
 /** The draft as the service read it: a link is stored only while the row still has this state. */
@@ -92,3 +93,39 @@ export const deleteLink = (db: Db, id: string) => db.delete(previewLinks).where(
 /** Statement: every link of one draft ends (it went live, or is about to). */
 export const deleteLinksOf = (db: Db, kind: PreviewTargetKind, targetId: string) =>
   db.delete(previewLinks).where(and(eq(previewLinks.kind, kind), eq(previewLinks.targetId, targetId)));
+
+/**
+ * The guest's answer, written only while its link is still open; the link ends in the same batch. A second
+ * answer finds the link gone and writes nothing (and `link_id` is unique besides). False when stopped.
+ */
+export function insertAnswerOnce(
+  db: Db,
+  linkId: string,
+  answer: GuestAnswer,
+  also: readonly BatchStatement[],
+) {
+  const open = db
+    .select({ id: previewLinks.id })
+    .from(previewLinks)
+    .where(and(eq(previewLinks.id, linkId), gt(previewLinks.expiresAt, answer.answeredAt)));
+  return runGuarded(db, [
+    batchGuardWith(db, exists(open)),
+    db.insert(guestAnswers).values({ ...answer, linkId }),
+    deleteLink(db, linkId),
+    ...also,
+  ]);
+}
+
+/** How many answers of one draft the owner and the AI see: the newest. */
+const ANSWERS_SHOWN = 50;
+
+export async function listAnswersOf(db: Db, kind: PreviewTargetKind, targetId: string) {
+  const { linkId: _, ...shown } = getTableColumns(guestAnswers);
+  const rows = await db
+    .select(shown)
+    .from(guestAnswers)
+    .where(and(eq(guestAnswers.kind, kind), eq(guestAnswers.targetId, targetId)))
+    .orderBy(desc(guestAnswers.answeredAt), desc(guestAnswers.id))
+    .limit(ANSWERS_SHOWN);
+  return rows as GuestAnswer[];
+}

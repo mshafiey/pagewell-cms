@@ -1,4 +1,4 @@
-import { createCategory, createTag } from "@pagewell/core";
+import { answerPreviewLink, createCategory, createPreviewLink, createTag } from "@pagewell/core";
 import { describe, expect, it } from "vitest";
 import { ADMIN, person, postText, type TestSite, testSite } from "../mcp.test-utils.js";
 
@@ -61,5 +61,27 @@ describe("categories and tags", () => {
       translations: { name: string }[];
     }[];
     expect(tags.map((t) => t.translations[0]?.name)).toEqual(["Coffee"]);
+  });
+});
+
+describe("list_guest_answers", () => {
+  it("reads what a guest answered about a draft, and offers no way to make a link", async () => {
+    const site = await testSite();
+    const id = await draft(site, "hours");
+    const { path } = await createPreviewLink(site.deps, person(), {
+      kind: "post",
+      id,
+      locale: "en",
+      answer: true,
+    });
+    await answerPreviewLink(site.deps, path.split("/").pop() as string, {
+      decision: "approve",
+      note: "Looks right",
+    });
+    const { answers } = await site.call("list_guest_answers", { kind: "post", id });
+    expect(answers).toMatchObject([{ decision: "approve", note: "Looks right" }]);
+    const reply = await site.rpc("tools/list");
+    const names = (reply.result as { tools: { name: string }[] }).tools.map((t) => t.name);
+    expect(names.filter((n) => /preview_link|share|answer/i.test(n))).toEqual(["list_guest_answers"]);
   });
 });

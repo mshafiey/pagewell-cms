@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { DateTimeSchema, IdSchema, LocaleSchema } from "./common.js";
+import { DateTimeSchema, IdSchema, LocaleSchema, plainMultiline } from "./common.js";
 
 /** Days a guest preview link lasts when the person does not choose. */
 export const PREVIEW_LINK_DEFAULT_DAYS = 7;
@@ -21,6 +21,8 @@ export const CreatePreviewLinkInputSchema = z.object({
   id: IdSchema,
   locale: LocaleSchema,
   days: z.number().int().min(1).max(PREVIEW_LINK_MAX_DAYS).default(PREVIEW_LINK_DEFAULT_DAYS),
+  /** The guest may also send one answer about the draft (ADR 0061). */
+  answer: z.boolean().default(false),
 });
 export type CreatePreviewLinkInput = z.input<typeof CreatePreviewLinkInputSchema>;
 
@@ -36,16 +38,63 @@ export const PreviewLinkSchema = z.object({
   createdBy: IdSchema,
   createdAt: DateTimeSchema,
   expiresAt: DateTimeSchema,
+  /** The link asks the guest for one answer. */
+  answer: z.boolean(),
 });
 export type PreviewLink = z.infer<typeof PreviewLinkSchema>;
 
 /** The answer to "share": the link and its address, shown this one time only. */
 export const CreatedPreviewLinkSchema = z.object({
   link: PreviewLinkSchema,
-  /** The address on the admin host, `/preview/draft/<token>`. */
+  /** The address on the admin host: `/preview/draft/<token>`, or `/preview/answer/<token>` for an answer link. */
   path: z.string(),
 });
 export type CreatedPreviewLink = z.infer<typeof CreatedPreviewLinkSchema>;
 
 /** Where guest previews are served on the admin host. */
 export const GUEST_PREVIEW_PREFIX = "/preview/draft/";
+
+/** Where a guest sends the one answer of an answer link, on the admin host (ADR 0061). */
+export const GUEST_ANSWER_PREFIX = "/preview/answer/";
+
+/** The longest note a guest may add to an answer. */
+export const GUEST_NOTE_MAX = 1000;
+
+/** What a guest answers: the draft is fine, or it needs changes. */
+export const GuestDecisionSchema = z.enum(["approve", "changes"]);
+export type GuestDecision = z.infer<typeof GuestDecisionSchema>;
+
+/**
+ * The guest's answer as the form sends it. The note is plain text (no HTML) and is only ever shown
+ * escaped. Browsers send textarea line breaks as CRLF; they are kept as `\n`. Empty means no note.
+ */
+export const GuestAnswerInputSchema = z.object({
+  decision: GuestDecisionSchema,
+  note: z
+    .string()
+    .transform((s) => s.replace(/\r\n?/g, "\n"))
+    .pipe(plainMultiline(GUEST_NOTE_MAX))
+    .transform((s) => s || null)
+    .default(null),
+});
+export type GuestAnswerInput = z.input<typeof GuestAnswerInputSchema>;
+
+/** A guest's answer as the owner and the AI read it. It stays after its link has ended. */
+export const GuestAnswerSchema = z.object({
+  id: IdSchema,
+  kind: PreviewTargetKindSchema,
+  targetId: IdSchema,
+  locale: LocaleSchema,
+  /** The person who made the link. */
+  askedBy: IdSchema,
+  decision: GuestDecisionSchema,
+  note: z.string().nullable(),
+  answeredAt: DateTimeSchema,
+});
+export type GuestAnswer = z.infer<typeof GuestAnswerSchema>;
+
+/**
+ * `list_guest_answers`: the answers about one draft post or page. Plugin items are not offered: a plugin
+ * hears its items' answers through the `preview_link:answered` hook.
+ */
+export const McpGuestAnswersInputSchema = z.object({ kind: z.enum(["post", "page"]), id: IdSchema }).strict();

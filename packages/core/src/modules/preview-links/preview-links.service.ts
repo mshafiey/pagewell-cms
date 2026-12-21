@@ -2,6 +2,7 @@ import {
   type CreatedPreviewLink,
   type CreatePreviewLinkInput,
   CreatePreviewLinkInputSchema,
+  GUEST_ANSWER_PREFIX,
   GUEST_PREVIEW_PREFIX,
   type PreviewLink,
   type PreviewLinkListQuery,
@@ -26,7 +27,8 @@ import { findShareTarget } from "./preview-links.targets.js";
 
 // Guest preview links (ADR 0041): a person with edit rights shares one draft with someone who is not
 // signed in. The link's secret is the key; only its SHA-256 is stored. People only: the AI writes
-// drafts, the owner decides who sees them, so every call here refuses an AI actor.
+// drafts, the owner decides who sees them, so every call here refuses an AI actor. An answer link also takes
+// one answer from the guest (ADR 0061, `preview-links.answer.ts`).
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -85,22 +87,24 @@ export async function createPreviewLink(
     createdBy: actor.userId,
     createdAt: now,
     expiresAt: new Date(Date.parse(now) + input.days * DAY_MS).toISOString(),
+    answer: input.answer,
   };
   const audit = auditRow(deps, actor, {
     action: "preview_link.create",
     targetType: input.kind,
     targetId: target.id,
-    meta: { link: link.id, days: input.days },
+    meta: { link: link.id, days: input.days, answer: input.answer },
   });
   const seen = { kind: input.kind, id: target.id, status: target.status, updatedAt: target.updatedAt };
-  const row = { ...link, tokenHash: await sha256Hex(token) };
+  const { answer, ...fields } = link;
+  const row = { ...fields, asksAnswer: answer, tokenHash: await sha256Hex(token) };
   if (!(await insertPreviewLink(deps.db, row, seen, [insertAuditRow(deps.db, audit)]))) {
     throw new AppError(
       "conflict",
       "This draft changed while you shared it (it may be live now). Open it again and share.",
     );
   }
-  return { link, path: `${GUEST_PREVIEW_PREFIX}${token}` };
+  return { link, path: `${answer ? GUEST_ANSWER_PREFIX : GUEST_PREVIEW_PREFIX}${token}` };
 }
 
 /** The links of one draft that still work. People with edit rights only; the AI gets none. */
@@ -145,5 +149,6 @@ export async function openPreviewLink(deps: Pick<Deps, "db" | "clock">, token: s
   const row = await findOpenLink(deps.db, hash, deps.clock.now());
   // The lookup is by hash already; the second check keeps a collation or index surprise from matching.
   if (!row || !safeEqual(row.tokenHash, hash)) return null;
-  return { kind: row.kind, targetId: row.targetId, locale: row.locale };
+  const { tokenHash: _, ...link } = row;
+  return link as PreviewLink;
 }

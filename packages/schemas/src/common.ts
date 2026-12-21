@@ -76,6 +76,11 @@ export function optionalText(max: number) {
   return wordsField(safeText(max).optional());
 }
 
+/** Optional text over several lines a visitor sends (`\n` only): plain text, no HTML; may be empty. */
+export function plainMultiline(max: number) {
+  return safeText(max, UNSAFE_MULTILINE).refine((s) => !hasMarkup(s), "Plain text only, no HTML");
+}
+
 /** Optional text over several lines (`\n` only), rendered escaped: line breaks a reader sees, or one item per line. */
 export function multilineText(max: number) {
   return wordsField(safeText(max, UNSAFE_MULTILINE).optional());

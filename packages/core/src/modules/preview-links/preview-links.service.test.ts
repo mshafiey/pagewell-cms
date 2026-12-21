@@ -121,7 +121,12 @@ describe("openPreviewLink", () => {
   it("finds the draft by its secret and nothing for a wrong or malformed one", async () => {
     const post = await draftPost();
     const token = tokenOf((await share(post.id)).path);
-    expect(await openPreviewLink(t.deps, token)).toEqual({ kind: "post", targetId: post.id, locale: "en" });
+    expect(await openPreviewLink(t.deps, token)).toMatchObject({
+      kind: "post",
+      targetId: post.id,
+      locale: "en",
+      answer: false,
+    });
     const wrong = `${token.slice(0, -1)}${token.endsWith("A") ? "B" : "A"}`;
     expect(await openPreviewLink(t.deps, wrong)).toBeNull();
     t.queries.length = 0;

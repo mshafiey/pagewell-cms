@@ -14,6 +14,7 @@ import { requestContext } from "../internal/request-context.js";
 import { apiHeaders, fallbackApiHeaders } from "../internal/security-headers.js";
 import { mcpRender } from "../site/mcp-render.js";
 import { accountRoutes } from "./account.routes.js";
+import { answerRoutes } from "./answer.routes.js";
 import { loginRoutes } from "./login.routes.js";
 import { mcpRoutes, mcpToken } from "./mcp.routes.js";
 import { mediaRoutes, UPLOAD_PATH } from "./media.routes.js";
@@ -45,6 +46,8 @@ const tooLarge = (): never => {
 const jsonLimit = bodyLimit({ maxSize: MAX_JSON_BYTES, onError: tooLarge });
 // Raw file uploads get the media cap; the media service then applies the per-type limit.
 const uploadLimit = bodyLimit({ maxSize: MAX_MEDIA_BYTES, onError: tooLarge });
+// A guest's answer is a choice and a short note.
+const answerLimit = bodyLimit({ maxSize: 8 * 1024, onError: tooLarge });
 const isUpload = (c: Context<ServerEnv>) => c.req.method !== "GET" && UPLOAD_PATH.test(c.req.path);
 
 export type AdminOptions = {
@@ -83,8 +86,8 @@ const ROUTES: readonly [string, Hono<ServerEnv>][] = [
 ];
 
 /**
- * Pages and files with their own headers, mounted before the API headers: media files, upload and
- * preview links. The links' errors still get the API headers.
+ * Pages and files with their own headers, mounted before the API headers: media files, upload,
+ * preview and answer links. The links' errors still get the API headers.
  */
 function ownHeaderRoutes(app: Hono<ServerEnv>, plugins: PluginRegistry) {
   // These links build their own deps (no request context); plugin hooks join their bus too.
@@ -104,6 +107,8 @@ function ownHeaderRoutes(app: Hono<ServerEnv>, plugins: PluginRegistry) {
   app.post("/upload/*", sameOrigin, uploadLimit);
   app.route("/upload", uploadRoutes);
   app.use("/preview/*", fallbackApiHeaders, rateLimit("open"), linkDeps);
+  app.post("/preview/answer/*", sameOrigin, answerLimit);
+  app.route("/preview/answer", answerRoutes);
   app.route("/preview", previewRoutes(plugins));
 }
 
