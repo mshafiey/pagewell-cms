@@ -6,6 +6,7 @@ import {
   businessProfile,
   categories,
   categoryTranslations,
+  guestAnswers,
   items,
   lists,
   media,
@@ -17,6 +18,7 @@ import {
   posts,
   postTags,
   postTranslations,
+  previewLinks,
   redirects,
   revisions,
   settings,
@@ -61,6 +63,8 @@ export type SampleLoad = {
 
 /** What the sandbox deletes on stop, children first. Form messages are visitors' and stay; media: only the sample photos. */
 const CLEARED_TABLES: SQLiteTable[] = [
+  guestAnswers,
+  previewLinks,
   postTags,
   postPluginFields,
   revisions,

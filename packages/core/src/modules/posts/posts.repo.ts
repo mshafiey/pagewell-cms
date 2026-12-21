@@ -4,6 +4,7 @@ import type { BatchItem } from "drizzle-orm/batch";
 import { type Db, guardedUpdatedAt, runBatch, runGuarded } from "../../db/db.js";
 import { posts, postTags, postTranslations } from "../../db/schema/index.js";
 import { aiTouched, countEntries } from "../entry-queries.js";
+import { deleteLinksOf } from "../preview-links/preview-links.repo.js";
 
 type PostRow = typeof posts.$inferSelect;
 
@@ -155,19 +156,24 @@ export async function updateWorkflow(db: Db, id: string, from: ContentStatus, to
 
 /** Moves a draft or in-review post to the trash. False = it was published or trashed meanwhile. */
 export async function trashDraft(db: Db, id: string, now: string) {
-  const rows = await db
-    .update(posts)
-    .set({ trashedAt: now, updatedAt: now })
-    .where(
-      and(
-        eq(posts.id, id),
-        eq(posts.type, "post"),
-        isNull(posts.trashedAt),
-        inArray(posts.status, ["draft", "in_review"]),
-      ),
-    )
-    .returning({ id: posts.id });
-  return rows.length > 0;
+  // One batch: the draft's guest links end with the trash, for good (ADR 0061). When nothing was trashed,
+  // the post is live, scheduled or trashed already, and its links ended then.
+  const [rows] = await runBatch(db, [
+    db
+      .update(posts)
+      .set({ trashedAt: now, updatedAt: now })
+      .where(
+        and(
+          eq(posts.id, id),
+          eq(posts.type, "post"),
+          isNull(posts.trashedAt),
+          inArray(posts.status, ["draft", "in_review"]),
+        ),
+      )
+      .returning({ id: posts.id }),
+    deleteLinksOf(db, "post", id),
+  ]);
+  return (rows as unknown[]).length > 0;
 }
 
 export async function untrash(db: Db, id: string, now: string) {

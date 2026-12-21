@@ -1,9 +1,9 @@
 import type { PreviewTargetKind } from "@pagewell/schemas";
 import type { Deps } from "../../deps.js";
-import { deleteLinksOf } from "./preview-links.repo.js";
+import { DRAFT_STATES, deleteLinksOf } from "./preview-links.repo.js";
 
-/** The states a shared draft may be in. Scheduled counts as live: its links end when it is scheduled. */
-export const PREVIEWABLE: ReadonlySet<string> = new Set(["draft", "in_review"]);
+/** The states a shared draft may be in (`DRAFT_STATES`), for a quick check. */
+export const PREVIEWABLE: ReadonlySet<string> = new Set(DRAFT_STATES);
 
 /** A draft that is scheduled or goes live is no longer a draft: its guest links end for good. */
 export async function endPreviewLinks(

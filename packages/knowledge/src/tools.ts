@@ -20,6 +20,7 @@ export const NAMED_TOOLS = [
   "get_website",
   "list_ai_notes",
   "list_categories",
+  "list_guest_answers",
   "list_media",
   "list_pages",
   "list_pending_reviews",

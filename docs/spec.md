@@ -222,3 +222,7 @@ clean-words check passes.
 - [x] Guest preview links — done when: a person with edit rights shares one draft post, page or
       plugin item (of a type with a public page, ADR 0042) with a guest by a secret link (hashed,
       ends, revocable, no AI tool), tests green. ADR 0041. Not yet: a post editor in the admin.
+- [x] Guest answer links — done when: a preview link can ask the guest for one answer (approve or ask
+      for changes, optional plain-text note), single use even when sent twice at once, kept after the
+      link ends, read by the owner in the admin and by the AI through `list_guest_answers`, heard by
+      plugins through `preview_link:answered`, tests green. ADR 0061.

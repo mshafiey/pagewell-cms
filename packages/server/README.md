@@ -22,19 +22,19 @@ await server.runJobs(platform);
 
 ## Exports (`.`)
 
-| Export                                 | What it does                                                           |
-| -------------------------------------- | ---------------------------------------------------------------------- |
-| `createServer()`                       | Both apps on one host, plus `runJobs`                                  |
-| `createAdminApp()`                     | The admin API under `/api/admin`, MCP, OAuth, upload and preview links |
-| `createPublicApp()`                    | The public site: live pages, feeds, media files, `/api/public`         |
-| `runJobs()`                            | The background work (also on the server object)                        |
-| `mcpRender`                            | The page renderer the MCP server gets by default                       |
-| `drawThemePage()`, `drawSitePreview()` | Pages drawn with changes that are not live yet                         |
-| `drawGuestPreview()`                   | One draft for a guest preview link (ADR 0041)                          |
-| `RequestInfo`                          | What each request brings: `platform` and `clientIp`                    |
-| `ServerEnv`                            | Hono's environment of every route (for routes added by plugins)        |
-| `MAX_JSON_BYTES`                       | The largest JSON body the admin API reads                              |
-| `serveStatic()`                        | The admin app at `/admin`, page scripts and fonts, from `Assets` ports |
+| Export                                 | What it does                                                                   |
+| -------------------------------------- | ------------------------------------------------------------------------------ |
+| `createServer()`                       | Both apps on one host, plus `runJobs`                                          |
+| `createAdminApp()`                     | The admin API under `/api/admin`, MCP, OAuth, upload, preview and answer links |
+| `createPublicApp()`                    | The public site: live pages, feeds, media files, `/api/public`                 |
+| `runJobs()`                            | The background work (also on the server object)                                |
+| `mcpRender`                            | The page renderer the MCP server gets by default                               |
+| `drawThemePage()`, `drawSitePreview()` | Pages drawn with changes that are not live yet                                 |
+| `drawGuestPreview()`                   | One draft for a guest preview link (ADR 0041)                                  |
+| `RequestInfo`                          | What each request brings: `platform` and `clientIp`                            |
+| `ServerEnv`                            | Hono's environment of every route (for routes added by plugins)                |
+| `MAX_JSON_BYTES`                       | The largest JSON body the admin API reads                                      |
+| `serveStatic()`                        | The admin app at `/admin`, page scripts and fonts, from `Assets` ports         |
 
 ## Admin API
 
