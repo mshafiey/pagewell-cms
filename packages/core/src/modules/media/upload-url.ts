@@ -3,6 +3,7 @@ import type { Actor } from "../../actor.js";
 import type { Deps } from "../../deps.js";
 import { AppError } from "../../errors.js";
 import { requirePermission } from "../../permissions/permissions.js";
+import { safePublicUrl } from "../outgoing-url.js";
 import { uploadMedia } from "./media.service.js";
 import { readPixelSize } from "./media.size.js";
 import { isWholeFile } from "./media.whole.js";
@@ -28,34 +29,13 @@ const TOO_BIG = "The photo at that address is too big.";
 const NO_ANSWER =
   "The photo could not be fetched from that address. Ask the owner for the file or an upload link.";
 
-/** An https address of a named host on the default port; never a bare IP number or a local name. */
-export function safePhotoUrl(raw: string): URL | null {
-  let url: URL;
-  try {
-    url = new URL(raw);
-  } catch {
-    return null;
-  }
-  // A trailing dot ("localhost.") names the same host.
-  const host = url.hostname.toLowerCase().replace(/\.$/, "");
-  const ipLike = /^[\d.]+$/.test(host) || host.includes(":") || host.startsWith("[");
-  const local =
-    host === "localhost" ||
-    host.endsWith(".localhost") ||
-    host.endsWith(".local") ||
-    host.endsWith(".internal") ||
-    !host.includes(".");
-  if (url.protocol !== "https:" || url.port || url.username || url.password || ipLike || local) return null;
-  return url;
-}
-
 async function fetchFollowing(deps: Deps, url: URL, signal: AbortSignal): Promise<Response> {
   let at = url;
   for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
     const res = await deps.fetch(at, { signal, headers: { accept: "image/*" } });
     const next = res.status >= 300 && res.status < 400 ? res.headers.get("location") : null;
     if (!next) return res;
-    const safe = safePhotoUrl(new URL(next, at).toString());
+    const safe = safePublicUrl(new URL(next, at).toString());
     if (!safe) throw new AppError("validation", BAD_ADDRESS);
     at = safe;
   }
@@ -102,7 +82,7 @@ export function photoInput(bytes: ArrayBuffer, mimeType: MediaMimeType, ext: str
 /** The photo at `raw` becomes a photo of the library, uploaded by this actor and checked like any other. */
 export async function uploadMediaFromUrl(deps: Deps, actor: Actor, raw: string): Promise<Media> {
   requirePermission(actor, "media:create");
-  const url = safePhotoUrl(raw);
+  const url = safePublicUrl(raw);
   if (!url) throw new AppError("validation", BAD_ADDRESS);
   const signal = AbortSignal.timeout(TIMEOUT_MS);
   const res = await fetchFollowing(deps, url, signal).catch((err: unknown) => {

@@ -60,7 +60,8 @@ export function guardedFetch(options: { lookup?: LookupFunction } = {}): Outgoin
       if (url.protocol !== "https:" || (isIP(host) && !isPublicAddress(host))) {
         return reject(new BlockedAddressError(host));
       }
-      const req = request(url, { method: "GET", headers: init.headers, signal: init.signal, lookup });
+      const method = init.method ?? "GET";
+      const req = request(url, { method, headers: init.headers, signal: init.signal, lookup });
       req.on("response", (res) => {
         try {
           resolve(toResponse(res));
@@ -71,6 +72,6 @@ export function guardedFetch(options: { lookup?: LookupFunction } = {}): Outgoin
         }
       });
       req.on("error", reject);
-      req.end();
+      req.end(init.body);
     });
 }
