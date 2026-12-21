@@ -21,6 +21,13 @@ describe("site version", () => {
     expect(await readSiteVersion(t.deps)).toBe(3);
   });
 
+  it("leaves a scheduled run's publishes to the run, which bumps once in its own batch", async () => {
+    t.queries.length = 0;
+    await t.deps.hooks.emit("content:afterPublish", { type: "post", id: "p", by: "system" });
+    expect(t.queries).toHaveLength(0);
+    expect(await readSiteVersion(t.deps)).toBe(1);
+  });
+
   it("does not change for a draft save", async () => {
     await t.deps.hooks.emit("content:afterChange", { type: "post", id: "p", by: "u" });
     expect(await readSiteVersion(t.deps)).toBe(1);

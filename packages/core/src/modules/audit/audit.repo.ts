@@ -11,11 +11,18 @@ export const insertAuditRow = (db: Db, row: AuditRow) => db.insert(auditLog).val
 /** Hosted SQLite takes 100 bound values per statement and a row has 10. */
 const ROWS_PER_INSERT = 9;
 
+/** Batch statements: many audit rows in as few inserts as the bound-value limit allows. */
+export function insertAuditRowsStatements(db: Db, rows: readonly AuditRow[]) {
+  const out = [];
+  for (let n = 0; n < rows.length; n += ROWS_PER_INSERT) {
+    out.push(db.insert(auditLog).values(rows.slice(n, n + ROWS_PER_INSERT)));
+  }
+  return out;
+}
+
 /** Many audit rows in as few statements as the bound-value limit allows. */
 export async function insertAuditRows(db: Db, rows: AuditRow[]): Promise<void> {
-  for (let n = 0; n < rows.length; n += ROWS_PER_INSERT) {
-    await db.insert(auditLog).values(rows.slice(n, n + ROWS_PER_INSERT));
-  }
+  for (const statement of insertAuditRowsStatements(db, rows)) await statement;
 }
 
 // Every column but the IP hash: it is for abuse checks, never shown in the admin.
