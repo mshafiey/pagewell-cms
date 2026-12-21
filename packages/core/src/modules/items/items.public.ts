@@ -35,17 +35,23 @@ const FIELD = /^[A-Za-z_][A-Za-z0-9_]{0,40}$/;
 /** Largest offset a list reads from: deeper pages would only scan rows. A larger one is refused. */
 export const ITEM_LIST_MAX_OFFSET = 5000;
 
-function matches(where: ItemFilter | undefined): SQL | undefined {
+/** The filter as SQL on a published-data column (`items.published`, or an aliased one in a raw query). */
+export function filterOn(
+  published: SQL | typeof items.published,
+  where: ItemFilter | undefined,
+): SQL | undefined {
   if (!where) return undefined;
   if (!FIELD.test(where.field)) throw new Error(`Not a field name: ${where.field}`);
   const raw = "equals" in where ? where.equals : where.not;
   if (!["string", "number", "boolean"].includes(typeof raw))
     throw new Error(`Not a field value: ${where.field}`);
   const value = typeof raw === "boolean" ? Number(raw) : raw;
-  const field = sql`json_extract(${items.published}, ${`$.${where.field}`})`;
+  const field = sql`json_extract(${published}, ${`$.${where.field}`})`;
   // `IS NOT` keeps the items without the field, where `!=` would drop them as NULL.
   return "equals" in where ? sql`${field} = ${value}` : sql`${field} IS NOT ${value}`;
 }
+
+const matches = (where: ItemFilter | undefined) => filterOn(items.published, where);
 
 const live = (type: TypeRef, locale: Locale, where?: ItemFilter) =>
   and(eq(items.type, type.id), eq(items.locale, locale), isNotNull(items.published), matches(where));

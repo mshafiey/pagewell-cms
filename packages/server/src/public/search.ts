@@ -1,12 +1,15 @@
 import {
+  type ItemFilter,
+  type ItemPageEntry,
   isPluginOn,
+  itemPageFilter,
   itemPages,
   type PluginRegistry,
   type SearchHit,
   searchContent,
 } from "@pagewell/core/public";
 import { href, type Seo, siteBase, UI } from "@pagewell/render";
-import type { Locale, PluginState } from "@pagewell/schemas";
+import type { Locale, PluginState, Settings } from "@pagewell/schemas";
 import type { Context } from "hono";
 import type { PublicEnv } from "../env.js";
 import { drawPage } from "./draw.js";
@@ -28,13 +31,19 @@ const searchWords = (raw: string | undefined) =>
     .slice(0, MAX_QUERY)
     .join("");
 
-/** The page bases of item types that opted in to search, by type id, while their plugin is on. */
-const searchedBases = (plugins: PluginRegistry, on: PluginState) =>
-  new Map(
-    itemPages(plugins)
-      .filter((e) => e.page.search && isPluginOn(on, e.pluginId))
-      .map((e) => [e.type.id, e.page.base]),
-  );
+/** The item pages that opted in to search, while their plugin is on. */
+const searchedPages = (plugins: PluginRegistry, on: PluginState) =>
+  itemPages(plugins).filter((e) => e.page.search && isPluginOn(on, e.pluginId));
+
+/** Each searched type's page filter: search finds only the items the page shows (ADR 0046). */
+function pageFilters(pages: readonly ItemPageEntry[], settings: Settings) {
+  const out: Record<string, ItemFilter> = {};
+  for (const e of pages) {
+    const where = itemPageFilter(settings, e);
+    if (where) out[e.type.id] = where;
+  }
+  return out;
+}
 
 /** A hit's address: a post or page at `/{locale}/{slug}/`, an item at `/{locale}/{base}/{slug}/`. */
 const hitPath = (h: SearchHit, bases: ReadonlyMap<string, string>) => {
@@ -46,7 +55,9 @@ const hitPath = (h: SearchHit, bases: ReadonlyMap<string, string>) => {
 export async function searchPage(c: C, locale: Locale, plugins: PluginRegistry = []) {
   const live = await loadSite(c, locale);
   if (!live.localeOk) return null;
-  const bases = searchedBases(plugins, live.site.settings.plugins);
+  const { settings } = live.site;
+  const pages = searchedPages(plugins, settings.plugins);
+  const bases = new Map(pages.map((e) => [e.type.id, e.page.base]));
   const q = searchWords(c.req.query("q"));
   const asked = Number(c.req.query("o"));
   const offset = Number.isInteger(asked) && asked >= 0 && asked <= SEARCH_MAX_OFFSET ? asked : 0;
@@ -57,6 +68,7 @@ export async function searchPage(c: C, locale: Locale, plugins: PluginRegistry =
         limit: SEARCH_PAGE_SIZE,
         offset,
         itemTypes: [...bases.keys()],
+        itemFilters: pageFilters(pages, settings),
       })
     : { items: [], hasMore: false };
   const action = href(locale, ["search"]);
