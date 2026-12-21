@@ -1,4 +1,4 @@
-import { and, eq, isNotNull, isNull, or, sql } from "drizzle-orm";
+import { and, desc, eq, isNotNull, isNull, or, sql } from "drizzle-orm";
 import type { Db } from "../../db/db.js";
 import {
   media,
@@ -73,4 +73,61 @@ export async function countPublished(db: Db) {
     first(db.select({ n }).from(pages).where(livePage)),
   ]);
   return p + g;
+}
+
+/** One item a gap names: what it is, its id, and the language and title (or file name) to show. */
+export type SeoGapItem = { type: "post" | "page" | "media"; id: string; language: string; title: string };
+
+/** The first `limit` live post and page translations without a search description (two queries). */
+export async function listMissingDescription(db: Db, limit: number): Promise<SeoGapItem[]> {
+  const [p, g] = await Promise.all([
+    db
+      .select({ id: posts.id, language: postTranslations.locale, title: postTranslations.title })
+      .from(posts)
+      .innerJoin(postTranslations, eq(postTranslations.postId, posts.id))
+      .where(and(livePost, blank(postTranslations.seoDescription)))
+      .orderBy(desc(posts.publishedAt))
+      .limit(limit),
+    db
+      .select({ id: pages.id, language: pageTranslations.locale, title: pageTranslations.title })
+      .from(pages)
+      .innerJoin(pageTranslations, eq(pageTranslations.pageId, pages.id))
+      .where(and(livePage, blank(pageTranslations.seoDescription)))
+      .limit(limit),
+  ]);
+  const items = [
+    ...p.map((r) => ({ type: "post" as const, ...r })),
+    ...g.map((r) => ({ type: "page" as const, ...r })),
+  ];
+  return items.slice(0, limit);
+}
+
+/** The first `limit` live post translations with a long body and no summary. */
+export async function listLongWithoutSummary(db: Db, limit: number): Promise<SeoGapItem[]> {
+  const rows = await db
+    .select({ id: posts.id, language: postTranslations.locale, title: postTranslations.title })
+    .from(posts)
+    .innerJoin(postTranslations, eq(postTranslations.postId, posts.id))
+    .where(
+      and(
+        livePost,
+        blank(postTranslations.summary),
+        sql`length(${postTranslations.body}) > ${LONG_BODY_CHARS}`,
+      ),
+    )
+    .orderBy(desc(posts.publishedAt))
+    .limit(limit);
+  return rows.map((r) => ({ type: "post" as const, ...r }));
+}
+
+/** The first `limit` photo descriptions that are empty: the photo and the language that lacks one. */
+export async function listPhotosWithoutAlt(db: Db, limit: number): Promise<SeoGapItem[]> {
+  const rows = await db
+    .select({ id: media.id, language: mediaTranslations.locale, title: media.filename })
+    .from(media)
+    .innerJoin(mediaTranslations, eq(mediaTranslations.mediaId, media.id))
+    .where(and(isNull(media.deletedAt), sql`trim(${mediaTranslations.alt}) = ''`))
+    .orderBy(desc(media.createdAt))
+    .limit(limit);
+  return rows.map((r) => ({ type: "media" as const, ...r }));
 }

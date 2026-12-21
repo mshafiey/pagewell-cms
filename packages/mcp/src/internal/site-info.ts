@@ -1,4 +1,11 @@
-import { getBusinessProfile, getSettings, listMenus, loadAiFacts, pluginPageBases } from "@pagewell/core";
+import {
+  getBusinessProfile,
+  getSeoOverview,
+  getSettings,
+  listMenus,
+  loadAiFacts,
+  pluginPageBases,
+} from "@pagewell/core";
 import type { McpSiteInfoPart, Settings } from "@pagewell/schemas";
 import type { McpCall } from "../tool.js";
 
@@ -12,6 +19,9 @@ const SITE_ADDRESSES =
 
 const MENUS_NOTE =
   "One menu per place (key) and language. You cannot change a menu yourself: change it with change_website (part menu:<place>:<language>); the owner applies it.";
+
+const SEO_NOTE =
+  "Read only. check_seo lists the gaps with their items and what you may do. AI access and ownership codes are the owner's to change in the admin panel.";
 
 // The draft is text nobody approved yet: the AI may update it, never write in its voice.
 const NOT_APPROVED =
@@ -49,6 +59,7 @@ export async function siteInfo(call: McpCall, part: McpSiteInfoPart): Promise<un
   const { settings } = await getSettings(deps);
   if (part === "summary") return summary(call, settings);
   if (part === "menus") return { menus: await listMenus(deps, actor), note: MENUS_NOTE };
+  if (part === "seo") return { ...(await getSeoOverview(deps, actor)), note: SEO_NOTE };
   const { live, draft, draftUpdatedAt } = await getBusinessProfile(deps, actor);
   if (part === "profile") return live;
   if (part === "profileDraft") {

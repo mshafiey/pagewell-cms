@@ -60,3 +60,4 @@ Each lasting design choice has one short record here (ADR 0001). Copy
 | [0053](0053-run-a-site-from-a-core-commit.md)               | Run a site from a pinned core commit                          | proposed |
 | [0054](0054-plugin-sample-pages-and-posts.md)               | Plugin sample pages and posts                                 | proposed |
 | [0055](0055-claim-inbox-entries.md)                         | Claim inbox entries and link their post drafts atomically     | proposed |
+| [0057](0057-seo-state-for-the-ai.md)                        | The SEO state is visible to the owner's AI                    | proposed |
