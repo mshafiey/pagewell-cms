@@ -129,8 +129,8 @@ page: {
 ## Structured data
 
 `page.structuredData({ item, view, locale, url, imageUrl, settings })` on a content type, and
-`ctx.structuredData.posts(({ post, locale, url, imageUrl, settings }) => …)` for core posts (once
-per plugin), return a schema.org node such as `{ "@type": "VisualArtwork", artMedium: "Oil" }` or
+`ctx.structuredData.posts(({ post, locale, url, imageUrl, fields, settings }) => …)` for core posts (once
+per plugin; `fields` is your own post fields of the live post, or `null`), return a schema.org node such as `{ "@type": "VisualArtwork", artMedium: "Oil" }` or
 `null` (ADR 0049). It goes on the page's `Article` node: your `@type` and extra properties, while
 core's title, address, date, image and writer win. Only live pages get it, never a guest preview.
 
@@ -270,7 +270,14 @@ and plugin, checks every save with `schema`, and serves `GET /api/admin/posts/<i
 `PUT …/plugin-fields/<id>`: people only, with the post's own rights (a live post needs publish rights),
 while the plugin is on. The admin panel draws the form at `/posts/<id>/fields` (linked from Approvals).
 The AI reads them in `get_post` as `pluginFields` with your `label` and one-line `description`, and
-cannot change them (ADR 0052). Public pages do not show them yet.
+cannot change them (ADR 0052).
+
+On a live post page (published, not trashed; never a draft or a guest preview) your fields reach your
+structured-data maker as `fields` and the theme as `post.fields.<plugin id>` (a dash in the id becomes
+`_`), e.g. `{{#post.fields.my_news.note}}<p class="note">{{post.fields.my_news.note}}</p>{{/post.fields.my_news.note}}`
+in a theme's `post.html` (ADR 0056). They are parsed again by your schema first; like a content item's
+view, no field ending in `Html` is printed raw and unsafe links are dropped. Fields saved on a live post
+show at once: only people with publish rights may save them there.
 
 ## Sandbox samples
 

@@ -41,6 +41,7 @@ export {
   listLiveSlugs,
   listLiveTags,
 } from "../modules/live/live.items.js";
+export { type LivePostFields, listLivePostFields } from "../modules/live/live.post-fields.js";
 export type { LiveCardRow, ReadDeps } from "../modules/live/live.rules.js";
 export {
   findLiveTheme,
