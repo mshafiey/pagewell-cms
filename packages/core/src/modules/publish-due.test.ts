@@ -75,7 +75,7 @@ describe("publishDueContent", () => {
       actorId: null,
       meta: { from: "scheduled", to: "published" },
     });
-    expect(events).toEqual([{ type: "post", id, by: "system" }]);
+    expect(events).toEqual([{ type: "post", id, by: "system", batched: true }]);
     expect(await readSiteVersion(t.deps)).toBe(version + 1);
     expect((await searchContent(t.deps, { q: "Zebracornfield", locale: "en" })).items).toHaveLength(1);
   });

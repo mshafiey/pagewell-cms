@@ -32,10 +32,10 @@ export function replaceIndexStatements(db: Db, entries: readonly IndexEntry[]) {
   return [...indexDeleteStatements(db, entries), ...indexInsertStatements(db, entries)];
 }
 
-/** Ids per delete: with the type they stay under the 100 bound parameters of hosted SQLite. */
+/** Ids per delete: with the type, under the 100 bound values of hosted SQLite. */
 const IDS_PER_DELETE = 90;
 
-/** Batch statements: remove the entries' rows, one delete per type (not one per entity). */
+/** Batch statements: remove the entries' rows, one delete per type and id chunk. */
 function indexDeleteStatements(db: Db, entries: readonly IndexEntry[]) {
   const out = [];
   for (const type of new Set(entries.map((e) => e.type))) {

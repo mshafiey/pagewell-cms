@@ -21,11 +21,16 @@ describe("site version", () => {
     expect(await readSiteVersion(t.deps)).toBe(3);
   });
 
-  it("leaves a scheduled run's publishes to the run, which bumps once in its own batch", async () => {
+  it("does not bump again for a batched publish, which bumped in its own batch", async () => {
     t.queries.length = 0;
-    await t.deps.hooks.emit("content:afterPublish", { type: "post", id: "p", by: "system" });
+    await t.deps.hooks.emit("content:afterPublish", { type: "post", id: "p", by: "system", batched: true });
     expect(t.queries).toHaveLength(0);
     expect(await readSiteVersion(t.deps)).toBe(1);
+  });
+
+  it("bumps for a system publish that is not batched", async () => {
+    await t.deps.hooks.emit("content:afterPublish", { type: "post", id: "p", by: "system" });
+    expect(await readSiteVersion(t.deps)).toBe(2);
   });
 
   it("does not change for a draft save", async () => {

@@ -55,10 +55,7 @@ function publishDueStatement(db: Db, kind: Kind, ids: string[], now: string) {
 const load = (db: Db, kind: Kind, ids: string[]): Promise<(Post | Page)[]> =>
   kind === "post" ? loadPosts(db, ids) : loadPages(db, ids);
 
-/**
- * The batch for one kind: status, an audit row per item and their search rows, in a few
- * multi-row statements, so the count does not grow with the number of items.
- */
+/** The batch for one kind: status, audit rows and search rows, in a few statements for any count. */
 async function dueStatements(
   deps: Pick<Deps, "db" | "ids" | "clock">,
   kind: Kind,
@@ -91,9 +88,9 @@ async function dueStatements(
  * The frequent job: scheduled posts and pages whose time has come go live, done by the system.
  * 2 queries when none is due. Everything goes in ONE batch (status, audit rows, search rows and
  * one site version bump), so a failed run changes nothing and the next run tries again; a second
- * run at the same time finds nothing due. Emits `content:afterPublish` per item (`by: "system"`);
- * the search and version listeners skip those events, because the batch already did that work.
- * About 22 queries for a full run of posts and pages with a webhook set (red line: under 50).
+ * run at the same time finds nothing due. Emits `content:afterPublish` per item (`by: "system"`,
+ * `batched`, so the version listener does not bump again). A full run of posts and pages with a
+ * webhook set is about 22 queries (red line: under 50).
  */
 export async function publishDueContent(deps: Pick<Deps, "db" | "ids" | "clock" | "hooks">): Promise<number> {
   const now = deps.clock.now();
@@ -107,8 +104,10 @@ export async function publishDueContent(deps: Pick<Deps, "db" | "ids" | "clock" 
     ...(pageIds.length ? await dueStatements(deps, "page", pageIds, now) : []),
   ];
   await runBatch(deps.db, [...parts, siteVersionBump(deps.db, now)]);
-  for (const id of postIds) await deps.hooks.emit("content:afterPublish", { type: "post", id, by: "system" });
-  for (const id of pageIds) await deps.hooks.emit("content:afterPublish", { type: "page", id, by: "system" });
+  for (const id of postIds)
+    await deps.hooks.emit("content:afterPublish", { type: "post", id, by: "system", batched: true });
+  for (const id of pageIds)
+    await deps.hooks.emit("content:afterPublish", { type: "page", id, by: "system", batched: true });
   if (postIds.length) await emitLive(deps, { type: "post", ids: postIds, change: "published", by: "system" });
   if (pageIds.length) await emitLive(deps, { type: "page", ids: pageIds, change: "published", by: "system" });
   return postIds.length + pageIds.length;

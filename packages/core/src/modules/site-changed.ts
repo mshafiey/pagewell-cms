@@ -23,8 +23,11 @@ declare module "../hooks.js" {
     "content:beforeSave": ContentEvent;
     /** After a post's or page's content or status changed (search index, previews). */
     "content:afterChange": ContentEvent;
-    /** A post or page went live. `by` is `system` for a scheduled publish. */
-    "content:afterPublish": ContentEvent;
+    /**
+     * A post or page went live. `by` is `system` for a scheduled publish. `batched`: the site
+     * version was already bumped in the same batch, so listeners need not bump it again.
+     */
+    "content:afterPublish": ContentEvent & { batched?: true };
     /** A post, page or plugin item went live, changed while live, or left the live site. */
     "content:live": LiveEvent;
   }

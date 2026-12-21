@@ -30,10 +30,9 @@ export function registerSiteVersion(deps: Pick<Deps, "db" | "clock" | "hooks">):
   const bump = async () => {
     await siteVersionBump(deps.db, deps.clock.now());
   };
-  // A scheduled run (`by: "system"`) bumps once in its own batch; a bump per item would cost a
-  // query each and break the run's query budget.
-  deps.hooks.on("content:afterPublish", async ({ by }) => {
-    if (by !== "system") await bump();
+  // A batched publish (the scheduled run) already bumped once; a bump per item would break its budget.
+  deps.hooks.on("content:afterPublish", async ({ batched }) => {
+    if (!batched) await bump();
   });
   deps.hooks.on("site:changed", bump);
 }
