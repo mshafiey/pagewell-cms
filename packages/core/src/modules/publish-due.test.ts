@@ -1,11 +1,15 @@
 import { beforeEach, describe, expect, it } from "vitest";
+import { webhookOutbox } from "../db/schema/index.js";
 import type { TestDeps } from "../testing/index.js";
 import { as, auditRows, contentTestDeps } from "./content.test-utils.js";
-import { readSiteVersion } from "./live/site-version.js";
+import { readSiteVersion, registerSiteVersion } from "./live/site-version.js";
 import { createPage, getPage, transitionPage } from "./pages/pages.service.js";
 import { createPost, getPost, transitionPost } from "./posts/posts.service.js";
 import { DUE_PER_RUN, publishDueContent } from "./publish-due.js";
+import { registerSearchIndex } from "./search/search.index.js";
 import { searchContent } from "./search/search.service.js";
+import { registerWebhookOutbox } from "./webhook/webhook.outbox.js";
+import { setWebhook } from "./webhook/webhook.service.js";
 
 let t: TestDeps;
 const editor = () => as("editor");
@@ -24,6 +28,14 @@ async function scheduledPost(publishAt: string, title = "Plain") {
   });
   await transitionPost(t.deps, editor(), post.id, { to: "scheduled", publishAt });
   return post.id;
+}
+
+async function scheduledPage(publishAt: string) {
+  const page = await createPage(t.deps, editor(), {
+    translations: [{ locale: "en", title: "Page", slug: `g-${++n}`, blocks: [] }],
+  });
+  await transitionPage(t.deps, editor(), page.id, { to: "scheduled", publishAt });
+  return page.id;
 }
 
 const bySystem = async (action: string) =>
@@ -63,7 +75,7 @@ describe("publishDueContent", () => {
       actorId: null,
       meta: { from: "scheduled", to: "published" },
     });
-    expect(events).toEqual([{ type: "post", id, by: "system" }]);
+    expect(events).toEqual([{ type: "post", id, by: "system", batched: true }]);
     expect(await readSiteVersion(t.deps)).toBe(version + 1);
     expect((await searchContent(t.deps, { q: "Zebracornfield", locale: "en" })).items).toHaveLength(1);
   });
@@ -91,6 +103,34 @@ describe("publishDueContent", () => {
     expect(await publishDueContent(t.deps)).toBe(3);
     expect(await publishDueContent(t.deps)).toBe(0);
     expect(await readSiteVersion(t.deps)).toBe(version + 2);
+  });
+
+  it("publishes a full run of posts and pages with the jobs' listeners and a webhook in at most 45 queries", async () => {
+    // What the jobs runner registers (packages/server/src/jobs.ts).
+    registerSearchIndex(t.deps);
+    registerSiteVersion(t.deps);
+    registerWebhookOutbox(t.deps);
+    await setWebhook(t.deps, as("owner"), "https://receiver.example.com/hooks/pagewell");
+    for (let i = 0; i < DUE_PER_RUN; i++) {
+      await scheduledPost(inHours(1));
+      await scheduledPage(inHours(1));
+    }
+    const later = [await scheduledPost(inHours(2)), await scheduledPage(inHours(2))];
+    t.clock.set(inHours(3));
+    const version = await readSiteVersion(t.deps);
+    t.queries.length = 0;
+
+    expect(await publishDueContent(t.deps)).toBe(2 * DUE_PER_RUN);
+    expect(t.queries.length).toBeLessThanOrEqual(45);
+    expect(await readSiteVersion(t.deps)).toBe(version + 1);
+    expect(await bySystem("post.transition")).toHaveLength(DUE_PER_RUN);
+    expect(await bySystem("page.transition")).toHaveLength(DUE_PER_RUN);
+    expect(await t.deps.db.select().from(webhookOutbox)).toHaveLength(2 * DUE_PER_RUN);
+    // The newest due items wait for the next run, which publishes them.
+    expect((await getPost(t.deps, editor(), later[0] as string)).status).toBe("scheduled");
+    expect(await publishDueContent(t.deps)).toBe(2);
+    expect((await getPage(t.deps, editor(), later[1] as string)).status).toBe("published");
+    expect(await publishDueContent(t.deps)).toBe(0);
   });
 
   it("skips items already published or moved back to draft", async () => {

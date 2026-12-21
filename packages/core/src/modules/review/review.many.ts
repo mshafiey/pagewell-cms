@@ -2,7 +2,7 @@ import type { McpReviewItem, Page, Post } from "@pagewell/schemas";
 import type { Actor } from "../../actor.js";
 import type { Deps } from "../../deps.js";
 import { aiDraftsOnly, can } from "../../permissions/permissions.js";
-import { insertAuditRows } from "../audit/audit.repo.js";
+import { insertAuditRowsStatements } from "../audit/audit.repo.js";
 import { auditRow } from "../audit/audit.service.js";
 import { closeNotesFor } from "../business/ai-notes.service.js";
 import { loadPages, draftsToReview as pagesToReview } from "../pages/pages.repo.js";
@@ -37,7 +37,7 @@ async function auditMoved(deps: Deps, actor: Actor, moved: McpReviewItem[]) {
   const rows = moved.map((i) =>
     auditRow(deps, actor, { action: `${i.type}.transition`, targetType: i.type, targetId: i.id, meta }),
   );
-  await insertAuditRows(deps.db, rows);
+  for (const insert of insertAuditRowsStatements(deps.db, rows)) await insert;
 }
 
 /**

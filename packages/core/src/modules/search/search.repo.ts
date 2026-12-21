@@ -29,12 +29,27 @@ export async function replaceIndex(db: Db, entry: IndexEntry) {
 
 /** Batch statements: replace all index rows of these entities (to join a bigger batch). */
 export function replaceIndexStatements(db: Db, entries: readonly IndexEntry[]) {
-  return [
-    ...entries.map(({ type, id }) =>
-      db.delete(searchIndex).where(and(eq(searchIndex.entityType, type), eq(searchIndex.entityId, id))),
-    ),
-    ...indexInsertStatements(db, entries),
-  ];
+  return [...indexDeleteStatements(db, entries), ...indexInsertStatements(db, entries)];
+}
+
+/** Ids per delete: with the type, under the 100 bound values of hosted SQLite. */
+const IDS_PER_DELETE = 90;
+
+/** Batch statements: remove the entries' rows, one delete per type and id chunk. */
+function indexDeleteStatements(db: Db, entries: readonly IndexEntry[]) {
+  const out = [];
+  for (const type of new Set(entries.map((e) => e.type))) {
+    const ids = entries.filter((e) => e.type === type).map((e) => e.id);
+    for (let i = 0; i < ids.length; i += IDS_PER_DELETE) {
+      const some = ids.slice(i, i + IDS_PER_DELETE);
+      out.push(
+        db
+          .delete(searchIndex)
+          .where(and(eq(searchIndex.entityType, type), inArray(searchIndex.entityId, some))),
+      );
+    }
+  }
+  return out;
 }
 
 /** Batch statement: removes every search row (the sandbox replaces all content at once). */

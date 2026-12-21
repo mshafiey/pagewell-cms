@@ -3,7 +3,7 @@ import { and, asc, eq, inArray, isNull, lte, sql } from "drizzle-orm";
 import { type Db, runBatch } from "../db/db.js";
 import { pages, posts } from "../db/schema/index.js";
 import type { Deps } from "../deps.js";
-import { insertAuditRow } from "./audit/audit.repo.js";
+import { insertAuditRowsStatements } from "./audit/audit.repo.js";
 import { auditRow } from "./audit/audit.service.js";
 import { siteVersionBump } from "./live/site-version.js";
 import { loadPages } from "./pages/pages.repo.js";
@@ -55,7 +55,7 @@ function publishDueStatement(db: Db, kind: Kind, ids: string[], now: string) {
 const load = (db: Db, kind: Kind, ids: string[]): Promise<(Post | Page)[]> =>
   kind === "post" ? loadPosts(db, ids) : loadPages(db, ids);
 
-/** The batch for one kind: status, an audit row per item and their search rows. */
+/** The batch for one kind: status, audit rows and search rows, in a few statements for any count. */
 async function dueStatements(
   deps: Pick<Deps, "db" | "ids" | "clock">,
   kind: Kind,
@@ -66,9 +66,9 @@ async function dueStatements(
   const lists = await listsOn(deps.db, live);
   return [
     publishDueStatement(deps.db, kind, ids, now),
-    ...ids.map((id) =>
-      insertAuditRow(
-        deps.db,
+    ...insertAuditRowsStatements(
+      deps.db,
+      ids.map((id) =>
         auditRow(deps, null, {
           action: `${kind}.transition`,
           targetType: kind,
@@ -88,8 +88,9 @@ async function dueStatements(
  * The frequent job: scheduled posts and pages whose time has come go live, done by the system.
  * 2 queries when none is due. Everything goes in ONE batch (status, audit rows, search rows and
  * one site version bump), so a failed run changes nothing and the next run tries again; a second
- * run at the same time finds nothing due. Emits `content:afterPublish` per item (`by: "system"`);
- * the job needs no search or version listeners, because the batch does that work.
+ * run at the same time finds nothing due. Emits `content:afterPublish` per item (`by: "system"`,
+ * `batched`, so the version listener does not bump again). A full run of posts and pages with a
+ * webhook set is about 22 queries (red line: under 50).
  */
 export async function publishDueContent(deps: Pick<Deps, "db" | "ids" | "clock" | "hooks">): Promise<number> {
   const now = deps.clock.now();
@@ -103,8 +104,10 @@ export async function publishDueContent(deps: Pick<Deps, "db" | "ids" | "clock" 
     ...(pageIds.length ? await dueStatements(deps, "page", pageIds, now) : []),
   ];
   await runBatch(deps.db, [...parts, siteVersionBump(deps.db, now)]);
-  for (const id of postIds) await deps.hooks.emit("content:afterPublish", { type: "post", id, by: "system" });
-  for (const id of pageIds) await deps.hooks.emit("content:afterPublish", { type: "page", id, by: "system" });
+  for (const id of postIds)
+    await deps.hooks.emit("content:afterPublish", { type: "post", id, by: "system", batched: true });
+  for (const id of pageIds)
+    await deps.hooks.emit("content:afterPublish", { type: "page", id, by: "system", batched: true });
   if (postIds.length) await emitLive(deps, { type: "post", ids: postIds, change: "published", by: "system" });
   if (pageIds.length) await emitLive(deps, { type: "page", ids: pageIds, change: "published", by: "system" });
   return postIds.length + pageIds.length;
