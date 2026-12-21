@@ -110,6 +110,7 @@ async function postPage(c: C, locale: Locale, slug: string, post: LivePost) {
     path: href(locale, [slug]),
     type: "article",
     publishedAt: post.publishedAt,
+    ...(post.updatedAt > post.publishedAt && { modifiedAt: post.updatedAt }),
     alternates: alternates(slugs, live),
     ...(post.authorName && { author: post.authorName }),
     ...(description && { description }),

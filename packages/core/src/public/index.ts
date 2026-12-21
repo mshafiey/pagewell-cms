@@ -21,7 +21,7 @@ export {
   itemPageFilter,
   viewItem,
 } from "../modules/items/items.pages.js";
-export { type ItemFilter, listLiveItemSlugs } from "../modules/items/items.public.js";
+export { type ItemFilter, listLiveItemAddresses, listLiveItemSlugs } from "../modules/items/items.public.js";
 export { allLiveLists, findLiveLists } from "../modules/live/lists.repo.js";
 export {
   type CardFilter,

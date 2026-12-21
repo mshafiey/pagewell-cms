@@ -6,7 +6,7 @@ import {
   listCategoryNames,
   listLiveAddresses,
   listLiveCards,
-  listLiveItemSlugs,
+  listLiveItemAddresses,
   type PluginRegistry,
 } from "@pagewell/core/public";
 import { href } from "@pagewell/render";
@@ -66,8 +66,8 @@ async function itemAddresses(c: C, plugins: PluginRegistry, settings: Settings, 
     entries.map(async (entry) => {
       const at = itemLocaleFor(settings, entry, locale);
       const where = itemPageFilter(settings, entry);
-      const slugs = await listLiveItemSlugs(c.get("deps").db, entry.type, at, SITEMAP_LIMIT, where);
-      return slugs.map((slug) => [entry.page.base, slug]);
+      const rows = await listLiveItemAddresses(c.get("deps").db, entry.type, at, SITEMAP_LIMIT, where);
+      return rows.map((r) => ({ parts: [entry.page.base, r.slug], lastmod: r.publishedAt ?? undefined }));
     }),
   );
   return lists.flat();
@@ -87,9 +87,10 @@ export async function localeFeed(c: C, plugins: PluginRegistry = []) {
       listCategoryNames(deps, locale),
       itemAddresses(c, plugins, settings, locale),
     ]);
-    const addresses = rows.map((r) => url([r.slug]));
-    const catUrls = cats.map((r) => url(["category", r.slug]));
-    const all = [url([]), ...catUrls, ...addresses, ...items.map(url)].slice(0, SITEMAP_LIMIT);
+    const addresses = rows.map((r) => ({ loc: url([r.slug]), lastmod: r.updatedAt }));
+    const catUrls = cats.map((r) => ({ loc: url(["category", r.slug]) }));
+    const itemUrls = items.map((i) => ({ loc: url(i.parts), lastmod: i.lastmod }));
+    const all = [{ loc: url([]) }, ...catUrls, ...addresses, ...itemUrls].slice(0, SITEMAP_LIMIT);
     return ok(c, buildSitemap(all), "application/xml");
   }
   const rows = await listLiveCards(deps, locale, { limit: RSS_ITEMS });

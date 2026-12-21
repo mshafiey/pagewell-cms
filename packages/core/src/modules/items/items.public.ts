@@ -135,11 +135,21 @@ export async function listLiveItemSlugs(
   limit: number,
   where?: ItemFilter,
 ) {
-  const rows = await db
-    .select({ slug: items.slug })
+  return (await listLiveItemAddresses(db, type, locale, limit, where)).map((r) => r.slug);
+}
+
+/** The same, each with when it was last published (its live content's last change, for `lastmod`). */
+export async function listLiveItemAddresses(
+  db: Db,
+  type: TypeRef,
+  locale: Locale,
+  limit: number,
+  where?: ItemFilter,
+): Promise<{ slug: string; publishedAt: string | null }[]> {
+  return db
+    .select({ slug: items.slug, publishedAt: items.publishedAt })
     .from(items)
     .where(live(type, locale, where))
     .orderBy(desc(items.publishedAt))
     .limit(limit);
-  return rows.map((r) => r.slug);
 }

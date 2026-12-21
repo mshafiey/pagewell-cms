@@ -99,6 +99,8 @@ export type Seo = {
   image?: string;
   type?: "website" | "article";
   publishedAt?: string;
+  /** When the live content last changed (`dateModified`), if later than `publishedAt`. */
+  modifiedAt?: string;
   /** Writer's display name, for the article's structured data. */
   author?: string;
   alternates?: readonly { locale: Locale; path: string }[];
