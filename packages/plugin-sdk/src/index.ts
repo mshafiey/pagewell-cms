@@ -58,6 +58,7 @@ export {
   type PluginSamplePost,
   type PluginScreenDef,
   type PluginTheme,
+  type PluginWords,
   type PostStructuredDataCall,
   publishItem,
   purgeFormEntries,

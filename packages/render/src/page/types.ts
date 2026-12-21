@@ -38,6 +38,8 @@ export type RenderContext = {
   site: { name: string; url: string };
   /** Site texts for what a section does not say itself. Missing until the owner saves them. */
   siteTexts?: Readonly<Partial<Record<SiteTextKey, string>>>;
+  /** The words of the plugins that are on, in this locale: `appWords.<plugin>.<key>` (ADR 0059). */
+  appWords?: Readonly<Record<string, Readonly<Record<string, string>>>>;
   /** The `main` menu, shown in the header. */
   menu: readonly NavLink[];
   /** The `footer` menu. */

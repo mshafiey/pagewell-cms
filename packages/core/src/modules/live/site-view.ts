@@ -10,6 +10,7 @@ import {
   type SiteView,
 } from "@pagewell/render";
 import type { Brand, CategoryColor, CategoryIcon, List, Locale, Menu, Settings } from "@pagewell/schemas";
+import { pluginWordsIn } from "../../plugins/words.js";
 import { siteTextsOf } from "../../widgets/site-texts.js";
 import { liveBrand } from "../settings/settings.defaults.js";
 import { findLiveLists } from "./lists.repo.js";
@@ -136,6 +137,7 @@ export async function buildSiteView(
     locale,
     site: { name: siteName(settings, locale), url: origin },
     ...(texts && { siteTexts: texts }),
+    appWords: pluginWordsIn(settings.plugins, locale),
     menu: menus.main,
     footerMenu: menus.footer,
     links: { home: href(locale), search: href(locale, ["search"]) },

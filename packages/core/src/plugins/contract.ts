@@ -20,6 +20,7 @@ import type { BlockLoadCall } from "../modules/live/block-data.js";
 import type { PluginPermission } from "../permissions/permissions.js";
 import type { PublicDeps } from "../public/public-deps.js";
 import type { PluginPostFieldsDef } from "./post-fields.js";
+import type { PluginWords } from "./words.js";
 
 // The plugin contract, version 2 (ADR 0029). Types and `definePlugin` only; the registry enforces the rules.
 
@@ -459,6 +460,11 @@ export type PluginContext = {
    * Only people save them; only while the plugin is on.
    */
   postFields: { add(def: PluginPostFieldsDef): void };
+  /**
+   * Short texts for templates in every supported language, once per plugin (ADR 0059): a template
+   * shows `{{appWords.<plugin id, - as _>.<key>}}` in the page's language.
+   */
+  words: { add(words: PluginWords): void };
   /**
    * Example items of one of the plugin's content types: the sandbox loads them, published, with the
    * sample site while the plugin is on, and removes them when the sandbox stops.

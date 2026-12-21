@@ -15,6 +15,7 @@ import { checkSampleContent } from "./sample-content.js";
 import { checkPluginSettings, settingsRoutes } from "./settings.js";
 import { registerPluginStructuredData } from "./structured-data.js";
 import { CORE_VERSION, satisfiesCaret } from "./version.js";
+import { registerPluginWords } from "./words.js";
 
 /** Runs `setup` once and keeps what it registered. After that the context is closed. */
 function install(def: PluginDefinition): InstalledPlugin {
@@ -104,6 +105,7 @@ export function createPluginRegistry(
     registerPluginHead(plugin);
     registerPluginStructuredData(plugin);
     registerPluginPostFields(plugin);
+    registerPluginWords(plugin);
     registerPluginThemes(plugin);
     registry.push(plugin);
   }

@@ -121,6 +121,8 @@ export const SiteDataSchema = z.object({
   hours: z.array(z.object({ day: Text, time: Text, closed: z.boolean() })),
   /** The theme's fixed words in this language ("Read more", "Search", ...). */
   words: z.record(z.string(), z.string()),
+  /** Each plugin's own words in this language: `appWords.<plugin>.<key>` ("Correction", ...). */
+  appWords: z.record(z.string(), z.record(z.string(), z.string())),
 });
 export type SiteData = z.infer<typeof SiteDataSchema>;
 export type SiteDataPage = z.infer<typeof SiteDataPageSchema>;

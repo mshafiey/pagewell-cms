@@ -28,6 +28,13 @@ describe("siteBase", () => {
     expect(hours[1]).toEqual({ day: UI.fa.days[1], time: UI.fa.closedDay, closed: true });
   });
 
+  it("gives the plugins' words of the page, and none when no plugin has any", () => {
+    const site = siteOf("fa");
+    expect(siteBase(site).appWords).toEqual({});
+    const appWords = { note_box: { heading: "x" } };
+    expect(siteBase({ ...site, ctx: { ...site.ctx, appWords } }).appWords).toEqual(appWords);
+  });
+
   it("gives themes only plain words", () => {
     const words = themeWords("en");
     expect(words.search).toBe("Search");

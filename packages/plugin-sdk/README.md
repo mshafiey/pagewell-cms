@@ -280,6 +280,15 @@ in a theme's `post.html` (ADR 0056). They are parsed again by your schema first;
 view, no field ending in `Html` is printed raw and unsafe links are dropped. Fields saved on a live post
 show at once: only people with publish rights may save them there.
 
+## Words in the page's language
+
+`ctx.words.add({ heading: { <every locale>: "..." }, ... })` (once per plugin, 1 to 50 keys, each a
+plain name, each text 1 to 200 characters in every language Pagewell supports) gives a theme short texts
+that follow the page's language, with no rule that names a language. While the plugin is on, a theme
+reads them as `appWords.<plugin id>.<key>` (a dash in the id becomes `_`), e.g.
+`<h2>{{appWords.my_news.correction}}</h2>`. They are plain text, never printed raw; the AI sees them in
+`get_site_data` (ADR 0059).
+
 ## Sandbox samples
 
 `ctx.samples.add(type, items)` ships example items of one of your content types: each item has a
