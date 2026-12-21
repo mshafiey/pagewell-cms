@@ -49,7 +49,7 @@ export async function enrollTotp(
   const raw = randomBytes(20);
   const backupCodes = Array.from({ length: BACKUP_CODES }, newOneTimeCode);
   const row = {
-    secretEnc: await encryptSecret(deps.config.authSecret, raw),
+    secretEnc: await encryptSecret(deps.config.authSecret, "totp", raw),
     backupCodeHashes: await Promise.all(backupCodes.map((c) => hashBackupCode(deps.config.authSecret, c))),
     lastUsedStep: null,
     confirmedAt: null,
@@ -68,7 +68,7 @@ export async function enrollTotp(
  * older one) fails even when two requests race.
  */
 async function useTotpCode(deps: Deps, row: typeof totpSecrets.$inferSelect, code: string) {
-  const key = await decryptSecret(deps.config.authSecret, row.secretEnc);
+  const key = await decryptSecret(deps.config.authSecret, "totp", row.secretEnc);
   const step = await verifyTotp(key, code, Date.parse(deps.clock.now()), row.lastUsedStep);
   if (step === null) throw invalidCode();
   const updated = await deps.db

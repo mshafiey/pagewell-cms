@@ -67,18 +67,25 @@ describe("auth crypto", () => {
 
   it("encrypts as v1:<iv>:<ct> and decrypts back", async () => {
     const plain = new Uint8Array([1, 2, 3, 4]);
-    const stored = await encryptSecret(SECRET, plain);
+    const stored = await encryptSecret(SECRET, "totp", plain);
     expect(stored).toMatch(/^v1:[\w-]+:[\w-]+$/);
-    expect(await decryptSecret(SECRET, stored)).toEqual(plain);
+    expect(await decryptSecret(SECRET, "totp", stored)).toEqual(plain);
+  });
+
+  it("still decrypts a TOTP secret stored before keys were named by purpose", async () => {
+    // Made by the earlier `encryptSecret(secret, plain)`, whose key was always the TOTP one.
+    const stored = "v1:48DkG2cbkyETaVVF:NtLl_yebij-w-01YHXN9XDBrJTvA";
+    const plain = await decryptSecret("test-secret-made-before-key-purposes-01", "totp", stored);
+    expect(plain).toEqual(new Uint8Array([1, 2, 3, 4, 5]));
   });
 
   it("refuses a tampered ciphertext, a wrong key and an unknown version", async () => {
-    const stored = await encryptSecret(SECRET, new Uint8Array([9, 9, 9]));
+    const stored = await encryptSecret(SECRET, "totp", new Uint8Array([9, 9, 9]));
     const [, iv, ct] = stored.split(":") as [string, string, string];
     const flipped = `${ct.slice(0, -2)}${ct.endsWith("AA") ? "BA" : "AA"}`;
-    await expect(decryptSecret(SECRET, `v1:${iv}:${flipped}`)).rejects.toThrow();
-    await expect(decryptSecret(`${SECRET}x`, stored)).rejects.toThrow();
-    await expect(decryptSecret(SECRET, stored.replace("v1:", "v2:"))).rejects.toThrow(
+    await expect(decryptSecret(SECRET, "totp", `v1:${iv}:${flipped}`)).rejects.toThrow();
+    await expect(decryptSecret(`${SECRET}x`, "totp", stored)).rejects.toThrow();
+    await expect(decryptSecret(SECRET, "totp", stored.replace("v1:", "v2:"))).rejects.toThrow(
       "Unknown secret format",
     );
   });
