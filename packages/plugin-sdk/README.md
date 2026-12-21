@@ -283,7 +283,7 @@ show at once: only people with publish rights may save them there.
 ## Words in the page's language
 
 `ctx.words.add({ heading: { <every locale>: "..." }, ... })` (once per plugin, 1 to 50 keys, each a
-plain name, each text 1 to 200 characters in every language Pagewell supports) gives a theme short texts
+plain name that is not `url`, `href`, `src` or `srcset`, each text 1 to 200 characters in every language Pagewell supports) gives a theme short texts
 that follow the page's language, with no rule that names a language. While the plugin is on, a theme
 reads them as `appWords.<plugin id>.<key>` (a dash in the id becomes `_`), e.g.
 `<h2>{{appWords.my_news.correction}}</h2>`. They are plain text, never printed raw; the AI sees them in

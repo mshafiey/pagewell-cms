@@ -19,7 +19,8 @@ per language, so a corrections note is in one language on every translation.
 ## Decision
 
 - **Words (built now).** `ctx.words.add({ key: { <every locale>: text } })`, once per plugin, checked at
-  start: 1 to 50 keys, plain names (not ending in `Html`), every locale of `LocaleSchema` present, 1 to 200
+  start by `PluginWordsSchema`: 1 to 50 keys, plain names (not ending in `Html`, and never `url`, `href`,
+  `src` or `srcset` in any case, the names the theme check trusts as a link or load: `LINK_FIELD_NAMES`), every locale of `LocaleSchema` present, 1 to 200
   characters. While the plugin is on, the theme data has `appWords.<plugin prefix>.<key>` in the page's
   locale; printed escaped like any text. `get_site_data` lists `appWords` so the AI sees them.
 - **Per-language post fields (design, next step).** `postFields.add({ ..., perLocale: true })` stores

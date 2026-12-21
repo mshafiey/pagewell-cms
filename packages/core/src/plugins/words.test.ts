@@ -32,9 +32,20 @@ describe("plugin words", () => {
     expect(() =>
       createPluginRegistry([withWords("wb", { heading: { ...each("x"), [FIRST]: " " } })]),
     ).toThrow(/words.heading/);
-    expect(() => createPluginRegistry([withWords("wc", { "bad-key": each("x") })])).toThrow(/plain name/);
-    expect(() => createPluginRegistry([withWords("wf", { noteHtml: each("x") })])).toThrow(/plain name/);
-    expect(() => createPluginRegistry([withWords("wd", {})])).toThrow(/1 to 50/);
+    expect(() => createPluginRegistry([withWords("wc", { "bad-key": each("x") })])).toThrow(
+      /words.bad-key: Invalid key/,
+    );
+    expect(() => createPluginRegistry([withWords("wf", { noteHtml: each("x") })])).toThrow(
+      /words.noteHtml: Invalid key/,
+    );
+  });
+
+  it("refuse names a theme trusts as a link or a load, so a word never becomes a javascript: link or a tracker", () => {
+    for (const [i, key] of ["url", "href", "src", "srcset", "srcSet", "uRL"].entries())
+      expect(() =>
+        createPluginRegistry([withWords(`wg${i}`, { [key]: each("javascript:alert(1)") })]),
+      ).toThrow(`words.${key}: Invalid key`);
+    expect(() => createPluginRegistry([withWords("wd", {})])).toThrow(/1 to 50 words/);
   });
 
   it("can be added once per plugin", () => {

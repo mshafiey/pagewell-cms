@@ -1,3 +1,4 @@
+import { LINK_FIELD_NAMES } from "@pagewell/schemas";
 import { cssIssues } from "./theme-css.js";
 
 // The markup check of a template, run on the source with `{{…}}` read as tokens. Only allowed tags
@@ -27,7 +28,7 @@ const URL_ATTRS = new Set(["href", "src", "srcset", "cite"]);
 const LOAD_ATTRS = new Set(["src", "srcset"]);
 const OWN_FILE = /^\/(?:media|fonts)\/(?!.*\.\.)/;
 /** A field may make a whole link only when the site data made it one: `url`/`href`, or `src` to load. */
-const LINK_FIELD = /(?:^|\.)(?:url|href|src|srcset)$/i;
+const LINK_FIELD = new RegExp(`(?:^|\\.)(?:${LINK_FIELD_NAMES.join("|")})$`, "i");
 const LOAD_FIELD = /(?:^|\.)(?:src|srcset)$/i;
 /** Only HTML's own blanks: a browser does not read a no-break space as one, JavaScript's \s does. */
 const BLANK = /[\t\n\f\r ]/;
