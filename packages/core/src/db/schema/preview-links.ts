@@ -1,3 +1,4 @@
+import type { Locale } from "@pagewell/schemas";
 import { index, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
 import { createdAt, flag, id } from "./columns.js";
 import { users } from "./users.js";
@@ -14,7 +15,7 @@ export const previewLinks = sqliteTable(
     tokenHash: text("token_hash").notNull(),
     kind: text("kind", { enum: ["post", "page", "item"] }).notNull(),
     targetId: text("target_id").notNull(),
-    locale: text("locale").notNull(),
+    locale: text("locale").$type<Locale>().notNull(),
     createdBy: text("created_by")
       .notNull()
       .references(() => users.id),
@@ -40,7 +41,7 @@ export const guestAnswers = sqliteTable(
     linkId: text("link_id").notNull(),
     kind: text("kind", { enum: ["post", "page", "item"] }).notNull(),
     targetId: text("target_id").notNull(),
-    locale: text("locale").notNull(),
+    locale: text("locale").$type<Locale>().notNull(),
     askedBy: text("asked_by")
       .notNull()
       .references(() => users.id),

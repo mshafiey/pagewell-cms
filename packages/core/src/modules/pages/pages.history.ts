@@ -5,6 +5,7 @@ import { AppError } from "../../errors.js";
 import { requirePermission } from "../../permissions/permissions.js";
 import { recordAudit } from "../audit/audit.service.js";
 import { findRevisionSnapshot, listRevisionRows } from "../posts/revisions.repo.js";
+import { deleteLinksOf } from "../preview-links/preview-links.repo.js";
 import { trashPageDraft, untrashPage } from "./pages.repo.js";
 import {
   changedMeanwhile,
@@ -25,6 +26,8 @@ export async function trashPage(deps: Deps, actor: Actor, id: string): Promise<v
     throw new AppError("conflict", "Move the page back to draft before trashing it");
   }
   if (!(await trashPageDraft(deps.db, id, deps.clock.now()))) throw changedMeanwhile();
+  // Its guest links end for good: a restore does not bring them back (ADR 0061).
+  await deleteLinksOf(deps.db, "page", id);
   await recordAudit(deps, actor, { action: "page.trash", targetType: "page", targetId: id });
 }
 

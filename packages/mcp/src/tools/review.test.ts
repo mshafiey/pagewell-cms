@@ -72,7 +72,7 @@ describe("list_guest_answers", () => {
       kind: "post",
       id,
       locale: "en",
-      answer: true,
+      asksAnswer: true,
     });
     await answerPreviewLink(site.deps, path.split("/").pop() as string, {
       decision: "approve",

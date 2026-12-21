@@ -20,10 +20,21 @@ describe("admin API: security review fixes", () => {
     expect((await call("GET", `/upload/${SECRET}`, { origin: null })).status).toBe(429);
     expect((await call("GET", `/preview/theme/${SECRET}`, { origin: null })).status).toBe(429);
     expect((await call("GET", `/preview/draft/${SECRET}`, { origin: null })).status).toBe(429);
+    expect((await call("GET", `/preview/answer/${SECRET}`, { origin: null })).status).toBe(429);
     const refused = lines.filter((l) => l.includes("request refused"));
     expect(refused.join("\n")).toContain("/upload/:token");
     expect(refused.join("\n")).toContain("/preview/theme/:token");
     expect(refused.join("\n")).toContain("/preview/draft/:token");
+    expect(refused.join("\n")).toContain("/preview/answer/:token");
+    expect(lines.join("\n")).not.toContain(SECRET);
+  });
+
+  it("logs an answer sent from another site by its route, never the link's key", async () => {
+    const { call, lines } = await setup();
+    const body = new URLSearchParams({ decision: "approve" });
+    const res = await call("POST", `/preview/answer/${SECRET}`, { body, origin: "https://evil.example" });
+    expect(res.status).toBe(403);
+    expect(lines.join("\n")).toContain("/preview/answer/:token");
     expect(lines.join("\n")).not.toContain(SECRET);
   });
 
@@ -58,6 +69,8 @@ describe("admin API: security review fixes", () => {
     const res = await call("GET", "/upload/x", { origin: null });
     expect(res.headers.get("content-security-policy")).toContain("form-action 'self'");
     expect(res.headers.get("referrer-policy")).toBe("same-origin");
+    expect(res.headers.get("cache-control")).toBe("private, no-store");
+    expect(res.headers.get("x-robots-tag")).toBe("noindex, nofollow");
   });
 
   it("sends HSTS without includeSubDomains", async () => {

@@ -5,6 +5,7 @@ import {
   IdSchema,
   LocaleSchema,
   PathSchema,
+  plainMultiline,
   plainText,
   requiredText,
   SlugSchema,
@@ -100,5 +101,17 @@ describe("plainText", () => {
 
   it("refuses empty text", () => {
     expect(plainText(50).safeParse("   ").success).toBe(false);
+  });
+});
+
+describe("plainMultiline", () => {
+  it("keeps line breaks and plain text, and may be empty", () => {
+    expect(plainMultiline(50).parse(" one\ntwo < three ")).toBe("one\ntwo < three");
+    expect(plainMultiline(50).parse("")).toBe("");
+  });
+
+  it("refuses markup, carriage returns and bidi overrides", () => {
+    for (const s of ["<b>x</b>", "a\rb", "a\u202Eb"])
+      expect(plainMultiline(50).safeParse(s).success).toBe(false);
   });
 });

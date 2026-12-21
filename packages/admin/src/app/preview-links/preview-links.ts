@@ -38,7 +38,7 @@ const EXPIRY = [
 /**
  * "Share preview link": a secret address that shows this draft to someone who is not signed in. The
  * address is shown once, right after it is made; the list shows the links that still work, each with
- * "Revoke". A link also ends when the draft is published or deleted (ADR 0041). With "Ask for an answer"
+ * "Revoke". A link also ends when the draft is published, trashed or deleted (ADR 0041, 0061). With "Ask for an answer"
  * the guest may also approve the draft or ask for changes, once; their answers are listed below (ADR 0061).
  */
 @Component({
@@ -78,7 +78,7 @@ const EXPIRY = [
               <tr>
                 <td>{{ name(link.locale) }}</td>
                 <td><time [attr.datetime]="link.expiresAt">{{ when(link.expiresAt) }}</time></td>
-                <td>{{ link.answer ? "Asked" : "No" }}</td>
+                <td>{{ link.asksAnswer ? "Asked" : "No" }}</td>
                 <td><button type="button" class="secondary" [disabled]="busy()" (click)="revoke(link)">Revoke</button></td>
               </tr>
             }
@@ -98,6 +98,7 @@ const EXPIRY = [
             </li>
           }
         </ul>
+        @if (moreAnswers()) { <p class="muted">Only the newest 50 answers are shown.</p> }
       }
       @if (notice()) { <p role="status" class="ok">{{ notice() }}</p> }
       @if (error()) { <p role="alert" class="error">{{ error() }}</p> }
@@ -119,6 +120,7 @@ export class PreviewLinks implements OnInit {
   protected readonly links = signal<PreviewLink[]>([]);
   /** Shown as text only (interpolation): a guest's note never becomes HTML. */
   protected readonly answers = signal<GuestAnswer[]>([]);
+  protected readonly moreAnswers = signal(false);
   protected readonly made = signal("");
   protected readonly busy = signal(false);
   protected readonly notice = signal("");
@@ -164,12 +166,13 @@ export class PreviewLinks implements OnInit {
   }
 
   private async reload(): Promise<void> {
-    const [links, answers] = await Promise.all([
+    const [links, { answers, more }] = await Promise.all([
       listPreviewLinks(this.api, this.target()),
       listGuestAnswers(this.api, this.target()),
     ]);
     this.links.set(links);
     this.answers.set(answers);
+    this.moreAnswers.set(more);
   }
 
   private async run(action: () => Promise<void>, failure: string): Promise<void> {

@@ -52,11 +52,11 @@ beforeEach(async () => {
 });
 
 describe("deleteForever", () => {
-  it("deletes a trashed post with its translations and revisions, and audits it", async () => {
+  it("deletes a trashed post with its translations, revisions and guest links, and audits it", async () => {
     const id = await addPost();
     t.queries.length = 0;
     await deleteForever(t.deps, editor, "post", id);
-    expect(t.queries).toHaveLength(3);
+    expect(t.queries).toHaveLength(5);
     expect(await exists(id)).toBe(false);
     expect(await t.deps.db.select().from(postTranslations)).toHaveLength(0);
     expect(await t.deps.db.select().from(revisions)).toHaveLength(0);
@@ -90,7 +90,7 @@ describe("emptyTrash", () => {
     for (let i = 0; i < 3; i++) await addPage();
     t.queries.length = 0;
     expect(await emptyTrash(t.deps, editor, "page", 2)).toEqual({ deleted: 2, more: true });
-    expect(t.queries).toHaveLength(4);
+    expect(t.queries).toHaveLength(6);
     expect(await emptyTrash(t.deps, editor, "page", 2)).toEqual({ deleted: 1, more: false });
     expect((await t.deps.db.select().from(pages)).map((p) => p.id)).toEqual([live]);
     expect((await audited("page.empty_trash"))[0]?.meta).toMatchObject({ count: 2 });

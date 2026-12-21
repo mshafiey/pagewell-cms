@@ -55,17 +55,13 @@ async function editableTarget(
   return target;
 }
 
-/**
- * A new link to one draft. The address is in the answer this one time; it cannot be read again.
- * `plugins`: the installed plugins, whose content types with a public page can be shared too.
- */
-export async function createPreviewLink(
+/** The draft as `editableTarget` found it, when a link to it may be made in this language; else it throws. */
+async function shareableTarget(
   deps: Deps,
   actor: Actor,
-  raw: CreatePreviewLinkInput,
-  plugins: PluginRegistry = [],
-): Promise<CreatedPreviewLink> {
-  const input = CreatePreviewLinkInputSchema.parse(raw);
+  input: { kind: PreviewTargetKind; id: string; locale: string },
+  plugins: PluginRegistry,
+) {
   const target = await editableTarget(deps, actor, input.kind, input.id, plugins);
   if (target.refused) throw new AppError("conflict", target.refused);
   if (!target.draft) {
@@ -77,6 +73,21 @@ export async function createPreviewLink(
   if (!target.locales.includes(input.locale)) {
     throw new AppError("validation", "The draft has no text in this language", { locale: ["Not written"] });
   }
+  return target;
+}
+
+/**
+ * A new link to one draft. The address is in the answer this one time; it cannot be read again.
+ * `plugins`: the installed plugins, whose content types with a public page can be shared too.
+ */
+export async function createPreviewLink(
+  deps: Deps,
+  actor: Actor,
+  raw: CreatePreviewLinkInput,
+  plugins: PluginRegistry = [],
+): Promise<CreatedPreviewLink> {
+  const input = CreatePreviewLinkInputSchema.parse(raw);
+  const target = await shareableTarget(deps, actor, input, plugins);
   const token = randomToken();
   const now = deps.clock.now();
   const link: PreviewLink = {
@@ -87,24 +98,23 @@ export async function createPreviewLink(
     createdBy: actor.userId,
     createdAt: now,
     expiresAt: new Date(Date.parse(now) + input.days * DAY_MS).toISOString(),
-    answer: input.answer,
+    asksAnswer: input.asksAnswer,
   };
   const audit = auditRow(deps, actor, {
     action: "preview_link.create",
     targetType: input.kind,
     targetId: target.id,
-    meta: { link: link.id, days: input.days, answer: input.answer },
+    meta: { link: link.id, days: input.days, asksAnswer: input.asksAnswer },
   });
   const seen = { kind: input.kind, id: target.id, status: target.status, updatedAt: target.updatedAt };
-  const { answer, ...fields } = link;
-  const row = { ...fields, asksAnswer: answer, tokenHash: await sha256Hex(token) };
+  const row = { ...link, tokenHash: await sha256Hex(token) };
   if (!(await insertPreviewLink(deps.db, row, seen, [insertAuditRow(deps.db, audit)]))) {
     throw new AppError(
       "conflict",
       "This draft changed while you shared it (it may be live now). Open it again and share.",
     );
   }
-  return { link, path: `${answer ? GUEST_ANSWER_PREFIX : GUEST_PREVIEW_PREFIX}${token}` };
+  return { link, path: `${link.asksAnswer ? GUEST_ANSWER_PREFIX : GUEST_PREVIEW_PREFIX}${token}` };
 }
 
 /** The links of one draft that still work. People with edit rights only; the AI gets none. */
@@ -149,6 +159,5 @@ export async function openPreviewLink(deps: Pick<Deps, "db" | "clock">, token: s
   const row = await findOpenLink(deps.db, hash, deps.clock.now());
   // The lookup is by hash already; the second check keeps a collation or index surprise from matching.
   if (!row || !safeEqual(row.tokenHash, hash)) return null;
-  const { tokenHash: _, ...link } = row;
-  return link as PreviewLink;
+  return { kind: row.kind, targetId: row.targetId, locale: row.locale };
 }

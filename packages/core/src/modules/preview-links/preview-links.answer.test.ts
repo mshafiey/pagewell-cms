@@ -1,11 +1,18 @@
-import type { GuestAnswer } from "@pagewell/schemas";
+import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
-import { guestAnswers, previewLinks } from "../../db/schema/index.js";
+import { guestAnswers, posts, previewLinks } from "../../db/schema/index.js";
 import type { TestDeps } from "../../testing/index.js";
 import { sha256Hex } from "../auth/crypto.js";
 import { aiAs, as, auditRows, contentTestDeps, OTHER } from "../content.test-utils.js";
-import { createPost, transitionPost } from "../posts/posts.service.js";
-import { answerPreviewLink, listGuestAnswers, openAnswerLink } from "./preview-links.answer.js";
+import { createPost, transitionPost, trashPost } from "../posts/posts.service.js";
+import { deleteForever } from "../trash/trash.service.js";
+import {
+  answerPreviewLink,
+  type GuestAnswerEvent,
+  listGuestAnswers,
+  openAnswerLink,
+} from "./preview-links.answer.js";
+import { insertAnswerOnce } from "./preview-links.repo.js";
 import { createPreviewLink, openPreviewLink, revokePreviewLink } from "./preview-links.service.js";
 
 let t: TestDeps;
@@ -20,8 +27,8 @@ const draftPost = (slug = "draft") =>
   createPost(t.deps, owner, { translations: [{ locale: "en", title: "Draft", slug, body: doc }] });
 const tokenOf = (path: string) => path.split("/").pop() as string;
 const askAnswer = (id: string, extra = {}) =>
-  createPreviewLink(t.deps, owner, { kind: "post", id, locale: "en", answer: true, ...extra });
-const answers = (id: string) => listGuestAnswers(t.deps, owner, { kind: "post", id });
+  createPreviewLink(t.deps, owner, { kind: "post", id, locale: "en", asksAnswer: true, ...extra });
+const answers = async (id: string) => (await listGuestAnswers(t.deps, owner, { kind: "post", id })).answers;
 
 beforeEach(async () => {
   t = await contentTestDeps();
@@ -31,7 +38,7 @@ describe("answer links", () => {
   it("are made with the answer address and stored by SHA-256 only", async () => {
     const post = await draftPost();
     const { link, path } = await askAnswer(post.id);
-    expect(link.answer).toBe(true);
+    expect(link.asksAnswer).toBe(true);
     expect(path).toMatch(/^\/preview\/answer\/[A-Za-z0-9_-]{43}$/);
     const [row] = await t.deps.db.select().from(previewLinks);
     expect(row?.tokenHash).toBe(await sha256Hex(tokenOf(path)));
@@ -41,7 +48,7 @@ describe("answer links", () => {
   it("are refused to the AI, like every guest link", async () => {
     const post = await draftPost();
     await expect(
-      createPreviewLink(t.deps, aiAs("owner"), { kind: "post", id: post.id, locale: "en", answer: true }),
+      createPreviewLink(t.deps, aiAs("owner"), { kind: "post", id: post.id, locale: "en", asksAnswer: true }),
     ).rejects.toMatchObject({ code: "forbidden" });
   });
 
@@ -57,7 +64,7 @@ describe("answerPreviewLink", () => {
   it("records one answer for the link's own draft, audits it and ends the link", async () => {
     const post = await draftPost();
     const { path } = await askAnswer(post.id);
-    const heard: GuestAnswer[] = [];
+    const heard: GuestAnswerEvent[] = [];
     t.deps.hooks.on("preview_link:answered", (a) => void heard.push(a));
     const answer = await answerPreviewLink(t.deps, tokenOf(path), {
       decision: "changes",
@@ -69,7 +76,8 @@ describe("answerPreviewLink", () => {
       askedBy: owner.userId,
       note: "Fix\nthe year",
     });
-    expect(heard).toEqual([answer]);
+    const { askedBy: _, ...shared } = answer ?? { askedBy: "" };
+    expect(heard).toEqual([shared]);
     expect(await answers(post.id)).toEqual([answer]);
     const [audit] = await auditRows(t, "preview_link.answer");
     expect(audit).toMatchObject({ actorType: "system", targetId: post.id, meta: { decision: "changes" } });
@@ -108,6 +116,51 @@ describe("answerPreviewLink", () => {
     }
   });
 
+  it("takes nothing, and tells no plugin, once the draft is trashed, deleted for good or live", async () => {
+    const heard: unknown[] = [];
+    t.deps.hooks.on("preview_link:answered", (a) => void heard.push(a));
+    const trashed = await draftPost("trashed");
+    const inTrash = await askAnswer(trashed.id);
+    await trashPost(t.deps, owner, trashed.id);
+    const purged = await draftPost("purged");
+    const gone = await askAnswer(purged.id);
+    await trashPost(t.deps, owner, purged.id);
+    await deleteForever(t.deps, owner, "post", purged.id);
+    const live = await draftPost("live");
+    const published = await askAnswer(live.id);
+    await transitionPost(t.deps, owner, live.id, { to: "published" });
+    for (const { path } of [inTrash, gone, published]) {
+      expect(await openAnswerLink(t.deps, tokenOf(path))).toBeNull();
+      expect(await answerPreviewLink(t.deps, tokenOf(path), { decision: "approve" })).toBeNull();
+    }
+    expect(await t.deps.db.select().from(guestAnswers)).toEqual([]);
+    expect(heard).toEqual([]);
+  });
+
+  it("writes nothing when the draft left the drafts between the check and the write", async () => {
+    const post = await draftPost();
+    const link = await openAnswerLink(t.deps, tokenOf((await askAnswer(post.id)).path));
+    if (!link) throw new Error("the link should be open");
+    // Straight to the row: the trash service also ends the links, and this checks the guard alone.
+    await t.deps.db.update(posts).set({ trashedAt: t.clock.now() }).where(eq(posts.id, post.id));
+    const { createdBy: askedBy, id: linkId, ...about } = link;
+    const row = { ...about, id: t.deps.ids.newId(), askedBy, linkId, decision: "approve" as const };
+    expect(await insertAnswerOnce(t.deps.db, { ...row, note: null, answeredAt: t.clock.now() }, [])).toBe(
+      false,
+    );
+    expect(await t.deps.db.select().from(guestAnswers)).toEqual([]);
+  });
+
+  it("deletes a draft's links and answers when the draft is deleted for good", async () => {
+    const post = await draftPost();
+    await answerPreviewLink(t.deps, tokenOf((await askAnswer(post.id)).path), { decision: "approve" });
+    await askAnswer(post.id);
+    await trashPost(t.deps, owner, post.id);
+    await deleteForever(t.deps, owner, "post", post.id);
+    expect(await t.deps.db.select().from(guestAnswers)).toEqual([]);
+    expect(await t.deps.db.select().from(previewLinks)).toEqual([]);
+  });
+
   it("answers about its own draft only: another draft's list stays empty", async () => {
     const shared = await draftPost();
     const other = await draftPost("other");
@@ -135,7 +188,8 @@ describe("listGuestAnswers", () => {
     const post = await draftPost();
     await answerPreviewLink(t.deps, tokenOf((await askAnswer(post.id)).path), { decision: "approve" });
     const query = { kind: "post" as const, id: post.id };
-    expect(await listGuestAnswers(t.deps, aiAs("owner"), query)).toHaveLength(1);
+    expect(await listGuestAnswers(t.deps, aiAs("owner"), query)).toMatchObject({ more: false });
+    expect((await listGuestAnswers(t.deps, aiAs("owner"), query)).answers).toHaveLength(1);
     await expect(listGuestAnswers(t.deps, as("author", OTHER), query)).rejects.toMatchObject({
       code: "forbidden",
     });

@@ -1,6 +1,7 @@
 import { and, eq, inArray, isNotNull, lt, type SQL } from "drizzle-orm";
 import { type Db, runBatch } from "../../db/db.js";
 import { pages, posts, revisions } from "../../db/schema/index.js";
+import { deleteGuestDataOf } from "../preview-links/preview-links.repo.js";
 
 export type TrashKind = "post" | "page";
 
@@ -28,7 +29,7 @@ export async function trashedIds(db: Db, kind: TrashKind, limit: number, before?
 }
 
 /**
- * Deletes the rows for good, with their revisions, in one batch. Translations and tag links go
+ * Deletes the rows for good, with their revisions, guest links and guests' answers, in one batch. Translations and tag links go
  * with the row (`ON DELETE CASCADE`). Both statements check "is in the trash", so a live row, or
  * one restored a moment ago, loses nothing. Returns the ids that went.
  */
@@ -58,6 +59,7 @@ export async function deleteTrashed(db: Db, kind: TrashKind, ids: readonly strin
           .delete(pages)
           .where(trashedPages(inArray(pages.id, list)))
           .returning({ id: pages.id });
-  const [, deleted] = await runBatch(db, [history, rows]);
+  const guestData = deleteGuestDataOf(db, kind, inTrash);
+  const [, , , deleted] = await runBatch(db, [history, ...guestData, rows]);
   return (deleted as { id: string }[]).map((r) => r.id);
 }

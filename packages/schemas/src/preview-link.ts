@@ -22,7 +22,7 @@ export const CreatePreviewLinkInputSchema = z.object({
   locale: LocaleSchema,
   days: z.number().int().min(1).max(PREVIEW_LINK_MAX_DAYS).default(PREVIEW_LINK_DEFAULT_DAYS),
   /** The guest may also send one answer about the draft (ADR 0061). */
-  answer: z.boolean().default(false),
+  asksAnswer: z.boolean().default(false),
 });
 export type CreatePreviewLinkInput = z.input<typeof CreatePreviewLinkInputSchema>;
 
@@ -39,7 +39,7 @@ export const PreviewLinkSchema = z.object({
   createdAt: DateTimeSchema,
   expiresAt: DateTimeSchema,
   /** The link asks the guest for one answer. */
-  answer: z.boolean(),
+  asksAnswer: z.boolean(),
 });
 export type PreviewLink = z.infer<typeof PreviewLinkSchema>;
 
@@ -92,6 +92,9 @@ export const GuestAnswerSchema = z.object({
   answeredAt: DateTimeSchema,
 });
 export type GuestAnswer = z.infer<typeof GuestAnswerSchema>;
+
+/** The newest answers about one draft; `more` when older ones exist that are not in the list. */
+export type GuestAnswerList = { answers: GuestAnswer[]; more: boolean };
 
 /**
  * `list_guest_answers`: the answers about one draft post or page. Plugin items are not offered: a plugin

@@ -2,7 +2,9 @@ import {
   type GuestAnswer,
   type GuestAnswerInput,
   GuestAnswerInputSchema,
+  type GuestAnswerList,
   type PreviewLinkListQuery,
+  PreviewTokenSchema,
 } from "@pagewell/schemas";
 import type { Actor } from "../../actor.js";
 import type { Deps } from "../../deps.js";
@@ -10,8 +12,8 @@ import { AppError } from "../../errors.js";
 import type { PluginRegistry } from "../../plugins/installed.js";
 import { insertAuditRow } from "../audit/audit.repo.js";
 import { auditRow } from "../audit/audit.service.js";
-import { insertAnswerOnce, listAnswersOf } from "./preview-links.repo.js";
-import { openPreviewLink } from "./preview-links.service.js";
+import { safeEqual, sha256Hex } from "../auth/crypto.js";
+import { findOpenAnswerLink, insertAnswerOnce, listAnswersOf } from "./preview-links.repo.js";
 import { findShareTarget } from "./preview-links.targets.js";
 
 // Guest answer links (ADR 0061): a guest preview link that also takes one answer about its draft. The
@@ -19,21 +21,32 @@ import { findShareTarget } from "./preview-links.targets.js";
 
 declare module "../../hooks.js" {
   interface HookEvents {
-    /** A guest answered through an answer link. The note is plain text: show it escaped only. */
-    "preview_link:answered": GuestAnswer;
+    /** A guest answered through an answer link. The note is the guest's plain text: show it escaped only. */
+    "preview_link:answered": GuestAnswerEvent;
   }
 }
 
-/** The answer link with this secret while it is open; null for anything else, so every failure looks the same. */
+/** What plugins hear: the answer without the id of the person who made the link. */
+export type GuestAnswerEvent = Omit<GuestAnswer, "askedBy">;
+
+/**
+ * The answer link with this secret while it is open and its draft still a draft (not live, scheduled,
+ * trashed or deleted); null for anything else, so every failure looks the same. At most one query.
+ */
 export async function openAnswerLink(deps: Pick<Deps, "db" | "clock">, token: string) {
-  const link = await openPreviewLink(deps, token);
-  return link?.answer ? link : null;
+  if (!PreviewTokenSchema.safeParse(token).success) return null;
+  const hash = await sha256Hex(token);
+  const row = await findOpenAnswerLink(deps.db, hash, deps.clock.now());
+  // The lookup is by hash already; the second check keeps a collation or index surprise from matching.
+  if (!row || !safeEqual(row.tokenHash, hash)) return null;
+  return { id: row.id, kind: row.kind, targetId: row.targetId, locale: row.locale, createdBy: row.createdBy };
 }
 
 /**
- * Records the guest's one answer and ends the link, in one batch guarded by the link still being open: of
- * two answers sent at once exactly one is kept. Null when the link is wrong, ended, revoked or answered.
- * The input is checked first, so a bad answer says nothing about the link.
+ * Records the guest's one answer and ends the link, in one batch guarded by the link still being open and
+ * its draft still a draft: of two answers sent at once exactly one is kept. Null when the link is wrong,
+ * ended, revoked or answered, or its draft is gone, live or trashed. The input is checked first, so a bad
+ * answer says nothing about the link.
  */
 export async function answerPreviewLink(
   deps: Deps,
@@ -43,12 +56,10 @@ export async function answerPreviewLink(
   const { decision, note } = GuestAnswerInputSchema.parse(raw);
   const link = await openAnswerLink(deps, token);
   if (!link) return null;
-  const answer: GuestAnswer = {
+  const { createdBy: askedBy, id: linkId, ...about } = link;
+  const event: GuestAnswerEvent = {
     id: deps.ids.newId(),
-    kind: link.kind,
-    targetId: link.targetId,
-    locale: link.locale,
-    askedBy: link.createdBy,
+    ...about,
     decision,
     note,
     answeredAt: deps.clock.now(),
@@ -58,23 +69,25 @@ export async function answerPreviewLink(
     action: "preview_link.answer",
     targetType: link.kind,
     targetId: link.targetId,
-    meta: { link: link.id, decision },
+    meta: { link: linkId, decision },
   });
-  if (!(await insertAnswerOnce(deps.db, link.id, answer, [insertAuditRow(deps.db, audit)]))) return null;
-  await deps.hooks.emit("preview_link:answered", answer);
-  return answer;
+  const row = { ...event, askedBy, linkId };
+  if (!(await insertAnswerOnce(deps.db, row, [insertAuditRow(deps.db, audit)]))) return null;
+  await deps.hooks.emit("preview_link:answered", event);
+  return { ...event, askedBy };
 }
 
 /**
- * The answers guests sent about one draft, newest first; they stay after the draft goes live. Anyone who
- * may edit it can read them, the AI too (read-only): only making a link is a person's step.
+ * The newest answers guests sent about one draft (`ANSWERS_SHOWN`; `more` when there are older ones). They
+ * stay after the draft goes live. Anyone who may edit it can read them, the AI too (read-only): only making
+ * a link is a person's step.
  */
 export async function listGuestAnswers(
   deps: Deps,
   actor: Actor,
   query: PreviewLinkListQuery,
   plugins: PluginRegistry = [],
-): Promise<GuestAnswer[]> {
+): Promise<GuestAnswerList> {
   const { mayEdit } = await findShareTarget(deps, actor, query.kind, query.id, plugins);
   if (!mayEdit) throw new AppError("forbidden", "You do not have permission to do this");
   return listAnswersOf(deps.db, query.kind, query.id);

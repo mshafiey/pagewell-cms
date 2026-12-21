@@ -1,6 +1,6 @@
 import type {
   CreatedPreviewLink,
-  GuestAnswer,
+  GuestAnswerList,
   GuestDecision,
   PreviewLink,
   PreviewTargetKind,
@@ -13,17 +13,17 @@ export type PreviewTarget = { kind: PreviewTargetKind; id: string };
 export const listPreviewLinks = (api: Api, { kind, id }: PreviewTarget) =>
   api.get<PreviewLink[]>(`preview-links?kind=${kind}&id=${encodeURIComponent(id)}`);
 
-/** `answer`: the guest may also approve the draft or ask for changes, once (ADR 0061). */
+/** `asksAnswer`: the guest may also approve the draft or ask for changes, once (ADR 0061). */
 export const createPreviewLink = (
   api: Api,
   target: PreviewTarget,
   locale: string,
   days: number,
-  answer = false,
-) => api.post<CreatedPreviewLink>("preview-links", { ...target, locale, days, answer });
+  asksAnswer = false,
+) => api.post<CreatedPreviewLink>("preview-links", { ...target, locale, days, asksAnswer });
 
 export const listGuestAnswers = (api: Api, { kind, id }: PreviewTarget) =>
-  api.get<GuestAnswer[]>(`preview-links/answers?kind=${kind}&id=${encodeURIComponent(id)}`);
+  api.get<GuestAnswerList>(`preview-links/answers?kind=${kind}&id=${encodeURIComponent(id)}`);
 
 /** What a guest answered, as the list shows it: whole words, never built from pieces. */
 export const DECISION_LABEL: Readonly<Record<GuestDecision, string>> = {

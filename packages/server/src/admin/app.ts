@@ -1,7 +1,7 @@
 import { AppError, createDeps, readSiteVersion } from "@pagewell/core";
 import { attachPluginHooks, type PluginRegistry } from "@pagewell/core/plugins";
 import { createMcpServer, type McpOptions } from "@pagewell/mcp";
-import { MAX_MEDIA_BYTES } from "@pagewell/schemas";
+import { GUEST_NOTE_MAX, MAX_MEDIA_BYTES } from "@pagewell/schemas";
 import { type Context, Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import { createMiddleware } from "hono/factory";
@@ -46,8 +46,13 @@ const tooLarge = (): never => {
 const jsonLimit = bodyLimit({ maxSize: MAX_JSON_BYTES, onError: tooLarge });
 // Raw file uploads get the media cap; the media service then applies the per-type limit.
 const uploadLimit = bodyLimit({ maxSize: MAX_MEDIA_BYTES, onError: tooLarge });
-// A guest's answer is a choice and a short note.
-const answerLimit = bodyLimit({ maxSize: 8 * 1024, onError: tooLarge });
+/**
+ * The largest guest answer form (ADR 0061): a note of `GUEST_NOTE_MAX` UTF-16 units is at most 3 UTF-8 bytes
+ * per unit (a 4-byte character is 2 units), and form encoding writes each byte as `%XX`: 9 bytes per unit,
+ * plus room for the field names and the decision.
+ */
+const MAX_ANSWER_BYTES = GUEST_NOTE_MAX * 3 * 3 + 1024;
+const answerLimit = bodyLimit({ maxSize: MAX_ANSWER_BYTES, onError: tooLarge });
 const isUpload = (c: Context<ServerEnv>) => c.req.method !== "GET" && UPLOAD_PATH.test(c.req.path);
 
 export type AdminOptions = {
