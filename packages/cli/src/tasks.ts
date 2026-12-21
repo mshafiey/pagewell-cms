@@ -1,6 +1,6 @@
 import { createHostResetLink, createSetupLink } from "@pagewell/core";
 import { runJobs } from "@pagewell/server";
-import type { Env } from "./env.js";
+import { type Env, isSet } from "./env.js";
 import { type OpenSite, type Out, openSite } from "./site.js";
 
 async function withSite<T>(
@@ -29,7 +29,9 @@ export function migrate(dir: string, env: Env, out: Out): Promise<number> {
 /** `pagewell jobs run`: runs the background jobs once, for a host that schedules them itself. */
 export function jobsRun(dir: string, env: Env, out: Out): Promise<number> {
   return withSite(dir, env, out, async (site) => {
-    const report = await runJobs(site.platform, site.plugins);
+    // The public address, for the links in webhook messages; unknown on a local run without it.
+    const origin = isSet(env, "PUBLIC_URL") ? new URL(env.PUBLIC_URL as string).origin : null;
+    const report = await runJobs(site.platform, site.plugins, origin);
     out(`Jobs ran: ${report.ran.join(", ") || "none"}.`);
     if (report.failed.length === 0) return 0;
     out(`Jobs failed: ${report.failed.join(", ")}. The log above says why.`);

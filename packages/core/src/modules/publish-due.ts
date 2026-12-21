@@ -10,6 +10,7 @@ import { loadPages } from "./pages/pages.repo.js";
 import { loadPosts } from "./posts/posts.repo.js";
 import { indexRows, listsOn } from "./search/search.index.js";
 import { replaceIndexStatements } from "./search/search.repo.js";
+import { emitLive } from "./site-changed.js";
 
 /** At most this many posts and this many pages go live per run, so a run stays far below 50 queries. */
 export const DUE_PER_RUN = 20;
@@ -104,5 +105,7 @@ export async function publishDueContent(deps: Pick<Deps, "db" | "ids" | "clock" 
   await runBatch(deps.db, [...parts, siteVersionBump(deps.db, now)]);
   for (const id of postIds) await deps.hooks.emit("content:afterPublish", { type: "post", id, by: "system" });
   for (const id of pageIds) await deps.hooks.emit("content:afterPublish", { type: "page", id, by: "system" });
+  if (postIds.length) await emitLive(deps, { type: "post", ids: postIds, change: "published", by: "system" });
+  if (pageIds.length) await emitLive(deps, { type: "page", ids: pageIds, change: "published", by: "system" });
   return postIds.length + pageIds.length;
 }

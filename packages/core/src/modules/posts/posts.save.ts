@@ -4,7 +4,7 @@ import type { Deps } from "../../deps.js";
 import { AppError } from "../../errors.js";
 import { recordAudit } from "../audit/audit.service.js";
 import { assertMediaExist, newRefs, postMediaRefs } from "../media/media.refs.js";
-import { emitSiteChanged } from "../site-changed.js";
+import { emitLive, emitSiteChanged } from "../site-changed.js";
 import { assertSlugsFree } from "../slugs.js";
 import { missingRefs } from "./posts.refs.js";
 import { replacePostContent } from "./posts.repo.js";
@@ -65,6 +65,9 @@ export async function saveContent(
   });
   await recordAudit(deps, actor, { action, targetType: "post", targetId: before.id });
   await deps.hooks.emit("content:afterChange", { type: "post", id: before.id, by: actor.userId });
-  if (before.status === "published") await emitSiteChanged(deps, "content", actor);
+  if (before.status === "published") {
+    await emitSiteChanged(deps, "content", actor);
+    await emitLive(deps, { type: "post", ids: [before.id], change: "updated", by: actor.userId });
+  }
   return after;
 }

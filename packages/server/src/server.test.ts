@@ -56,7 +56,7 @@ describe("runJobs", () => {
     expect((await site.call("GET", "/en/later/")).status).toBe(200);
     expect(await platform.kv.get(WEEKLY_KEY)).not.toBeNull();
     const second = await server.runJobs(platform);
-    expect(second.ran).toEqual(["publish due content", "rebuild search index"]);
+    expect(second.ran).toEqual(["publish due content", "rebuild search index", "send webhooks"]);
     platform.clock.advance(8 * 24 * 3600 * 1000);
     expect((await server.runJobs(platform)).ran).toContain("purge old trash");
   });

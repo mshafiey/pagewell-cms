@@ -7,7 +7,7 @@ import { recordAudit } from "../audit/audit.service.js";
 import { keepUnsentLanguages } from "../keep-languages.js";
 import { assertMediaExist, newRefs, pageMediaRefs } from "../media/media.refs.js";
 import { revisionStatements } from "../posts/revisions.repo.js";
-import { emitSiteChanged } from "../site-changed.js";
+import { emitLive, emitSiteChanged } from "../site-changed.js";
 import { assertSlugsFree } from "../slugs.js";
 import { prepareTranslations } from "./pages.prepare.js";
 import { findPage, replacePageContent } from "./pages.repo.js";
@@ -91,6 +91,9 @@ export async function saveContent(
   });
   await recordAudit(deps, actor, { action, targetType: "page", targetId: before.id });
   await deps.hooks.emit("content:afterChange", { type: "page", id: before.id, by: actor.userId });
-  if (before.status === "published") await emitSiteChanged(deps, "content", actor);
+  if (before.status === "published") {
+    await emitSiteChanged(deps, "content", actor);
+    await emitLive(deps, { type: "page", ids: [before.id], change: "updated", by: actor.userId });
+  }
   return after;
 }

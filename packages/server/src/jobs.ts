@@ -1,6 +1,7 @@
 import {
   createDeps,
   type Deps,
+  deliverWebhooks,
   publishDueContent,
   purgeDeletedMedia,
   purgeOldAudit,
@@ -8,9 +9,10 @@ import {
   rebuildSearchIndex,
   registerSearchIndex,
   registerSiteVersion,
+  registerWebhookOutbox,
   runWeeklyBackup,
 } from "@pagewell/core";
-import { attachPluginHooks, type PluginRegistry, pluginJobs } from "@pagewell/core/plugins";
+import { attachPluginHooks, itemPages, type PluginRegistry, pluginJobs } from "@pagewell/core/plugins";
 import type { Platform } from "@pagewell/core/ports";
 
 /** How often the adapter should call `runJobs`: scheduled posts go live at most this late. */
@@ -29,9 +31,10 @@ const ofPlugins = (plugins: PluginRegistry, every: "run" | "week"): Job[] =>
 
 /**
  * Every run: due posts and pages go live (one query when none is due), then the search index catches
- * up, plugin items included (every registered content type, so a plugin turned on again is ready).
+ * up, plugin items included (every registered content type, so a plugin turned on again is ready),
+ * then the webhook's waiting changes are sent (ADR 0063).
  */
-const frequent = (plugins: PluginRegistry): Job[] => [
+const frequent = (plugins: PluginRegistry, origin: string | null): Job[] => [
   ["publish due content", publishDueContent],
   [
     "rebuild search index",
@@ -40,6 +43,14 @@ const frequent = (plugins: PluginRegistry): Job[] => [
         deps,
         plugins.flatMap((p) => p.contentTypes),
       ),
+  ],
+  [
+    "send webhooks",
+    (deps) =>
+      deliverWebhooks(deps, {
+        origin,
+        itemBase: (type) => itemPages(plugins).find((e) => e.type.id === type)?.page.base,
+      }),
   ],
 ];
 
@@ -70,16 +81,22 @@ async function runAll(deps: Deps, jobs: readonly Job[], report: JobsReport) {
  * The site's background work, called by the adapter's timer every few minutes. One entry point for
  * every platform: the weekly jobs run on the first call after a week (a key in `Kv` remembers the
  * last run), so an adapter needs one timer only. When a core weekly job fails, the batch runs again an hour
- * later. Plugin jobs run after core's in each tier, only while their plugin is on.
+ * later. Plugin jobs run after core's in each tier, only while their plugin is on. `siteOrigin` is the
+ * public site's, for the addresses in webhook messages; null when it is not known (they carry none).
  */
-export async function runJobs(platform: Platform, plugins: PluginRegistry = []): Promise<JobsReport> {
+export async function runJobs(
+  platform: Platform,
+  plugins: PluginRegistry,
+  siteOrigin: string | null,
+): Promise<JobsReport> {
   const deps = createDeps(platform, crypto.randomUUID());
   // A scheduled post going live is a change plugin hooks listen to, like one made by a person.
   attachPluginHooks(plugins, deps);
   registerSearchIndex(deps);
   registerSiteVersion(deps);
+  registerWebhookOutbox(deps);
   const report: JobsReport = { ran: [], failed: [] };
-  await runAll(deps, [...frequent(plugins), ...ofPlugins(plugins, "run")], report);
+  await runAll(deps, [...frequent(plugins, siteOrigin), ...ofPlugins(plugins, "run")], report);
   if ((await platform.kv.get(WEEKLY_KEY)) !== null) return report;
   const before = report.failed.length;
   await runAll(deps, WEEKLY, report);

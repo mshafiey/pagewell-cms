@@ -11,7 +11,7 @@ import { parseOrThrow } from "../../plugins/parse.js";
 import { recordAudit } from "../audit/audit.service.js";
 import { assertMayAddContent } from "../content-guard.js";
 import { deleteLinksOf } from "../preview-links/preview-links.repo.js";
-import { emitSiteChanged } from "../site-changed.js";
+import { emitLive, emitSiteChanged } from "../site-changed.js";
 import { indexItem } from "./items.search.js";
 
 declare module "../../hooks.js" {
@@ -128,6 +128,8 @@ export async function publishItem(
   await indexItem(deps.db, type, row, row.draft);
   await changed(deps, actor, type, id, "publish");
   await emitSiteChanged(deps, "content", actor);
+  const change = row.published === null ? "published" : "updated";
+  await emitLive(deps, { type: type.id, ids: [id], change, by: actor.userId });
   return toItem(await findRow(deps, type, id));
 }
 
@@ -148,6 +150,8 @@ export async function unpublishItem(
   await indexItem(deps.db, type, row, null);
   await changed(deps, actor, type, id, "unpublish");
   await emitSiteChanged(deps, "content", actor);
+  if (row.published !== null)
+    await emitLive(deps, { type: type.id, ids: [id], change: "unpublished", by: actor.userId });
   return toItem(await findRow(deps, type, id));
 }
 

@@ -31,7 +31,7 @@ import {
   messagesRoutes,
   proposalsRoutes,
 } from "./review.routes.js";
-import { auditRoutes, settingsRoutes } from "./settings.routes.js";
+import { auditRoutes, settingsRoutes, webhookRoutes } from "./settings.routes.js";
 import { exportRoutes, sandboxRoutes, seoRoutes, siteDraftRoutes, siteSetupRoutes } from "./site.routes.js";
 import { categoriesRoutes, menusRoutes, redirectsRoutes, tagsRoutes } from "./structure.routes.js";
 import { uploadRoutes } from "./upload.routes.js";
@@ -71,6 +71,7 @@ const ROUTES: readonly [string, Hono<ServerEnv>][] = [
   ["/api/admin/users", usersRoutes],
   ["/api/admin/settings", settingsRoutes],
   ["/api/admin/audit", auditRoutes],
+  ["/api/admin/webhook", webhookRoutes],
   ["/api/admin/posts", postsRoutes],
   ["/api/admin/pages", pagesRoutes],
   ["/api/admin/categories", categoriesRoutes],
