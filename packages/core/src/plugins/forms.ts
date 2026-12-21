@@ -18,7 +18,8 @@ import {
   readPhoto,
   storePhotos,
 } from "./form-photos.js";
-import { checkInbox, inboxRoutes } from "./inbox.js";
+import { checkInbox } from "./inbox.js";
+import { inboxRoutes } from "./inbox-routes.js";
 import type { InstalledPublicForm } from "./installed.js";
 import { parseOrThrow } from "./parse.js";
 import { pluginSettingsIn } from "./settings.js";

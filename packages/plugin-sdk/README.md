@@ -224,6 +224,13 @@ inbox routes. In plugin code, `listInboxEntries(deps, form, { status })`, `getIn
 `setInboxStatus` read and change entries without SQL. The AI sees entries only through an MCP tool the
 plugin writes, with the fields it may see.
 
+For a change two calls may make at once, use the conditional helpers (ADR 0055).
+`claimInboxEntry(deps, actor, form, id, { from: "new", to: "used" })` wins only while the entry still has
+`from` and returns `null` otherwise. `draftFromInboxEntry(deps, actor, form, id, { from, to, draft })`
+claims the entry, makes the post draft from `draft(data)` and keeps its id on the entry (`postId`), so
+the inbox screen shows the link and nobody makes a second draft; it returns `null` when another call
+won, and gives the entry back when the draft is refused. Use it in an MCP tool like "draft from tip".
+
 ## Post drafts
 
 `createPostDraft(deps, actor, input)` makes a core post draft from the plugin's own data, e.g. a reader's
