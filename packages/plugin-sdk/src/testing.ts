@@ -16,7 +16,10 @@ import {
 import { createTestDeps, type TestDeps } from "@pagewell/core/testing";
 import type { HeadTag, Role } from "@pagewell/schemas";
 
-const TEST_USER = "01JT0000000000000000000001";
+export { checkSeo, SEO_DESCRIPTION_MAX, SEO_TITLE_MAX } from "./seo-check.js";
+
+/** The id of the test person every helper acts as. */
+export const TEST_USER = "01JT0000000000000000000001";
 
 /** A signed-in person with this role. */
 export const personAs = (role: Role): Actor => ({ type: "user", userId: TEST_USER, role });
