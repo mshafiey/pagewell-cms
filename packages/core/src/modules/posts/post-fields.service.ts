@@ -1,6 +1,7 @@
-import { and, eq, inArray } from "drizzle-orm";
+import { and, eq, inArray, sql } from "drizzle-orm";
 import type { Actor } from "../../actor.js";
-import { postPluginFields } from "../../db/schema/index.js";
+import { batchGuardWith, runGuarded } from "../../db/db.js";
+import { postPluginFields, posts } from "../../db/schema/index.js";
 import type { Deps } from "../../deps.js";
 import { AppError } from "../../errors.js";
 import { parseOrThrow } from "../../plugins/parse.js";
@@ -8,6 +9,7 @@ import { allPluginPostFields, pluginPostFields } from "../../plugins/post-fields
 import { isPluginOn } from "../../plugins/state.js";
 import { recordAudit } from "../audit/audit.service.js";
 import { getSettings } from "../settings/settings.service.js";
+import { changedMeanwhile } from "./posts.save.js";
 import { getPost, getWritablePost } from "./posts.service.js";
 
 // Plugin fields on core posts: one row per post and plugin, checked by the plugin's schema. Only
@@ -48,9 +50,15 @@ export async function readPostPluginFields(deps: Deps, actor: Actor, postId: str
   return pluginFieldsOf(deps, postId);
 }
 
+/** True while the post is not trashed and still has the status the service read. */
+const stillAs = (postId: string, status: string) =>
+  sql`EXISTS (SELECT 1 FROM ${posts} WHERE ${posts.id} = ${postId} AND ${posts.type} = 'post'
+    AND ${posts.status} = ${status} AND ${posts.trashedAt} IS NULL)`;
+
 /**
  * Saves one plugin's fields of a post, replacing them. People only; the same rights as changing the
- * post (a live post needs publish rights). The plugin's schema checks the body.
+ * post (a live post needs publish rights). The plugin's schema checks the body. A post published,
+ * scheduled or trashed meanwhile is a conflict: nothing is written.
  */
 export async function savePostPluginFields(
   deps: Deps,
@@ -62,16 +70,21 @@ export async function savePostPluginFields(
   if (actor.type === "ai") throw new AppError("forbidden", "Only a person changes these fields");
   const entry = pluginPostFields(pluginId);
   if (!entry || !(await fieldsOn(deps)).includes(entry)) throw new AppError("not_found", "Not found");
-  await getWritablePost(deps, actor, postId);
+  const seen = await getWritablePost(deps, actor, postId);
   const data = parseOrThrow(entry.schema, body, `Invalid ${entry.label}`) as Record<string, unknown>;
   const updatedAt = deps.clock.now();
-  await deps.db
-    .insert(postPluginFields)
-    .values({ postId, pluginId, data, updatedAt })
-    .onConflictDoUpdate({
-      target: [postPluginFields.postId, postPluginFields.pluginId],
-      set: { data, updatedAt },
-    });
+  // The rights above were checked against `seen.status`: write only if the post still has it.
+  const ok = await runGuarded(deps.db, [
+    batchGuardWith(deps.db, stillAs(postId, seen.status)),
+    deps.db
+      .insert(postPluginFields)
+      .values({ postId, pluginId, data, updatedAt })
+      .onConflictDoUpdate({
+        target: [postPluginFields.postId, postPluginFields.pluginId],
+        set: { data, updatedAt },
+      }),
+  ]);
+  if (!ok) throw changedMeanwhile();
   await recordAudit(deps, actor, { action: "post.update", targetType: "post", targetId: postId });
   return data;
 }
