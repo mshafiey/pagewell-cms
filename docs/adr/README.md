@@ -66,3 +66,4 @@ Each lasting design choice has one short record here (ADR 0001). Copy
 | [0059](0059-language-aware-plugin-texts.md)                 | Language-aware plugin texts                                   | accepted |
 | [0060](0060-per-language-theme-words.md)                    | Per-language theme words                                      | accepted |
 | [0061](0061-guest-answer-links.md)                          | Guest answer links                                            | accepted |
+| [0062](0062-published-items-feed.md)                        | Published-items feed                                          | accepted |

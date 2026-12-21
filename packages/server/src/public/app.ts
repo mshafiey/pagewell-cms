@@ -6,6 +6,7 @@ import { publicApi } from "./api.js";
 import { apiHeaders, onError, withDeps } from "./context.js";
 import { pageCsp } from "./headers.js";
 import { pluginPublicRoutes } from "./plugins.js";
+import { publishedFeedApi } from "./published-feed.js";
 import { liveRoutes } from "./routes.js";
 
 export type PublicOptions = {
@@ -31,6 +32,7 @@ export function createPublicApp(options: PublicOptions = {}): Hono<PublicEnv> {
   });
   app.use("/api/*", apiHeaders, withDeps(options.siteOrigin));
   app.route("/api/public/plugins", pluginPublicRoutes(options.plugins ?? []));
+  app.route("/api/public/feed", publishedFeedApi(options.plugins ?? []));
   app.route("/api/public", publicApi);
   app.all("/api/*", () => {
     throw new AppError("not_found", "Not found");

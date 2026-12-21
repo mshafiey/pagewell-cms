@@ -1,6 +1,7 @@
 import type { Locale, PublishedItem } from "@pagewell/schemas";
-import { and, count, desc, eq, inArray, isNotNull, type SQL, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, inArray, isNotNull, type SQL, sql } from "drizzle-orm";
 import type { Db } from "../../db/db.js";
+import { type KeysetStart, keysetAfter } from "../../db/keyset.js";
 import { items } from "../../db/schema/index.js";
 
 /** The most items one public read returns. */
@@ -152,4 +153,25 @@ export async function listLiveItemAddresses(
     .where(live(type, locale, where))
     .orderBy(desc(items.publishedAt))
     .limit(limit);
+}
+
+/**
+ * A type's published items in one language for the feed (ADR 0062), oldest publish first: publishing
+ * again moves an item to the end. Only those that match `where` (the page filter). One query.
+ */
+export async function listPublishedItems(
+  db: Db,
+  type: TypeRef,
+  locale: Locale,
+  start: KeysetStart,
+  limit: number,
+  where?: ItemFilter,
+): Promise<PublishedItem[]> {
+  const rows = await db
+    .select(columns)
+    .from(items)
+    .where(and(live(type, locale, where), keysetAfter(items.publishedAt, items.id, start)))
+    .orderBy(asc(items.publishedAt), asc(items.id))
+    .limit(limit);
+  return rows.map(toPublished);
 }
