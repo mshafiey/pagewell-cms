@@ -47,6 +47,7 @@ export {
   type PluginDefinition,
   type PluginDeps,
   type PluginFormInbox,
+  type PluginFormPhotos,
   type PluginGuide,
   type PluginHeadDef,
   type PluginHookHandler,
@@ -55,13 +56,23 @@ export {
   type PluginMcpTool,
   type PluginPublicForm,
   type PluginPublicRoute,
+  type PluginSampleBlock,
   type PluginSampleItem,
+  type PluginSamplePage,
+  type PluginSamplePost,
   type PluginScreenDef,
   type PluginTheme,
   type PostStructuredDataCall,
   type StructuredDataMaker,
 } from "./contract.js";
-export { FORM_ENTRIES_MAX, listFormEntries, PLUGIN_FORM_MAX_BYTES, purgeFormEntries } from "./forms.js";
+export { FORM_PHOTO_MAX_BYTES, FORM_PHOTOS_MAX } from "./form-photos.js";
+export {
+  FORM_ENTRIES_MAX,
+  type FormEntry,
+  listFormEntries,
+  PLUGIN_FORM_MAX_BYTES,
+  purgeFormEntries,
+} from "./forms.js";
 export { pluginHeadHosts, pluginHeadTags } from "./head.js";
 export { getInboxEntry, INBOX_ENTRIES_MAX, listInboxEntries, setInboxStatus } from "./inbox.js";
 export type {
@@ -75,6 +86,7 @@ export type {
 export { RESERVED_BASES } from "./item-pages.js";
 export { pluginJobs } from "./jobs.js";
 export { checkPluginMigrations, migratePlugins } from "./migrations.js";
+export { allPluginPostFields, type PluginPostFieldsDef } from "./post-fields.js";
 export { createPluginRegistry } from "./registry.js";
 export {
   attachPluginHooks,
@@ -86,7 +98,14 @@ export {
   pluginGuides,
   pluginTools,
 } from "./runtime.js";
-export { PLUGIN_SAMPLE_MAX, type PluginSampleSet, pluginSamples } from "./samples.js";
+export { PLUGIN_SAMPLE_CONTENT_MAX } from "./sample-content.js";
+export {
+  NO_PLUGIN_SAMPLES,
+  PLUGIN_SAMPLE_MAX,
+  type PluginSampleSet,
+  type PluginSamples,
+  pluginSamples,
+} from "./samples.js";
 export { readPluginSettings } from "./settings.js";
 export { isPluginOn } from "./state.js";
 export { CORE_VERSION, satisfiesCaret } from "./version.js";

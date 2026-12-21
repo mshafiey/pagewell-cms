@@ -57,6 +57,38 @@ The full example with public pages, an admin publish route, a guide, a page bloc
 settings and a visitor form is
 `src/faq-example.test-utils.ts`.
 
+## How to use in a business repo
+
+Until the core is on npm, a business repo pins one core commit (ADR 0053).
+
+- **Tests and typecheck** can use git dependencies of that commit
+  (`github:mshafiey/pagewell-cms#<sha>&path:/packages/<name>`) with the `@pagewell/source`
+  condition: Vitest `ssr.resolve.conditions` + `ssr.noExternal: [/^@pagewell\//]`, TypeScript
+  `customConditions`.
+- **A running site** needs built packages. Check the commit out into a git-ignored `.core/` and
+  build it with the core's own commands, then link it:
+
+```sh
+git init .core && git -C .core fetch --depth=1 https://github.com/mshafiey/pagewell-cms.git <sha>
+git -C .core checkout FETCH_HEAD
+pnpm -C .core install --frozen-lockfile && pnpm -C .core build
+pnpm install
+```
+
+```yaml
+# pnpm-workspace.yaml
+packages: [plugins/*, site]
+catalog:
+  "@pagewell/core": "link:./.core/packages/core" # one line per @pagewell package you use
+```
+
+- The site is a package with `pagewell.config.ts` (`platform: "node"`, your plugins) and
+  `"dev": "pagewell dev"`; it depends on `@pagewell/cli`, `adapter-node`, `server`, `assets` and
+  `core`. `pnpm --filter <site> dev` prints the addresses and the one-time owner link.
+- Build your plugins too (`tsc` to `dist/`, `"import": "./dist/index.js"`, keep
+  `"@pagewell/source": "./src/index.ts"` for tests): Node runs the `.ts` config file, not `.ts`
+  imports that end in `.js`.
+
 ## Public pages
 
 A content type gets visitor pages with `page` in `contentTypes.register` (ADR 0042):
@@ -201,6 +233,17 @@ paragraphs) or `body` (rich text). It is always a draft: the actor needs `posts:
 publishes it. Without `slug` one is made from the title (a short ending when it is taken). An MCP tool
 may call it; the AI then sees the post with `list_posts` and `get_post` like any draft.
 
+### Photos with a form
+
+`photos: { max: 2, maxBytes: 2_000_000, permission: "newsroom:read_tips" }` lets visitors send up to
+`max` (1 to 3) photos with an entry (ADR 0051). The page sends `multipart/form-data`: a `payload` part
+with the usual `{ fields, captchaToken }` JSON and `photo` files. Core keeps JPEG, PNG and WebP only
+(checked by their bytes), removes location and camera data, and stores them privately under
+`plugins/<prefix>/<form>/`, never in the media library. The table needs a `photos TEXT` column;
+`listFormEntries` gives each entry's `photos` (names), people with `permission` see one at
+`GET /api/admin/plugins/<id>/forms/<form>/photos/<name>`, and `purgeFormEntries(deps, form, days)`
+removes the photos with their entries. The entry counts once for the hourly limit.
+
 ## Schema screens
 
 `ctx.screens.add({ name, label, type, fields: screenFields(MyFields) })` gives one of your content
@@ -213,11 +256,43 @@ refused. The form follows the schema's input side, so a transform still gets an 
 `.meta({ title })`, `.describe()` or the `labels` argument. Core serves the routes under
 `/screens/<name>/items` with the type's permissions; publishing stays people-only (ADR 0036).
 
+## Fields on posts
+
+`ctx.postFields.add({ label, description, schema, fields: screenFields(schema) })` (once per plugin)
+adds typed fields to every core post, for example a corrections note. Core keeps one row per post
+and plugin, checks every save with `schema`, and serves `GET /api/admin/posts/<id>/plugin-fields` and
+`PUT …/plugin-fields/<id>`: people only, with the post's own rights (a live post needs publish rights),
+while the plugin is on. The admin panel draws the form at `/posts/<id>/fields` (linked from Approvals).
+The AI reads them in `get_post` as `pluginFields` with your `label` and one-line `description`, and
+cannot change them (ADR 0052). Public pages do not show them yet.
+
 ## Sandbox samples
 
 `ctx.samples.add(type, items)` ships example items of one of your content types: each item has a
 `slug` and `data` in every locale Pagewell supports. When the owner tries the sandbox while your
 plugin is on, they load published with the sample site and leave with it (ADR 0037).
+
+`ctx.samples.pages([...])` and `ctx.samples.posts([...])` ship core pages and posts for the sample
+site, so a sandbox of your business shows your blocks (ADR 0054). Each has a `key` and, in every
+locale, a `title` and `slug`; a page has `blocks` (core blocks and plugin blocks as `{ type, data }`),
+a post a `summary`, a rich-text `body` and `daysAgo`. A page with `home: true` becomes the home page
+(the first plugin in config order wins); `menu` (a label per locale) adds it to the main menu. At
+start every block passes its check and no slug repeats one of the core samples or another plugin's.
+
+```ts
+ctx.samples.pages([
+  {
+    key: "front",
+    home: true,
+    menu: { en: "Today", fa: "امروز", de: "Heute" },
+    t: {
+      en: { title: "Today", slug: "today", blocks: [{ type: "faq-list", data: { heading: "Questions" } }] },
+      fa: { title: "امروز", slug: "emruz", blocks: [{ type: "faq-list", data: { heading: "پرسش‌ها" } }] },
+      de: { title: "Heute", slug: "heute", blocks: [{ type: "faq-list", data: { heading: "Fragen" } }] },
+    },
+  },
+]);
+```
 
 ## Page-head tags
 

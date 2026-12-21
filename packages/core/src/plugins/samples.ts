@@ -1,8 +1,15 @@
 import { type Locale, LocaleSchema, type PluginState, SlugSchema } from "@pagewell/schemas";
 import type { items } from "../db/schema/index.js";
 import { type Collector, fail } from "./context.js";
-import type { ContentType, PluginContext, PluginSampleItem } from "./contract.js";
-import type { PluginRegistry } from "./installed.js";
+import type {
+  ContentType,
+  PluginContext,
+  PluginSampleItem,
+  PluginSamplePage,
+  PluginSamplePost,
+} from "./contract.js";
+import type { InstalledPlugin, PluginRegistry } from "./installed.js";
+import { addSamplePages, addSamplePosts } from "./sample-content.js";
 import { isPluginOn } from "./state.js";
 
 /** The most sample items one content type ships: a sample shows the idea, it is not a data set. */
@@ -42,12 +49,35 @@ export function samples({ plugin, claim }: Collector): PluginContext["samples"] 
       claim(where);
       plugin.samples.push({ type, items: parsed });
     },
+    pages(list) {
+      claim("sample pages");
+      addSamplePages(plugin, list);
+    },
+    posts(list) {
+      claim("sample posts");
+      addSamplePosts(plugin, list);
+    },
   };
 }
 
-/** The sample items of the plugins that are on: what the sandbox loads with the site sample. */
-export function pluginSamples(registry: PluginRegistry, state: PluginState): PluginSampleSet[] {
-  return registry.filter((p) => isPluginOn(state, p.id)).flatMap((p) => p.samples);
+/** What the plugins that are on add to the sample site; keys are `<plugin id>:<key>`. */
+export type PluginSamples = {
+  items: PluginSampleSet[];
+  pages: PluginSamplePage[];
+  posts: PluginSamplePost[];
+};
+export const NO_PLUGIN_SAMPLES: PluginSamples = { items: [], pages: [], posts: [] };
+
+/** The samples of the plugins that are on, in config order: what the sandbox loads with the site sample. */
+export function pluginSamples(registry: PluginRegistry, state: PluginState): PluginSamples {
+  const on = registry.filter((p) => isPluginOn(state, p.id));
+  const keyed = <T extends { key: string }>(p: InstalledPlugin, list: T[]) =>
+    list.map((x) => ({ ...x, key: `${p.id}:${x.key}` }));
+  return {
+    items: on.flatMap((p) => p.samples),
+    pages: on.flatMap((p) => keyed(p, p.samplePages)),
+    posts: on.flatMap((p) => keyed(p, p.samplePosts)),
+  };
 }
 
 type ItemRow = typeof items.$inferInsert;

@@ -9,7 +9,7 @@ import type { Actor } from "../../actor.js";
 import type { Deps } from "../../deps.js";
 import { AppError } from "../../errors.js";
 import { requirePermission } from "../../permissions/permissions.js";
-import { type PluginSampleSet, sampleItemRows } from "../../plugins/samples.js";
+import { NO_PLUGIN_SAMPLES, type PluginSamples, sampleItemRows } from "../../plugins/samples.js";
 import type { Assets } from "../../ports/assets.js";
 import { insertAuditRow } from "../audit/audit.repo.js";
 import { auditRow } from "../audit/audit.service.js";
@@ -18,6 +18,7 @@ import { loadStoredSettings } from "../settings/settings.load.js";
 import { cacheSettings, getSettings } from "../settings/settings.service.js";
 import { emitSiteChanged, requireHumanPermission } from "../site-changed.js";
 import type { StartSamples } from "../site-setup/site-setup.service.js";
+import { withPluginContent } from "./sample-plugins.js";
 import { SAMPLE_BUSINESS } from "./samples/business.js";
 import { SAMPLES } from "./samples/index.js";
 import { type PhotoUpload, putPhotos, samplePhotos } from "./sandbox.photos.js";
@@ -59,7 +60,7 @@ export async function getSandbox(deps: Deps, actor: Actor): Promise<SandboxView>
 }
 
 /**
- * Loads a sample site, with the sample items of the plugins that are on (`pluginSamples`). Only on a
+ * Loads a sample site, with the sample items, pages and posts of the plugins that are on (`pluginSamples`). Only on a
  * site with no content.
  */
 export async function startSandbox(
@@ -67,7 +68,7 @@ export async function startSandbox(
   actor: Actor,
   preset: PresetId,
   files: Assets,
-  plugins: readonly PluginSampleSet[] = [],
+  plugins: PluginSamples = NO_PLUGIN_SAMPLES,
 ) {
   requireOwner(actor);
   if (await findSandbox(deps.db)) throw new AppError("conflict", "The sandbox is already on");
@@ -96,7 +97,7 @@ export async function switchSandbox(
   actor: Actor,
   preset: PresetId,
   files: Assets,
-  plugins: readonly PluginSampleSet[] = [],
+  plugins: PluginSamples = NO_PLUGIN_SAMPLES,
 ) {
   requireOwner(actor);
   const state = await findSandbox(deps.db);
@@ -131,12 +132,12 @@ async function prepare(
   actor: Actor,
   preset: PresetId,
   files: Assets,
-  plugins: readonly PluginSampleSet[],
+  plugins: PluginSamples,
 ): Promise<Prepared> {
   // The route checks the input too; a caller that skipped it gets a plain refusal, not a crash.
   if (!Object.hasOwn(SAMPLES, preset))
     throw new AppError("validation", "There is no sample for this template");
-  const sample = SAMPLES[preset];
+  const sample = withPluginContent(SAMPLES[preset], plugins);
   const { settings } = await getSettings(deps);
   const now = deps.clock.now();
   const base = { locales: settings.locales, newId: () => deps.ids.newId(), now };
@@ -149,9 +150,9 @@ async function prepare(
   });
   const state = { preset, startedAt: now, media: [...photos.ids.values()] };
   const brand = BrandSchema.parse(sample.brand);
-  const items = sampleItemRows(plugins, { ...base, userId: actor.userId });
+  const items = sampleItemRows(plugins.items, { ...base, userId: actor.userId });
   const itemIndex = liveItemEntries(
-    plugins.map((set) => set.type),
+    plugins.items.map((set) => set.type),
     items,
     settings.locales,
   );

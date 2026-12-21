@@ -1,6 +1,9 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from "@angular/core";
+import { RouterLink } from "@angular/router";
 import type { ApprovalItem } from "@pagewell/schemas";
+import { listApps } from "../apps/apps.api";
 import { Api, errorMessage } from "../core/api";
+import { postFieldsApps } from "../posts/post-fields.api";
 import { approveRequest, canAnswer, listApprovals, sendBackRequest } from "./approvals.api";
 
 const KIND: Record<ApprovalItem["type"], string> = {
@@ -13,6 +16,7 @@ const KIND: Record<ApprovalItem["type"], string> = {
 /** Everything that waits for this person: approve makes it live, send back returns it with a reason. */
 @Component({
   selector: "pw-approvals",
+  imports: [RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
     ul {
@@ -37,6 +41,7 @@ const KIND: Record<ApprovalItem["type"], string> = {
           <p class="muted">{{ kind[item.type] }}{{ item.byAi ? " from your AI assistant" : "" }}</p>
           <h2>{{ item.title }}</h2>
           @if (item.note) { <p>“{{ item.note }}”</p> }
+          @if (item.type === "post" && postFields()) { <p><a [routerLink]="['/posts', item.id, 'fields']">Fields from apps</a></p> }
           @if (canAnswer(item)) {
             <label class="field">Reason, if you send it back
               <input name="note" (input)="notes.set(item.id, value($event))" />
@@ -64,9 +69,15 @@ export class Approvals {
   protected readonly notice = signal("");
   protected readonly error = signal("");
   protected readonly notes = new Map<string | null, string>();
+  /** Some app that is on adds fields to posts: each post links to its form. */
+  protected readonly postFields = signal(false);
 
   constructor() {
     void this.load();
+    void listApps(this.api).then(
+      (apps) => this.postFields.set(postFieldsApps(apps).length > 0),
+      () => this.postFields.set(false),
+    );
   }
 
   protected value(event: Event): string {

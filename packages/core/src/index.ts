@@ -182,6 +182,13 @@ export {
   updatePage,
 } from "./modules/pages/pages.service.js";
 export {
+  describedPluginFieldsOf,
+  type PostPluginFields,
+  pluginFieldsOf,
+  readPostPluginFields,
+  savePostPluginFields,
+} from "./modules/posts/post-fields.service.js";
+export {
   canEditPost,
   countPosts,
   createPost,

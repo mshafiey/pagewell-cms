@@ -57,6 +57,11 @@ export const routes: Routes = [
         title: "Photos",
       },
       {
+        path: "posts/:id/fields",
+        loadComponent: () => import("./posts/post-fields").then((m) => m.PostFields),
+        title: "Post fields",
+      },
+      {
         path: "approvals",
         loadComponent: () => import("./approvals/approvals").then((m) => m.Approvals),
         title: "Approvals",

@@ -104,7 +104,7 @@ describe("sandbox: sample items", () => {
     await updateSettings(t.deps, as("owner"), { plugins: { beach: "on" } });
     const sample = { slug: "whelk", data: { title: "Whelk" } };
     const set = { type: searchable, items: [{ en: sample, fa: sample, de: sample }] };
-    await startSandbox(t.deps, as("owner"), "company", sampleFiles, [set]);
+    await startSandbox(t.deps, as("owner"), "company", sampleFiles, { items: [set], pages: [], posts: [] });
     expect(await found("whelk")).toEqual(["whelk"]);
   });
 });

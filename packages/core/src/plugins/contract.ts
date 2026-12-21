@@ -8,6 +8,7 @@ import type {
   PluginPostDraft,
   PluginScreenField,
   PublishedItem,
+  RichTextDoc,
   Theme,
 } from "@pagewell/schemas";
 import type { Actor } from "../actor.js";
@@ -18,6 +19,7 @@ import type { ItemFilter, ItemReader } from "../modules/items/items.public.js";
 import type { BlockLoadCall } from "../modules/live/block-data.js";
 import type { PluginPermission } from "../permissions/permissions.js";
 import type { PublicDeps } from "../public/public-deps.js";
+import type { PluginPostFieldsDef } from "./post-fields.js";
 
 // The plugin contract, version 2 (ADR 0029). Types and `definePlugin` only; the registry enforces the rules.
 
@@ -294,8 +296,25 @@ export type PluginPublicForm<I> = {
   enabledBy?: string;
   /** Entries one sender may leave per hour, 1 to `FORM_LIMIT_PER_HOUR` (the default). */
   perHour?: number;
+  /** Photos a visitor may send with an entry (ADR 0051). The table then has a `photos TEXT` column. */
+  photos?: PluginFormPhotos;
   /** An admin inbox for the entries, with a status per entry (ADR 0050). */
   inbox?: PluginFormInbox<I>;
+};
+
+/**
+ * Visitor photos with a form entry (ADR 0051): sent as `multipart/form-data` (`payload` = the JSON
+ * body, `photo` = each file). Core keeps JPEG, PNG and WebP only (by their bytes), removes hidden
+ * photo data (location, camera), and stores them in the plugin's own storage prefix, never in the
+ * media library: they are not public, and a purge of old entries removes them too.
+ */
+export type PluginFormPhotos = {
+  /** Photos per entry, 1 to `FORM_PHOTOS_MAX` (3). */
+  max: number;
+  /** Largest photo in bytes, 64 KiB to `FORM_PHOTO_MAX_BYTES` (5 MiB). Default 2 MiB. */
+  maxBytes?: number;
+  /** Who may see the photos in the admin (people only, never the AI). */
+  permission: Permission;
 };
 
 /**
@@ -329,6 +348,8 @@ export type FormStore<I = unknown> = {
    * returns): a block or page hides the form when this is false.
    */
   isOpen(settings: unknown): boolean;
+  /** With photos: entries keep the names of their photos (`listFormEntries` gives them as `photos`), kept in `folder`. */
+  readonly photos?: { readonly max: number; readonly folder: string };
   /** With an inbox: the statuses (the first is a new entry's) and whether entries keep a post id. */
   readonly inbox?: { readonly statuses: readonly string[]; readonly post: boolean };
 };
@@ -348,6 +369,30 @@ export type PluginScreenDef = {
 
 /** One sample item for the sandbox: its address and data in every locale Pagewell supports. */
 export type PluginSampleItem<T = unknown> = Record<Locale, { slug: string; data: T }>;
+
+/** One block of a sample page: a core block or a plugin block (`<plugin id>-<name>`) with its data. */
+export type PluginSampleBlock = { type: string; data: Record<string, unknown> };
+
+/**
+ * A core page for the sandbox (`samples.pages`), in every locale Pagewell supports, so a sample site
+ * of the business shows the plugin's blocks. Loaded, published, while the plugin is on.
+ */
+export type PluginSamplePage = {
+  /** Unique among the plugin's sample pages and posts. */
+  key: string;
+  /** This page becomes the sample's home page (the first plugin in config order that asks wins). */
+  home?: true;
+  /** A link to the page in the sample's main menu, labelled in every locale. */
+  menu?: Record<Locale, string>;
+  t: Record<Locale, { title: string; slug: string; blocks: readonly PluginSampleBlock[] }>;
+};
+
+/** A core post for the sandbox (`samples.posts`), in every locale; published `daysAgo` days before the load. */
+export type PluginSamplePost = {
+  key: string;
+  daysAgo: number;
+  t: Record<Locale, { title: string; slug: string; summary: string; body: RichTextDoc }>;
+};
 
 /**
  * Tags for the <head> of live pages (`head.add`, ADR 0038), e.g. an analytics counter: only an
@@ -407,10 +452,22 @@ export type PluginContext = {
    */
   structuredData: { posts(make: StructuredDataMaker<PostStructuredDataCall>): void };
   /**
+   * Extra typed fields on core posts (e.g. a corrections note), once per plugin: stored per post,
+   * checked by `schema`, drawn in the admin post form from `fields`, read by the AI with `get_post`.
+   * Only people save them; only while the plugin is on.
+   */
+  postFields: { add(def: PluginPostFieldsDef): void };
+  /**
    * Example items of one of the plugin's content types: the sandbox loads them, published, with the
    * sample site while the plugin is on, and removes them when the sandbox stops.
    */
-  samples: { add<T>(type: ContentType<T>, items: readonly PluginSampleItem<T>[]): void };
+  samples: {
+    add<T>(type: ContentType<T>, items: readonly PluginSampleItem<T>[]): void;
+    /** Core pages for the sample site, with the plugin's blocks; once per plugin. */
+    pages(list: readonly PluginSamplePage[]): void;
+    /** Core posts for the sample site; once per plugin. */
+    posts(list: readonly PluginSamplePost[]): void;
+  };
   admin: { extension(extension: PluginAdminExtension): void };
 };
 

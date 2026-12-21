@@ -13,6 +13,7 @@ import {
   menus,
   pages,
   pageTranslations,
+  postPluginFields,
   posts,
   postTags,
   postTranslations,
@@ -61,6 +62,7 @@ export type SampleLoad = {
 /** What the sandbox deletes on stop, children first. Form messages are visitors' and stay; media: only the sample photos. */
 const CLEARED_TABLES: SQLiteTable[] = [
   postTags,
+  postPluginFields,
   revisions,
   postTranslations,
   posts,

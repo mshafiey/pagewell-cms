@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { readPixelSize } from "./media.size.js";
-import { stripMetadata } from "./media.strip.js";
+import { stripMetadata, stripMetadataStrict } from "./media.strip.js";
 import { bytes, PNG_END } from "./media.test-utils.js";
 
 const be16 = (n: number) => [n >> 8, n & 0xff];
@@ -196,4 +196,36 @@ it("leaves other types (AVIF, PDF) unchanged", () => {
   const file = new Uint8Array([1, 2, 3]).buffer;
   expect(stripMetadata(file, "image/avif")).toBe(file);
   expect(stripMetadata(file, "application/pdf")).toBe(file);
+});
+
+describe("stripMetadataStrict (visitor photos, ADR 0051)", () => {
+  it("strips like stripMetadata and gives a clean file back as is", () => {
+    expect(has(stripMetadataStrict(jpeg(APP0, exif(1)), "image/jpeg") ?? new ArrayBuffer(0), "GPS")).toBe(
+      false,
+    );
+    const clean = png(IHDR, IDAT, PNG_END);
+    expect(stripMetadataStrict(clean, "image/png")).toBe(clean);
+    const simple = webp(VP8);
+    expect(stripMetadataStrict(simple, "image/webp")).toBe(simple);
+  });
+
+  it("refuses an odd file instead of keeping its metadata", () => {
+    const cut = jpeg(APP0, exif(6)).slice(0, 30);
+    const badExif = jpeg(seg(0xe1, "Exif", [0, 0], "II", [42, 0, 0xff, 0xff, 0, 0]), exif(1));
+    const open = bytes([0xff, 0xd8], exif(1), SOF, [0xff, 0xda, 0, 4, 1, 2]).buffer as ArrayBuffer;
+    for (const file of [cut, badExif, open]) expect(stripMetadataStrict(file, "image/jpeg")).toBeNull();
+    expect(stripMetadataStrict(png(IHDR, pngChunk("eXIf", [0x47]), IDAT, PNG_END), "image/png")).toBeNull();
+    const cutWebp = webp(VP8X(0x08), VP8, webpChunk("EXIF", [1, 2, 3, 4])).slice(0, 40);
+    expect(stripMetadataStrict(cutWebp, "image/webp")).toBeNull();
+    expect(stripMetadataStrict(new Uint8Array([1, 2, 3]).buffer, "image/avif")).toBeNull();
+  });
+
+  it("drops bytes after the end of a PNG or WebP that has no metadata", () => {
+    const clean = png(IHDR, IDAT, PNG_END);
+    const extra = bytes([...new Uint8Array(clean)], "GPS 52N").buffer as ArrayBuffer;
+    expect(stripMetadataStrict(extra, "image/png")?.byteLength).toBe(clean.byteLength);
+    const simple = webp(VP8);
+    const tailWebp = bytes([...new Uint8Array(simple)], "GPS 52N").buffer as ArrayBuffer;
+    expect(stripMetadataStrict(tailWebp, "image/webp")?.byteLength).toBe(simple.byteLength);
+  });
 });

@@ -1,4 +1,12 @@
-import { type Actor, AppError, can, type Deps, getSettings, recordAudit } from "@pagewell/core";
+import {
+  type Actor,
+  AppError,
+  can,
+  type Deps,
+  getSettings,
+  recordAudit,
+  requirePermission,
+} from "@pagewell/core";
 import {
   findPlugin,
   isPluginOn,
@@ -48,6 +56,31 @@ async function bodyOf(c: Context<ServerEnv>): Promise<unknown> {
 }
 
 /**
+ * A visitor's photo of a plugin form entry (ADR 0051): the plugin is on, a person (never the AI) has
+ * the form's photo permission. Sent as a private file that no browser runs as a page.
+ */
+async function formPhoto(c: Context<ServerEnv>, registry: PluginRegistry): Promise<Response> {
+  const plugin = findPlugin(registry, c.req.param("id") ?? "");
+  const photos = plugin?.publicForms.find((f) => f.name === c.req.param("form"))?.photos;
+  const deps = c.get("deps");
+  if (!plugin || !photos || !isPluginOn((await getSettings(deps)).settings.plugins, plugin.id))
+    throw notFound();
+  const actor = c.get("actor");
+  requirePermission(actor, photos.permission);
+  if (actor.type === "ai") throw new AppError("forbidden", "You do not have permission to do this");
+  const file = await photos.read(c.env.platform.storage, c.req.param("name") ?? "");
+  if (!file) throw notFound();
+  return new Response(file.body, {
+    headers: {
+      "content-type": file.contentType ?? "application/octet-stream",
+      "cache-control": "private, no-store",
+      "x-content-type-options": "nosniff",
+      "content-security-policy": "default-src 'none'; sandbox",
+    },
+  });
+}
+
+/**
  * `/api/admin/plugins`: the Apps list for any signed-in person, and each plugin's routes at
  * `/<id><path>`. The registry wrapped every route with its guards (plugin on, permission, input parse).
  */
@@ -64,6 +97,7 @@ export function pluginAdminRoutes(registry: PluginRegistry): Hono<ServerEnv> {
       );
       return c.json({ items });
     })
+    .get("/:id/forms/:form/photos/:name", (c) => formPhoto(c, registry))
     .all("/:id/*", async (c) => {
       const plugin = findPlugin(registry, c.req.param("id"));
       const path = plugin && pluginRoutePath(c.req.url, "/api/admin/plugins", plugin.id);

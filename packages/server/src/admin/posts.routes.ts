@@ -11,10 +11,12 @@ import {
   listPages,
   listPostRevisions,
   listPosts,
+  readPostPluginFields,
   restorePage,
   restorePageRevision,
   restorePost,
   restorePostRevision,
+  savePostPluginFields,
   setHomePage,
   transitionPage,
   transitionPost,
@@ -28,6 +30,8 @@ import {
   IdParamSchema,
   PageListQuerySchema,
   PostListQuerySchema,
+  PostPluginFieldsBodySchema,
+  PostPluginFieldsParamSchema,
   PostTransitionInputSchema,
   RevisionParamSchema,
   UpdatePostInputSchema,
@@ -40,6 +44,7 @@ import { validate } from "../internal/validate.js";
 const id = validate("param", IdParamSchema);
 const revision = validate("param", RevisionParamSchema);
 const transition = validate("json", PostTransitionInputSchema);
+const pluginFields = validate("param", PostPluginFieldsParamSchema);
 
 // Posts. The services check permissions, ownership and the workflow rules.
 export const postsRoutes: Hono<ServerEnv> = new Hono<ServerEnv>()
@@ -78,7 +83,21 @@ export const postsRoutes: Hono<ServerEnv> = new Hono<ServerEnv>()
   .post("/:id/revisions/:revisionId/restore", revision, async (c) => {
     const { id, revisionId } = c.req.valid("param");
     return c.json(await restorePostRevision(c.get("deps"), c.get("actor"), id, revisionId));
-  });
+  })
+  // Plugin fields (people only to save): the plugin's schema checks the body in the service.
+  .get("/:id/plugin-fields", id, async (c) =>
+    c.json(await readPostPluginFields(c.get("deps"), c.get("actor"), c.req.valid("param").id)),
+  )
+  .put(
+    "/:id/plugin-fields/:plugin",
+    pluginFields,
+    validate("json", PostPluginFieldsBodySchema),
+    async (c) => {
+      const { id, plugin } = c.req.valid("param");
+      const data = await savePostPluginFields(c.get("deps"), c.get("actor"), id, plugin, c.req.valid("json"));
+      return c.json({ data });
+    },
+  );
 
 // Pages: list, make, read, review, the home page, trash and history. A page's sections and words are
 // changed in the site preview (`/api/admin/site-draft`), so there is no plain update here.

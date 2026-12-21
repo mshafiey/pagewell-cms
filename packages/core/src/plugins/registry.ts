@@ -10,6 +10,8 @@ import { registerPluginHead } from "./head.js";
 import type { InstalledPlugin, PluginRegistry } from "./installed.js";
 import { checkPageBases, itemPages } from "./item-pages.js";
 import { checkPluginMigrations } from "./migrations.js";
+import { registerPluginPostFields } from "./post-fields.js";
+import { checkSampleContent } from "./sample-content.js";
 import { checkPluginSettings, settingsRoutes } from "./settings.js";
 import { registerPluginStructuredData } from "./structured-data.js";
 import { CORE_VERSION, satisfiesCaret } from "./version.js";
@@ -35,6 +37,8 @@ function install(def: PluginDefinition): InstalledPlugin {
     screens: [],
     inboxes: [],
     samples: [],
+    samplePages: [],
+    samplePosts: [],
   };
   const permissions = new Set<string>([...CORE_PERMISSIONS, ...def.permissions.map((p) => p.permission)]);
   const seen = new Set<string>();
@@ -96,8 +100,10 @@ export function createPluginRegistry(
     checkPageBases([...registry, plugin]);
     registerPluginPageBases(itemPages([plugin]).map((e) => ({ base: e.page.base, label: e.type.label })));
     registerPluginBlocks(plugin.blocks);
+    checkSampleContent([...registry, plugin]);
     registerPluginHead(plugin);
     registerPluginStructuredData(plugin);
+    registerPluginPostFields(plugin);
     registerPluginThemes(plugin);
     registry.push(plugin);
   }
