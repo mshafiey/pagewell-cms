@@ -91,7 +91,7 @@ async function postPage(c: C, locale: Locale, slug: string, post: LivePost) {
   const deps = c.get("deps");
   // Plugin fields first: their photos load with the body's in the one media read.
   const { settings } = await settingsOf(c);
-  const fields = await listLivePostFields(deps, settings, post.id);
+  const fields = await listLivePostFields(deps, settings, post.id, locale);
   const mediaIds = [...bodyMediaIds(post.body.content), ...viewMediaIds(Object.values(fields))];
   const live = await loadSite(c, locale, mediaIds, settings);
   if (!live.localeOk) return null;

@@ -77,7 +77,7 @@ const getPostTool = tool({
   name: "get_post",
   readOnly: true,
   description:
-    'Read one post with all its translations and `authorName` (the name of the writer, as the site shows it). as: "markdown" gives each body as bodyMarkdown (easier to edit). A published one also has `urls`: its public address per language. `pluginFields`: extra fields the site\'s apps add to posts (label, what they are for, data), shown on the live post page; read only: a person changes them in the admin panel.',
+    'Read one post with all its translations and `authorName` (the name of the writer, as the site shows it). as: "markdown" gives each body as bodyMarkdown (easier to edit). A published one also has `urls`: its public address per language. `pluginFields`: extra fields the site\'s apps add to posts (label, what they are for, data), shown on the live post page; with `perLocale: true` the data is one value per language (`{ <locale>: value }`), and a language without one shows nothing. Read only: a person changes them in the admin panel.',
   input: McpGetPostInputSchema.strict(),
   handler: async ({ id, as }, { deps, actor, siteOrigin }) => {
     const post = await getPost(deps, actor, id);

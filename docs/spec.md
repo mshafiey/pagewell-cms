@@ -205,7 +205,8 @@ clean-words check passes.
       visitor photos with a form (`photos`: checked, stripped, private plugin storage, shown in the
       form's inbox to people with the photo permission, ADR 0051); plugin fields on posts
       (`postFields.add`, people save them, `get_post` shows them, ADR 0052; live post pages and the
-      structured-data hook get them, ADR 0056).
+      structured-data hook get them, ADR 0056; `perLocale: true` keeps one value per
+      translation, ADR 0059).
       Not yet:
       item trash and revisions.
 - [x] P20: `create-pagewell` + `@pagewell/cli` (`dev`, `doctor`, `migrate`, owner reset,

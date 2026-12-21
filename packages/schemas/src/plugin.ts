@@ -146,8 +146,13 @@ export const PluginInfoSchema = z.object({
   settings: z.array(PluginScreenFieldSchema),
   /** The form inboxes; empty while the plugin is off. */
   inboxes: z.array(PluginInboxSchema),
-  /** Its extra fields on core posts (drawn in the post's fields form); null while off or none. */
-  postFields: z.object({ label: requiredText(40), fields: z.array(PluginScreenFieldSchema) }).nullable(),
+  /**
+   * Its extra fields on core posts (drawn in the post's fields form); null while off or none.
+   * `perLocale`: one value per translation of the post, saved as `{ <locale>: value }` (ADR 0059).
+   */
+  postFields: z
+    .object({ label: requiredText(40), fields: z.array(PluginScreenFieldSchema), perLocale: z.boolean() })
+    .nullable(),
 });
 
 /** `/api/admin/posts/<id>/plugin-fields/<plugin>`. */
