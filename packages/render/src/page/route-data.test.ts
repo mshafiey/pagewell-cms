@@ -52,4 +52,13 @@ describe("postRouteData", () => {
     const data = postRouteData(siteOf("fa"), post, { tags: [], cards: [], fields });
     expect(data.post.fields).toEqual({ my_desk: { note: "<b>Date</b> fixed." } });
   });
+
+  it("gives a list entry of a plugin field its own empty value, not the value around it", () => {
+    const post = { ...row(1), body: { type: "doc" as const, content: [] } };
+    const fields = { desk: { note: "Latest", corrections: [{ note: "Earlier" }, {}] } };
+    const data = postRouteData(siteOf("en"), post, { tags: [], cards: [], fields });
+    const desk = data.post.fields?.desk as { corrections: Record<string, unknown>[] } | undefined;
+    const empty = desk?.corrections[1];
+    expect(empty?.note).toBe("");
+  });
 });

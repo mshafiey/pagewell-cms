@@ -81,7 +81,11 @@ function pluginFieldsData(
 ) {
   const src = { media: site.ctx.media, lists: {}, richText: richTextOf(site) };
   return Object.fromEntries(
-    Object.entries(fields).map(([id, data]) => [id.replaceAll("-", "_"), itemFields({ ...data }, src)]),
+    Object.entries(fields).map(([id, data]) => {
+      const own = itemFields({ ...data }, src);
+      withOwnFields(own); // a list entry without a field shows it empty, not the field around it
+      return [id.replaceAll("-", "_"), own];
+    }),
   );
 }
 
