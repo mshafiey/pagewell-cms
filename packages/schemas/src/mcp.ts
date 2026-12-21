@@ -190,7 +190,7 @@ export const McpUploadMediaInputSchema = z.object({
  * `get_site_info`: the short summary, the live Business and voice profile, the voice and look ("brand"), or the
  * profile draft that waits for the owner ("profileDraft").
  */
-export const McpSiteInfoPartSchema = z.enum(["summary", "profile", "brand", "profileDraft", "menus"]);
+export const McpSiteInfoPartSchema = z.enum(["summary", "profile", "brand", "profileDraft", "menus", "seo"]);
 export type McpSiteInfoPart = z.infer<typeof McpSiteInfoPartSchema>;
 export const McpSiteInfoInputSchema = z.object({ part: McpSiteInfoPartSchema.default("summary") });
 

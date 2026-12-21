@@ -255,6 +255,15 @@ export {
   type SearchResult,
   searchContent,
 } from "./modules/search/search.service.js";
+export {
+  checkSeoGaps,
+  getSeoOverview,
+  SEO_GAP_ITEMS,
+  type SeoGap,
+  type SeoGapKind,
+  type SeoOverview,
+} from "./modules/seo/seo.audit.js";
+export type { SeoGapItem } from "./modules/seo/seo.repo.js";
 export { type SeoFacts, type SeoLevel, seoLevel, seoScore } from "./modules/seo/seo.rules.js";
 export { getSeoHealth, type SeoHealth } from "./modules/seo/seo.service.js";
 export { DEFAULT_BRAND, DEFAULT_SETTINGS } from "./modules/settings/settings.defaults.js";
