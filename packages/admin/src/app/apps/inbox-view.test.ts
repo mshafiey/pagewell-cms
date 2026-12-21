@@ -1,5 +1,6 @@
 import type { PluginScreenField } from "@pagewell/schemas";
 import { describe, expect, it } from "vitest";
+import { inboxPhotoUrl } from "./apps.api";
 import { entryRows, entryTitle, statusLabel } from "./inbox-view";
 
 const fields: PluginScreenField[] = [
@@ -26,5 +27,14 @@ describe("inbox entries in the admin", () => {
 
   it("show a status as words", () => {
     expect(statusLabel("in-review")).toBe("In review");
+  });
+});
+
+describe("inboxPhotoUrl", () => {
+  it("points at the form's private photo route, each part encoded", () => {
+    expect(inboxPhotoUrl("my-desk", "tip", "01abc-1.png")).toBe(
+      "/api/admin/plugins/my-desk/forms/tip/photos/01abc-1.png",
+    );
+    expect(inboxPhotoUrl("a", "b", "../x")).toBe("/api/admin/plugins/a/forms/b/photos/..%2Fx");
   });
 });

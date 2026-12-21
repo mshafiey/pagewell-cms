@@ -65,3 +65,7 @@ export const setInboxStatus = (api: Api, plugin: string, form: string, id: strin
 /** Makes a post draft from the entry; the entry comes back with its post id and new status. */
 export const makeInboxPost = (api: Api, plugin: string, form: string, id: string) =>
   api.post<InboxEntry>(`${inboxBase(plugin, form)}/${enc(id)}/post`);
+
+/** An entry's private photo (ADR 0051), served only to people with the form's photo permission. */
+export const inboxPhotoUrl = (plugin: string, form: string, name: string) =>
+  `/api/admin/plugins/${enc(plugin)}/forms/${enc(form)}/photos/${enc(name)}`;

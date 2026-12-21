@@ -1,10 +1,12 @@
-import { InboxStatusInputSchema } from "@pagewell/schemas";
+import { type InboxEntry, InboxStatusInputSchema } from "@pagewell/schemas";
+import { sql } from "drizzle-orm";
 import type { Actor } from "../actor.js";
 import { AppError } from "../errors.js";
-import { requirePermission } from "../permissions/permissions.js";
+import { can, requirePermission } from "../permissions/permissions.js";
 import { type Collector, pluginDeps } from "./context.js";
 import type { FormStore, PluginDeps, PluginPublicForm } from "./contract.js";
-import { getInboxEntry, listInboxEntries, setInboxStatus } from "./inbox.js";
+import { photoNames } from "./form-photos.js";
+import { getInboxEntry, listInboxEntries, setInboxStatus, tableOf } from "./inbox.js";
 import { entryToPost } from "./inbox-posts.js";
 import type { InstalledAdminRoute } from "./installed.js";
 import { parseOrThrow } from "./parse.js";
@@ -15,24 +17,49 @@ import { offPluginRoute, pluginIsOn } from "./state-check.js";
 type Call = { body: unknown; params: Record<string, string>; deps: PluginDeps; actor: Actor };
 type Route = { method: InstalledAdminRoute["method"]; path: string; run(call: Call): Promise<unknown> };
 
+/**
+ * The names of the entries' private photos (ADR 0051), only for a person who may see them (the form's
+ * photo permission). One query; the files come from the form's own photo route.
+ */
+async function withPhotos<E extends InboxEntry>(
+  c: Call,
+  form: FormStore,
+  permission: string | undefined,
+  list: E[],
+) {
+  if (!form.photos || !permission || !can(c.actor, permission) || list.length === 0) return list;
+  const rows = await c.deps.db.all<{ id: string; photos: string | null }>(
+    sql`SELECT id, photos FROM ${tableOf(form)} WHERE id IN (SELECT value FROM json_each(${JSON.stringify(list.map((e) => e.id))}))`,
+  );
+  const names = new Map(rows.map((r) => [r.id, photoNames(r.photos)]));
+  return list.map((e) => ({ ...e, photos: names.get(e.id) ?? [] }));
+}
+
 function routesOf<I>(form: FormStore<I>, def: PluginPublicForm<I>): Route[] {
   const base = `/inbox/${form.name}/entries`;
   const id = (c: Call) => c.params.id ?? "";
   const status = (c: Call) => parseOrThrow(InboxStatusInputSchema, c.body, "Invalid input").status;
+  const seer = def.photos?.permission;
+  const one = async (c: Call, entry: Promise<InboxEntry>) =>
+    (await withPhotos(c, form, seer, [await entry]))[0];
   const routes: Route[] = [
-    { method: "GET", path: base, run: async (c) => ({ items: await listInboxEntries(c.deps, form) }) },
-    { method: "GET", path: `${base}/:id`, run: (c) => getInboxEntry(c.deps, form, id(c)) },
+    {
+      method: "GET",
+      path: base,
+      run: async (c) => ({ items: await withPhotos(c, form, seer, await listInboxEntries(c.deps, form)) }),
+    },
+    { method: "GET", path: `${base}/:id`, run: (c) => one(c, getInboxEntry(c.deps, form, id(c))) },
     {
       method: "PUT",
       path: `${base}/:id`,
-      run: (c) => setInboxStatus(c.deps, c.actor, form, id(c), status(c)),
+      run: (c) => one(c, setInboxStatus(c.deps, c.actor, form, id(c), status(c))),
     },
   ];
   if (def.inbox?.post)
     routes.push({
       method: "POST",
       path: `${base}/:id/post`,
-      run: (c) => entryToPost(c.deps, c.actor, form, def, id(c)),
+      run: (c) => one(c, entryToPost(c.deps, c.actor, form, def, id(c))),
     });
   return routes;
 }
