@@ -1,4 +1,4 @@
-import { checkTheme } from "@pagewell/render";
+import { checkTheme, readThemeWords } from "@pagewell/render";
 import { type Theme, ThemeSchema, type ThemeView } from "@pagewell/schemas";
 import type { Actor } from "../../actor.js";
 import type { Deps } from "../../deps.js";
@@ -56,7 +56,9 @@ export async function getTheme(deps: Deps, actor: Actor, withFiles: boolean): Pr
   const kinds = (await sectionKinds(deps)).filter((k) => !pluginKinds.has(k));
   const issues = [...checkTheme(theme.files, kinds), ...pluginBlockNotes(theme.files, design.blocks)];
   const files = Object.entries(theme.files).map(([name, text]) => ({ name, size: text.length }));
-  const view = { name: theme.name, files, ...(withFiles && { code: theme.files }) };
+  const read = readThemeWords(theme.files);
+  const words = "words" in read && Object.keys(read.words).length > 0 ? { words: read.words } : {};
+  const view = { name: theme.name, files, ...words, ...(withFiles && { code: theme.files }) };
   return { state, theme: view, issues, ...plugins };
 }
 

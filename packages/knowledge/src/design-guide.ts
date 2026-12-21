@@ -28,7 +28,7 @@ preview. Visitors see "under construction" until the owner applies the first the
 1. The brand: \`change_website\` with \`set_look\` (accent colour, base, letters, size, corners, the logo).
 2. The theme: read the rules in the \`get_theme\` description, then \`change_website\` with \`set_theme\` (the whole
    theme). Use the brand variables, never fixed colours or fonts. A later fix: \`set_theme_files\` with only the
-   changed files.
+   changed files. The theme's own fixed texts ("Read more") go in \`words.json\`, in every language of the site.
 3. The pages: write their words from the owner's answers. **No sample texts**: never "Lorem ipsum", "Write a few
    lines about yourself", a made-up review, quote, price or name. What you do not know stays out, or ask.
 4. \`check_website\`, then \`preview_theme\`: give the owner the link (phone and computer) and ask what to change.

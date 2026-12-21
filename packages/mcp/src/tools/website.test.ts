@@ -63,4 +63,20 @@ describe("the website tools", () => {
       "files.page.html",
     );
   });
+
+  it("show the theme's own words to the AI", async () => {
+    const site = await testSite();
+    const words = { readMore: { en: "Read more", fa: "بیشتر بخوانید" } };
+    const withWords = { ...theme, files: { ...files, "words.json": JSON.stringify(words) } };
+    await site.call("change_website", { changes: [{ op: "set_theme", theme: withWords }] });
+    expect(await site.call("get_theme", {})).toMatchObject({ theme: { words } });
+  });
+
+  it("refuse a theme word under a link name, naming words.json", async () => {
+    const site = await testSite();
+    const bad = { ...theme, files: { ...files, "words.json": '{"href":{"en":"x"}}' } };
+    expect(await site.refused("change_website", { changes: [{ op: "set_theme", theme: bad }] })).toContain(
+      "words.json",
+    );
+  });
 });

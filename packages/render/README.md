@@ -25,7 +25,7 @@ checkTheme({ "page.html": "<script></script>" }); // issues: missing files, <scr
 | `parseTemplate(src)`, `renderTemplate(t, data, parts?, each?)` | A Mustache subset: `{{field}}`, `{{#list}}`, `{{^empty}}`, `{{>part}}`, `{{! note }}`. Values are escaped; only fields ending in `Html` print as they are |
 | `Template`, `Parts`, `EachItem`, `TemplateError`               | Parsed template, named parts, a hook per repeated item (the editor's preview), parse errors with their position                                           |
 | `MAX_PART_DEPTH`, `MAX_PART_USES`                              | CPU limits: how deep parts nest and how often one page may use them                                                                                       |
-| `checkTheme(files, sectionKinds?)`, `PLATFORM_PARTS`           | Every problem of a theme: missing files, templates that do not parse, markup or CSS that is not allowed, parts that name no file                          |
+| `checkTheme(files, sectionKinds?)`, `PLATFORM_PARTS`           | Every problem of a theme: missing files, templates that do not parse, markup or CSS that is not allowed, parts that name no file, a bad `words.json`      |
 
 ## Page renderer
 
@@ -54,6 +54,7 @@ renderPage(STARTER_LIVE, site, { title: page.title, path: page.url }, "home", da
 | `href`, `mediaUrl`                                                                                        | The address rules of the public site                                                                             |
 | `mediaSrcset`, `PHOTO_SIZES`                                                                              | `srcset` from a photo's stored smaller copies, and the one `sizes` value (ADR 0040)                              |
 | `UI`, `themeWords`, `NO_SCRIPTS`                                                                          | Fixed words per language, the words themes get as `{{words.*}}`, and the CSP tag for preview frames              |
+| `readThemeWords`, `themeWordsIn`                                                                          | A theme's own `words.json` (ADR 0060) and its words in one language, added to `{{words.*}}` by `renderPage`      |
 | `RenderContext`, `SiteView`, `SiteCategory`, `CardRow`, `PostCard`, `MediaRef`, `NavLink`, `Seo`          | The plain data the caller hands in                                                                               |
 
 ## Rules
