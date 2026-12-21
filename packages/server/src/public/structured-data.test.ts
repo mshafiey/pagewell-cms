@@ -1,3 +1,5 @@
+import { applySiteDraft, changeSite, getSitePart, savePostPluginFields } from "@pagewell/core";
+import { media } from "@pagewell/core/db";
 import {
   type ContentType,
   createPluginRegistry,
@@ -20,6 +22,26 @@ const fields = {
   },
 };
 
+const noteSchema = {
+  safeParse: (v: unknown) => {
+    const { note, mediaId } = (v ?? {}) as { note?: unknown; mediaId?: unknown };
+    return typeof note === "string"
+      ? { success: true as const, data: { note, ...(typeof mediaId === "string" && { mediaId }) } }
+      : { success: false as const, error: { issues: [{ path: ["note"], message: "Required" }] } };
+  },
+};
+
+const noteTheme = {
+  "layout.html": "<main>{{>body}}</main>",
+  "page.html": "<h1>{{page.title}}</h1>",
+  "post.html":
+    '{{#post.fields.press}}<p class="note">{{note}}{{#photo}}{{>pw.picture}}{{/photo}}</p>{{/post.fields.press}}',
+  "category.html": "<h1>{{category.name}}</h1>",
+  "search.html": "{{>pw.search}}",
+  "not-found.html": "<p>Not here</p>",
+  "theme.css": "body{margin:0}",
+};
+
 let work: ContentType<Work> | undefined;
 let postMode: "news" | "throws" | "bad" = "news";
 const plugins = createPluginRegistry([
@@ -34,10 +56,21 @@ const plugins = createPluginRegistry([
       { permission: "press:publish", roles: ["owner", "editor"] },
     ],
     setup(ctx) {
-      ctx.structuredData.posts(({ post, url }) => {
+      ctx.structuredData.posts(({ post, url, fields: own }) => {
         if (postMode === "throws") throw new Error("broken");
         if (postMode === "bad") return { "@type": "NewsArticle", url: "javascript:alert(1)" };
-        return { "@type": "NewsArticle", articleSection: post.categorySlug ?? "none", mainEntityOfPage: url };
+        return {
+          "@type": "NewsArticle",
+          articleSection: post.categorySlug ?? "none",
+          mainEntityOfPage: url,
+          ...(typeof own?.note === "string" && { correction: own.note }),
+        };
+      });
+      ctx.postFields.add({
+        label: "Corrections",
+        description: "What was fixed.",
+        schema: noteSchema,
+        fields: [{ key: "note", label: "Note", kind: "textarea" as const, maxLength: 200 }],
       });
       work = ctx.contentTypes.register({
         name: "work",
@@ -80,6 +113,44 @@ describe("public site: plugin structured data", () => {
       articleSection: "none",
       mainEntityOfPage: expect.stringMatching(/\/en\/storm\/$/),
     });
+  });
+
+  it("gives the plugin its fields of the live post for a corrections note", async () => {
+    postMode = "news";
+    const s = await pressSite();
+    const post = await addPost(s, "fa", "flood", { title: "سیل" });
+    await savePostPluginFields(s.deps, s.owner, post.id, "press", { note: "تاریخ درست شد." });
+    expect(await ld(s, "/fa/flood/")).toMatchObject({ "@type": "NewsArticle", correction: "تاریخ درست شد." });
+  });
+
+  it("draws the fields and their photo in the theme, and a new save draws the page again", async () => {
+    const s = await pressSite();
+    const post = await addPost(s, "en", "fixed", { title: "Fixed" });
+    const [file] = await s.deps.db
+      .insert(media)
+      .values({
+        id: s.deps.ids.newId(),
+        key: "media/2026/12/proof.webp",
+        filename: "proof.webp",
+        mimeType: "image/webp",
+        size: 10,
+        uploadedBy: s.owner.type === "user" ? s.owner.userId : "",
+        createdAt: s.platform.clock.now(),
+      })
+      .returning();
+    const changed: unknown[] = [];
+    s.deps.hooks.on("site:changed", async (e) => void changed.push(e));
+    const body = { note: "Name fixed.", mediaId: file?.id };
+    await savePostPluginFields(s.deps, s.owner, post.id, "press", body);
+    expect(changed).toHaveLength(1);
+    const rev = (await getSitePart(s.deps, s.owner, "theme").catch(() => null))?.rev ?? "";
+    const { step } = await changeSite(s.deps, s.owner, {
+      changes: [{ op: "set_theme", theme: { name: "Notes", files: noteTheme } }],
+      seen: { theme: rev },
+    });
+    await applySiteDraft(s.deps, s.owner, step);
+    const html = await (await s.call("GET", "/en/fixed/")).text();
+    expect(html).toContain('<p class="note">Name fixed.<img src="/media/2026/12/proof.webp"');
   });
 
   it("keeps core's Article while the plugin is off, and when its node throws or does not fit", async () => {

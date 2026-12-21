@@ -9,18 +9,27 @@ import {
   listCategoryTags,
   listLiveCards,
   listLiveNeighbours,
+  listLivePostFields,
   listLiveSlugs,
   listLiveTags,
   livePageData,
   pageBlocks,
 } from "@pagewell/core/public";
-import { categoryRouteData, href, mediaUrl, type PageInput, postRouteData, type Seo } from "@pagewell/render";
+import {
+  categoryRouteData,
+  href,
+  mediaUrl,
+  type PageInput,
+  postRouteData,
+  type Seo,
+  viewMediaIds,
+} from "@pagewell/render";
 import type { Block, Locale } from "@pagewell/schemas";
 import type { Context } from "hono";
 import type { PublicEnv } from "../env.js";
 import { tagParam } from "./cache.js";
 import { drawPage } from "./draw.js";
-import { type LiveSite, loadSite } from "./site.js";
+import { type LiveSite, loadSite, settingsOf } from "./site.js";
 import { withPostData } from "./structured-data.js";
 
 // One function per page kind: read the published rows, give the theme their data. `null` = not found.
@@ -80,7 +89,11 @@ export async function homePage(c: C, locale: Locale) {
 
 async function postPage(c: C, locale: Locale, slug: string, post: LivePost) {
   const deps = c.get("deps");
-  const live = await loadSite(c, locale, bodyMediaIds(post.body.content));
+  // Plugin fields first: their photos load with the body's in the one media read.
+  const { settings } = await settingsOf(c);
+  const fields = await listLivePostFields(deps, settings, post.id);
+  const mediaIds = [...bodyMediaIds(post.body.content), ...viewMediaIds(Object.values(fields))];
+  const live = await loadSite(c, locale, mediaIds, settings);
   if (!live.localeOk) return null;
   const [cards, tags, slugs, near] = await Promise.all([
     post.categoryId ? listLiveCards(deps, locale, { categoryId: post.categoryId, limit: 4 }) : [],
@@ -107,8 +120,9 @@ async function postPage(c: C, locale: Locale, slug: string, post: LivePost) {
     cards,
     older: near.older,
     newer: near.newer,
+    fields,
   };
-  const facts = { categorySlug: cat?.slug ?? null, tags: tags.map((t) => t.name) };
+  const facts = { categorySlug: cat?.slug ?? null, tags: tags.map((t) => t.name), postFields: fields };
   return drawPage(
     live,
     withPostData(live.site, seo, post, facts, log(c)),
