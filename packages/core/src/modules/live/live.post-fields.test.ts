@@ -41,7 +41,7 @@ async function postWithNote() {
     translations: [{ locale: "en", title: "Storm", slug: "storm", body: doc }],
   });
   await savePostPluginFields(t.deps, as("editor"), post.id, "livefix", { note: "Date fixed." });
-  const read = async () => listLivePostFields(t.deps, (await getSettings(t.deps)).settings, post.id);
+  const read = async () => listLivePostFields(t.deps, (await getSettings(t.deps)).settings, post.id, "en");
   return { t, post, read };
 }
 

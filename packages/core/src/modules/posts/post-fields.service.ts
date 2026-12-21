@@ -5,7 +5,11 @@ import { postPluginFields, posts } from "../../db/schema/index.js";
 import type { Deps } from "../../deps.js";
 import { AppError } from "../../errors.js";
 import { parseOrThrow } from "../../plugins/parse.js";
-import { allPluginPostFields, pluginPostFields } from "../../plugins/post-fields.js";
+import {
+  allPluginPostFields,
+  type PluginPostFieldsEntry,
+  pluginPostFields,
+} from "../../plugins/post-fields.js";
 import { isPluginOn } from "../../plugins/state.js";
 import { recordAudit } from "../audit/audit.service.js";
 import { getSettings } from "../settings/settings.service.js";
@@ -14,7 +18,8 @@ import { changedMeanwhile } from "./posts.save.js";
 import { getPost, getWritablePost } from "./posts.service.js";
 
 // Plugin fields on core posts: one row per post and plugin, checked by the plugin's schema. Only
-// plugins that are on are read or saved; the AI reads them and never saves them.
+// plugins that are on are read or saved; the AI reads them and never saves them. Per-locale fields
+// (ADR 0059) store `{ <locale>: value }`, one entry per translation of the post.
 
 /** Plugin id → that plugin's fields of one post. */
 export type PostPluginFields = Record<string, Record<string, unknown>>;
@@ -41,7 +46,15 @@ export async function describedPluginFieldsOf(deps: Deps, postId: string) {
   const data = await pluginFieldsOf(deps, postId);
   const on = await fieldsOn(deps);
   return Object.fromEntries(
-    on.map((e) => [e.pluginId, { label: e.label, about: e.description, data: data[e.pluginId] ?? null }]),
+    on.map((e) => [
+      e.pluginId,
+      {
+        label: e.label,
+        about: e.description,
+        ...(e.perLocale && { perLocale: true }),
+        data: data[e.pluginId] ?? null,
+      },
+    ]),
   );
 }
 
@@ -51,6 +64,28 @@ export async function readPostPluginFields(deps: Deps, actor: Actor, postId: str
   return pluginFieldsOf(deps, postId);
 }
 
+/**
+ * The value to store: the body checked by the plugin's schema, or for per-locale fields each entry,
+ * keyed by a language the post has a translation in.
+ */
+function checkedFields(
+  entry: PluginPostFieldsEntry,
+  body: unknown,
+  locales: readonly string[],
+): Record<string, unknown> {
+  const message = `Invalid ${entry.label}`;
+  if (!entry.perLocale) return parseOrThrow(entry.schema, body, message) as Record<string, unknown>;
+  if (!body || typeof body !== "object") throw new AppError("validation", message);
+  const out: Record<string, unknown> = {};
+  for (const [locale, value] of Object.entries(body)) {
+    if (!locales.includes(locale)) {
+      throw new AppError("validation", message, { [locale]: ["Not a language of this post"] });
+    }
+    out[locale] = parseOrThrow(entry.schema, value, message, locale);
+  }
+  return out;
+}
+
 /** True while the post is not trashed and still has the status the service read. */
 const stillAs = (postId: string, status: string) =>
   sql`EXISTS (SELECT 1 FROM ${posts} WHERE ${posts.id} = ${postId} AND ${posts.type} = 'post'
@@ -58,8 +93,9 @@ const stillAs = (postId: string, status: string) =>
 
 /**
  * Saves one plugin's fields of a post, replacing them. People only; the same rights as changing the
- * post (a live post needs publish rights). The plugin's schema checks the body. A post published,
- * scheduled or trashed meanwhile is a conflict: nothing is written.
+ * post (a live post needs publish rights). The plugin's schema checks the body (per-locale fields:
+ * each translation's entry). A post published, scheduled or trashed meanwhile is a conflict: nothing
+ * is written.
  */
 export async function savePostPluginFields(
   deps: Deps,
@@ -72,7 +108,11 @@ export async function savePostPluginFields(
   const entry = pluginPostFields(pluginId);
   if (!entry || !(await fieldsOn(deps)).includes(entry)) throw new AppError("not_found", "Not found");
   const seen = await getWritablePost(deps, actor, postId);
-  const data = parseOrThrow(entry.schema, body, `Invalid ${entry.label}`) as Record<string, unknown>;
+  const data = checkedFields(
+    entry,
+    body,
+    seen.translations.map((t) => t.locale),
+  );
   const updatedAt = deps.clock.now();
   // The rights above were checked against `seen.status`: write only if the post still has it.
   const ok = await runGuarded(deps.db, [

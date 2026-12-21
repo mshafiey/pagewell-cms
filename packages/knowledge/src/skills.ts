@@ -42,6 +42,8 @@ Write the body as Markdown in \`bodyMarkdown\` (simplest), or as rich text JSON 
 - When the owner says it is ready, send it with \`submit_for_review\` and a note (what to do: publish it, make it
   the home page). Tell the owner in one or two lines what you wrote and that it waits for them in the admin panel.
 - If \`get_post\` shows a \`reviewNote\` the owner wrote when sending it back, fix that first.
+- \`get_post\` may show \`pluginFields\` (a corrections note, …): you cannot change them; tell the owner what to write
+  in the admin panel. With \`perLocale: true\` they are one value per language: suggest one for each translation.
 `,
 };
 

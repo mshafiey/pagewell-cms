@@ -302,6 +302,12 @@ in a theme's `post.html` (ADR 0056). They are parsed again by your schema first;
 view, no field ending in `Html` is printed raw and unsafe links are dropped. Fields saved on a live post
 show at once: only people with publish rights may save them there.
 
+Add `perLocale: true` for a text that follows the post's language (a corrections note per translation).
+Core then stores `{ <locale>: value }`, checks each value with your `schema`, and the admin form shows one
+part per translation. A live page and your structured-data maker get the page's language only; a
+language without a value gets none, never another language's. The AI sees `perLocale: true` in
+`get_post` (ADR 0059).
+
 ## Words in the page's language
 
 `ctx.words.add({ heading: { <every locale>: "..." }, ... })` (once per plugin, 1 to 50 keys, each a

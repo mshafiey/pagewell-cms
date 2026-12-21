@@ -63,4 +63,4 @@ Each lasting design choice has one short record here (ADR 0001). Copy
 | [0056](0056-plugin-post-fields-on-live-pages.md)            | Plugin post fields on live pages                              | proposed |
 | [0057](0057-seo-state-for-the-ai.md)                        | The SEO state is visible to the owner's AI                    | proposed |
 | [0058](0058-seo-always-on-for-plugin-pages.md)              | SEO is always on for plugin pages                             | proposed |
-| [0059](0059-language-aware-plugin-texts.md)                 | Language-aware plugin texts                                   | proposed |
+| [0059](0059-language-aware-plugin-texts.md)                 | Language-aware plugin texts                                   | accepted |

@@ -1,4 +1,4 @@
-import { type PluginScreenField, PluginScreenSchema } from "@pagewell/schemas";
+import { type Locale, type PluginScreenField, PluginScreenSchema } from "@pagewell/schemas";
 import { type Collector, fail } from "./context.js";
 import type { Parser, PluginContext } from "./contract.js";
 import type { InstalledPlugin } from "./installed.js";
@@ -17,6 +17,11 @@ export type PluginPostFieldsDef = {
   schema: Parser<Record<string, unknown>>;
   /** The admin form, usually `screenFields(schema)`. */
   fields: readonly PluginScreenField[];
+  /**
+   * One value per translation of the post, stored as `{ <locale>: value }` (ADR 0059). A live page
+   * gets only its own locale's value; without it, one value for every translation.
+   */
+  perLocale?: boolean;
 };
 
 export type PluginPostFieldsEntry = Omit<PluginPostFieldsDef, "fields"> & {
@@ -38,6 +43,22 @@ export const pluginPostFields = (pluginId: string): PluginPostFieldsEntry | unde
 /** Every plugin's post fields, in config order. */
 export const allPluginPostFields = (): PluginPostFieldsEntry[] => [...entries.values()];
 
+/**
+ * One locale's value of a stored row: the row itself, or for `perLocale` fields only that locale's
+ * entry (never another language's), parsed again by the plugin's schema. `undefined` when missing or
+ * when it no longer fits.
+ */
+export function postFieldsValueIn(
+  entry: PluginPostFieldsEntry,
+  data: Record<string, unknown>,
+  locale: Locale,
+): Record<string, unknown> | undefined {
+  const value = entry.perLocale ? (Object.hasOwn(data, locale) ? data[locale] : undefined) : data;
+  if (value === undefined) return undefined;
+  const parsed = entry.schema.safeParse(value);
+  return parsed.success ? parsed.data : undefined;
+}
+
 /** `postFields.add`: once per plugin, a label and description, a schema and a valid form. */
 export function postFields({ plugin, claim }: Collector): PluginContext["postFields"] {
   return {
@@ -49,6 +70,8 @@ export function postFields({ plugin, claim }: Collector): PluginContext["postFie
       const fields = PluginScreenSchema.shape.fields.safeParse(def.fields);
       if (!fields.success) fail(plugin.id, "postFields: invalid fields");
       checkScreenFields(plugin.id, "postFields", fields.data);
+      if (def.perLocale !== undefined && typeof def.perLocale !== "boolean")
+        fail(plugin.id, "postFields: perLocale is true or false");
       claim("post fields");
       plugin.postFields = { ...def, pluginId: plugin.id, fields: fields.data };
     },

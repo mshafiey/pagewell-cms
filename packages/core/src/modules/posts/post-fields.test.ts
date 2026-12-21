@@ -136,12 +136,13 @@ describe("plugin fields on posts", () => {
     });
   });
 
-  it("refuses at start a bad label, a bad form and a second call", () => {
+  it("refuses at start a bad label, a bad perLocale, a bad form and a second call", () => {
     let n = 0;
     const make = (setup: (ctx: PluginContext) => void) => () =>
       createPluginRegistry([{ ...tiny(`pfbad${++n}`), permissions: [], setup }]);
     const def = { label: "Corrections", description: "Notes.", schema: noteSchema, fields };
     expect(make((ctx) => ctx.postFields.add({ ...def, label: "" }))).toThrow(/label/);
+    expect(make((ctx) => ctx.postFields.add({ ...def, perLocale: "yes" as never }))).toThrow(/perLocale/);
     expect(
       make((ctx) => ctx.postFields.add({ ...def, fields: [{ key: "a", label: "A", kind: "choice" }] })),
     ).toThrow(/choices go with choice/);
