@@ -60,9 +60,8 @@ is ported piece by piece, cleaned and reviewed. Design: `docs/architecture.md`.
 
 ## Out of scope
 
-- Business-type features (news sections, tip form, gallery content). They live in
+- Business-type features (for example news sections, tip forms or gallery content). They live in
   separate business repos as plugins.
-- Cafe features of the earlier codebase (no user today).
 - Hosting operator tools: onboarding CLI, customer files, deploy workflows.
 - Postgres, S3 storage and SMTP email in v1 (added only on a real need).
 - A plugin sandbox. Plugins run with full trust; the docs say so.

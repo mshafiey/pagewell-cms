@@ -1,6 +1,6 @@
 # Architecture
 
-Status: proposed. This page describes the target design; no package is built yet.
+Status: accepted. This page describes the design the packages in this repo follow; the ADRs record each decision.
 Decisions behind it are in [`docs/adr/`](adr/README.md).
 
 ## 1. Goal in one paragraph
