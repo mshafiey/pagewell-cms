@@ -3,6 +3,7 @@ import {
   type ItemPageView,
   itemStructuredData,
   type LivePost,
+  type LivePostFields,
   type Logger,
   postStructuredData,
 } from "@pagewell/core/public";
@@ -27,12 +28,14 @@ export function withPostData(
   site: SiteView,
   seo: Seo,
   post: LivePost,
-  facts: { categorySlug: string | null; tags: readonly string[] },
+  facts: { categorySlug: string | null; tags: readonly string[]; postFields: LivePostFields },
   log: Logger,
 ): Seo {
   const { id, title, summary, publishedAt, authorName } = post;
+  const { postFields, ...more } = facts;
   const call = {
-    post: { id, title, summary, publishedAt, authorName, ...facts },
+    post: { id, title, summary, publishedAt, authorName, ...more },
+    postFields,
     locale: site.ctx.locale,
     ...addresses(site, seo),
   };

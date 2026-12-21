@@ -205,7 +205,8 @@ clean-words check passes.
       `claimInboxEntry` and `draftFromInboxEntry` claim an entry once and link its draft, ADR 0055);
       visitor photos with a form (`photos`: checked, stripped, private plugin storage, shown in the
       form's inbox to people with the photo permission, ADR 0051); plugin fields on posts
-      (`postFields.add`, people save them, `get_post` shows them, ADR 0052).
+      (`postFields.add`, people save them, `get_post` shows them, ADR 0052; live post pages and the
+      structured-data hook get them, ADR 0056).
       Not yet:
       item trash and revisions.
 - [x] P20: `create-pagewell` + `@pagewell/cli` (`dev`, `doctor`, `migrate`, owner reset,
