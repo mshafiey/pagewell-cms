@@ -18,7 +18,8 @@ import type { HeadTag, Role } from "@pagewell/schemas";
 
 export { checkSeo, SEO_DESCRIPTION_MAX, SEO_TITLE_MAX } from "./seo-check.js";
 
-const TEST_USER = "01JT0000000000000000000001";
+/** The id of the test person every helper acts as. */
+export const TEST_USER = "01JT0000000000000000000001";
 
 /** A signed-in person with this role. */
 export const personAs = (role: Role): Actor => ({ type: "user", userId: TEST_USER, role });

@@ -38,7 +38,46 @@ const studio = (id: string, page: Partial<PluginItemPage<Work>>, samples = true)
     },
   });
 
+/** Each work's description is the title of the other work: its view reads a related published item. */
+const paired = definePlugin({
+  id: "seopair",
+  version: "1.0.0",
+  requires: "^0.1.0",
+  plan: "free",
+  about: { name: "Pairs", what: "Works.", adds: "work pages.", icon: "grid" },
+  permissions: [],
+  setup(ctx) {
+    const work = ctx.contentTypes.register({
+      name: "work",
+      label: "Works",
+      fields: Work,
+      edit: "posts:edit",
+      publish: "posts:publish",
+      page: {
+        base: "pair-works",
+        view: async ({ item, locale, read }) => {
+          const other = await read.item(work, locale, item.slug === "sea" ? "hill" : "sea");
+          const description = other && `Next to ${other.data.title}`;
+          return { title: item.data.title, ...(description && { description }), data: {} };
+        },
+        template: "<h1>{{item.title}}</h1>",
+      },
+    });
+    const one = (slug: string, title: string) => ({ slug, data: { title } });
+    const both = (slug: string, title: string) => ({
+      en: one(slug, title),
+      fa: one(slug, title),
+      de: one(slug, title),
+    });
+    ctx.samples.add(work, [both("sea", "Sea"), both("hill", "Hill")]);
+  },
+});
+
 describe("checkSeo", () => {
+  it("loads the samples as published items first, so a view that reads a related item finds it", async () => {
+    expect(await checkSeo(await testPlugin(paired))).toEqual([]);
+  });
+
   it("passes the example plugin", async () => {
     expect(await checkSeo(await testPlugin(faq))).toEqual([]);
   });
