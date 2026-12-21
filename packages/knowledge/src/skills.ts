@@ -64,9 +64,17 @@ in plain words, at most five points, most useful first. Never say "SEO", "meta" 
 - Each language has its own title and summary, not a copy.
 - Links to one or two related posts or pages (\`search_content\` finds published ones).
 
+## The whole site
+\`check_seo\` checks the live site: the "get found" score, whether AI answer tools may read it, whether a Google
+or Bing ownership code is set, and the posts, pages and photos that lack a search description, a summary or an
+alt text. Each gap says what you may do. \`get_site_info\` part "seo" gives the same state without the lists.
+- You never change AI access or ownership codes: the owner does, in the admin panel.
+- What engines really read: the page itself, its title and description, dates, photos' alt texts and the
+  sitemap. \`llms.txt\` is only a proposal; most engines ignore it. Do not promise rankings.
+
 ## Then
 Offer to make the changes as a draft: a draft post with \`update_draft_post\`, a draft page with
-\`update_draft_page\`. A published post or page is not changed by you: write the improved text as a new draft
-(\`create_draft_post\`, \`create_draft_page\`) and tell the owner. Keep the owner's voice (\`get_site_info\` part "profile").
+\`update_draft_page\`. A published post is not changed by you: send the change with \`propose_change\`; a live page
+with \`change_website\`. The owner approves it. Keep the owner's voice (\`get_site_info\` part "profile").
 `,
 };

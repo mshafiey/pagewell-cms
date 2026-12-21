@@ -121,8 +121,7 @@ page: {
 - `filter({ settings })` decides from your settings which published items have pages: return
   `{ field, equals }` or `{ field, not }` on a top-level field (e.g. `{ field: "status", not: "sold" }`
   while a "hide sold" setting is on), or `null` for all. The rule runs in the query of the item page,
-  the list (its count and pager) and the sitemap, so they always agree. Site search still finds such
-  an item until it is unpublished.
+  the list (its count and pager), the sitemap and site search, so they always agree.
 - `base` is lowercase letters, digits and hyphens, not a core word (`category`, `search`, …) and not
   used by another content type; a clash fails the start. While the plugin is on, its list wins over a
   core page with the same slug.

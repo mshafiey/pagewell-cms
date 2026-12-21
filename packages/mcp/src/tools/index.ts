@@ -4,6 +4,7 @@ import { PAGE_TOOLS } from "./pages.js";
 import { POST_TOOLS } from "./posts.js";
 import { PROPOSAL_TOOLS } from "./proposals.js";
 import { REVIEW_TOOLS } from "./review.js";
+import { SEO_TOOLS } from "./seo.js";
 import { SITE_TOOLS } from "./site.js";
 import { THEME_TOOLS } from "./theme.js";
 import { WEBSITE_TOOLS } from "./website.js";
@@ -21,4 +22,5 @@ export const CORE_TOOLS: readonly McpTool[] = [
   ...MEDIA_TOOLS,
   ...WEBSITE_TOOLS,
   ...THEME_TOOLS,
+  ...SEO_TOOLS,
 ];

@@ -64,6 +64,10 @@ const RESOURCE_PARTS: Record<McpSiteInfoPart, { name: string; description: strin
     description: "The Business and voice draft that waits for the owner.",
   },
   menus: { name: "Menus", description: "The site menus with their ids and links." },
+  seo: {
+    name: "Get found",
+    description: "The get-found score, AI access and which ownership codes are set.",
+  },
 };
 
 export function listResources(call: Pick<McpCall, "guides">) {

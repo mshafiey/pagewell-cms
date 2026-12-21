@@ -8,7 +8,8 @@ import {
 import { describe, expect, it } from "vitest";
 import { type TestSite, testSite } from "./public.test-utils.js";
 
-// A list filter from the plugin's settings (ADR 0042): hidden items leave the list, their pages and the sitemap.
+// A list filter from the plugin's settings (ADR 0046): hidden items leave the list, their pages, the sitemap
+// and site search.
 
 type Work = { title: string; status?: string };
 const fields = {
@@ -61,6 +62,7 @@ const plugins = createPluginRegistry([
           },
           filter: ({ settings: read }) => (read(settings).hideSold ? { field: "status", not: "sold" } : null),
           sitemap: true,
+          search: (data) => ({ title: data.title, text: `Painting ${data.title}` }),
         },
       });
     },
@@ -106,5 +108,16 @@ describe("public site: a plugin list filter from a setting", () => {
     const sitemap = await (await s.call("GET", "/sitemap-en.xml")).text();
     expect(sitemap).toMatch(/\/en\/works\/hill\/<\/loc><lastmod>\d{4}-/);
     expect(sitemap).not.toContain("/en/works/sea/");
+  });
+
+  it("keeps hidden items out of site search, and finds them again when the setting is off", async () => {
+    const s = await studioSite();
+    const found = async () =>
+      (await (await s.call("GET", "/en/search/?q=Painting")).text()).match(/\/en\/works\/\w+\//g);
+    expect(await found()).toHaveLength(3);
+    await hideSold(s, true);
+    expect(await found()).toEqual(["/en/works/hill/"]);
+    await hideSold(s, false);
+    expect(await found()).toHaveLength(3);
   });
 });
