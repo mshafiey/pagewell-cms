@@ -1,5 +1,7 @@
 import type { RichTextDoc } from "@pagewell/schemas";
+import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
+import { posts } from "../../db/schema/index.js";
 import type { PluginContext } from "../../plugins/contract.js";
 import { tiny, withSetup } from "../../plugins/plugins.test-utils.js";
 import { createPluginRegistry } from "../../plugins/registry.js";
@@ -51,6 +53,16 @@ const newPost = (t: TestDeps, role: "author" | "editor" = "editor", userId?: str
     ],
   });
 
+/** Runs `change` once, just before the next batch: another request writing between read and write. */
+function meanwhile(t: TestDeps, change: () => Promise<unknown>) {
+  const batch = t.deps.db.batch.bind(t.deps.db);
+  t.deps.db.batch = (async (statements: Parameters<typeof batch>[0]) => {
+    t.deps.db.batch = batch;
+    await change();
+    return batch(statements);
+  }) as unknown as typeof batch;
+}
+
 describe("plugin fields on posts", () => {
   it("saves a person's fields after the plugin's schema checks them, and reads them back", async () => {
     const t = await site();
@@ -101,6 +113,19 @@ describe("plugin fields on posts", () => {
     ).rejects.toMatchObject({
       code: "forbidden",
     });
+  });
+
+  it("writes nothing when the post goes live or to the trash between the check and the save", async () => {
+    for (const change of [{ status: "published" as const }, { trashedAt: "2026-01-01T00:00:00.000Z" }]) {
+      const t = await site();
+      const post = await newPost(t, "author");
+      meanwhile(t, () => t.deps.db.update(posts).set(change).where(eq(posts.id, post.id)));
+      await expect(
+        savePostPluginFields(t.deps, as("author"), post.id, "fixes", { note: "x" }),
+      ).rejects.toMatchObject({ code: "conflict" });
+      expect(await readPostPluginFields(t.deps, as("editor"), post.id)).toEqual({});
+      expect(await auditRows(t, "post.update")).toHaveLength(0);
+    }
   });
 
   it("shows the AI each plugin's label and description with its data", async () => {
