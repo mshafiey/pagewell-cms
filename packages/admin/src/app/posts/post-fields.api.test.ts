@@ -1,6 +1,6 @@
 import type { PluginInfo } from "@pagewell/schemas";
 import { describe, expect, it } from "vitest";
-import { perLocaleData, perLocaleValues, postFieldsApps } from "./post-fields.api";
+import { ALL_LANGUAGES, fieldParts, fieldsBody, type PostFieldsApp, postFieldsApps } from "./post-fields.api";
 
 const app = (id: string, postFields: PluginInfo["postFields"]): PluginInfo => ({
   id,
@@ -20,6 +20,8 @@ const fields = [
   { key: "major", label: "Major", kind: "checkbox" as const },
 ];
 
+const perLocale: PostFieldsApp = { plugin: "fixes", label: "Corrections", fields, perLocale: true };
+
 describe("apps that add fields to posts", () => {
   it("lists only the apps that send a post form", () => {
     const form = { label: "Corrections", fields, perLocale: false };
@@ -28,16 +30,23 @@ describe("apps that add fields to posts", () => {
     ]);
   });
 
-  it("fills one form per translation from the saved per-language value, empty where none", () => {
+  it("fills one part per translation from the saved per-language value, empty where none", () => {
     const saved = { en: { note: "Date fixed.", major: true } };
-    expect(perLocaleValues(fields, saved, ["en", "fa"])).toEqual({
+    expect(fieldParts(perLocale, saved, ["en", "fa"])).toEqual({
       en: { note: "Date fixed.", major: true },
       fa: { note: "", major: false },
     });
   });
 
   it("saves each translation's value and leaves out a translation with every input empty", () => {
-    const values = { en: { note: "", major: false }, fa: { note: "تاریخ درست شد.", major: false } };
-    expect(perLocaleData(fields, values)).toEqual({ fa: { note: "تاریخ درست شد.", major: false } });
+    const parts = { en: { note: "", major: false }, fa: { note: "تاریخ درست شد.", major: false } };
+    expect(fieldsBody(perLocale, parts)).toEqual({ fa: { note: "تاریخ درست شد.", major: false } });
+  });
+
+  it("keeps one part and one value for fields that are not per language", () => {
+    const plain = { ...perLocale, perLocale: false };
+    const parts = fieldParts(plain, { note: "Date fixed." }, ["en", "fa"]);
+    expect(parts).toEqual({ [ALL_LANGUAGES]: { note: "Date fixed.", major: false } });
+    expect(fieldsBody(plain, parts)).toEqual({ note: "Date fixed.", major: false });
   });
 });

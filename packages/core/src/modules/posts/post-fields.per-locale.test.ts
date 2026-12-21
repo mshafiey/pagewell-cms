@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import type { PluginContext } from "../../plugins/contract.js";
 import { withSetup } from "../../plugins/plugins.test-utils.js";
 import { createPluginRegistry } from "../../plugins/registry.js";
-import { as, contentTestDeps } from "../content.test-utils.js";
+import { aiAs, as, contentTestDeps } from "../content.test-utils.js";
 import { listLivePostFields } from "../live/live.post-fields.js";
 import { getSettings, updateSettings } from "../settings/settings.service.js";
 import {
@@ -74,6 +74,24 @@ describe("per-locale plugin fields on posts", () => {
       fields: { "fa.note": ["Write a note"] },
     });
     await expect(save({ note: "one value for all" })).rejects.toMatchObject({ code: "validation" });
+    expect(await readPostPluginFields(t.deps, as("editor"), post.id)).toEqual({});
+  });
+
+  it("refuses a __proto__ key, as JSON gives it, and stores nothing", async () => {
+    const { t, post } = await twoLanguagePost();
+    const body = JSON.parse('{"__proto__": {"note": "x"}, "en": {"note": "Date fixed."}}');
+    await expect(savePostPluginFields(t.deps, as("editor"), post.id, "langfix", body)).rejects.toMatchObject({
+      code: "validation",
+      fields: { ["__proto__"]: ["Not a language of this post"] },
+    });
+    expect(await readPostPluginFields(t.deps, as("editor"), post.id)).toEqual({});
+  });
+
+  it("refuses the AI saving per-language fields", async () => {
+    const { t, post } = await twoLanguagePost();
+    await expect(
+      savePostPluginFields(t.deps, aiAs("owner"), post.id, "langfix", { en: { note: "x" } }),
+    ).rejects.toMatchObject({ code: "forbidden" });
     expect(await readPostPluginFields(t.deps, as("editor"), post.id)).toEqual({});
   });
 

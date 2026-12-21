@@ -1,14 +1,17 @@
 import { ChangeDetectionStrategy, Component, effect, inject, input, signal } from "@angular/core";
 import { RouterLink } from "@angular/router";
+import { dirOf, isLocale } from "@pagewell/i18n";
 import { listApps } from "../apps/apps.api";
 import { ScreenFields } from "../apps/screen-fields";
-import { type FormValues, formValues, itemData } from "../apps/screen-form";
 import { Api, errorMessage } from "../core/api";
 import { localeName } from "../core/locale-name";
 import {
+  ALL_LANGUAGES,
+  type FieldParts,
+  fieldParts,
+  fieldsBody,
   type PostFieldsApp,
-  perLocaleData,
-  perLocaleValues,
+  partsOf,
   postFieldsApps,
   readPostFields,
   readPostLocales,
@@ -42,15 +45,15 @@ import {
     @for (app of apps(); track app.plugin) {
       <form class="stack" (submit)="$event.preventDefault(); save(app)">
         <h2>{{ app.label }}</h2>
-        @if (app.perLocale) {
-          @for (l of locales(); track l) {
-            <fieldset class="stack" [attr.lang]="l">
-              <legend>{{ language(l) }}</legend>
-              <pw-screen-fields [fields]="app.fields" [values]="localeValues()[app.plugin]?.[l] ?? {}" (changed)="setIn(app.plugin, l, $event.key, $event.value)" />
+        @for (part of parts(app); track part) {
+          @if (part === all) {
+            <pw-screen-fields [fields]="app.fields" [values]="values()[app.plugin]?.[part] ?? {}" (changed)="set(app.plugin, part, $event.key, $event.value)" />
+          } @else {
+            <fieldset class="stack" [attr.lang]="part" [attr.dir]="dir(part)">
+              <legend>{{ language(part) }}</legend>
+              <pw-screen-fields [fields]="app.fields" [values]="values()[app.plugin]?.[part] ?? {}" (changed)="set(app.plugin, part, $event.key, $event.value)" />
             </fieldset>
           }
-        } @else {
-          <pw-screen-fields [fields]="app.fields" [values]="values()[app.plugin] ?? {}" (changed)="set(app.plugin, $event.key, $event.value)" />
         }
         <div class="row"><button type="submit" [disabled]="busy()">Save {{ app.label }}</button></div>
       </form>
@@ -65,26 +68,25 @@ export class PostFields {
   protected readonly apps = signal<PostFieldsApp[] | null>(null);
   /** The post's languages, for per-language fields. */
   protected readonly locales = signal<string[]>([]);
-  protected readonly values = signal<Record<string, FormValues>>({});
-  /** App id → locale → the form's values, for per-language fields. */
-  protected readonly localeValues = signal<Record<string, Record<string, FormValues>>>({});
+  /** App id → its parts' form values. */
+  protected readonly values = signal<Record<string, FieldParts>>({});
   protected readonly busy = signal(false);
   protected readonly notice = signal("");
   protected readonly error = signal("");
+  protected readonly all = ALL_LANGUAGES;
   protected readonly language = (locale: string) => localeName(locale);
+  /** The text direction of a known language; none for another, so the page's own applies. */
+  protected readonly dir = (locale: string) => (isLocale(locale) ? dirOf(locale) : null);
+  protected readonly parts = (app: PostFieldsApp) => partsOf(app, this.locales());
 
   constructor() {
     effect(() => void this.load(this.id()));
   }
 
-  protected set(plugin: string, key: string, value: string | boolean): void {
-    this.values.update((all) => ({ ...all, [plugin]: { ...all[plugin], [key]: value } }));
-  }
-
-  protected setIn(plugin: string, locale: string, key: string, value: string | boolean): void {
-    this.localeValues.update((all) => {
-      const app = all[plugin] ?? {};
-      return { ...all, [plugin]: { ...app, [locale]: { ...app[locale], [key]: value } } };
+  protected set(plugin: string, part: string, key: string, value: string | boolean): void {
+    this.values.update((all) => {
+      const parts = all[plugin] ?? {};
+      return { ...all, [plugin]: { ...parts, [part]: { ...parts[part], [key]: value } } };
     });
   }
 
@@ -93,16 +95,10 @@ export class PostFields {
     this.notice.set("");
     this.error.set("");
     try {
-      if (app.perLocale) {
-        const body = perLocaleData(app.fields, this.localeValues()[app.plugin] ?? {});
-        const { data } = await savePostFields(this.api, this.id(), app.plugin, body);
-        const shown = perLocaleValues(app.fields, data, this.locales());
-        this.localeValues.update((all) => ({ ...all, [app.plugin]: shown }));
-      } else {
-        const body = itemData(app.fields, this.values()[app.plugin] ?? {});
-        const { data } = await savePostFields(this.api, this.id(), app.plugin, body);
-        this.values.update((all) => ({ ...all, [app.plugin]: formValues(app.fields, data) }));
-      }
+      const body = fieldsBody(app, this.values()[app.plugin] ?? {});
+      const { data } = await savePostFields(this.api, this.id(), app.plugin, body);
+      const shown = fieldParts(app, data, this.locales());
+      this.values.update((all) => ({ ...all, [app.plugin]: shown }));
       this.notice.set("Saved.");
     } catch (err) {
       this.error.set(errorMessage(err, "Could not save these fields."));
@@ -122,11 +118,9 @@ export class PostFields {
       ]);
       if (id !== this.id()) return;
       const shown = postFieldsApps(apps);
-      const [each, one] = [shown.filter((a) => a.perLocale), shown.filter((a) => !a.perLocale)];
       this.locales.set(locales);
-      this.values.set(Object.fromEntries(one.map((a) => [a.plugin, formValues(a.fields, saved[a.plugin])])));
-      this.localeValues.set(
-        Object.fromEntries(each.map((a) => [a.plugin, perLocaleValues(a.fields, saved[a.plugin], locales)])),
+      this.values.set(
+        Object.fromEntries(shown.map((a) => [a.plugin, fieldParts(a, saved[a.plugin], locales)])),
       );
       this.apps.set(shown);
     } catch (err) {

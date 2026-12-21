@@ -1,6 +1,6 @@
 # 0059 Language-aware plugin texts
 
-- Status: proposed
+- Status: accepted
 - Date: 2026-12-21
 
 ## Context
