@@ -1,5 +1,5 @@
 import { checkTheme, readThemeWords } from "@pagewell/render";
-import { type Theme, ThemeSchema, type ThemeView } from "@pagewell/schemas";
+import { type Theme, ThemeSchema, type ThemeView, type ThemeWords } from "@pagewell/schemas";
 import type { Actor } from "../../actor.js";
 import type { Deps } from "../../deps.js";
 import { AppError } from "../../errors.js";
@@ -45,6 +45,13 @@ async function sectionKinds(deps: Deps): Promise<string[]> {
  * The theme (its files only when asked), every issue (errors and notes, `check_theme`), and the blocks and
  * themes of the plugins that are on. A plugin block the theme does not draw gets a note, not an error.
  */
+/** `theme.words` for the AI: only a valid `words.json`; a bad one is an issue of `checkTheme` (ADR 0060). */
+function wordsView(files: Theme["files"]): { words?: ThemeWords } {
+  const read = readThemeWords(files);
+  if (!("words" in read) || Object.keys(read.words).length === 0) return {};
+  return { words: read.words };
+}
+
 export async function getTheme(deps: Deps, actor: Actor, withFiles: boolean): Promise<ThemeView> {
   requireEditor(actor);
   const { theme, state } = await themeNow(deps);
@@ -56,9 +63,12 @@ export async function getTheme(deps: Deps, actor: Actor, withFiles: boolean): Pr
   const kinds = (await sectionKinds(deps)).filter((k) => !pluginKinds.has(k));
   const issues = [...checkTheme(theme.files, kinds), ...pluginBlockNotes(theme.files, design.blocks)];
   const files = Object.entries(theme.files).map(([name, text]) => ({ name, size: text.length }));
-  const read = readThemeWords(theme.files);
-  const words = "words" in read && Object.keys(read.words).length > 0 ? { words: read.words } : {};
-  const view = { name: theme.name, files, ...words, ...(withFiles && { code: theme.files }) };
+  const view = {
+    name: theme.name,
+    files,
+    ...wordsView(theme.files),
+    ...(withFiles && { code: theme.files }),
+  };
   return { state, theme: view, issues, ...plugins };
 }
 
