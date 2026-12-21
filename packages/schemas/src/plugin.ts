@@ -105,6 +105,8 @@ export type InboxEntry = {
   status: string;
   createdAt: string;
   postId: string | null;
+  /** The names of its private photos (ADR 0051): only in the admin, for people who may see them. */
+  photos?: string[];
 };
 
 /** `PUT …/inbox/<form>/entries/<id>`: the entry's new status. */

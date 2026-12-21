@@ -203,7 +203,8 @@ clean-words check passes.
       page, ADR 0047); post drafts from plugin data (`createPostDraft`, drafts only, ADR 0048);
       form inboxes (`inbox` on `forms.public`: statuses, core routes, an admin screen, ADR 0050;
       `claimInboxEntry` and `draftFromInboxEntry` claim an entry once and link its draft, ADR 0055);
-      visitor photos with a form (`photos`: checked, stripped, private plugin storage, ADR 0051); plugin fields on posts
+      visitor photos with a form (`photos`: checked, stripped, private plugin storage, shown in the
+      form's inbox to people with the photo permission, ADR 0051); plugin fields on posts
       (`postFields.add`, people save them, `get_post` shows them, ADR 0052).
       Not yet:
       item trash and revisions.
