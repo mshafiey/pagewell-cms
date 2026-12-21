@@ -26,6 +26,22 @@ export const DEFAULT_PER_PAGE = 12;
 /** A content type with public pages, and the plugin it belongs to. */
 export type ItemPageEntry = { pluginId: string; type: ContentType; page: PluginItemPage<unknown> };
 
+/** True while a type's pages are in the sitemap: always, unless the plugin said why not (ADR 0058). */
+export const inSitemap = (page: PluginItemPage<unknown>): boolean =>
+  page.sitemap === undefined || page.sitemap === true;
+
+/** `sitemap` is left out, `true`, or `{ off }` with a reason: a page is never dropped without one. */
+function checkSitemap(pluginId: string, page: PluginItemPage<unknown>): void {
+  const sitemap: unknown = page.sitemap;
+  if (sitemap === undefined || sitemap === true) return;
+  const off = (sitemap as { off?: unknown } | null)?.off;
+  if (typeof off !== "string" || off.trim().length < 10 || off.length > 200)
+    fail(
+      pluginId,
+      `page ${page.base}: to leave pages out of the sitemap give { off: "<why, 10 to 200 characters>" }`,
+    );
+}
+
 /** `page` of `contentTypes.register`: a safe base and templates that pass the theme checks. */
 export function checkItemPage(pluginId: string, page: PluginItemPage<unknown>): void {
   const { base } = page;
@@ -36,6 +52,7 @@ export function checkItemPage(pluginId: string, page: PluginItemPage<unknown>): 
     fail(pluginId, `page ${base}: filter is not a function`);
   if (page.structuredData !== undefined && typeof page.structuredData !== "function")
     fail(pluginId, `page ${base}: structuredData is not a function`);
+  checkSitemap(pluginId, page);
   const css = page.css ?? "";
   checkLook(pluginId, `item-${base}`, page.template, css);
   if (!page.list) return;

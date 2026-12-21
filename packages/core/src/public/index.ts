@@ -94,7 +94,7 @@ export type {
   InstalledPublicRoute,
   PluginRegistry,
 } from "../plugins/installed.js";
-export { findItemPage, type ItemPageEntry, itemPages } from "../plugins/item-pages.js";
+export { findItemPage, type ItemPageEntry, inSitemap, itemPages } from "../plugins/item-pages.js";
 export { findPlugin, matchRoute } from "../plugins/runtime.js";
 export { isPluginOn } from "../plugins/state.js";
 export { itemStructuredData, postStructuredData } from "../plugins/structured-data.js";

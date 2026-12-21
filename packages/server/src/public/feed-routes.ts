@@ -1,4 +1,5 @@
 import {
+  inSitemap,
   isPluginOn,
   itemLocaleFor,
   itemPageFilter,
@@ -60,7 +61,7 @@ export async function sitemapIndex(c: C) {
 /** The pages of plugin items that opted in to the sitemap, while their plugin is on: one query per type. */
 async function itemAddresses(c: C, plugins: PluginRegistry, settings: Settings, locale: Locale) {
   const entries = itemPages(plugins).filter(
-    (e) => e.page.sitemap && isPluginOn(settings.plugins, e.pluginId),
+    (e) => inSitemap(e.page) && isPluginOn(settings.plugins, e.pluginId),
   );
   const lists = await Promise.all(
     entries.map(async (entry) => {

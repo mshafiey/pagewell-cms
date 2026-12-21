@@ -16,6 +16,8 @@ import {
 import { createTestDeps, type TestDeps } from "@pagewell/core/testing";
 import type { HeadTag, Role } from "@pagewell/schemas";
 
+export { checkSeo, SEO_DESCRIPTION_MAX, SEO_TITLE_MAX } from "./seo-check.js";
+
 const TEST_USER = "01JT0000000000000000000001";
 
 /** A signed-in person with this role. */

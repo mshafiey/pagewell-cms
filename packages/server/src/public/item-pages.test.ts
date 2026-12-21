@@ -58,7 +58,6 @@ const plugins = createPluginRegistry([
             template: `<h1>{{list.title}}</h1><ul>{{#items}}<li><a href="{{url}}">{{title}}</a></li>{{/items}}</ul>{{>pw.pager}}`,
             perPage: 2,
           },
-          sitemap: true,
           search: (data) => ({ title: data.title, text: data.author ?? "" }),
         },
       });
@@ -159,7 +158,7 @@ describe("public site: plugin item pages", () => {
     expect((await s.call("GET", "/en/books/dune/")).status).toBe(404);
   });
 
-  it("lists the items in the sitemap of their language only when the plugin is on", async () => {
+  it("lists the items in the sitemap of their language by default, only when the plugin is on", async () => {
     const s = await shelfSite(false);
     await addBook(s, "dune", { title: "Dune" });
     expect(await (await s.call("GET", "/sitemap-en.xml")).text()).not.toContain("/en/books/dune/");

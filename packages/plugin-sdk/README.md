@@ -96,11 +96,14 @@ A content type gets visitor pages with `page` in `contentTypes.register` (ADR 00
 ```ts
 page: {
   base: "questions", // `/<locale>/questions/<slug>/`
-  view: ({ item }) => ({ title: item.data.question, data: { answer: item.data.answer } }),
+  view: ({ item }) => ({
+    title: item.data.question, // at most 70 characters
+    description: item.data.answer.slice(0, 160), // what search results show
+    data: { answer: item.data.answer },
+  }),
   template: `<article><h1>{{item.title}}</h1><p>{{item.answer}}</p></article>`,
   list: { title: (locale) => TITLES[locale], card: (item) => ({ question: item.data.question }),
     template: `<ul>{{#items}}<li><a href="{{url}}">{{question}}</a></li>{{/items}}</ul>{{>pw.pager}}` },
-  sitemap: true,
   search: (data) => ({ title: data.question, text: data.answer }),
 },
 ```
@@ -122,9 +125,28 @@ page: {
   `{ field, equals }` or `{ field, not }` on a top-level field (e.g. `{ field: "status", not: "sold" }`
   while a "hide sold" setting is on), or `null` for all. The rule runs in the query of the item page,
   the list (its count and pager), the sitemap and site search, so they always agree.
+- Every item page is in the sitemap. To leave a type out, say why: `sitemap: { off: "Each work repeats its
+  gallery page." }` (10 to 200 characters); `false` fails the start (ADR 0058).
 - `base` is lowercase letters, digits and hyphens, not a core word (`category`, `search`, …) and not
   used by another content type; a clash fails the start. While the plugin is on, its list wins over a
   core page with the same slug.
+
+## SEO is always on
+
+Core draws every page head (title, description, canonical address, languages, Open Graph, JSON-LD) from
+what your `view` gives, so a plugin never writes them (ADR 0058). Your part is checked in your tests:
+
+```ts
+import { checkSeo, testPlugin } from "@pagewell/plugin-sdk/testing";
+
+it("keeps the SEO rules", async () => {
+  expect(await checkSeo(await testPlugin(myPlugin))).toEqual([]);
+});
+```
+
+`checkSeo` draws each sample item (`samples.add`) of each page type in every language and names what is
+missing: a `title` of 1 to 70 characters, a `description` of at most 160, structured data that fits,
+and samples to check. Every public page type of a plugin runs it.
 
 ## Structured data
 
