@@ -1,5 +1,5 @@
 import type { List } from "@pagewell/schemas";
-import { and, isNull, like, sql } from "drizzle-orm";
+import { and, eq, isNull, like, sql } from "drizzle-orm";
 import type { BatchItem } from "drizzle-orm/batch";
 import { batchGuardWith, type Db, runGuarded } from "../../db/db.js";
 import {
@@ -7,6 +7,7 @@ import {
   menus,
   pages,
   pageTranslations,
+  previewLinks,
   siteApplied,
   siteAppliedParts,
   siteDraft,
@@ -117,6 +118,10 @@ function movePages(db: Db, { by, at }: ApplyInput): BatchItem<"sqlite">[] {
           trashedAt: null,
         },
       }),
+    // Every page the apply makes live or trashes is no draft any more: its guest links end for good.
+    db
+      .delete(previewLinks)
+      .where(and(eq(previewLinks.kind, "page"), sql`${previewLinks.targetId} IN ${pageIds(db)}`)),
     // A removed page goes to the trash with its content, so it can be found there too.
     db
       .update(pages)

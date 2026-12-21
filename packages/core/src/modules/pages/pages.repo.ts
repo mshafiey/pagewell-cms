@@ -4,6 +4,7 @@ import type { BatchItem } from "drizzle-orm/batch";
 import { type Db, guardedUpdatedAt, runBatch, runGuarded } from "../../db/db.js";
 import { pages, pageTranslations } from "../../db/schema/index.js";
 import { aiTouched, countEntries } from "../entry-queries.js";
+import { deleteLinksOf } from "../preview-links/preview-links.repo.js";
 
 type TranslationRow = typeof pageTranslations.$inferSelect;
 
@@ -162,12 +163,17 @@ export async function setHome(db: Db, id: string, now: string): Promise<boolean>
 
 /** Moves a draft or in-review page to the trash. False = it was published or trashed meanwhile. */
 export async function trashPageDraft(db: Db, id: string, now: string) {
-  const rows = await db
-    .update(pages)
-    .set({ trashedAt: now, updatedAt: now })
-    .where(and(eq(pages.id, id), isNull(pages.trashedAt), inArray(pages.status, ["draft", "in_review"])))
-    .returning({ id: pages.id });
-  return rows.length > 0;
+  // One batch: the draft's guest links end with the trash, for good (ADR 0061). When nothing was trashed,
+  // the page is live, scheduled or trashed already, and its links ended then.
+  const [rows] = await runBatch(db, [
+    db
+      .update(pages)
+      .set({ trashedAt: now, updatedAt: now })
+      .where(and(eq(pages.id, id), isNull(pages.trashedAt), inArray(pages.status, ["draft", "in_review"])))
+      .returning({ id: pages.id }),
+    deleteLinksOf(db, "page", id),
+  ]);
+  return (rows as unknown[]).length > 0;
 }
 
 export async function untrashPage(db: Db, id: string, now: string) {

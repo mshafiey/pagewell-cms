@@ -17,7 +17,6 @@ import { recordAudit } from "../audit/audit.service.js";
 import { assertMayAddContent } from "../content-guard.js";
 import { assertMediaExist, postMediaRefs } from "../media/media.refs.js";
 import { endPreviewLinks } from "../preview-links/preview-links.end.js";
-import { deleteLinksOf } from "../preview-links/preview-links.repo.js";
 import { nextReviewNote, syncNotes } from "../review-note.js";
 import { assertBaseRevision, assertSeenRevision } from "../revision-check.js";
 import { emitTransition } from "../site-changed.js";
@@ -192,8 +191,6 @@ export async function trashPost(deps: Deps, actor: Actor, id: string): Promise<v
   }
   const now = deps.clock.now();
   if (!(await trashDraft(deps.db, id, now))) throw changedMeanwhile();
-  // Its guest links end for good: a restore does not bring them back (ADR 0061).
-  await deleteLinksOf(deps.db, "post", id);
   await recordAudit(deps, actor, { action: "post.trash", targetType: "post", targetId: id });
 }
 
