@@ -71,6 +71,20 @@ export function pageData(
   return { ...siteBase(site), page: { ...own, title: picked?.title ?? own.title, sections } };
 }
 
+/**
+ * A live post's plugin fields as `post.fields.<plugin>` (a dash in the id becomes `_`, so a template
+ * can name it), with the same rules as a plugin item's view: no raw `…Html`, links checked.
+ */
+function pluginFieldsData(
+  site: SiteView,
+  fields: Readonly<Record<string, Readonly<Record<string, unknown>>>>,
+) {
+  const src = { media: site.ctx.media, lists: {}, richText: richTextOf(site) };
+  return Object.fromEntries(
+    Object.entries(fields).map(([id, data]) => [id.replaceAll("-", "_"), itemFields({ ...data }, src)]),
+  );
+}
+
 /** A post with its body, tags, author, the posts before and after it and a few more of its category. */
 export function postRouteData(
   site: SiteView,
@@ -80,12 +94,15 @@ export function postRouteData(
     cards: readonly CardRow[];
     older?: CardRow | undefined;
     newer?: CardRow | undefined;
+    /** Plugin id → its fields of this live post (ADR 0056). */
+    fields?: Readonly<Record<string, Readonly<Record<string, unknown>>>>;
   },
 ) {
   return {
     ...siteBase(site),
     post: {
       ...postData(site, post),
+      ...(more.fields && { fields: pluginFieldsData(site, more.fields) }),
       bodyHtml: richTextOf(site)(post.body),
       tags: more.tags,
       ...(post.authorName && { author: post.authorName }),

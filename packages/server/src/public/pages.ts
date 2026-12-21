@@ -9,6 +9,7 @@ import {
   listCategoryTags,
   listLiveCards,
   listLiveNeighbours,
+  listLivePostFields,
   listLiveSlugs,
   listLiveTags,
   livePageData,
@@ -82,11 +83,12 @@ async function postPage(c: C, locale: Locale, slug: string, post: LivePost) {
   const deps = c.get("deps");
   const live = await loadSite(c, locale, bodyMediaIds(post.body.content));
   if (!live.localeOk) return null;
-  const [cards, tags, slugs, near] = await Promise.all([
+  const [cards, tags, slugs, near, fields] = await Promise.all([
     post.categoryId ? listLiveCards(deps, locale, { categoryId: post.categoryId, limit: 4 }) : [],
     listLiveTags(deps, locale, post.id),
     listLiveSlugs(deps, "post", post.id),
     listLiveNeighbours(deps, locale, post.publishedAt),
+    listLivePostFields(deps, live.site.settings, post.id),
   ]);
   const cat = post.categoryId ? live.site.categories.get(post.categoryId) : undefined;
   const tagUrl = (tag: string) =>
@@ -107,8 +109,9 @@ async function postPage(c: C, locale: Locale, slug: string, post: LivePost) {
     cards,
     older: near.older,
     newer: near.newer,
+    fields,
   };
-  const facts = { categorySlug: cat?.slug ?? null, tags: tags.map((t) => t.name) };
+  const facts = { categorySlug: cat?.slug ?? null, tags: tags.map((t) => t.name), postFields: fields };
   return drawPage(
     live,
     withPostData(live.site, seo, post, facts, log(c)),
