@@ -355,6 +355,19 @@ export {
   type UserPage,
 } from "./modules/users/users.service.js";
 export {
+  deliverWebhooks,
+  registerWebhookOutbox,
+  type WebhookSite,
+  webhookSignature,
+} from "./modules/webhook/webhook.outbox.js";
+export {
+  getWebhook,
+  removeWebhook,
+  rotateWebhookSecret,
+  setWebhook,
+  webhookState,
+} from "./modules/webhook/webhook.service.js";
+export {
   aiDraftsOnly,
   can,
   isAiSafe,

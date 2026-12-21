@@ -4,7 +4,7 @@
 
 // Copied into a fresh buffer: `encode()` is typed `Uint8Array<ArrayBufferLike>`, WebCrypto wants ArrayBuffer.
 export const utf8 = (text: string) => new Uint8Array(new TextEncoder().encode(text));
-const hex = (buf: ArrayBuffer) =>
+export const hex = (buf: ArrayBuffer) =>
   [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, "0")).join("");
 
 export function toBase64Url(bytes: Uint8Array): string {
@@ -90,7 +90,7 @@ export const newOneTimeCode = () => (base32Encode(randomBytes(10)).match(/.{4}/g
 export const normalizeOneTimeCode = (code: string) => code.toUpperCase().replace(/[^A-Z2-7]/g, "");
 
 /** What a stored secret is for: each purpose has its own key, so one key never opens another's data. */
-export type SecretPurpose = "totp";
+export type SecretPurpose = "totp" | "webhook";
 
 async function aesKey(secret: string, purpose: SecretPurpose) {
   const raw = new Uint8Array(await hmac(utf8(secret), utf8(`pagewell:${purpose}-enc-v1`)));

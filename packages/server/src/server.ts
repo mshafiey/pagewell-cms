@@ -40,6 +40,6 @@ export function createServer(options: ServerOptions = {}): PagewellServer {
       const app = ADMIN_PATH.test(new URL(request.url).pathname) ? admin : site;
       return app.fetch(request, info);
     },
-    runJobs: (platform) => runJobs(platform, plugins),
+    runJobs: (platform) => runJobs(platform, plugins, options.public?.siteOrigin ?? siteOrigin ?? null),
   };
 }

@@ -1,4 +1,4 @@
-import { addAiNote, approveBusinessDraft, getBusinessProfile } from "@pagewell/core";
+import { addAiNote, approveBusinessDraft, getBusinessProfile, setWebhook } from "@pagewell/core";
 import { TOOLS_NOTE } from "@pagewell/knowledge";
 import { describe, expect, it } from "vitest";
 import { ADMIN, person, SITE, type TestSite, testSite } from "../mcp.test-utils.js";
@@ -31,6 +31,19 @@ describe("get_started", () => {
     const site = await testSite();
     const summary = await site.call("get_site_info", { part: "summary" });
     expect(summary.publishedFeed).toMatchObject({ url: `${SITE}/api/public/feed` });
+  });
+
+  it("shows whether a webhook is set and its host, never its address or secret", async () => {
+    const site = await testSite();
+    expect((await site.call("get_site_info", { part: "summary" })).webhook).toEqual({
+      set: false,
+      host: null,
+    });
+    const { secret } = await setWebhook(site.deps, person(), "https://receiver.example.com/hooks/x");
+    const summary = await site.call("get_site_info", { part: "summary" });
+    expect(summary.webhook).toEqual({ set: true, host: "receiver.example.com" });
+    expect(JSON.stringify(summary)).not.toContain(secret);
+    expect(JSON.stringify(summary)).not.toContain("/hooks/x");
   });
 
   it("offers no interview to an AI whose person cannot draft the profile", async () => {

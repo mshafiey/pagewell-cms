@@ -18,6 +18,8 @@ const NOT_EXPORTED = [
   ...["sessions", "user_passwords", "totp_secrets", "passkeys", "login_links", "auth_challenges"],
   ...["recovery_codes", "external_identities", "login_failures", "preview_links"],
   ...["oauth_clients", "oauth_grants", "audit_log"],
+  // The webhook's encrypted secret and the changes waiting to be sent (ADR 0063).
+  ...["webhook", "webhook_outbox"],
   // Filled by migrations.
   ...["roles", "content_types"],
   // Only a counter for the page cache.

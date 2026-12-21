@@ -15,3 +15,4 @@ export * from "./site.js";
 export * from "./site-draft.js";
 export * from "./taxonomy.js";
 export * from "./users.js";
+export * from "./webhook.js";

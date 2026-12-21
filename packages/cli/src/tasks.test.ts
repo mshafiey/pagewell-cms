@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { lines, TEST_SECRET, tempProject } from "./cli.test-utils.js";
-import { jobsRun, migrate, setupLink } from "./tasks.js";
+import { jobsRun, migrate, publicOrigin, setupLink } from "./tasks.js";
 
 let remove = async () => {};
 afterEach(() => remove());
@@ -41,5 +41,21 @@ describe("one-off commands", () => {
     const printed = lines();
     expect(await jobsRun(dir, LOCAL, printed.out)).toBe(0);
     expect(printed.text()).toMatch(/^Jobs ran: \S/m);
+  });
+
+  it("jobs run still runs when PUBLIC_URL is not a valid address", async () => {
+    const dir = await project();
+    const printed = lines();
+    expect(await jobsRun(dir, { ...LOCAL, PUBLIC_URL: "localhost:3000" }, printed.out)).toBe(0);
+    expect(printed.text()).toMatch(/^Jobs ran: \S/m);
+  });
+});
+
+describe("publicOrigin", () => {
+  it("takes the origin of an http(s) PUBLIC_URL only", () => {
+    expect(publicOrigin({ PUBLIC_URL: "https://site.example/blog/" })).toBe("https://site.example");
+    expect(publicOrigin({ PUBLIC_URL: "example.com" })).toBeNull();
+    expect(publicOrigin({ PUBLIC_URL: "localhost:3000" })).toBeNull();
+    expect(publicOrigin({})).toBeNull();
   });
 });

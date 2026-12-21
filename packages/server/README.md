@@ -46,6 +46,7 @@ await server.runJobs(platform);
 | `/api/admin/users`          | People: list, invite (the link is returned), name, role, (de)activate   |
 | `/api/admin/settings`       | Read and change the site settings                                       |
 | `/api/admin/audit`          | The audit log                                                           |
+| `/api/admin/webhook`        | The signed webhook: set, rotate the secret, remove (ADR 0063)           |
 | `GET /api/admin/plugins`    | The installed plugins with their status (the Apps screen)               |
 | `/api/admin/plugins/{id}/*` | A plugin's admin routes: session, origin check, then its guards         |
 

@@ -73,3 +73,7 @@ export const SettingsRouteInputSchema = UpdateSettingsInputSchema.omit({
   brand: true,
   construction: true,
 });
+
+/** Body of `PUT /api/admin/webhook`: the one address the site's signed webhook calls (ADR 0063). */
+export const WebhookInputSchema = z.object({ url: z.string().trim().min(1).max(2000) }).strict();
+export type WebhookInput = z.infer<typeof WebhookInputSchema>;
