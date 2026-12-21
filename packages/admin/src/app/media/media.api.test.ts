@@ -1,6 +1,7 @@
+import type { Media } from "@pagewell/schemas";
 import { describe, expect, it, vi } from "vitest";
 import { Api } from "../core/api";
-import { uploadImage } from "./media.api";
+import { cleanFilename, thumbnailUrl, uploadFile, uploadImage } from "./media.api";
 import { copySizes, keepCopy } from "./resize";
 
 const ID = "01JC8X2ZQ3V5W7Y9A1B3C5D7E9";
@@ -53,5 +54,37 @@ describe("uploadImage", () => {
     const media = await uploadImage(new Api(fetcher), photo, [], async () => prepared);
     expect(media).toEqual({ id: ID, variants: [480] });
     expect(fetcher).toHaveBeenCalledTimes(3);
+  });
+});
+
+describe("library files", () => {
+  it("cleans a phone's file name to the characters the server takes", () => {
+    expect(cleanFilename("IMG 12:30#1.jpg")).toBe("IMG 12-30-1.jpg");
+    expect(cleanFilename(".hidden.png")).toBe("hidden.png");
+    expect(cleanFilename("گل سرخ.webp")).toBe("گل سرخ.webp");
+    expect(cleanFilename("???")).toBe("---");
+  });
+
+  it("sends a PDF as it is, with no pixel size and no copies", async () => {
+    const fetcher = vi.fn(async () => json(201, { id: ID }));
+    const pdf = new File([new Uint8Array(10)], "menu.pdf", { type: "application/pdf" });
+    const prepare = vi.fn();
+    await uploadFile(new Api(fetcher), pdf, prepare);
+    expect(prepare).not.toHaveBeenCalled();
+    const urls = fetcher.mock.calls.map((c) => (c as unknown as [string])[0]);
+    expect(urls).toHaveLength(1);
+    expect(JSON.parse(decodeURIComponent(urls[0]?.split("meta=")[1] ?? ""))).toMatchObject({
+      filename: "menu.pdf",
+      width: null,
+    });
+  });
+
+  it("sends a photo with its copies, and shows the 480 px copy when there is one", async () => {
+    const fetcher = vi.fn(async () => json(200, { id: ID }));
+    await uploadFile(new Api(fetcher), photo, async () => prepared);
+    expect(fetcher).toHaveBeenCalledTimes(4);
+    const media = { key: "media/ab/bowl.webp", variants: [480, 960] } as Media;
+    expect(thumbnailUrl(media)).toBe("/media/media/ab/bowl-480.webp");
+    expect(thumbnailUrl({ ...media, variants: [] })).toBe("/media/media/ab/bowl.webp");
   });
 });

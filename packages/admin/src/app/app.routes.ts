@@ -52,6 +52,11 @@ export const routes: Routes = [
         title: "Edit item",
       },
       {
+        path: "photos",
+        loadComponent: () => import("./media/photos").then((m) => m.Photos),
+        title: "Photos",
+      },
+      {
         path: "posts/:id/fields",
         loadComponent: () => import("./posts/post-fields").then((m) => m.PostFields),
         title: "Post fields",
