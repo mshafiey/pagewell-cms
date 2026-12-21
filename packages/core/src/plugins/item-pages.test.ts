@@ -75,4 +75,11 @@ describe("plugin item pages: registry checks", () => {
       createPluginRegistry([pluginWith("pagesj", page({ list: { ...list, template: "{{/x}}" } }))]),
     ).toThrow(/items-shelves/);
   });
+
+  it("refuses a feed entry that is not a function", () => {
+    const feed = { title: "Shelves" } as never;
+    expect(() => createPluginRegistry([pluginWith("pagesk", page({ feed }))])).toThrow(
+      /feed is not a function/,
+    );
+  });
 });

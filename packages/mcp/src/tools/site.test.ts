@@ -27,6 +27,12 @@ describe("get_started", () => {
     expect(started.site).toMatchObject({ siteUrl: SITE, adminUrl: ADMIN, businessProfile: "empty" });
   });
 
+  it("tells the AI where the published-items feed is", async () => {
+    const site = await testSite();
+    const summary = await site.call("get_site_info", { part: "summary" });
+    expect(summary.publishedFeed).toMatchObject({ url: `${SITE}/api/public/feed` });
+  });
+
   it("offers no interview to an AI whose person cannot draft the profile", async () => {
     const site = await testSite("author");
     expect((await site.call("get_started")).businessInterview).toBeUndefined();

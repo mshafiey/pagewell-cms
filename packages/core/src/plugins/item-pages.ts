@@ -52,6 +52,8 @@ export function checkItemPage(pluginId: string, page: PluginItemPage<unknown>): 
     fail(pluginId, `page ${base}: filter is not a function`);
   if (page.structuredData !== undefined && typeof page.structuredData !== "function")
     fail(pluginId, `page ${base}: structuredData is not a function`);
+  if (page.feed !== undefined && typeof page.feed !== "function")
+    fail(pluginId, `page ${base}: feed is not a function`);
   checkSitemap(pluginId, page);
   const css = page.css ?? "";
   checkLook(pluginId, `item-${base}`, page.template, css);

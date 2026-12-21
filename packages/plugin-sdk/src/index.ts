@@ -21,6 +21,7 @@ export {
   getItem,
   INBOX_ENTRIES_MAX,
   ITEM_VIEW_READS,
+  type ItemFeedEntry,
   type ItemFilter,
   type ItemFilterCall,
   type ItemQuery,

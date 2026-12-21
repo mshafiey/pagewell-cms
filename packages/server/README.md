@@ -61,6 +61,7 @@ await server.runJobs(platform);
 | `robots.txt`, `llms.txt`, sitemaps, RSS | Feeds, by the owner's AI switches                           |
 | `GET /media/...`                        | Media files with file headers (no query)                    |
 | `/api/public/*`                         | `posts`, `search`, `redirect`; `POST contact`, `newsletter` |
+| `GET /api/public/feed`                  | Published items for other sites and apps (ADR 0062)         |
 | `GET /api/public/plugins/{id}/*`        | A plugin's reads: published items only, 404 while it is off |
 
 Every page and feed is kept in the `PageCache` port by site version, so a hit costs one query;

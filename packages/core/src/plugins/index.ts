@@ -32,6 +32,7 @@ export {
   type ContentType,
   definePlugin,
   type FormStore,
+  type ItemFeedEntry,
   type ItemFilterCall,
   type ItemStructuredDataCall,
   type ItemView,

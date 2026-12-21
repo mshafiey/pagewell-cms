@@ -39,6 +39,6 @@
     "@pagewell/i18n": "workspace:*"
   },
   "pagewell": {
-    "gzipBudget": 57600
+    "gzipBudget": 58000
   }
 }

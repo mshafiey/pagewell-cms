@@ -17,6 +17,10 @@ export const siteNameOf = (s: Settings): string =>
 const SITE_ADDRESSES =
   "Public addresses, after siteUrl: home `/{language}/`; a page or a post `/{language}/{slug}/` (pages and posts share one slug space: a slug is used once per language); a category `/{language}/category/{slug}/`; search `/{language}/search/`. Each language has its own slug; the language switch opens the same item in the other language. Only published items have an address (`urls` in get_post, get_page and the lists).";
 
+/** The published-items feed (ADR 0062): what another site or app reads to list this site's content. */
+const FEED_NOTE =
+  "Read-only JSON of what is published, for other sites and apps (for example a directory that lists this site): add `?locale={language}&type=post` (or `page`, or an app's type from `types` in the answer). Oldest change first, up to 50 per page: continue with `cursor` (the answer's `nextCursor`) or start at a time with `since`. Drafts never show.";
+
 const MENUS_NOTE =
   "One menu per place (key) and language. You cannot change a menu yourself: change it with change_website (part menu:<place>:<language>); the owner applies it.";
 
@@ -43,6 +47,9 @@ async function summary(call: McpCall, settings: Settings) {
     adminUrl: call.adminUrl,
     siteUrl: call.siteOrigin,
     addresses: SITE_ADDRESSES,
+    ...(call.siteOrigin && {
+      publishedFeed: { url: new URL("/api/public/feed", call.siteOrigin).href, note: FEED_NOTE },
+    }),
     // The first address words of the apps' pages: a page or post slug that equals one is refused.
     appAddresses: pluginPageBases().map((p) => ({ address: `/{language}/${p.base}/`, shows: p.label })),
   };

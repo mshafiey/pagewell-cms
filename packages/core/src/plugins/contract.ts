@@ -166,7 +166,16 @@ export type PluginItemPage<T> = {
   sitemap?: true | { off: string };
   /** The words site search finds the item by in `locale`, made when it is published. No function: not found. */
   search?(data: T, locale: Locale): { title: string; text: string } | null;
+  /**
+   * The item in the published-items feed (`/api/public/feed`, ADR 0062) in `locale`. No function: the
+   * type is not in the feed. Pure and quick, no reads. Return only what the item's page shows; `null`
+   * leaves the item out.
+   */
+  feed?(data: T, locale: Locale): ItemFeedEntry | null;
 };
+
+/** One item as the feed shows it: words of its page and the media id of its main photo. */
+export type ItemFeedEntry = { title: string; summary?: string; image?: string };
 
 /**
  * A schema.org node for a live page (`StructuredDataSchema`): `@type` and plain properties, at most

@@ -4,6 +4,7 @@ import type { PublicEnv } from "../env.js";
 import { serveMediaFile } from "../internal/media-file.js";
 import { publicApi } from "./api.js";
 import { apiHeaders, onError, withDeps } from "./context.js";
+import { feedApi } from "./feed.js";
 import { pageCsp } from "./headers.js";
 import { pluginPublicRoutes } from "./plugins.js";
 import { liveRoutes } from "./routes.js";
@@ -31,6 +32,7 @@ export function createPublicApp(options: PublicOptions = {}): Hono<PublicEnv> {
   });
   app.use("/api/*", apiHeaders, withDeps(options.siteOrigin));
   app.route("/api/public/plugins", pluginPublicRoutes(options.plugins ?? []));
+  app.route("/api/public/feed", feedApi(options.plugins ?? []));
   app.route("/api/public", publicApi);
   app.all("/api/*", () => {
     throw new AppError("not_found", "Not found");

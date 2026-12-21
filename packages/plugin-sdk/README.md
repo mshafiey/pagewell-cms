@@ -127,6 +127,9 @@ page: {
   the list (its count and pager), the sitemap and site search, so they always agree.
 - Every item page is in the sitemap. To leave a type out, say why: `sitemap: { off: "Each work repeats its
   gallery page." }` (10 to 200 characters); `false` fails the start (ADR 0058).
+- `feed(data, locale)` puts the type in the published-items feed (`/api/public/feed`, ADR 0062), which
+  other sites and apps read: return `{ title, summary?, image? }` (`image` is a media id) with only what
+  the item's page shows, or `null` to leave an item out. Pure and quick, no reads. No `feed`: not in it.
 - `base` is lowercase letters, digits and hyphens, not a core word (`category`, `search`, …) and not
   used by another content type; a clash fails the start. While the plugin is on, its list wins over a
   core page with the same slug.

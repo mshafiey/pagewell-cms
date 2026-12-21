@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { LocaleSchema, PathSchema, requiredText } from "./common.js";
+import { DateTimeSchema, LocaleSchema, PathSchema, requiredText } from "./common.js";
 import { MAX_PAGE_SIZE } from "./pagination.js";
 
 // Query strings of the public read API (`/api/public/*`). Strict caps: anyone on the internet can call these.
@@ -12,16 +12,34 @@ export const PublicSearchQuerySchema = z.object({
 });
 export type PublicSearchQuery = z.infer<typeof PublicSearchQuerySchema>;
 
+/** A list position `<time>|<id>`, made by the list itself. */
+const CursorSchema = z.string().regex(/^[0-9T:.-]+Z\|[0-9A-HJKMNP-TV-Z]{26}$/, "Invalid cursor");
+
 /** Cursor is `<publishedAt>|<id>`, made by the list itself. */
 export const PublicPostsQuerySchema = z.object({
   locale: LocaleSchema,
   limit: z.coerce.number().int().min(1).max(MAX_PAGE_SIZE).default(10),
-  cursor: z
-    .string()
-    .regex(/^[0-9T:.-]+Z\|[0-9A-HJKMNP-TV-Z]{26}$/, "Invalid cursor")
-    .optional(),
+  cursor: CursorSchema.optional(),
 });
 export type PublicPostsQuery = z.infer<typeof PublicPostsQuerySchema>;
+
+/** `post`, `page` or a plugin content type (`<plugin id>:<name>`). */
+export const FEED_TYPE = /^(?:post|page|[a-z][a-z0-9-]{0,39}:[a-z][a-z0-9-]{0,30})$/;
+
+/**
+ * The published-items feed (ADR 0062), oldest change first. `since` starts at a time (normalized,
+ * so it compares with stored times); `cursor` continues after the last item of a page. Not both.
+ */
+export const PublicFeedQuerySchema = z
+  .object({
+    locale: LocaleSchema,
+    type: z.string().regex(FEED_TYPE, "Invalid type").default("post"),
+    limit: z.coerce.number().int().min(1).max(MAX_PAGE_SIZE).default(20),
+    since: DateTimeSchema.transform((s) => new Date(s).toISOString()).optional(),
+    cursor: CursorSchema.optional(),
+  })
+  .refine((q) => !(q.since && q.cursor), "Give since or cursor, not both");
+export type PublicFeedQuery = z.infer<typeof PublicFeedQuerySchema>;
 
 export const PublicRedirectQuerySchema = z.object({ path: PathSchema });
 export type PublicRedirectQuery = z.infer<typeof PublicRedirectQuerySchema>;
