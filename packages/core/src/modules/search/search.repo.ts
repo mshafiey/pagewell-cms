@@ -2,6 +2,7 @@ import { and, asc, eq, gt, inArray, isNotNull, isNull, type SQLWrapper, sql } fr
 import { sqliteTable, text } from "drizzle-orm/sqlite-core";
 import { type Db, runBatch } from "../../db/db.js";
 import { items, pages, posts, settings, siteDraft } from "../../db/schema/index.js";
+import { filterOn, type ItemFilter } from "../items/items.public.js";
 import { jobStateStatement, readSettingValue } from "../settings/settings.repo.js";
 import { MARK_END, MARK_START } from "./search.text.js";
 
@@ -95,18 +96,24 @@ export type RawHit = {
 export function searchRows(
   db: Db,
   match: string,
-  where: { locale?: string | undefined; itemTypes?: readonly string[] | undefined },
+  where: {
+    locale?: string | undefined;
+    itemTypes?: readonly string[] | undefined;
+    itemFilters?: Readonly<Record<string, ItemFilter>> | undefined;
+  },
   limit: number,
   offset: number,
 ) {
-  const { locale, itemTypes = [] } = where;
+  const { locale, itemTypes = [], itemFilters = {} } = where;
   const localeFilter = locale ? sql`AND s.locale = ${locale}` : sql``;
-  // Items only of the types the caller names: their plugin is on and their page opted in to search.
+  // Items only of the types the caller names (their plugin is on and their page opted in to search),
+  // and of each type only those its page filter shows (ADR 0046).
+  const ofType = (t: string) => {
+    const shown = filterOn(sql`i.published`, itemFilters[t]);
+    return shown ? sql`(i.type = ${t} AND ${shown})` : sql`i.type = ${t}`;
+  };
   const itemFilter = itemTypes.length
-    ? sql`AND (s.entity_type <> 'item' OR i.type IN (${sql.join(
-        itemTypes.map((t) => sql`${t}`),
-        sql`, `,
-      )}))`
+    ? sql`AND (s.entity_type <> 'item' OR ${sql.join(itemTypes.map(ofType), sql` OR `)})`
     : sql`AND s.entity_type <> 'item'`;
   return db.all<RawHit>(sql`
     SELECT s.rowid, s.entity_type, s.entity_id, s.locale,

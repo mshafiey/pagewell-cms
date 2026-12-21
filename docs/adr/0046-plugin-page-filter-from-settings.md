@@ -35,4 +35,5 @@ Option 3: `filter({ settings })` on `page` returns an `ItemFilter` or `null`.
 - A "hide sold" style setting needs one line in the plugin.
 - Site search rows are written at publish and still find a hidden item (its result leads to a 404)
   until it is unpublished or published again; a later change can filter search too if needed.
+  Update 2026-12-21: site search applies the same rule in its one query, so it follows the setting.
 - The rule scans the type's live rows like the existing field filter (ADR 0042).

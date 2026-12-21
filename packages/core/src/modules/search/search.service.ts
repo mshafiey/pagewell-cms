@@ -1,6 +1,7 @@
 import { localeOfText } from "@pagewell/i18n";
 import type { Locale } from "@pagewell/schemas";
 import type { Deps } from "../../deps.js";
+import type { ItemFilter } from "../items/items.public.js";
 import { indexBodies, type RawHit, searchRows } from "./search.repo.js";
 import {
   buildMatchQuery,
@@ -24,6 +25,8 @@ export type SearchQuery = {
   offset?: number;
   /** Item content types to find too (ADR 0042); none: posts and pages only. */
   itemTypes?: readonly string[];
+  /** A type's page filter (ADR 0046): of that type, only the items its page shows are found. */
+  itemFilters?: Readonly<Record<string, ItemFilter>>;
 };
 export type SearchHit = {
   /** The post, page or item id (published content only). */
@@ -99,7 +102,7 @@ export async function searchContent(deps: Pick<Deps, "db">, query: SearchQuery):
   const limit = clamp(query.limit ?? 10, 1, MAX_LIMIT);
   if (!match) return { items: [], hasMore: false };
   const offset = clamp(query.offset ?? 0, 0, MAX_OFFSET);
-  const where = { locale: query.locale, itemTypes: query.itemTypes };
+  const where = { locale: query.locale, itemTypes: query.itemTypes, itemFilters: query.itemFilters };
   const rows = await searchRows(deps.db, match, where, limit + 1, offset);
   const shown = rows.slice(0, limit).filter((r): r is RawHit & { slug: string } => r.slug !== null);
   const found = await foundInText(deps.db, shown, queryTokens(query.q, locale), queryWords(query.q, locale));
