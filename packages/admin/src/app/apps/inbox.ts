@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal } from "@angular/core";
 import type { InboxEntry, PluginInbox } from "@pagewell/schemas";
 import { Api, errorMessage } from "../core/api";
-import { inboxLinks, listApps, listInbox, makeInboxPost, setInboxStatus } from "./apps.api";
+import { inboxLinks, inboxPhotoUrl, listApps, listInbox, makeInboxPost, setInboxStatus } from "./apps.api";
 import { entryRows, entryTitle, statusLabel } from "./inbox-view";
 
 /** A form inbox of an app (ADR 0050): entries by status, one opened with its fields, its status and "make a post draft". */
@@ -40,6 +40,17 @@ import { entryRows, entryTitle, statusLabel } from "./inbox-view";
     dt {
       font-weight: 700;
     }
+    .photos {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      margin-block-end: 0.5rem;
+    }
+    .photos img {
+      max-inline-size: 12rem;
+      max-block-size: 12rem;
+      border: 1px solid var(--border);
+    }
     dd {
       margin-inline-start: 0;
       margin-block-end: 0.75rem;
@@ -70,6 +81,16 @@ import { entryRows, entryTitle, statusLabel } from "./inbox-view";
               <dd>{{ row.value }}</dd>
             }
           </dl>
+          @if (entry.photos?.length) {
+            <div class="photos" role="group" aria-label="Photos sent with this entry">
+              @for (name of entry.photos; track name) {
+                <a [href]="photoUrl(name)" target="_blank" rel="noopener noreferrer">
+                  <img [src]="photoUrl(name)" alt="A photo sent with this entry" loading="lazy" />
+                </a>
+              }
+            </div>
+            <p class="muted">These photos are private: only people who may see them get them.</p>
+          }
           <div class="actions">
             @for (s of box.statuses; track s) {
               @if (s !== entry.status) {
@@ -123,6 +144,10 @@ export class Inbox {
 
   constructor() {
     effect(() => void this.load(this.plugin(), this.form()));
+  }
+
+  protected photoUrl(name: string): string {
+    return inboxPhotoUrl(this.plugin(), this.form(), name);
   }
 
   protected count(status: string): number {
