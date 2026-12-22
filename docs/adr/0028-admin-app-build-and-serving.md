@@ -42,6 +42,8 @@ tools, how an adapter finds and serves the files, the page's CSP, and how E2E te
 ## Consequences
 
 - The admin's initial bundle is about 230 KB raw (about 63 KB gzip); the Angular budget
-  fails the build past 320 KB raw and `pnpm size` past 152 KB gzip (150 before ADR 0073) of all admin JavaScript.
+  fails the build past 320 KB raw. `pnpm size` limits all admin JavaScript, also the screens that load on demand:
+  150 KB gzip at first, now the `gzipBudget` in the admin's `package.json`. A screen that needs more raises it in its
+  own PR.
 - Upgrading Angular may also upgrade the admin's TypeScript; the core packages are not affected.
 - A site in production with a captcha cannot sign in through the admin until the widget lands.
