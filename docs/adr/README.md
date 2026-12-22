@@ -74,3 +74,4 @@ Each lasting design choice has one short record here (ADR 0001). Copy
 | [0067](0067-post-editor-on-the-browser.md)                  | Post editor on the browser's own editing                      | accepted |
 | [0068](0068-players-on-plugin-pages.md)                     | Players on plugin pages                                       | accepted |
 | [0069](0069-website-preview-frame.md)                       | Website preview in a frame without scripts                    | accepted |
+| [0070](0070-guest-answers-for-plugins.md)                   | Guest answers for plugins                                     | accepted |

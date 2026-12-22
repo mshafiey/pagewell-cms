@@ -3,17 +3,20 @@ import {
   type GuestAnswerInput,
   GuestAnswerInputSchema,
   type GuestAnswerList,
+  type PreviewLink,
   type PreviewLinkListQuery,
   PreviewTokenSchema,
 } from "@pagewell/schemas";
 import type { Actor } from "../../actor.js";
-import type { Deps } from "../../deps.js";
+import type { Deps, SecretFreeDeps } from "../../deps.js";
 import { noPermission } from "../../permissions/permissions.js";
+import type { ContentType } from "../../plugins/contract.js";
 import type { PluginRegistry } from "../../plugins/installed.js";
 import { insertAuditRow } from "../audit/audit.repo.js";
 import { auditRow } from "../audit/audit.service.js";
 import { safeEqual, sha256Hex } from "../auth/crypto.js";
-import { findOpenAnswerLink, insertAnswerOnce, listAnswersOf } from "./preview-links.repo.js";
+import { getItem } from "../items/items.service.js";
+import { findOpenAnswerLink, insertAnswerOnce, listAnswersOf, listOpenLinks } from "./preview-links.repo.js";
 import { findShareTarget } from "./preview-links.targets.js";
 
 // Guest answer links (ADR 0061): a guest preview link that also takes one answer about its draft. The
@@ -59,6 +62,7 @@ export async function answerPreviewLink(
   const { createdBy: askedBy, id: linkId, ...about } = link;
   const event: GuestAnswerEvent = {
     id: deps.ids.newId(),
+    linkId,
     ...about,
     decision,
     note,
@@ -71,10 +75,10 @@ export async function answerPreviewLink(
     targetId: link.targetId,
     meta: { link: linkId, decision },
   });
-  const row = { ...event, askedBy, linkId };
+  const row = { ...event, askedBy };
   if (!(await insertAnswerOnce(deps.db, row, [insertAuditRow(deps.db, audit)]))) return null;
   await deps.hooks.emit("preview_link:answered", event);
-  return { ...event, askedBy };
+  return row;
 }
 
 /**
@@ -91,4 +95,17 @@ export async function listGuestAnswers(
   const { mayEdit } = await findShareTarget(deps, actor, query.kind, query.id, plugins);
   if (!mayEdit) throw noPermission();
   return listAnswersOf(deps.db, query.kind, query.id);
+}
+
+/** An item's open guest links and newest answers, for the plugin that owns its type (ADR 0070). People only. */
+export async function itemGuestLinks(
+  deps: SecretFreeDeps,
+  actor: Actor,
+  type: ContentType,
+  id: string,
+): Promise<GuestAnswerList & { links: PreviewLink[] }> {
+  if (actor.type === "ai") throw noPermission();
+  await getItem(deps, actor, type, id);
+  const links = await listOpenLinks(deps.db, "item", id, deps.clock.now());
+  return { links, ...(await listAnswersOf(deps.db, "item", id)) };
 }

@@ -82,6 +82,8 @@ export type GuestAnswerInput = z.input<typeof GuestAnswerInputSchema>;
 /** A guest's answer as the owner and the AI read it. It stays after its link has ended. */
 export const GuestAnswerSchema = z.object({
   id: IdSchema,
+  /** The link the guest answered through; it has ended. */
+  linkId: IdSchema,
   kind: PreviewTargetKindSchema,
   targetId: IdSchema,
   locale: LocaleSchema,
