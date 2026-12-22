@@ -89,6 +89,16 @@ describe("the trash of plugin items", () => {
     expect(await getItem(t.deps, editor, type, id)).toMatchObject({ status: "draft", slug: "first" });
   });
 
+  it("an item trashed at the same moment is not taken off the site again", async () => {
+    await publishItem(t.deps, editor, type, id);
+    meanwhile(t, async () => {
+      await unpublishItem(t.deps, editor, type, id);
+      await trashItem(t.deps, editor, type, id);
+    });
+    await expect(unpublishItem(t.deps, editor, type, id)).rejects.toMatchObject({ code: "conflict" });
+    expect(await auditRows(t, "item.unpublish")).toHaveLength(1);
+  });
+
   it("keeps the slug until the item is deleted for good, and says where it is", async () => {
     await trashItem(t.deps, editor, type, id);
     await expect(saveItemDraft(t.deps, editor, type, draft())).rejects.toMatchObject(

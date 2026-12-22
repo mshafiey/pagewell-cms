@@ -197,16 +197,14 @@ export async function unpublishItem(
   requirePublisher(actor, type);
   const row = await findUsable(deps, type, id);
   const now = deps.clock.now();
-  await deps.db
-    .update(items)
-    .set({ published: null, publishedAt: null, updatedBy: actor.userId, updatedAt: now })
-    .where(eq(items.id, id));
+  const set = { published: null, publishedAt: null, updatedBy: actor.userId, updatedAt: now };
+  await updateSeen(deps, row, set);
   await indexItem(deps.db, type, row, null);
   await changed(deps, actor, type, id, "unpublish");
   await emitSiteChanged(deps, "content", actor);
   if (row.published !== null)
     await emitLive(deps, { type: type.id, ids: [id], change: "unpublished", by: actor.userId });
-  return toItem(await findRow(deps, type, id));
+  return toItem({ ...row, ...set });
 }
 
 /** One item; in the trash it is not found, as for the list. */

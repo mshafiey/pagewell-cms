@@ -39,4 +39,8 @@ Option 3. Where posts have a rule, items have the same one:
 
 - Every app with a schema screen gets the trash routes without own code; other plugins call the services.
 - No "empty the trash" for items yet; the list shows the last 100 trashed.
+- A photo used only by items in the trash counts as unused, as for posts: whoever deletes it finds the item
+  without it after putting it back.
+- Four addresses under a plugin's `screens/<name>/` now belong to core; a plugin that made one of them itself
+  fails at start.
 - An item keeps no older versions; that is a later step.
