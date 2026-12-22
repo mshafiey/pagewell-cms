@@ -14,6 +14,3 @@ export const setWebhook = (api: Api, url: string) => api.put<WebhookSecret>("web
 export const rotateWebhookSecret = (api: Api) => api.post<WebhookSecret>("webhook/rotate");
 
 export const removeWebhook = (api: Api) => api.delete<void>("webhook");
-
-/** Only owners and admins manage settings; the server checks it again on every call. */
-export const mayManageWebhook = (role: string | undefined): boolean => role === "owner" || role === "admin";
