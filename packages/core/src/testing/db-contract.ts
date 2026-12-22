@@ -112,10 +112,8 @@ const queryChecks: DbContractCheck[] = [
     name: "a long id list matches with one bound value",
     async run(db) {
       const ids = Array.from({ length: 150 }, (_, i) => `c${i}`);
-      await runBatch(
-        db,
-        ids.map((id) => db.insert(categories).values({ id })),
-      );
+      // One statement: 150 single inserts take seconds on local D1.
+      await db.run(sql`INSERT INTO categories (id) SELECT value FROM json_each(${JSON.stringify(ids)})`);
       same(await db.$count(categories, inIds(categories.id, ids.slice(0, 120))), 120, "count");
     },
   },
