@@ -329,7 +329,7 @@ plugin is on, they load published with the sample site and leave with it (ADR 00
 
 Items that point at each other use a placeholder id (ADR 0064): the item gets `ref: sampleItemRef(1)`,
 and `sampleItemRef(1)` stands wherever other sample items, or blocks of your sample pages, hold its
-id. The sandbox swaps it for the real one. An item of every language (`itemLocale: "main"`) loads once,
+id. The sandbox swaps it for the real one. A ref works only inside its own plugin. An item of every language (`itemLocale: "main"`) loads once,
 with its main-language data.
 
 ```ts

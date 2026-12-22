@@ -8,7 +8,7 @@ import type {
   PluginSamplePage,
   PluginSamplePost,
 } from "./contract.js";
-import type { InstalledPlugin, PluginRegistry } from "./installed.js";
+import type { PluginRegistry } from "./installed.js";
 import { addSamplePages, addSamplePosts } from "./sample-content.js";
 import { type SampleItemIds, withItemIds, withPluginRefs } from "./sample-refs.js";
 import { isPluginOn } from "./state.js";
