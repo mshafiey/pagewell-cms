@@ -59,7 +59,8 @@ test("a click on a link in the preview does not leave it", async () => {
   await addPage("links");
   await open();
   const link = frame().getByRole("link", { name: "Go to links" }).first();
-  await link.click();
+  await link.click({ force: true });
+  await link.press("Enter");
   await link.waitFor();
   assert.equal(await env.page.locator("iframe").evaluate((el) => el.contentDocument.URL), "about:srcdoc");
 });
@@ -74,6 +75,17 @@ test("no script runs in the preview", async () => {
     return document.title;
   });
   assert.equal(ran, "Edit my website");
+});
+
+test("a page that cannot be drawn leaves no old picture", async () => {
+  await addPage("gone");
+  await open();
+  await frame().getByText("Go to gone").first().waitFor({ state: "attached" });
+  await env.page.route("**/site-draft/preview?*", (route) => route.fulfill({ status: 500, body: "{}" }));
+  await button("Undo").click();
+  await env.page.getByText("Could not draw this page.").waitFor();
+  assert.equal(await frame().getByText("Go to gone").count(), 0);
+  await env.page.unroute("**/site-draft/preview?*");
 });
 
 test("throw away takes the change out, and Undo brings it back", async () => {

@@ -128,7 +128,7 @@ export class Website implements OnInit {
   protected readonly state = STATE;
   protected readonly draft = signal<SiteDraft | null>(null);
   protected readonly locales = signal<Locale[]>([]);
-  protected readonly locale = signal<Locale>("en");
+  protected readonly locale = signal<Locale | null>(null);
   protected readonly page = signal("front");
   protected readonly phone = signal(false);
   protected readonly html = signal("");
@@ -143,9 +143,9 @@ export class Website implements OnInit {
   protected readonly undoable = computed(() => newestStep(this.draft() ?? { steps: [] }));
   protected readonly redoable = computed(() => nextRedo(this.draft()?.steps ?? []));
   protected readonly choices = computed(() =>
-    pageChoices(this.pages(), this.draft()?.parts ?? [], this.locale()),
+    pageChoices(this.pages(), this.draft()?.parts ?? [], this.locale() ?? ""),
   );
-  protected readonly label = (part: SiteDraftPart) => partLabel(part, this.locale());
+  protected readonly label = (part: SiteDraftPart) => partLabel(part, this.locale() ?? "");
   protected readonly pageOf = pageOf;
   protected readonly stepLabel = stepLabel;
   protected readonly name = (locale: string) => localeName(locale);
@@ -155,7 +155,7 @@ export class Website implements OnInit {
     try {
       const locales = await readLocales(this.api);
       this.locales.set(locales);
-      if (locales[0]) this.locale.set(locales[0]);
+      this.locale.set(locales[0] ?? null);
       await this.load();
     } catch (err) {
       this.error.set(errorMessage(err, "Could not load the preview."));
@@ -238,15 +238,20 @@ export class Website implements OnInit {
   }
 
   private async draw(): Promise<void> {
+    const locale = this.locale();
+    if (!locale) return;
     this.asked += 1;
     const mine = this.asked;
     try {
-      const { html } = await readPreview(this.api, this.page(), this.locale());
+      const { html } = await readPreview(this.api, this.page(), locale);
       if (mine !== this.asked) return;
       this.html.set(html);
       this.previewError.set("");
     } catch (err) {
-      if (mine === this.asked) this.previewError.set(errorMessage(err, "Could not draw this page."));
+      if (mine !== this.asked) return;
+      // Never the old picture next to the new list of changes.
+      this.html.set("");
+      this.previewError.set(errorMessage(err, "Could not draw this page."));
     }
   }
 }

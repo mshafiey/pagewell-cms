@@ -19,8 +19,8 @@ templates the AI may have written, so nothing in it may run in the admin.
 ## Decision
 
 Option 2. The HTML goes into `srcdoc`. No script runs: the sandbox refuses it, and so do the page's own
-policy (`script-src 'none'`) and the admin's. Forms and new windows are refused too. The admin stops clicks
-on links in the frame. `allow-scripts` must never be added next to `allow-same-origin`: together they
+policy (`script-src 'none'`); the admin's policy refuses inline scripts as well. Forms and new windows are refused too. The preview's
+links take no clicks, and the admin stops the keyboard's. `allow-scripts` must never be added next to `allow-same-origin`: together they
 undo the sandbox.
 
 The screen at `/admin/edit` shows what changed and the preview, and offers undo, redo, throw away, keep
@@ -30,4 +30,5 @@ unseen. Editing a section by hand in the preview comes later; the AI and the pag
 ## Consequences
 
 - The AI's `editorUrl` opens the right screen.
-- After each answer the screen reads the preview again, so it never shows an old state after a refusal.
+- After each answer the screen reads the preview again, so it never shows an old state after a refusal; a
+  page that cannot be drawn leaves the frame empty.

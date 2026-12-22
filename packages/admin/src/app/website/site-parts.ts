@@ -1,5 +1,6 @@
 import type { Page, SiteDraftPart, SiteDraftStep } from "@pagewell/schemas";
 import { localeName } from "../core/locale-name";
+import { pageKey } from "../pages/pages.api";
 
 type Named = { locale: string }[];
 
@@ -31,7 +32,7 @@ export function partLabel({ key, names }: SiteDraftPart, locale: string, uiLang?
 
 /** The id of the page a changed part is about, when the preview can show it. */
 export function pageOf({ key, state }: SiteDraftPart): string | null {
-  return key.startsWith("page:") && state !== "removed" ? key.slice("page:".length) : null;
+  return key.startsWith(pageKey("")) && state !== "removed" ? key.slice(pageKey("").length) : null;
 }
 
 export type PageChoice = { id: string; name: string };
@@ -40,7 +41,7 @@ export type PageChoice = { id: string; name: string };
 export function pageChoices(live: Page[], parts: SiteDraftPart[], locale: string): PageChoice[] {
   const changed = new Map(parts.map((part) => [part.key, part]));
   const kept = live.flatMap((page) => {
-    const part = changed.get(`page:${page.id}`);
+    const part = changed.get(pageKey(page.id));
     if (page.isHome || part?.state === "removed") return [];
     const name = part ? inLocale(part.names, locale)?.name : inLocale(page.translations, locale)?.title;
     return { id: page.id, name: name ?? page.id };

@@ -1,8 +1,9 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from "@angular/core";
 import { DomSanitizer } from "@angular/platform-browser";
 
-/** This screen only looks: no buttons for editing by hand, and a section visitors do not see is pale. */
-const LOOK_ONLY = "<style>.pw-add,.pw-noph{display:none}.pw-hid{opacity:.4}</style></head>";
+/** This screen only looks: no link to follow, no buttons for editing by hand, and a section visitors do not see is pale. */
+const LOOK_ONLY =
+  "<style>a{pointer-events:none}.pw-add,.pw-noph{display:none}.pw-hid{opacity:.4}</style></head>";
 
 /**
  * One drawn page in a frame that runs no script (`sandbox` without `allow-scripts`). The frame keeps the
