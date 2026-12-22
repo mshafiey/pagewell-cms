@@ -9,7 +9,7 @@ import {
 import type { Actor } from "../../actor.js";
 import type { Deps } from "../../deps.js";
 import { AppError } from "../../errors.js";
-import { can, requirePermission } from "../../permissions/permissions.js";
+import { can, noPermission, requirePermission } from "../../permissions/permissions.js";
 import { pageChanges, postChanges, postOtherChanges } from "../approvals/review-changes.js";
 import { assertMediaExist, newRefs, postMediaRefs } from "../media/media.refs.js";
 import { getPage } from "../pages/pages.service.js";
@@ -40,7 +40,7 @@ export async function proposePostChange(
 ): Promise<Proposal> {
   requirePermission(actor, "posts:create");
   const post = await getPost(deps, actor, input.id);
-  if (!canEditPost(actor, post)) throw new AppError("forbidden", "You do not have permission to do this");
+  if (!canEditPost(actor, post)) throw noPermission();
   if (!isLive(post)) throw new AppError("conflict", notLive("post"));
   assertBaseRevision("post", post.updatedAt, input.baseRevision);
   const next = nextPostContent(actor, post, input.change);
@@ -56,7 +56,7 @@ export async function proposePostChange(
 async function waitingChange(deps: Deps, actor: Actor, id: string) {
   // Before the lookup, so an id tells nothing to someone who approves neither.
   if (actor.type === "ai" || !(can(actor, "posts:publish") || can(actor, "pages:publish"))) {
-    throw new AppError("forbidden", "You do not have permission to do this");
+    throw noPermission();
   }
   const proposal = await findProposal(deps.db, id);
   if (!proposal || !isChangeKind(proposal.kind) || proposal.state !== "waiting") {

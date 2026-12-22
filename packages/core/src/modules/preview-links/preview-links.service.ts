@@ -12,6 +12,7 @@ import {
 import type { Actor } from "../../actor.js";
 import type { Deps } from "../../deps.js";
 import { AppError } from "../../errors.js";
+import { noPermission } from "../../permissions/permissions.js";
 import type { PluginRegistry } from "../../plugins/installed.js";
 import { insertAuditRow } from "../audit/audit.repo.js";
 import { auditRow, recordAudit } from "../audit/audit.service.js";
@@ -38,8 +39,6 @@ function requirePerson(actor: Actor): void {
   }
 }
 
-const NO_PERMISSION = "You do not have permission to do this";
-
 /** The draft, when this person may edit it; else `forbidden` or `not_found`. */
 async function editableTarget(
   deps: Deps,
@@ -50,7 +49,7 @@ async function editableTarget(
 ) {
   requirePerson(actor);
   const { target, mayEdit } = await findShareTarget(deps, actor, kind, id, plugins);
-  if (!mayEdit) throw new AppError("forbidden", NO_PERMISSION);
+  if (!mayEdit) throw noPermission();
   if (!target) throw new AppError("not_found", "This draft does not exist");
   return target;
 }
@@ -139,7 +138,7 @@ export async function revokePreviewLink(
   const link = await findLinkById(deps.db, linkId);
   if (!link) return;
   const { mayEdit } = await findShareTarget(deps, actor, link.kind, link.targetId, plugins);
-  if (!mayEdit) throw new AppError("forbidden", NO_PERMISSION);
+  if (!mayEdit) throw noPermission();
   await deleteLink(deps.db, link.id);
   await recordAudit(deps, actor, {
     action: "preview_link.revoke",

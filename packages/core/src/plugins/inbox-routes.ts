@@ -1,8 +1,7 @@
 import { type InboxEntry, InboxStatusInputSchema } from "@pagewell/schemas";
 import { sql } from "drizzle-orm";
 import type { Actor } from "../actor.js";
-import { AppError } from "../errors.js";
-import { can, requirePermission } from "../permissions/permissions.js";
+import { can, noPermission, requirePermission } from "../permissions/permissions.js";
 import { type Collector, pluginDeps } from "./context.js";
 import type { FormStore, PluginDeps, PluginPublicForm } from "./contract.js";
 import { photoNames } from "./form-photos.js";
@@ -83,8 +82,7 @@ export function inboxRoutes<I>(
       async run(call) {
         if (!(await pluginIsOn(call.deps, c.plugin.id))) throw offPluginRoute();
         requirePermission(call.actor, permission);
-        if (call.actor.type === "ai")
-          throw new AppError("forbidden", "You do not have permission to do this");
+        if (call.actor.type === "ai") throw noPermission();
         return route.run({ ...call, deps: pluginDeps(call.deps) });
       },
     };

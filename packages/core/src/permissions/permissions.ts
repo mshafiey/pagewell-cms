@@ -57,9 +57,11 @@ export function can(actor: Actor, permission: Permission): boolean {
   return actor.type !== "ai" || roleHas("ai_assistant", permission);
 }
 
+export const noPermission = () => new AppError("forbidden", "You do not have permission to do this");
+
 /** Throws `forbidden` unless `can(actor, permission)`. Services call this first. */
 export function requirePermission(actor: Actor, permission: Permission): void {
-  if (!can(actor, permission)) throw new AppError("forbidden", "You do not have permission to do this");
+  if (!can(actor, permission)) throw noPermission();
 }
 
 /** A post or page that is not a draft. */

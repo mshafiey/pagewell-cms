@@ -12,7 +12,7 @@ import {
 import type { Actor } from "../../actor.js";
 import type { Deps, SecretFreeDeps } from "../../deps.js";
 import { AppError } from "../../errors.js";
-import { can, requireLiveRight, requirePermission } from "../../permissions/permissions.js";
+import { can, noPermission, requireLiveRight, requirePermission } from "../../permissions/permissions.js";
 import { recordAudit } from "../audit/audit.service.js";
 import { assertMayAddContent } from "../content-guard.js";
 import { assertMediaExist, postMediaRefs } from "../media/media.refs.js";
@@ -42,7 +42,7 @@ export const canEditPost = (actor: Actor, post: Post) =>
   can(actor, "posts:edit") || (can(actor, "posts:edit_own") && post.authorId === actor.userId);
 
 function requireEdit(actor: Actor, post: Post) {
-  if (!canEditPost(actor, post)) throw new AppError("forbidden", "You do not have permission to do this");
+  if (!canEditPost(actor, post)) throw noPermission();
 }
 
 async function getLive(deps: Deps, id: string): Promise<Post> {
