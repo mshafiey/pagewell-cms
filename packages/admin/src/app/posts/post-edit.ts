@@ -7,6 +7,7 @@ import { listApps } from "../apps/apps.api";
 import { Api, errorMessage } from "../core/api";
 import { Auth } from "../core/auth";
 import { localeName } from "../core/locale-name";
+import { readLocales } from "../core/site-locales";
 import { STATUS_LABEL } from "../core/status";
 import type { HoldsWork } from "../core/unsaved.guard";
 import { PreviewLinks } from "../preview-links/preview-links";
@@ -14,7 +15,7 @@ import { PostCover } from "./post-cover";
 import { postFieldsApps } from "./post-fields.api";
 import { type PostWords, postWords, suggestedSlug, translationsOf } from "./post-form";
 import { type Move, mayChange, movesFor } from "./post-moves";
-import { createPost, movePost, readLocales, readPost, savePost } from "./posts.api";
+import { createPost, movePost, readPost, savePost } from "./posts.api";
 import { RichTextEditor } from "./rich-text-editor";
 
 type Field = "title" | "slug" | "summary" | "seoTitle" | "seoDescription";

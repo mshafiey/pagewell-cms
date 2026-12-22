@@ -1,4 +1,4 @@
-import type { ContentStatus, CreatePostInput, Locale, Post } from "@pagewell/schemas";
+import type { ContentStatus, CreatePostInput, Post } from "@pagewell/schemas";
 import type { Api } from "../core/api";
 
 export type PostList = { items: Post[]; nextCursor: string | null };
@@ -19,9 +19,3 @@ export const savePost = (api: Api, post: Post, input: CreatePostInput) =>
 /** Moves the version this person sees to another state: `published` makes it live. */
 export const movePost = (api: Api, post: Post, to: ContentStatus) =>
   api.post<Post>(`${path(post.id)}/transition`, { to, baseRevision: post.updatedAt });
-
-/** The site's languages, the main one first. */
-export async function readLocales(api: Api): Promise<Locale[]> {
-  const { settings } = await api.get<{ settings: { locales: Locale[]; defaultLocale: Locale } }>("settings");
-  return [settings.defaultLocale, ...settings.locales.filter((l) => l !== settings.defaultLocale)];
-}
