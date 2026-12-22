@@ -16,7 +16,6 @@ import { Api } from "../core/api";
 import { readMedia, thumbnailUrl } from "../media/media.api";
 import { PhotoPicker } from "../media/photo-picker";
 import { linkAddress } from "./link-address";
-import { nodesToHtml } from "./nodes-html";
 import { nodesToDoc, pastedDoc } from "./rich-text-from-dom";
 import { describePhoto, docToNodes, partBox, partOf } from "./rich-text-to-dom";
 import { PANELS, type Panel, TOOLS, type Tool } from "./rich-text-tools";
@@ -161,14 +160,9 @@ export class RichTextEditor {
   }
 
   protected removeBox(): void {
-    const box = this.box();
-    if (!box) return;
-    const range = document.createRange();
-    range.selectNode(box);
-    this.place = range;
-    this.backToText();
+    this.box()?.remove();
     this.box.set(null);
-    this.run("delete");
+    this.read();
   }
 
   /** Pasted HTML goes through rich text, so only what a post may hold gets in. */
@@ -205,7 +199,9 @@ export class RichTextEditor {
 
   private insert(nodes: readonly Node[]): void {
     if (nodes.length === 0) return;
-    this.run("insertHTML", nodesToHtml(nodes));
+    const holder = document.createElement("div");
+    holder.append(...nodes);
+    this.run("insertHTML", holder.innerHTML);
     this.showPictures();
   }
 

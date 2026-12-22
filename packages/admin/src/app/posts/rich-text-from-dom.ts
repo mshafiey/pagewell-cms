@@ -40,7 +40,10 @@ export function nodesToDoc(nodes: Iterable<Node>): RichTextDoc {
   return { type: "doc", content };
 }
 
-/** What was pasted: its HTML when it has some, else one paragraph per line of the plain text. */
+/**
+ * What was pasted: its HTML when it has some, else one paragraph per line of the plain text.
+ * `DOMParser` makes a separate document that runs no script and loads nothing.
+ */
 export function pastedDoc(html: string, plain: string): RichTextDoc {
   if (html) return nodesToDoc(new DOMParser().parseFromString(html, "text/html").body.childNodes);
   const lines = plain.split(/\r?\n/).filter((line) => line.trim());

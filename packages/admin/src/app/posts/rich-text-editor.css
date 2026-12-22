@@ -2,8 +2,11 @@ pw-rich-text-editor {
   display: block;
 }
 
+pw-rich-text-editor > * + * {
+  margin-block-start: 0.6rem;
+}
+
 pw-rich-text-editor .text {
-  margin-block-start: 0.5rem;
   min-block-size: 12rem;
   padding: 0.8rem;
   border: 1px solid var(--border);

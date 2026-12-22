@@ -170,7 +170,7 @@ export function embedPlayer(provider: unknown, embedId: unknown): EmbedPlayer | 
 }
 
 /** A link in an `embed` block: kept as pasted, shown through `embedFromLink`. */
-// Pure: the admin uses `embedFromLink` in the browser, and its bundler then leaves Zod out.
+// Pure: a browser bundle can drop it, with Zod.
 export const EmbedLinkSchema = /* @__PURE__ */ z
   .string()
   .trim()

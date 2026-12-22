@@ -8,6 +8,9 @@ import { listMedia, thumbnailUrl, uploadImage } from "./media.api";
   selector: "pw-photo-picker",
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
+    :host {
+      display: block;
+    }
     .photos {
       display: grid;
       gap: 0.6rem;

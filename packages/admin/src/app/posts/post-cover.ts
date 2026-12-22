@@ -10,6 +10,9 @@ import { PhotoPicker } from "../media/photo-picker";
   imports: [PhotoPicker],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
+    :host {
+      display: block;
+    }
     img {
       display: block;
       max-inline-size: 16rem;
