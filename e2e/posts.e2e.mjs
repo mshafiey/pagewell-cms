@@ -260,3 +260,28 @@ test("a visitor plays a video in a post; nothing is asked of the other site befo
   await page.frameLocator("iframe").getByText("The film").waitFor();
   assert.equal(asked.length, 1);
 });
+
+test("a person chooses the category and tags of a post, and takes one out again", async () => {
+  const { page } = env;
+  const term = (name, slug) => ({ translations: [{ locale: "en", name, slug }] });
+  const trips = await env.api("POST", "categories", term("Trips", "trips"));
+  const asia = await env.api("POST", "categories", { ...term("Asia", "asia"), parentId: trips.id });
+  const food = await env.api("POST", "tags", term("Food", "food"));
+  const walks = await env.api("POST", "tags", term("Walks", "walks"));
+  const { id } = await makePost("topics", [p(text("A walk"))]);
+  await open(id);
+  await page.getByRole("combobox", { name: "Category" }).selectOption({ label: "Trips / Asia" });
+  await page.getByLabel("Food").check();
+  await page.getByLabel("Walks").check();
+  await save();
+  const post = await env.api("GET", `posts/${id}`);
+  assert.equal(post.categoryId, asia.id);
+  assert.deepEqual(new Set(post.tagIds), new Set([food.id, walks.id]));
+
+  await open(id);
+  await page.getByLabel("Food").uncheck();
+  await page.getByRole("combobox", { name: "Category" }).selectOption({ label: "None" });
+  await save();
+  const after = await env.api("GET", `posts/${id}`);
+  assert.deepEqual([after.categoryId, after.tagIds], [null, [walks.id]]);
+});

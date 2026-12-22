@@ -8,17 +8,17 @@ cookie. It never imports core (ADR 0028).
 
 ## Screens
 
-| Path                    | Screen                                                                |
-| ----------------------- | --------------------------------------------------------------------- |
-| `/admin/setup#token=…`  | First owner from the one-time setup link; recovery codes shown once   |
-| `/admin/login`          | Password, then the authenticator code when the account has one        |
-| `/admin/login/recovery` | A new password with a recovery code                                   |
-| `/admin/`               | Home (signed in)                                                      |
-| `/admin/edit`           | Edit my website: what changed, the preview, Apply, undo, go back      |
-| `/admin/posts`          | Every post with its state; "Write a new post"                         |
-| `/admin/posts/:id`      | The post editor: words, photos, videos, cover, preview links, publish |
-| `/admin/business`       | Business and voice: the live profile, and the AI's draft to answer    |
-| `/admin/webhook`        | The signed webhook: address, secret shown once, new secret, remove    |
+| Path                    | Screen                                                                                   |
+| ----------------------- | ---------------------------------------------------------------------------------------- |
+| `/admin/setup#token=…`  | First owner from the one-time setup link; recovery codes shown once                      |
+| `/admin/login`          | Password, then the authenticator code when the account has one                           |
+| `/admin/login/recovery` | A new password with a recovery code                                                      |
+| `/admin/`               | Home (signed in)                                                                         |
+| `/admin/edit`           | Edit my website: what changed, the preview, Apply, undo, go back                         |
+| `/admin/posts`          | Every post with its state; "Write a new post"                                            |
+| `/admin/posts/:id`      | The post editor: words, photos, videos, cover, category and tags, preview links, publish |
+| `/admin/business`       | Business and voice: the live profile, and the AI's draft to answer                       |
+| `/admin/webhook`        | The signed webhook: address, secret shown once, new secret, remove                       |
 
 ## Develop
 

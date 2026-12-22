@@ -15,8 +15,12 @@ import { PostCover } from "./post-cover";
 import { postFieldsApps } from "./post-fields.api";
 import { type PostWords, postWords, suggestedSlug, translationsOf } from "./post-form";
 import { type Move, mayChange, movesFor } from "./post-moves";
+import { PostTopics } from "./post-topics";
 import { createPost, movePost, readPost, savePost } from "./posts.api";
 import { RichTextEditor } from "./rich-text-editor";
+import type { Topics } from "./topic-names";
+
+const NO_TOPICS: Topics = { categoryId: null, tagIds: [] };
 
 type Field = "title" | "slug" | "summary" | "seoTitle" | "seoDescription";
 
@@ -26,7 +30,7 @@ type Field = "title" | "slug" | "summary" | "seoTitle" | "seoDescription";
  */
 @Component({
   selector: "pw-post-edit",
-  imports: [RouterLink, PostCover, RichTextEditor, PreviewLinks],
+  imports: [RouterLink, PostCover, PostTopics, RichTextEditor, PreviewLinks],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { "(window:beforeunload)": "unsaved() && $event.preventDefault()" },
   styles: `
@@ -78,6 +82,7 @@ type Field = "title" | "slug" | "summary" | "seoTitle" | "seoDescription";
           </details>
         }
         <pw-post-cover [mediaId]="cover()" (changed)="setCover($event)" />
+        <pw-post-topics [value]="topics()" [locale]="words[0]!.locale" (changed)="setTopics($event)" />
         <div class="row">
           <button type="submit" [disabled]="busy()">{{ saveLabel() }}</button>
           @for (move of moves(); track move.label) {
@@ -107,6 +112,7 @@ export class PostEdit implements HoldsWork {
   protected readonly post = signal<Post | null>(null);
   protected readonly words = signal<PostWords[] | null>(null);
   protected readonly cover = signal<string | null>(null);
+  protected readonly topics = signal<Topics>(NO_TOPICS);
   /** Some app that is on adds fields to posts. */
   protected readonly postFields = signal(false);
   protected readonly busy = signal(false);
@@ -149,6 +155,12 @@ export class PostEdit implements HoldsWork {
     this.notice.set("");
   }
 
+  protected setTopics(topics: Topics): void {
+    this.topics.set(topics);
+    this.unsaved.set(true);
+    this.notice.set("");
+  }
+
   protected async save(): Promise<void> {
     await this.run(async () => {
       if (await this.saveWords()) this.notice.set("Saved.");
@@ -187,13 +199,14 @@ export class PostEdit implements HoldsWork {
       this.error.set(`Write a title${where} first, with at least one letter or number.`);
       return false;
     }
-    const input = { translations, coverMediaId: this.cover() };
+    const topics = this.topics();
+    const input = { translations, coverMediaId: this.cover(), ...topics };
     const saved = await (before ? savePost(this.api, before, input) : createPost(this.api, input));
     this.post.set(saved);
     // The address now names the post, so a reload opens it; the screen itself stays.
     if (!before) this.location.replaceState(`/posts/${saved.id}`);
     // Words typed while the save ran stay on the screen and still wait to be saved.
-    if (this.words() === sent && this.cover() === input.coverMediaId) {
+    if (this.words() === sent && this.cover() === input.coverMediaId && this.topics() === topics) {
       this.show(saved);
       this.keepBodies(sent);
     }
@@ -203,6 +216,7 @@ export class PostEdit implements HoldsWork {
   private show(post: Post | null): void {
     this.words.set(postWords(post, this.locales));
     this.cover.set(post?.coverMediaId ?? null);
+    this.topics.set(post ? { categoryId: post.categoryId, tagIds: post.tagIds } : NO_TOPICS);
     this.unsaved.set(false);
   }
 
