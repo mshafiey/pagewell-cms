@@ -1,7 +1,7 @@
 import type { IncomingHttpHeaders } from "node:http";
 import type { AddressInfo } from "node:net";
 import { isIP } from "node:net";
-import { type Http2Bindings, type HttpBindings, serve } from "@hono/node-server";
+import { type Http2Bindings, type HttpBindings, type ServerType, serve } from "@hono/node-server";
 import { createLogger } from "@pagewell/core";
 import { migratePlugins } from "@pagewell/core/plugins";
 import type { CoreConfig } from "@pagewell/core/ports";
@@ -47,7 +47,10 @@ export type NodeSite = {
   url: string;
   platform: NodePlatform;
   server: PagewellServer;
-  /** Stops the timer and the HTTP server, waits for background work, closes the database. */
+  /**
+   * Stops the timer and the HTTP server, waits for background work, closes the database. A connection
+   * still open after 5 seconds is cut off, so one slow client cannot keep the site from stopping.
+   */
   close(): Promise<void>;
 };
 
@@ -83,6 +86,22 @@ function startJobs(server: PagewellServer, platform: NodePlatform): () => void {
   }, JOBS_EVERY_MINUTES * 60_000);
   timer.unref();
   return () => clearInterval(timer);
+}
+
+/** How long a request may still run after `close()` was called. */
+const CLOSE_GRACE_MS = 5000;
+
+function closeHttp(http: ServerType): Promise<void> {
+  return new Promise((resolve) => {
+    const force = setTimeout(
+      () => "closeAllConnections" in http && http.closeAllConnections(),
+      CLOSE_GRACE_MS,
+    );
+    http.close(() => {
+      clearTimeout(force);
+      resolve();
+    });
+  });
 }
 
 /**
@@ -122,7 +141,7 @@ export async function startNode(config: CoreConfig, options: NodeOptions): Promi
     server,
     async close() {
       stopJobs();
-      await new Promise<void>((resolve) => http.close(() => resolve()));
+      await closeHttp(http);
       await platform.background.drain();
       platform.close();
     },

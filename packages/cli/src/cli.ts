@@ -1,5 +1,4 @@
 import { parseArgs } from "node:util";
-import type { NodeSite } from "@pagewell/adapter-node";
 import { build } from "./build.js";
 import { CliError } from "./config.js";
 import { dev } from "./dev.js";
@@ -7,6 +6,7 @@ import { doctor } from "./doctor.js";
 import { type Env, readEnv } from "./env.js";
 import type { Out } from "./site.js";
 import { start } from "./start.js";
+import { stopOnSignal } from "./stop.js";
 import { jobsRun, migrate, resetOwner, setupLink } from "./tasks.js";
 
 export const USAGE = `Usage: pagewell <command> [options]
@@ -52,12 +52,6 @@ export function parseCommand(argv: readonly string[]): Command | "help" {
   };
 }
 
-/** Closes the site when the terminal or the host asks the process to stop. */
-function closeOnSignal(site: NodeSite): void {
-  const stop = () => void site.close().then(() => process.exit(0));
-  process.once("SIGINT", stop).once("SIGTERM", stop);
-}
-
 /** Runs one command in `dir`. Resolves to the exit code; `dev` and `start` resolve once the site is up. */
 export async function run(
   argv: readonly string[],
@@ -72,13 +66,13 @@ export async function run(
   }
   const port = command.port ? { port: command.port } : {};
   if (command.name === "start") {
-    closeOnSignal(await start(dir, processEnv, out, port));
+    stopOnSignal(await start(dir, processEnv, out, port), out);
     return 0;
   }
   const env = readEnv(dir, processEnv);
   switch (command.name) {
     case "dev":
-      closeOnSignal(await dev(dir, env, out, port));
+      stopOnSignal(await dev(dir, env, out, port), out);
       return 0;
     case "build":
       return build(dir, out);

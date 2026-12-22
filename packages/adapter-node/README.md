@@ -11,7 +11,7 @@ const site = await startNode(
   { env: "production", adminOrigin: "https://example.com", authSecret: process.env.AUTH_SECRET! },
   { dataDir: "./data", assetsDir: "./assets", port: 3000, captcha },
 );
-// On shutdown: stops the jobs timer and the server, waits for background work, closes the database.
+// On shutdown: stops the jobs timer and the server (open requests get 5 seconds), waits for background work, closes the database.
 process.on("SIGTERM", () => void site.close());
 ```
 
