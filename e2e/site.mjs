@@ -28,8 +28,8 @@ function freePort() {
   });
 }
 
-/** A fresh site with an empty database, the browser, and helpers. Call `close()` after. */
-export async function startSite() {
+/** A fresh site with an empty database, the browser, and helpers. Call `close()` after. `server`: options like its plugins. */
+export async function startSite(server = {}) {
   const dir = await mkdtemp(join(tmpdir(), "pw-e2e-"));
   const port = await freePort();
   const origin = `http://localhost:${port}`;
@@ -41,6 +41,7 @@ export async function startSite() {
     adminDir: join(import.meta.dirname, "../packages/admin/dist"),
     assetsDir: join(import.meta.dirname, "../packages/assets/site"),
     log: () => {},
+    server,
   });
   const browser = await chromium.launch();
   const page = await browser.newPage();
@@ -55,6 +56,7 @@ export async function startSite() {
     if (!res.ok()) throw new Error(`${method} ${path}: ${res.status()} ${await res.text()}`);
     return res.status() === 204 ? null : res.json();
   };
+  const signedInOwner = async () => api("POST", "auth/setup", { token: (await setupLink()).token, ...OWNER });
   return {
     origin,
     site,
@@ -62,9 +64,11 @@ export async function startSite() {
     api,
     /** The one-time setup link, as the command-line tool would print it. */
     setupLink: async () => (await setupLink()).url,
+    /** The owner, signed in in the browser; the site is still empty. */
+    signedInOwner,
     /** The owner, signed in in the browser, and a site with two languages, one of them right-to-left. */
     async signedInSite() {
-      await api("POST", "auth/setup", { token: (await setupLink()).token, ...OWNER });
+      await signedInOwner();
       await api("POST", "site-setup", {
         name: "E2E site",
         locales: ["en", "fa"],

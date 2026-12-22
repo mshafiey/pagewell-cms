@@ -1,15 +1,7 @@
-import { ChangeDetectionStrategy, Component, inject, signal } from "@angular/core";
+import { ChangeDetectionStrategy, Component, computed, inject } from "@angular/core";
 import { RouterLink, RouterLinkActive, RouterOutlet } from "@angular/router";
-import type { PluginInfo } from "@pagewell/schemas";
-import {
-  type InboxLink,
-  inboxLinks,
-  listApps,
-  type ScreenLink,
-  screenLinks,
-  settingsApps,
-} from "../apps/apps.api";
-import { Api } from "../core/api";
+import { inboxLinks, screenLinks, settingsApps } from "../apps/apps.api";
+import { InstalledApps } from "../apps/installed-apps";
 import { Auth } from "../core/auth";
 import { mayManageSettings } from "../core/roles";
 
@@ -65,6 +57,7 @@ import { mayManageSettings } from "../core/roles";
           <a [routerLink]="['/apps', app.id, 'settings']" routerLinkActive="active">{{ app.about.name }} settings</a>
         }
         @if (mayManageSettings(auth.user()?.role)) {
+          <a routerLink="/apps" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">Apps</a>
           <a routerLink="/webhook" routerLinkActive="active">Webhook</a>
         }
       </nav>
@@ -77,20 +70,15 @@ import { mayManageSettings } from "../core/roles";
 export class Shell {
   protected readonly auth = inject(Auth);
   protected readonly mayManageSettings = mayManageSettings;
-  /** The screens, inboxes and settings of the apps that are on; the menu works without them if they cannot load. */
-  protected readonly screens = signal<ScreenLink[]>([]);
-  protected readonly settings = signal<PluginInfo[]>([]);
-  protected readonly inboxes = signal<InboxLink[]>([]);
+  private readonly apps = inject(InstalledApps);
+  /** The screens, inboxes and settings of the apps that are on. */
+  protected readonly screens = computed(() => screenLinks(this.apps.list()));
+  protected readonly settings = computed(() => settingsApps(this.apps.list()));
+  protected readonly inboxes = computed(() => inboxLinks(this.apps.list()));
 
   constructor() {
-    listApps(inject(Api)).then(
-      (apps) => {
-        this.screens.set(screenLinks(apps));
-        this.settings.set(settingsApps(apps));
-        this.inboxes.set(inboxLinks(apps));
-      },
-      () => this.screens.set([]),
-    );
+    // The menu works without the apps' links if they cannot load.
+    this.apps.load().catch(() => {});
   }
 
   protected signOut(): void {

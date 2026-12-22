@@ -32,6 +32,7 @@ export const routes: Routes = [
         loadComponent: () => import("./pages/page-edit").then((m) => m.PageEdit),
         title: "Edit page",
       },
+      { path: "apps", loadComponent: () => import("./apps/apps").then((m) => m.Apps), title: "Apps" },
       {
         path: "apps/:plugin/settings",
         loadComponent: () => import("./apps/app-settings").then((m) => m.AppSettings),
