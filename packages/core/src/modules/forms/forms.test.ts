@@ -4,7 +4,7 @@ import type { Actor } from "../../actor.js";
 import { auditLog, formMessages } from "../../db/schema/index.js";
 import { createTestDeps, type TestDeps } from "../../testing/index.js";
 import { FORM_LIMIT_PER_HOUR, submitContact, submitNewsletter } from "./forms.service.js";
-import { deleteMessage, listMessages, updateMessageStatus } from "./messages.service.js";
+import { countNewMessages, deleteMessage, listMessages, updateMessageStatus } from "./messages.service.js";
 
 let t: TestDeps;
 const ed: Actor = { type: "user", userId: "u", role: "editor" };
@@ -92,6 +92,16 @@ describe("messages screen", () => {
     await expect(updateMessageStatus(t.deps, ed, "nope", "done")).rejects.toThrow("not found");
   });
 
+  it("counts the new messages of each kind", async () => {
+    await contact("Do you have a table for six?", "198.51.100.10");
+    await contact("And for eight?", "198.51.100.10");
+    await signup("reader@example.com", "198.51.100.11");
+    expect(await countNewMessages(t.deps, ed)).toEqual({ contact: 2, newsletter: 1 });
+    const [m] = await listMessages(t.deps, ed, { kind: "newsletter" });
+    await updateMessageStatus(t.deps, ed, m?.id ?? "", "done");
+    expect(await countNewMessages(t.deps, ed)).toEqual({ contact: 2, newsletter: 0 });
+  });
+
   it("deletes one message, audited without the visitor's words", async () => {
     await contact("Do you have a table for six?", "198.51.100.10");
     const [m] = await listMessages(t.deps, ed, { kind: "contact" });
@@ -116,6 +126,8 @@ describe("messages screen", () => {
     const ai: Actor = { type: "ai", userId: "u", role: "owner", clientId: "c" };
     await expect(listMessages(t.deps, author, { kind: "contact" })).rejects.toThrow();
     await expect(listMessages(t.deps, ai, { kind: "contact" })).rejects.toThrow();
+    await expect(countNewMessages(t.deps, author)).rejects.toThrow();
+    await expect(countNewMessages(t.deps, ai)).rejects.toThrow();
     await expect(deleteMessage(t.deps, ai, "x")).rejects.toThrow();
   });
 });

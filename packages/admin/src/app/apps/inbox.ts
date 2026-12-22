@@ -1,45 +1,18 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal } from "@angular/core";
 import type { InboxEntry, PluginInbox } from "@pagewell/schemas";
 import { Api, errorMessage } from "../core/api";
+import { EntryRows } from "../inbox/entry-rows";
+import { EntryTable } from "../inbox/entry-table";
+import { Tabs } from "../inbox/tabs";
 import { inboxLinks, inboxPhotoUrl, listApps, listInbox, makeInboxPost, setInboxStatus } from "./apps.api";
 import { entryRows, entryTitle, statusLabel } from "./inbox-view";
 
 /** A form inbox of an app (ADR 0050): entries by status, one opened with its fields, its status and "make a post draft". */
 @Component({
   selector: "pw-inbox",
+  imports: [EntryRows, EntryTable, Tabs],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
-    .tabs, .actions {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 0.5rem;
-      margin-block-end: 1rem;
-    }
-    .tabs button[aria-pressed="true"] {
-      font-weight: 700;
-    }
-    table {
-      inline-size: 100%;
-      border-collapse: collapse;
-    }
-    th, td {
-      text-align: start;
-      padding-block: 0.5rem;
-      padding-inline-end: 1rem;
-      border-block-end: 1px solid var(--border);
-    }
-    button.link {
-      padding: 0;
-      border: 0;
-      background: none;
-      color: var(--primary);
-      font-weight: 400;
-      text-align: start;
-      text-decoration: underline;
-    }
-    dt {
-      font-weight: 700;
-    }
     .photos {
       display: flex;
       flex-wrap: wrap;
@@ -51,11 +24,6 @@ import { entryRows, entryTitle, statusLabel } from "./inbox-view";
       max-block-size: 12rem;
       border: 1px solid var(--border);
     }
-    dd {
-      margin-inline-start: 0;
-      margin-block-end: 0.75rem;
-      white-space: pre-line;
-    }
   `,
   template: `
     <h1>{{ inbox()?.label ?? "Inbox" }}</h1>
@@ -63,22 +31,11 @@ import { entryRows, entryTitle, statusLabel } from "./inbox-view";
       <p role="alert" class="error">{{ error() }}</p>
     }
     @if (inbox(); as box) {
-      <div class="tabs" role="group" aria-label="Show">
-        @for (s of box.statuses; track s) {
-          <button type="button" class="secondary" [attr.aria-pressed]="shown() === s" (click)="show(s)">
-            {{ label(s) }}
-          </button>
-        }
-      </div>
+      <pw-tabs label="Show" [tabs]="tabs()" [shown]="shown()" (chosen)="show($event)" />
       @if (open(); as entry) {
         <section class="card" aria-label="Entry">
           <p class="muted">Received {{ entry.createdAt }} · {{ label(entry.status) }}</p>
-          <dl>
-            @for (row of rows(entry); track row.label) {
-              <dt>{{ row.label }}</dt>
-              <dd>{{ row.value }}</dd>
-            }
-          </dl>
+          <pw-entry-rows [rows]="rows(entry)" />
           @if (entry.photos?.length) {
             <div class="photos" role="group" aria-label="Photos sent with this entry">
               @for (name of entry.photos; track name) {
@@ -89,7 +46,7 @@ import { entryRows, entryTitle, statusLabel } from "./inbox-view";
             </div>
             <p class="muted">These photos are private: only people who may see them get them.</p>
           }
-          <div class="actions">
+          <div class="row">
             @for (s of box.statuses; track s) {
               @if (s !== entry.status) {
                 <button type="button" class="secondary" [disabled]="busy()" (click)="setStatus(entry, s)">
@@ -108,17 +65,7 @@ import { entryRows, entryTitle, statusLabel } from "./inbox-view";
         </section>
       }
       @if (list().length > 0) {
-        <table class="card">
-          <thead><tr><th>Entry</th><th>Received</th></tr></thead>
-          <tbody>
-            @for (entry of list(); track entry.id) {
-              <tr>
-                <td><button type="button" class="link" (click)="openId.set(entry.id)">{{ title(entry) }}</button></td>
-                <td>{{ entry.createdAt.slice(0, 10) }}</td>
-              </tr>
-            }
-          </tbody>
-        </table>
+        <pw-entry-table [lines]="lines()" (opened)="openId.set($event)" />
       }
       @if (loading()) {
         <p class="muted">Loading…</p>
@@ -148,6 +95,12 @@ export class Inbox {
   protected readonly error = signal("");
   protected readonly label = statusLabel;
   protected readonly list = computed(() => this.entries().filter((e) => e.status === this.shown()));
+  protected readonly tabs = computed(() =>
+    (this.inbox()?.statuses ?? []).map((id) => ({ id, label: statusLabel(id) })),
+  );
+  protected readonly lines = computed(() =>
+    this.list().map((e) => ({ ...e, title: entryTitle(this.inbox()?.fields ?? [], e.data) })),
+  );
   protected readonly open = computed(() => this.entries().find((e) => e.id === this.openId()) ?? null);
   /** Counts the lists shown: an answer for a list no longer shown is dropped. */
   private turn = 0;
@@ -158,10 +111,6 @@ export class Inbox {
 
   protected photoUrl(name: string): string {
     return inboxPhotoUrl(this.plugin(), this.form(), name);
-  }
-
-  protected title(entry: InboxEntry): string {
-    return entryTitle(this.inbox()?.fields ?? [], entry.data);
   }
 
   protected rows(entry: InboxEntry) {

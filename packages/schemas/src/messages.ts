@@ -38,6 +38,9 @@ export const MessageListQuerySchema = z.object({
 });
 export type MessageListQuery = z.infer<typeof MessageListQuerySchema>;
 
+/** New messages per kind, for the count in the menu. */
+export type NewMessageCounts = Record<MessageKind, number>;
+
 export const MessageUpdateSchema = z.object({ status: MessageStatusSchema });
 
 /** Most rows one list answer holds (newest first). */

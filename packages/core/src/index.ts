@@ -116,7 +116,12 @@ export {
   submitContact,
   submitNewsletter,
 } from "./modules/forms/forms.service.js";
-export { deleteMessage, listMessages, updateMessageStatus } from "./modules/forms/messages.service.js";
+export {
+  countNewMessages,
+  deleteMessage,
+  listMessages,
+  updateMessageStatus,
+} from "./modules/forms/messages.service.js";
 export { readSiteVersion, registerSiteVersion } from "./modules/live/site-version.js";
 export { fixOwnMediaAlt } from "./modules/media/media.alt.js";
 export { type UploadOnce, uploadMediaOnce } from "./modules/media/media.once.js";

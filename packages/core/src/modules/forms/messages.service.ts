@@ -1,4 +1,4 @@
-import type { Locale, Message, MessageListQuery, MessageStatus } from "@pagewell/schemas";
+import type { Locale, Message, MessageListQuery, MessageStatus, NewMessageCounts } from "@pagewell/schemas";
 import type { Actor } from "../../actor.js";
 import { runGuarded } from "../../db/db.js";
 import type { Deps } from "../../deps.js";
@@ -7,6 +7,7 @@ import { requirePermission } from "../../permissions/permissions.js";
 import { insertAuditRow } from "../audit/audit.repo.js";
 import { auditRow } from "../audit/audit.service.js";
 import {
+  countNewMessageRows,
   deleteMessageStatement,
   findMessageKind,
   listMessageRows,
@@ -37,6 +38,11 @@ export async function listMessages(
 ): Promise<Message[]> {
   requirePermission(actor, "messages:manage");
   return (await listMessageRows(deps.db, query)).map(toMessage);
+}
+
+export async function countNewMessages(deps: Pick<Deps, "db">, actor: Actor): Promise<NewMessageCounts> {
+  requirePermission(actor, "messages:manage");
+  return countNewMessageRows(deps.db);
 }
 
 /** Mark done, or move back to new. The change and its audit row (without the visitor's words) in one batch. */
