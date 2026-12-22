@@ -1,6 +1,6 @@
 # 0038 Plugin page-head tags
 
-- Status: proposed
+- Status: proposed (extended by [0081](0081-visitor-numbers-with-consent.md): a plugin's own script files, and GA4 with consent)
 - Date: 2026-12-20
 
 ## Context

@@ -84,7 +84,7 @@ export {
   PLUGIN_FORM_MAX_BYTES,
   purgeFormEntries,
 } from "./forms.js";
-export { pluginHeadHosts, pluginHeadTags } from "./head.js";
+export { pluginHeadHosts, pluginHeadTags, pluginScriptPath } from "./head.js";
 export { getInboxEntry, INBOX_ENTRIES_MAX, listInboxEntries, setInboxStatus } from "./inbox.js";
 export { claimInboxEntry, draftFromInboxEntry } from "./inbox-posts.js";
 export type {

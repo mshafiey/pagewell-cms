@@ -516,11 +516,18 @@ ctx.samples.pages([
 
 ## Page-head tags
 
-`ctx.head.add({ scriptHosts, connectHosts, tags(settings) })` adds tags to the <head> of live pages
-while your plugin is on, e.g. a counter script. Only three kinds exist: an `https:` script file (with
+`ctx.head.add({ scriptHosts, connectHosts, scripts, tags(settings) })` adds tags to the <head> of live pages
+while your plugin is on, e.g. a counter script. Only three kinds exist: a script file (with
 `async`, `defer` and `data-*` attributes), a named `meta` and a `preconnect` link. Scripts load only
-from your declared hosts, which the page CSP allows; `tags` gets your parsed settings and runs for
+from your declared `https:` hosts, which the page CSP allows, or are your own (below). `tags` gets your parsed settings and runs for
 every page, so keep it pure (ADR 0038). `testPlugin(...).headTags()` shows what pages get.
+
+Inline code is never allowed. For code of your own, for example a question to the visitor before another
+script loads, add `scripts: { ask: "<JavaScript code>" }` (1 to 5 files) and a script tag with
+`src: pluginScriptPath("<plugin id>", "ask")`. The site serves the file itself, so no host has to be
+declared (`scriptHosts: []`). The code is fixed and anyone can read it, also while the plugin is off:
+pass settings in `data-*` attributes and check them again in the script (ADR 0081).
+[`plugin-analytics`](../../plugins/analytics/README.md) does all of this in a small example.
 
 ## Settings
 

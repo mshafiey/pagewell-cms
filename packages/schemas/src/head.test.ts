@@ -11,6 +11,13 @@ describe("head tags", () => {
     expect(ok({ kind: "link", rel: "preconnect", href: "https://cdn.example.com" })).toBe(true);
   });
 
+  it("allow a plugin's own script file, and no other address on the site", () => {
+    expect(ok({ ...script, src: "/api/public/plugins/counter/scripts/ask.js" })).toBe(true);
+    expect(ok({ ...script, src: "/media/upload.js" })).toBe(false);
+    expect(ok({ ...script, src: "//cdn.example.com/api/public/plugins/a/scripts/b.js" })).toBe(false);
+    expect(ok({ ...script, src: "/api/public/plugins/counter/scripts/../ask.js" })).toBe(false);
+  });
+
   it("refuse inline code, other schemes, event handlers and other attributes", () => {
     expect(ok({ ...script, src: "http://cdn.example.com/count.js" })).toBe(false);
     expect(ok({ ...script, src: "javascript:alert(1)" })).toBe(false);

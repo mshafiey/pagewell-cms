@@ -2,7 +2,7 @@ import type { HeadTag, Settings } from "@pagewell/schemas";
 import { describe, expect, it } from "vitest";
 import { DEFAULT_SETTINGS } from "../modules/settings/settings.defaults.js";
 import type { PluginContext, PluginDefinition } from "./contract.js";
-import { pluginHeadHosts, pluginHeadTags } from "./head.js";
+import { pluginHeadHosts, pluginHeadTags, pluginScript, pluginScriptPath } from "./head.js";
 import { tiny } from "./plugins.test-utils.js";
 import { createPluginRegistry } from "./registry.js";
 
@@ -64,6 +64,40 @@ describe("plugin head tags", () => {
       script: ["cdn.example.com", "b.example.com"],
       connect: ["cdn.example.com", "count.example.com", "b.example.com"],
     });
+  });
+
+  it("load the plugin's own script files, never one it did not declare or another plugin's", () => {
+    const own = createPluginRegistry([
+      withHead("counto", (ctx) =>
+        ctx.head.add({
+          scriptHosts: [],
+          scripts: { ask: "run();" },
+          tags: () => [
+            counter(pluginScriptPath("counto", "ask")),
+            counter(pluginScriptPath("counto", "other")),
+            counter(pluginScriptPath("counta", "ask")),
+          ],
+        }),
+      ),
+    ]);
+    expect(pluginHeadTags(settings({ counto: "on" }))).toEqual([
+      counter("/api/public/plugins/counto/scripts/ask.js"),
+    ]);
+    expect(pluginScript(own, pluginScriptPath("counto", "ask"))).toBe("run();");
+    expect(pluginScript(own, pluginScriptPath("counto", "constructor"))).toBeNull();
+    expect(pluginScript(registry, pluginScriptPath("counto", "ask"))).toBeNull();
+  });
+
+  it("refuse at start a script with a bad name, no code or too much of it", () => {
+    let n = 0;
+    const make = (scripts: Record<string, string>) => () =>
+      createPluginRegistry([
+        withHead(`scriptbad${++n}`, (ctx) => ctx.head.add({ scriptHosts: [], scripts, tags: () => [] })),
+      ]);
+    expect(make({})).toThrow(/1 to 5 scripts/);
+    expect(make({ "../x": "a" })).toThrow(/invalid script name/);
+    expect(make({ x: "" })).toThrow(/1 to 20000 characters/);
+    expect(make({ x: "a".repeat(20_001) })).toThrow(/1 to 20000 characters/);
   });
 
   it("refuse at start bad hosts, no host and a second head part", () => {

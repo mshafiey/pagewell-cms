@@ -14,6 +14,7 @@ const counter = definePlugin({
     ctx.head.add({
       scriptHosts: ["cdn.counter.example"],
       connectHosts: ["count.counter.example"],
+      scripts: { ask: "ask();" },
       tags: () => [
         { kind: "script", src: "https://cdn.counter.example/c.js", defer: true, data: { "data-site": "s1" } },
       ],
@@ -34,5 +35,19 @@ describe("plugin head tags on live pages", () => {
     await updateSettings(site.deps, site.owner, { plugins: { counter: "on" } });
     const on = await (await site.call("GET", "/en/hello/")).text();
     expect(on).toContain('<script src="https://cdn.counter.example/c.js" defer data-site="s1"></script>');
+  });
+
+  it("the site serves a plugin's own script as JavaScript, with no query, and nothing else there", async () => {
+    const site = await testSite(["en"], { plugins });
+    site.platform.queries.length = 0;
+    const res = await site.call("GET", "/api/public/plugins/counter/scripts/ask.js");
+    expect(res.status).toBe(200);
+    expect(res.headers.get("content-type")).toBe("text/javascript; charset=utf-8");
+    expect(res.headers.get("cache-control")).toBe("public, max-age=300");
+    expect(res.headers.get("x-content-type-options")).toBe("nosniff");
+    expect(await res.text()).toBe("ask();");
+    expect((await site.call("GET", "/api/public/plugins/counter/scripts/other.js")).status).toBe(404);
+    expect((await site.call("GET", "/api/public/plugins/nobody/scripts/ask.js")).status).toBe(404);
+    expect(site.platform.queries).toEqual([]);
   });
 });
