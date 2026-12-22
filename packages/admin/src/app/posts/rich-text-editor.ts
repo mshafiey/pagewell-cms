@@ -16,6 +16,7 @@ import { Api } from "../core/api";
 import { readMedia, thumbnailUrl } from "../media/media.api";
 import { PhotoPicker } from "../media/photo-picker";
 import { linkAddress } from "./link-address";
+import { nodesToHtml } from "./nodes-html";
 import { nodesToDoc, pastedDoc } from "./rich-text-from-dom";
 import { describePhoto, docToNodes, partBox, partOf } from "./rich-text-to-dom";
 import { PANELS, type Panel, TOOLS, type Tool } from "./rich-text-tools";
@@ -204,9 +205,7 @@ export class RichTextEditor {
 
   private insert(nodes: readonly Node[]): void {
     if (nodes.length === 0) return;
-    const holder = document.createElement("div");
-    holder.append(...nodes);
-    this.run("insertHTML", holder.innerHTML);
+    this.run("insertHTML", nodesToHtml(nodes));
     this.showPictures();
   }
 
@@ -214,6 +213,7 @@ export class RichTextEditor {
   private backToText(): void {
     this.panel.set(null);
     this.problem.set("");
+    this.area().nativeElement.focus();
     const selection = getSelection();
     selection?.removeAllRanges();
     if (this.place) selection?.addRange(this.place);
