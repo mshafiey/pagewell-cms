@@ -5,6 +5,7 @@ import { type AdminOptions, createAdminApp } from "./admin/app.js";
 import type { RequestInfo } from "./env.js";
 import { type JobsReport, runJobs } from "./jobs.js";
 import { createPublicApp, type PublicOptions } from "./public/app.js";
+import { siteOriginOf } from "./public/context.js";
 
 export type ServerOptions = {
   admin?: AdminOptions;
@@ -31,17 +32,16 @@ export function createServer(options: ServerOptions = {}): PagewellServer {
   // Real content cannot be added while the sample site is on.
   registerContentGuard(assertNoSandbox);
   const plugins = options.plugins ?? [];
-  const admin = createAdminApp({ ...options.admin, plugins });
-  // Links the AI gives and links on the site use one address.
-  const siteOrigin = options.admin?.siteOrigin ?? undefined;
-  const site = createPublicApp({ ...(siteOrigin && { siteOrigin }), ...options.public, plugins });
+  // The site, the AI's links and the jobs' messages use one address.
+  const siteOrigin = options.public?.siteOrigin ?? options.admin?.siteOrigin;
+  const origin = siteOrigin === undefined ? {} : { siteOrigin };
+  const admin = createAdminApp({ ...options.admin, ...origin, plugins });
+  const site = createPublicApp({ ...options.public, ...origin, plugins });
   return {
     fetch: async (request, info) => {
       const app = ADMIN_PATH.test(new URL(request.url).pathname) ? admin : site;
       return app.fetch(request, info);
     },
-    // Like the public app: without a site address of its own, the site is on the admin's host.
-    runJobs: (platform) =>
-      runJobs(platform, plugins, options.public?.siteOrigin ?? siteOrigin ?? platform.config.adminOrigin),
+    runJobs: (platform) => runJobs(platform, plugins, siteOriginOf(siteOrigin, platform.config)),
   };
 }
