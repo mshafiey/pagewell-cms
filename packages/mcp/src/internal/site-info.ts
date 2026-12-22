@@ -48,8 +48,8 @@ async function summary(call: McpCall, settings: Settings) {
     adminUrl: call.adminUrl,
     siteUrl: call.siteOrigin,
     addresses: SITE_ADDRESSES,
-    // Read only: whether the owner set a webhook, and its host. The owner sets it in the admin panel.
-    webhook: await webhookState(call.deps),
+    // Read only: whether a webhook is set, its host, and the admin screen where the owner manages it.
+    webhook: { ...(await webhookState(call.deps)), ownerSetsItAt: `${call.adminUrl}/admin/webhook` },
     ...(call.siteOrigin && {
       publishedFeed: { url: new URL("/api/public/feed", call.siteOrigin).href, note: FEED_NOTE },
     }),

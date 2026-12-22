@@ -1,0 +1,56 @@
+import assert from "node:assert/strict";
+import { after, before, test } from "node:test";
+import { startSite } from "./site.mjs";
+
+const HOOK = "https://receiver.example.com/hooks/pagewell";
+
+let env;
+before(async () => {
+  env = await startSite();
+  await env.signedInSite();
+});
+after(() => env?.close());
+
+const button = (name) => env.page.getByRole("button", { name, exact: true });
+const secretField = () => env.page.getByLabel("Copy this secret to the other system now.");
+
+/** Reads the secret on the screen, then says it is saved. */
+async function takeSecret() {
+  const secret = await secretField().inputValue();
+  assert.ok(secret.length >= 40, "a 32-byte secret");
+  await button("I saved it").click();
+  await secretField().waitFor({ state: "detached" });
+  return secret;
+}
+
+test("the owner sets the webhook, sees each secret once, makes a new one and removes the webhook", async () => {
+  const { page } = env;
+  await page.goto(`${env.origin}/admin/`);
+  await page.getByRole("link", { name: "Webhook" }).click();
+
+  await page.getByLabel("Address").fill("https://10.0.0.8/hook");
+  await button("Set webhook").click();
+  await page.getByRole("alert").getByText("Give a full https address").waitFor();
+  assert.equal(await page.getByLabel("Address").inputValue(), "https://10.0.0.8/hook", "kept to correct it");
+
+  await page.getByLabel("Address").fill(HOOK);
+  await button("Set webhook").click();
+  const first = await takeSecret();
+  assert.equal((await env.api("GET", "webhook")).webhook.url, HOOK);
+
+  await page.reload();
+  await page.getByText(HOOK).waitFor();
+  assert.ok(!(await page.content()).includes(first), "the secret is gone after a reload");
+
+  await button("New secret").click();
+  await button("Cancel").click();
+  await button("New secret").click();
+  await button("Yes, make a new secret").click();
+  assert.notEqual(await takeSecret(), first);
+
+  await button("Remove").click();
+  await button("Yes, remove the webhook").click();
+  await page.getByText("The webhook is removed.").waitFor();
+  assert.equal((await env.api("GET", "webhook")).webhook, null);
+  await button("Set webhook").waitFor();
+});

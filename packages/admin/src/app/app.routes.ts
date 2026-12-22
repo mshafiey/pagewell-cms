@@ -66,6 +66,11 @@ export const routes: Routes = [
         loadComponent: () => import("./approvals/approvals").then((m) => m.Approvals),
         title: "Approvals",
       },
+      {
+        path: "webhook",
+        loadComponent: () => import("./webhook/webhook").then((m) => m.Webhook),
+        title: "Webhook",
+      },
     ],
   },
   { path: "**", redirectTo: "" },

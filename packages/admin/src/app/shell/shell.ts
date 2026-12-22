@@ -11,6 +11,7 @@ import {
 } from "../apps/apps.api";
 import { Api } from "../core/api";
 import { Auth } from "../core/auth";
+import { mayManageWebhook } from "../webhook/webhook.api";
 
 /** The signed-in frame: the top bar with the menu (with the apps' screens and settings) and sign out, and the current screen. */
 @Component({
@@ -60,6 +61,9 @@ import { Auth } from "../core/auth";
         @for (app of settings(); track app.id) {
           <a [routerLink]="['/apps', app.id, 'settings']" routerLinkActive="active">{{ app.about.name }} settings</a>
         }
+        @if (mayManageWebhook(auth.user()?.role)) {
+          <a routerLink="/webhook" routerLinkActive="active">Webhook</a>
+        }
       </nav>
       <span class="muted">{{ auth.user()?.username }}</span>
       <button type="button" class="secondary" (click)="signOut()">Sign out</button>
@@ -69,6 +73,7 @@ import { Auth } from "../core/auth";
 })
 export class Shell {
   protected readonly auth = inject(Auth);
+  protected readonly mayManageWebhook = mayManageWebhook;
   /** The screens, inboxes and settings of the apps that are on; the menu works without them if they cannot load. */
   protected readonly screens = signal<ScreenLink[]>([]);
   protected readonly settings = signal<PluginInfo[]>([]);
