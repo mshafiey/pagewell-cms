@@ -128,7 +128,7 @@ test("a draft the AI saves while the owner writes is kept, with the owner's word
   await button("Save").click();
   await page
     .getByRole("alert")
-    .getByText("Changed on both sides, yours is in the form: About the business (English).")
+    .getByText(/^English: About the business: the newer one is/)
     .waitFor();
   assert.equal((await readProfile()).draft.texts[0].about, "Words of the AI.", "nothing is saved unseen");
   assert.equal(await language("English").getByLabel("Goals").inputValue(), "Teach");

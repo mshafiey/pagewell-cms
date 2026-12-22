@@ -15,10 +15,16 @@ import { dirOf } from "@pagewell/i18n";
 import type { Locale } from "@pagewell/schemas";
 import { Api, ApiError, errorMessage, problemLines } from "../core/api";
 import { localeName } from "../core/locale-name";
-import { type Data, onTopOf, pathLabel } from "../forms/data-fields";
+import { type Data, pathLabel } from "../forms/data-fields";
 import { DataForm } from "../forms/data-form";
+import { BOTH_SIDES, clashLine, onTopOf } from "../forms/on-top-of";
 import { changeSite, type PagePart, pageKey, readPagePart } from "../pages/pages.api";
 import { dataChanges, fieldsOf, languagesWith, sectionName, sectionsIn } from "./sections";
+
+const NOT_SAVED =
+  "Not saved yet: the page changed while you were writing. The form now shows the newest section with your words on top. Check it, then save again.";
+const SAVED_MEANWHILE =
+  "Saved, but not what you typed during the save, and the page changed again at the same moment.";
 
 /**
  * One section of a page in one language, as a form. It saves into the site preview, as one step that Undo
@@ -33,7 +39,7 @@ import { dataChanges, fieldsOf, languagesWith, sectionName, sectionsIn } from ".
     @if (section(); as s) {
       <form class="stack" aria-label="Change the section" (submit)="$event.preventDefault(); save()">
         <h3 #top tabindex="-1" dir="auto">{{ title(s) }}</h3>
-        @if (shared()) { <p class="muted">Words and entries change in {{ name(locale()) }} only. A photo, number or choice that is the same in the other languages changes there too.</p> }
+        @if (shared()) { <p class="muted">Words and entries, with the photos in them, change in {{ name(locale()) }} only. A photo, number or choice of the section itself that is the same in the other languages changes there too.</p> }
         @if (s.type.startsWith("list-")) { <p class="muted">Its rows are in a list of the website. Ask your AI assistant to change them.</p> }
         <div [attr.lang]="locale()" [attr.dir]="dir(locale())">
           <pw-data-form [fields]="fields()" [value]="data()" (changed)="change($event)" />
@@ -124,37 +130,34 @@ export class SectionEdit {
     }
     // Words typed while the save ran stay in the form and still wait to be saved.
     this.saved = true;
-    this.takeNewer(await readPagePart(this.api, at.page), sent);
+    this.takeNewer(await readPagePart(this.api, at.page), sent, SAVED_MEANWHILE);
   }
 
   /** True when the page did change since it was read, so nothing was saved. */
   private async tookNewer(rev: string): Promise<boolean> {
     const part = await readPagePart(this.api, this.page());
     if (part.rev === rev) return false;
-    const both = this.takeNewer(part, this.section()?.data ?? {});
-    if (both) {
-      const names = both.map((key) => pathLabel(this.fields(), [key])).join(", ");
-      this.error.set(
-        `Not saved yet: the page changed while you were writing. The form now shows the newest section with your words on top. Check it, then save again.${names ? ` Changed on both sides, yours is in the form: ${names}.` : ""}`,
-      );
-    }
+    this.error.set(NOT_SAVED);
+    this.takeNewer(part, this.section()?.data ?? {}, NOT_SAVED);
     return true;
   }
 
   /**
-   * The form goes on with a newer page, with what this person changed since `before` on top. Answers the
-   * parts changed on both sides, or null when the section is gone.
+   * The form goes on with a newer page, with what this person changed since `before` on top. `what`: what
+   * happened, said when both sides changed the same input.
    */
-  private takeNewer(part: PagePart, before: Data): string[] | null {
+  private takeNewer(part: PagePart, before: Data, what: string): void {
     const newer = this.find(part);
     if (!newer) {
       this.error.set("Not saved: somebody removed this section. Your words are still here to copy.");
-      return null;
+      return;
     }
     const { data, both } = onTopOf(newer.data, before, this.data());
     this.typed.set(data);
     this.part.set(part);
-    return both;
+    if (both.length === 0) return;
+    this.error.set(what + BOTH_SIDES);
+    this.problems.set(both.map((clash) => clashLine(this.fields(), clash)));
   }
 
   private find(part: PagePart) {

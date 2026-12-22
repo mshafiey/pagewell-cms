@@ -178,6 +178,41 @@ test("words typed while the AI changed the same page are kept, and leaving asks 
   assert.deepEqual(data.body, words("Words by hand"));
 });
 
+test("a card the AI adds while a person changes another one is kept, and a card both changed is named", async () => {
+  const card = (title) => ({ title, body: `About ${title}` });
+  const cards = (...list) => ({ id: sectionId(3), type: "cards", data: { heading: "Offers", cards: list } });
+  const [one, two] = ["One", "Two"].map(card);
+  const page = await pageWithSections("cards", { en: [hero(1, "en"), cards(one, two)] });
+  await press("Cards: Offers", "Change");
+  const title = (n) =>
+    form()
+      .getByRole("group", { name: `Card ${n}` })
+      .getByLabel("Title", { exact: true });
+  await title(1).fill("One by hand");
+  await title(2).fill("Two by hand");
+  const { rev } = await page.read();
+  const byAi = { op: "set_section", page: page.id, section: sectionId(3), locale: "en", path: "data.cards" };
+  const newer = [one, { ...two, title: "Two of the AI" }, card("Three")];
+  await env.api("POST", "site-draft/changes", {
+    changes: [{ ...byAi, value: newer }],
+    seen: { [`page:${page.id}`]: rev },
+  });
+  await button("Save to the preview").click();
+  await form()
+    .getByRole("alert")
+    .getByText(/^Card 2, Title: the newer one is .*Two of the AI/)
+    .waitFor();
+  assert.equal(await title(3).inputValue(), "Three");
+  await button("Save to the preview").click();
+  await env.page.getByText("Saved to the preview.").waitFor();
+  const { data } = (await page.blocks(0))[1];
+  assert.deepEqual(data.cards, [
+    { ...one, title: "One by hand" },
+    { ...two, title: "Two by hand" },
+    card("Three"),
+  ]);
+});
+
 test("words typed during a save wait for the next one, on top of what somebody else changed", async () => {
   const page = await pageWithSections("during", BOTH);
   await press("Hero: Hero en", "Change");
@@ -208,7 +243,7 @@ test("words typed during a save wait for the next one, on top of what somebody e
 test("another language closes the form, and a section in one language says nothing about the others", async () => {
   await pageWithSections("closes", { ...BOTH, en: [...BOTH.en, hero(5, "extra")] });
   await press("Hero: Hero en", "Change");
-  await form().getByText("Words and entries change in English only.").waitFor();
+  await form().getByText("change in English only.").waitFor();
   await env.page.getByLabel("Language").selectOption("fa");
   await section("Hero: Hero fa").waitFor();
   assert.equal(await form().count(), 0);
@@ -220,7 +255,7 @@ test("another language closes the form, and a section in one language says nothi
   await env.page.getByLabel("Language").selectOption("en");
   await press("Hero: Hero extra", "Change");
   await form().waitFor();
-  assert.equal(await form().getByText("Words and entries change").count(), 0);
+  assert.equal(await form().getByText("change in English only.").count(), 0);
   await env.page.route("**/api/admin/site-draft", (route) => route.abort());
   await button("Cancel").click();
   await env.page.getByText("Could not load the preview again.").waitFor();
