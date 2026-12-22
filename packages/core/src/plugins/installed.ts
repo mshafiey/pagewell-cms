@@ -37,7 +37,13 @@ export type InstalledAdminRoute = {
   method: "GET" | "POST" | "PUT" | "DELETE";
   path: string;
   permission: Permission;
-  run(call: { body: unknown; params: Record<string, string>; deps: Deps; actor: Actor }): Promise<JsonAnswer>;
+  run(call: {
+    body: unknown;
+    params: Record<string, string>;
+    query?: URLSearchParams;
+    deps: Deps;
+    actor: Actor;
+  }): Promise<JsonAnswer>;
 };
 
 /** A public route with the on-check wrapped in. `null` is a 404. */

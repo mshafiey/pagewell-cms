@@ -196,6 +196,54 @@ describe("form inboxes", () => {
   });
 });
 
+describe("the pages of an inbox", () => {
+  type Page = { items: { id: string; data: Idea }[]; nextCursor: string | null };
+  let t: PluginTest;
+  const page = (query: Record<string, string>) =>
+    t.admin("GET", "/inbox/idea/entries", { actor: editor, query }) as Promise<Page>;
+  const titles = (p: Page) => p.items.map((e) => e.data.headline);
+  const send = (headline: string) => t.send("idea", { fields: { headline }, captchaToken: "x" });
+
+  beforeEach(async () => {
+    t = await testPlugin(DESK);
+    await t.turnOn();
+    // Two at the same moment, so the id has to part them.
+    await send("one");
+    await send("two");
+    t.clock.advance(1000);
+    await send("three");
+  });
+
+  it("reads every entry once, newest first, to a last page without a cursor", async () => {
+    const first = await page({ limit: "2" });
+    const second = await page({ limit: "2", cursor: first.nextCursor ?? "" });
+    expect(first.items).toHaveLength(2);
+    expect(titles(first)[0]).toBe("three");
+    expect([...titles(first), ...titles(second)].sort()).toEqual(["one", "three", "two"]);
+    expect(second.nextCursor).toBeNull();
+  });
+
+  it("pages one status, also when an entry left it since the page before", async () => {
+    const first = await page({ limit: "1", status: "new" });
+    await setInboxStatus(t.deps, null, FORM, first.items[0]?.id ?? "", "used");
+    const rest = await page({ status: "new", cursor: first.nextCursor ?? "" });
+    expect(titles(rest).sort()).toEqual(["one", "two"]);
+    expect(titles(await page({ status: "used" }))).toEqual(["three"]);
+  });
+
+  it("goes on past an entry that no longer fits the form", async () => {
+    await t.deps.db.run("UPDATE desk_ideas SET data = '{}' WHERE data LIKE '%three%'");
+    const first = await page({ limit: "1" });
+    expect(first.items).toEqual([]);
+    expect(titles(await page({ cursor: first.nextCursor ?? "" })).sort()).toEqual(["one", "two"]);
+  });
+
+  it("refuses a cursor it did not make and a page over the cap", async () => {
+    await expect(page({ cursor: "x" })).rejects.toMatchObject({ code: "validation" });
+    await expect(page({ limit: "51" })).rejects.toMatchObject({ code: "validation" });
+  });
+});
+
 describe("a purge by inbox status", () => {
   const DAY = 86_400_000;
   let t: PluginTest;

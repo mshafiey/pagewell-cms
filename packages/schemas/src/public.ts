@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { DateTimeSchema, IdSchema, LocaleSchema, PathSchema, requiredText } from "./common.js";
-import { MAX_PAGE_SIZE } from "./pagination.js";
+import { CursorSchema, MAX_PAGE_SIZE } from "./pagination.js";
 
 // Query strings of the public read API (`/api/public/*`). Strict caps: anyone on the internet can call these.
 
@@ -11,12 +11,6 @@ export const PublicSearchQuerySchema = z.object({
   offset: z.coerce.number().int().min(0).max(500).default(0),
 });
 export type PublicSearchQuery = z.infer<typeof PublicSearchQuerySchema>;
-
-/** A position in a list, `<time>|<id>`: the list makes it, the caller sends it back unchanged. */
-const CursorSchema = z
-  .string()
-  .max(64)
-  .regex(/^[0-9T:.-]+Z\|[0-9A-HJKMNP-TV-Z]{26}$/, "Invalid cursor");
 
 /** Newest first; the cursor's time is the post's `publishedAt`. */
 export const PublicPostsQuerySchema = z.object({

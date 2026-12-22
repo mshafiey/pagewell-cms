@@ -33,7 +33,7 @@ export const aiAs = (role: Role = "editor"): Actor => ({
   clientId: "test",
 });
 
-type AdminCall = { actor: Actor; body?: unknown };
+type AdminCall = { actor: Actor; body?: unknown; query?: Record<string, string> };
 
 export type PluginTest = TestDeps & {
   registry: PluginRegistry;
@@ -93,9 +93,10 @@ export async function testPlugin(definition: PluginDefinition): Promise<PluginTe
     async turnOn() {
       await updateSettings(t.deps, owner, { plugins: { [plugin.id]: "on" } });
     },
-    async admin(method, path, { actor, body }) {
+    async admin(method, path, { actor, body, query }) {
       const found = matchRoute(plugin.adminRoutes, method, path) ?? missing(`admin route ${method} ${path}`);
-      return found.route.run({ body, params: found.params, deps: t.deps, actor });
+      const search = new URLSearchParams(query);
+      return found.route.run({ body, params: found.params, query: search, deps: t.deps, actor });
     },
     async visit(path, query = {}) {
       const found = matchRoute(plugin.publicRoutes, "GET", path) ?? missing(`public route ${path}`);

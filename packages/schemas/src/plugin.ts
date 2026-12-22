@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { cappedRecord, IdSchema, type Locale, LocaleSchema, requiredText, SlugSchema } from "./common.js";
+import { CursorSchema, PaginationQuerySchema } from "./pagination.js";
 
 /** `trial` and `licensed` are for paid plugins. */
 export const PluginStatusSchema = z.enum(["off", "on", "trial", "licensed"]);
@@ -108,6 +109,13 @@ export type InboxEntry = {
   /** The names of its private photos (ADR 0051): only in the admin, for people who may see them. */
   photos?: string[];
 };
+
+/** `GET …/inbox/<form>/entries`: newest first, one status or all. The cursor is `<createdAt>|<id>`. */
+export const InboxListQuerySchema = PaginationQuerySchema.extend({
+  cursor: CursorSchema.optional(),
+  status: InboxStatusSchema.optional(),
+});
+export type InboxListQuery = z.infer<typeof InboxListQuerySchema>;
 
 /** `PUT …/inbox/<form>/entries/<id>`: the entry's new status. */
 export const InboxStatusInputSchema = z.strictObject({ status: InboxStatusSchema });

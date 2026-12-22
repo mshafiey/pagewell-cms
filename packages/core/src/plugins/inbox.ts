@@ -1,4 +1,4 @@
-import { type InboxEntry, type PluginInbox, PluginInboxSchema } from "@pagewell/schemas";
+import { type InboxEntry, type InboxListQuery, type PluginInbox, PluginInboxSchema } from "@pagewell/schemas";
 import { sql } from "drizzle-orm";
 import type { Actor } from "../actor.js";
 import type { Db } from "../db/db.js";
@@ -11,7 +11,7 @@ import { checkScreenFields } from "./screens.js";
 // Form inboxes (ADR 0050): the entries of a plugin form with a status each, read and changed through
 // core routes, so a plugin ships no admin code and no SQL of its own. Never the sender's hash.
 
-/** Most entries one inbox list returns, newest first. */
+/** Most entries `listInboxEntries` returns, newest first. */
 export const INBOX_ENTRIES_MAX = 100;
 
 /** The table name passed the registry's check (`<prefix>_[a-z0-9_]+`), so it is safe as an identifier. */
@@ -41,6 +41,30 @@ export function needInbox(form: FormStore): NonNullable<FormStore["inbox"]> {
   return form.inbox;
 }
 
+/** Newest first, from after the cursor `<createdAt>|<id>`, optionally only those with `status`. One query. */
+function entryRows(db: Db, form: FormStore, query: { status?: string; cursor?: string }, limit: number) {
+  const [at, id] = query.cursor?.split("|") ?? [];
+  const status = query.status === undefined ? sql`` : sql`AND status = ${query.status}`;
+  const after = at && id ? sql`AND (created_at, id) < (${at}, ${id})` : sql``;
+  return db.all<EntryRow>(
+    sql`SELECT ${columns(form)} FROM ${tableOf(form)} WHERE 1 ${status} ${after} ORDER BY created_at DESC, id DESC LIMIT ${limit}`,
+  );
+}
+
+/**
+ * One page of the inbox screen. The cursor is the last row read, also when an older schema wrote that
+ * row and it is left out, so the next page never starts too early or too late.
+ */
+export async function listInboxPage(deps: { db: Db }, form: FormStore, query: InboxListQuery) {
+  const rows = await entryRows(deps.db, form, query, query.limit + 1);
+  const page = rows.slice(0, query.limit);
+  const last = page.at(-1);
+  return {
+    items: page.flatMap((r) => toEntry(form, r) ?? []),
+    nextCursor: rows.length > query.limit && last ? `${last.created_at}|${last.id}` : null,
+  };
+}
+
 /** A form's newest entries with their status, optionally only those with `status`. One query. */
 export async function listInboxEntries<I>(
   deps: { db: Db },
@@ -49,10 +73,7 @@ export async function listInboxEntries<I>(
 ): Promise<(InboxEntry & { data: I })[]> {
   needInbox(form);
   const n = Math.min(Math.max(1, Math.trunc(query.limit ?? INBOX_ENTRIES_MAX)), INBOX_ENTRIES_MAX);
-  const where = query.status === undefined ? sql`` : sql`WHERE status = ${query.status}`;
-  const rows = await deps.db.all<EntryRow>(
-    sql`SELECT ${columns(form)} FROM ${tableOf(form)} ${where} ORDER BY created_at DESC, id DESC LIMIT ${n}`,
-  );
+  const rows = await entryRows(deps.db, form, query, n);
   return rows.flatMap((r) => toEntry(form, r) ?? []);
 }
 

@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { DateTimeSchema, IdSchema } from "./common.js";
-import { PaginationQuerySchema } from "./pagination.js";
+import { CursorSchema, PaginationQuerySchema } from "./pagination.js";
 
 const AuditActorTypeSchema = z.enum(["user", "ai", "system"]);
 
@@ -26,10 +26,7 @@ export type AuditEntry = z.infer<typeof AuditEntrySchema>;
 /** Filters for the list API. The cursor comes from `PaginationQuerySchema` (keyset on time + id). */
 export const AuditListQuerySchema = PaginationQuerySchema.extend({
   /** `<createdAt>|<id>`, made by the list API. */
-  cursor: z
-    .string()
-    .regex(/^[0-9T:.-]+Z\|[0-9A-HJKMNP-TV-Z]{26}$/, "Invalid cursor")
-    .optional(),
+  cursor: CursorSchema.optional(),
   actorId: IdSchema.optional(),
   action: AuditActionSchema.optional(),
   targetType: z.string().max(40).optional(),
