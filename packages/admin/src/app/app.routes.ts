@@ -52,6 +52,12 @@ export const routes: Routes = [
         loadComponent: () => import("./apps/screen-edit").then((m) => m.ScreenEdit),
         title: "Edit item",
       },
+      // `editorUrl` of the AI's website tools.
+      {
+        path: "edit",
+        loadComponent: () => import("./website/website").then((m) => m.Website),
+        title: "Edit my website",
+      },
       {
         path: "photos",
         loadComponent: () => import("./media/photos").then((m) => m.Photos),
