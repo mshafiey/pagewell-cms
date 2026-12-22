@@ -367,7 +367,8 @@ site, so a sandbox of your business shows your blocks (ADR 0054). Each has a `ke
 locale, a `title` and `slug`; a page has `blocks` (core blocks and plugin blocks as `{ type, data }`),
 a post a `summary`, a rich-text `body` and `daysAgo`. A page with `home: true` becomes the home page
 (the first plugin in config order wins); `menu` (a label per locale) adds it to the main menu. At
-start every block passes its check and no slug repeats one of the core samples or another plugin's.
+start every block passes its check and no slug repeats one of a sample site
+(`@pagewell/samples`) or of another plugin.
 
 ```ts
 ctx.samples.pages([
