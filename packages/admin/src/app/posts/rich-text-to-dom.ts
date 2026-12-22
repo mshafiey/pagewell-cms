@@ -88,6 +88,7 @@ export function partBox(node: RichTextNode, dom: Document, picture?: string): El
     contenteditable: "false",
     // A keyboard reaches the box too; the editor then shows what can be done with it.
     tabindex: "0",
+    dir: "auto",
   });
   if (picture) box.prepend(element(dom, "img", [], { src: picture, alt: "" }));
   return box;

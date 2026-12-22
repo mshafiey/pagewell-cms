@@ -175,7 +175,7 @@ test("several photos and a video go into the text, and a photo becomes the cover
   const buffer = await browserJpeg(page);
   const file = (name) => ({ name, mimeType: "image/jpeg", buffer });
   await page.getByLabel("Upload from this device").setInputFiles([file("one.jpg"), file("two.jpg")]);
-  await page.getByRole("button", { name: "two.jpg", pressed: true }).waitFor();
+  await page.getByRole("button", { name: "2, two.jpg", pressed: true }).waitFor();
   await page.getByRole("button", { name: "Use chosen photos" }).click();
   await page.keyboard.type("And a film:");
   await page.getByRole("button", { name: "Video or audio" }).click();
@@ -217,4 +217,24 @@ test("several photos and a video go into the text, and a photo becomes the cover
     film,
   ]);
   assert.equal((await env.api("GET", `posts/${id}`)).coverMediaId, null);
+});
+
+test("a player added from inside code goes below it, and the person can write on after it", async () => {
+  const { page } = env;
+  const code = { type: "codeBlock", attrs: { language: null }, content: [text("a();")] };
+  const film = { type: "embed", attrs: { provider: "youtube", embedId: "dQw4w9WgXcQ" } };
+  const { id } = await makePost("below", [code]);
+  const area = await open(id);
+  await area.getByText("a();").click();
+  await page.getByRole("button", { name: "Video or audio" }).click();
+  await page.getByLabel("Address of the video or audio").fill("https://youtu.be/dQw4w9WgXcQ");
+  await page.getByRole("button", { name: "Add player" }).click();
+  await save();
+  assert.deepEqual(await saved(id), [code, film]);
+
+  await open(id);
+  await area.locator("p").last().click();
+  await page.keyboard.type("After the film");
+  await save();
+  assert.deepEqual(await saved(id), [code, film, p(text("After the film"))]);
 });

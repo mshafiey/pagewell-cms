@@ -53,7 +53,7 @@ import { listMedia, thumbnailUrl, uploadImage } from "./media.api";
       @if (photos()?.length === 0) { <p class="muted">This site has no photos yet.</p> }
       <div class="photos">
         @for (photo of photos(); track photo.id) {
-          <button type="button" [attr.aria-pressed]="place(photo) > 0" [attr.aria-label]="photo.filename" (click)="toggle(photo)">
+          <button type="button" [attr.aria-pressed]="place(photo) > 0" [attr.aria-label]="many() && place(photo) ? place(photo) + ', ' + photo.filename : photo.filename" (click)="toggle(photo)">
             <img [src]="thumbnail(photo)" alt="" loading="lazy" />
             @if (many() && place(photo); as number) { <span class="place">{{ number }}</span> }
           </button>
@@ -62,7 +62,7 @@ import { listMedia, thumbnailUrl, uploadImage } from "./media.api";
       <div class="row">
         <button type="button" [disabled]="busy() || chosen().length === 0" (click)="picked.emit(chosen())">Use chosen photos</button>
         <button type="button" class="secondary" (click)="closed.emit()">Cancel</button>
-        @if (next()) { <button type="button" class="secondary" (click)="load()">Show more</button> }
+        @if (next()) { <button type="button" class="secondary" [disabled]="loading()" (click)="load()">Show more</button> }
       </div>
     </section>
   `,
@@ -78,6 +78,7 @@ export class PhotoPicker {
   protected readonly chosen = signal<Media[]>([]);
   protected readonly next = signal<string | null>(null);
   protected readonly busy = signal(false);
+  protected readonly loading = signal(false);
   protected readonly errors = signal<string[]>([]);
 
   constructor() {
@@ -86,24 +87,29 @@ export class PhotoPicker {
 
   /** 1 for the photo chosen first; 0 = not chosen. */
   protected place(photo: Media): number {
-    return this.chosen().indexOf(photo) + 1;
+    return this.chosen().findIndex((p) => p.id === photo.id) + 1;
   }
 
   protected toggle(photo: Media): void {
     this.chosen.update((old) => {
-      if (old.includes(photo)) return old.filter((p) => p !== photo);
+      if (old.some((p) => p.id === photo.id)) return old.filter((p) => p.id !== photo.id);
       return this.many() ? [...old, photo] : [photo];
     });
   }
 
   protected async load(): Promise<void> {
+    this.loading.set(true);
     try {
       const page = await listMedia(this.api, this.next());
-      const photos = page.items.filter((media) => media.width !== null);
+      const known = new Set(this.photos()?.map((p) => p.id));
+      // A photo uploaded meanwhile stands in the list already.
+      const photos = page.items.filter((m) => m.mimeType.startsWith("image/") && !known.has(m.id));
       this.photos.update((old) => [...(old ?? []), ...photos]);
       this.next.set(page.nextCursor);
     } catch (err) {
       this.errors.set([errorMessage(err, "Could not load the photos.")]);
+    } finally {
+      this.loading.set(false);
     }
   }
 

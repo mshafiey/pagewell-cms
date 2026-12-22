@@ -13,8 +13,9 @@ import {
 } from "@angular/core";
 import { EMBED_NAMES, embedFromLink, type Media, type RichTextDoc } from "@pagewell/schemas";
 import { Api } from "../core/api";
-import { readMedia, thumbnailUrl } from "../media/media.api";
+import { thumbnailUrl } from "../media/media.api";
 import { PhotoPicker } from "../media/photo-picker";
+import { showPictures } from "./box-pictures";
 import { linkAddress } from "./link-address";
 import { nodesToDoc, pastedDoc } from "./rich-text-from-dom";
 import { describePhoto, docToNodes, partBox, partOf } from "./rich-text-to-dom";
@@ -97,7 +98,8 @@ export class RichTextEditor {
       this.shown = doc;
       this.box.set(null);
       this.area().nativeElement.replaceChildren(...docToNodes(doc, document));
-      this.showPictures();
+      this.endWithLine();
+      showPictures(this.api, this.area().nativeElement);
     });
   }
 
@@ -108,13 +110,18 @@ export class RichTextEditor {
   }
 
   protected openPanel(panel: Panel): void {
-    const selection = getSelection();
-    const range = selection?.rangeCount ? selection.getRangeAt(0) : null;
-    const inText = range && this.area().nativeElement.contains(range.commonAncestorContainer);
-    this.place = inText ? range.cloneRange() : null;
+    this.place = this.selected();
     const noWords = panel === "link" && (!this.place || this.place.collapsed);
     this.problem.set(noWords ? "Select the words for the link first." : "");
     this.panel.set(noWords ? null : panel);
+  }
+
+  /** The selection, or the cursor, when it is in the text. */
+  private selected(): Range | null {
+    const selection = getSelection();
+    const range = selection?.rangeCount ? selection.getRangeAt(0) : null;
+    const inText = range && this.area().nativeElement.contains(range.commonAncestorContainer);
+    return inText ? range.cloneRange() : null;
   }
 
   /** The typed address becomes a link on the selected words, or a player in the text. */
@@ -150,6 +157,8 @@ export class RichTextEditor {
 
   protected selectBox(event: Event): void {
     this.box.set((event.target as Element).closest("[data-part]"));
+    // A click while a panel is open chooses a new place for what the panel adds.
+    if (this.panel()) this.place = this.selected();
   }
 
   protected describe(alt: string): void {
@@ -186,15 +195,32 @@ export class RichTextEditor {
     this.changed.emit(this.shown);
   }
 
-  /** At the end of the text an empty line follows the boxes, so the person can write on. */
-  private insertBoxes(boxes: Node[]): void {
+  /**
+   * Puts the boxes below the block the cursor was in, never inside it: a list or code cannot hold them.
+   * An empty line there is replaced.
+   */
+  private insertBoxes(boxes: readonly Node[]): void {
+    const area = this.area().nativeElement;
+    const at = this.place?.startContainer ?? null;
+    const block = [...area.childNodes].find((node) => node.contains(at)) ?? area.lastChild;
+    if (!block) area.append(...boxes);
+    else if (block.nodeName === "P" && !block.textContent) (block as Element).replaceWith(...boxes);
+    else (block as ChildNode).after(...boxes);
+    this.endWithLine();
+    this.place = document.createRange();
+    const below = boxes.at(-1)?.nextSibling;
+    if (below) this.place.setStart(below, 0);
     this.backToText();
-    const last = this.area().nativeElement.lastChild;
-    const at = getSelection()?.anchorNode ?? null;
-    const atEnd = !last || at === this.area().nativeElement || last.contains(at);
+    this.read();
+  }
+
+  /** A box at the end gets an empty line below it, else nobody could write on. It is not saved. */
+  private endWithLine(): void {
+    const area = this.area().nativeElement;
+    if (!area.lastElementChild?.matches("[data-part]")) return;
     const line = document.createElement("p");
     line.append(document.createElement("br"));
-    this.insert(atEnd ? [...boxes, line] : boxes);
+    area.append(line);
   }
 
   private insert(nodes: readonly Node[]): void {
@@ -202,10 +228,10 @@ export class RichTextEditor {
     const holder = document.createElement("div");
     holder.append(...nodes);
     this.run("insertHTML", holder.innerHTML);
-    this.showPictures();
+    showPictures(this.api, this.area().nativeElement);
   }
 
-  /** Closes the panel and puts the cursor back where it was, else at the end of the text. */
+  /** Closes the panel and puts the cursor at `place`. */
   private backToText(): void {
     this.panel.set(null);
     this.problem.set("");
@@ -213,25 +239,6 @@ export class RichTextEditor {
     const selection = getSelection();
     selection?.removeAllRanges();
     if (this.place) selection?.addRange(this.place);
-    else selection?.selectAllChildren(this.area().nativeElement);
-    if (!this.place) selection?.collapseToEnd();
-  }
-
-  /** Boxes of photos from the saved text or the clipboard have no picture yet; a deleted photo gets none. */
-  private showPictures(): void {
-    for (const box of this.area().nativeElement.querySelectorAll("[data-part]:not(:has(img))")) {
-      const node = partOf(box);
-      if (node?.type !== "image" || !node.attrs?.mediaId) continue;
-      readMedia(this.api, node.attrs.mediaId).then(
-        (media) => {
-          const img = document.createElement("img");
-          img.src = thumbnailUrl(media);
-          img.alt = "";
-          box.prepend(img);
-        },
-        () => {},
-      );
-    }
   }
 
   private isInside(selector: string): boolean {
