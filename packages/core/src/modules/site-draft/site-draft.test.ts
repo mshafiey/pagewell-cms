@@ -137,6 +137,24 @@ describe("changes in the site preview", () => {
     expect(blocks(page, 1)[1]?.data.heading).toBe("درود");
   });
 
+  it("section: a new page with other section ids per language has them paired", async () => {
+    const id = blockId(80);
+    const page = (locale: "en" | "fa", n: number) => ({
+      locale,
+      title: "Team",
+      slug: "team",
+      blocks: [{ id: blockId(n), type: "hero", data: { heading: locale } }],
+    });
+    await env.change([{ op: "add_page", id, translations: [page("en", 81), page("fa", 82)] }]);
+    const { data, rev } = await getSitePart(env.deps, owner, `page:${id}`);
+    const section = blocks(data as PagePart, 1)[0]?.id ?? "";
+    expect(section).toBe(blockId(81));
+    const hide = { op: "set_section" as const, page: id, section, path: "hidden", value: true };
+    await changeSite(env.deps, owner, { changes: [hide], seen: { [`page:${id}`]: rev } });
+    const hidden = await env.read<PagePart>(`page:${id}`);
+    expect([0, 1].map((n) => blocks(hidden, n)[0]?.hidden)).toEqual([true, true]);
+  });
+
   it("section: add needs every language; remove takes it out of all; a bad field changes nothing", async () => {
     const add = (data: Record<string, Record<string, unknown>>) =>
       env.change([

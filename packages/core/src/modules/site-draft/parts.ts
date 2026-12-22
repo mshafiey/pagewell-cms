@@ -75,6 +75,14 @@ export async function loadLive(
   return out;
 }
 
+/** The stored change of a part. The sections of a page are paired here too: a page can be saved with other ids per language. */
+function draftData(key: string, stored: string | null): unknown {
+  if (stored === null) return null;
+  const data = JSON.parse(stored);
+  if (parseSitePartKey(key)?.kind !== "page") return data;
+  return { ...data, translations: pairSections((data as PagePart).translations) };
+}
+
 /** The preview's value of each part: the changed one, else the live one. */
 export async function loadParts(
   deps: Deps,
@@ -93,7 +101,7 @@ export async function loadParts(
     keys.map((key): [string, LoadedPart] => {
       const draft = drafts.get(key);
       if (draft) {
-        const data: unknown = draft.data === null ? null : JSON.parse(draft.data);
+        const data = draftData(key, draft.data);
         return [
           key,
           { key, data, rev: draft.rev, liveAt: draft.liveAt, inDraft: true, isHome: draft.isHome === 1 },
