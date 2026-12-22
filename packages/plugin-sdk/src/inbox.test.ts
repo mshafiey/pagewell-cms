@@ -7,9 +7,11 @@ import {
   claimInboxEntry,
   definePlugin,
   draftFromInboxEntry,
+  type FormStore,
   getInboxEntry,
   listInboxEntries,
   type PluginPublicForm,
+  purgeFormEntries,
   setInboxStatus,
 } from "./index.js";
 import { screenFields } from "./screen-fields.js";
@@ -69,7 +71,7 @@ const FORM = {
   table: "desk_ideas",
   fields: Idea,
   isOpen: () => true,
-  inbox: { statuses: inbox.statuses, post: true },
+  inbox: { statuses: inbox.statuses, post: true, statusAt: false },
 };
 
 describe("form inboxes", () => {
@@ -101,7 +103,7 @@ describe("form inboxes", () => {
       table: "desk_ideas",
       fields: Idea,
       isOpen: () => true,
-      inbox: { statuses: inbox.statuses, post: true },
+      inbox: { statuses: inbox.statuses, post: true, statusAt: false },
     };
     expect(await listInboxEntries(t.deps, form, { status: "new" })).toEqual([]);
     expect(await setInboxStatus(t.deps, null, form, entry?.id ?? "", "new")).toMatchObject({ status: "new" });
@@ -191,5 +193,66 @@ describe("form inboxes", () => {
       code: "validation",
     });
     expect(await getInboxEntry(t.deps, FORM, id)).toMatchObject({ status: "new", postId: null });
+  });
+});
+
+describe("a purge by inbox status", () => {
+  const DAY = 86_400_000;
+  let t: PluginTest;
+  let form: FormStore<Idea>;
+  beforeEach(async () => {
+    const plugin = definePlugin({
+      ...DESK,
+      permissions: [],
+      migrations: [{ id: "0001_ideas", sql: TABLE.replace("post_id TEXT", "post_id TEXT, status_at TEXT") }],
+      setup(ctx) {
+        form = ctx.forms.public({
+          name: "idea",
+          fields: Idea,
+          table: "desk_ideas",
+          inbox: { ...inbox, permission: "posts:read" },
+        });
+      },
+    });
+    t = await testPlugin(plugin);
+    await t.turnOn();
+    await t.send("idea", { fields: { headline: "Market moves" }, captchaToken: "x" });
+  });
+  const entryId = async () => (await listInboxEntries(t.deps, form))[0]?.id ?? "";
+  const purge = () => purgeFormEntries(t.deps, form, 30, { status: "dismissed" });
+
+  it("counts from the day the entry got the status, not from its arrival", async () => {
+    t.clock.advance(40 * DAY);
+    expect(await purge()).toBe(0); // old, but still new in the inbox
+    await setInboxStatus(t.deps, null, form, await entryId(), "dismissed");
+    t.clock.advance(20 * DAY);
+    expect(await purge()).toBe(0);
+    await setInboxStatus(t.deps, null, form, await entryId(), "dismissed"); // no change: the time stays
+    t.clock.advance(11 * DAY);
+    expect(await purge()).toBe(1);
+    expect(await listInboxEntries(t.deps, form)).toEqual([]);
+  });
+
+  it("starts again when the entry is opened again, also through a claim", async () => {
+    const id = await entryId();
+    await claimInboxEntry(t.deps, null, form, id, { from: "new", to: "dismissed" });
+    t.clock.advance(29 * DAY);
+    await setInboxStatus(t.deps, null, form, id, "new");
+    await claimInboxEntry(t.deps, null, form, id, { from: "new", to: "dismissed" });
+    t.clock.advance(29 * DAY);
+    expect(await purge()).toBe(0);
+    t.clock.advance(2 * DAY);
+    expect(await purge()).toBe(1);
+  });
+
+  it("counts from arrival for an entry that got its status before the table kept the time", async () => {
+    await setInboxStatus(t.deps, null, { ...form, inbox: FORM.inbox }, await entryId(), "dismissed");
+    t.clock.advance(31 * DAY);
+    expect(await purge()).toBe(1);
+  });
+
+  it("refuses an unknown status and a table without the column", async () => {
+    await expect(purgeFormEntries(t.deps, form, 30, { status: "gone" })).rejects.toThrow(/no status gone/);
+    await expect(purgeFormEntries(t.deps, FORM, 30, { status: "used" })).rejects.toThrow(/status_at TEXT/);
   });
 });

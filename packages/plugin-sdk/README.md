@@ -250,6 +250,10 @@ the form's photo permission (names in `photos`, files from the photo route; ADR 
 `setInboxStatus` read and change entries without SQL. The AI sees entries only through an MCP tool the
 plugin writes, with the fields it may see.
 
+To keep entries for a time after they are done, add a `status_at TEXT` column (ADR 0065): core writes the
+time of each status change there, and `purgeFormEntries(deps, form, 90, { status: "closed" })` in a weekly
+job removes entries that have been closed for 90 days. Entries in other statuses stay.
+
 For a change two calls may make at once, use the conditional helpers (ADR 0055).
 `claimInboxEntry(deps, actor, form, id, { from: "new", to: "used" })` wins only while the entry still has
 `from` and returns `null` otherwise. `draftFromInboxEntry(deps, actor, form, id, { from, to, draft })`
