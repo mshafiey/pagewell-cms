@@ -20,8 +20,27 @@ export type SiteDraft = {
 
 export const pageKey = (id: string) => `page:${id}`;
 
-export const listPages = (api: Api, cursor?: string | null) =>
-  api.get<PageList>(`pages?limit=50${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ""}`);
+const listPath = (filter: string, cursor?: string | null) =>
+  `pages?limit=50${filter}${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ""}`;
+
+export const listPages = (api: Api, cursor?: string | null) => api.get<PageList>(listPath("", cursor));
+
+export type HomePage = { title: string };
+
+/** The page visitors see first, found among the live pages; null when the site has none yet. */
+export async function readHomePage(api: Api): Promise<HomePage | null> {
+  let cursor: string | null = null;
+  do {
+    const list: PageList = await api.get<PageList>(listPath("&status=published", cursor));
+    const home = list.items.find((page) => page.isHome);
+    if (home) return { title: home.translations[0]?.title ?? "" };
+    cursor = list.nextCursor;
+  } while (cursor);
+  return null;
+}
+
+/** Makes a live page the home page; the one before it stays live at its own address. */
+export const makeHomePage = (api: Api, id: string) => api.post<void>(`pages/${encodeURIComponent(id)}/home`);
 
 export const readPage = (api: Api, id: string) => api.get<Page>(`pages/${encodeURIComponent(id)}`);
 

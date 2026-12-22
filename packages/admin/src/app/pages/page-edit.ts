@@ -4,6 +4,7 @@ import type { Page } from "@pagewell/schemas";
 import { Api, errorMessage } from "../core/api";
 import { localeName } from "../core/locale-name";
 import { PreviewLinks } from "../preview-links/preview-links";
+import { HomeChoice } from "./home-choice";
 import { type PageWords, pageChanges, wordsOf } from "./page-changes";
 import { applyPreview, changeSite, pageKey, previewState, readPage, readPagePart } from "./pages.api";
 
@@ -16,7 +17,7 @@ type Field = "title" | "slug" | "seoDescription";
  */
 @Component({
   selector: "pw-page-edit",
-  imports: [RouterLink, PreviewLinks],
+  imports: [RouterLink, PreviewLinks, HomeChoice],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
     fieldset {
@@ -56,6 +57,7 @@ type Field = "title" | "slug" | "seoDescription";
           }
         </div>
       </form>
+      @if (live(); as page) { <pw-home-choice [page]="page" [waiting]="step() !== null" [canApply]="canApply()" (chosen)="readRev()" /> }
     } @else if (!error()) {
       <p class="muted">Loading…</p>
     }
@@ -69,6 +71,7 @@ export class PageEdit implements OnInit {
   protected readonly words = signal<PageWords[] | null>(null);
   /** The page when it is not live: the site preview changes live pages only. */
   protected readonly draft = signal<Page | null>(null);
+  protected readonly live = signal<Page | null>(null);
   protected readonly canApply = signal(false);
   /** The newest step of the preview this person saw; "Make changes live" applies up to it. */
   protected readonly step = signal<string | null>(null);
@@ -109,7 +112,17 @@ export class PageEdit implements OnInit {
       await applyPreview(this.api, step);
       this.step.set(null);
       this.notice.set("The changes are live.");
+      await this.readRev();
     }, "Could not make the changes live.");
+  }
+
+  /** The live page changed by this person's own hand: the next save starts from it. */
+  protected async readRev(): Promise<void> {
+    try {
+      this.seen = { [pageKey(this.id())]: (await readPagePart(this.api, this.id())).rev };
+    } catch {
+      this.error.set("Reload this screen before you change the page again.");
+    }
   }
 
   private async load(): Promise<void> {
@@ -120,6 +133,7 @@ export class PageEdit implements OnInit {
       this.seen = { [pageKey(this.id())]: part.rev };
       this.saved = part.data.translations.map(wordsOf);
       this.words.set(this.saved);
+      this.live.set(page);
       this.canApply.set(preview.canApply);
       this.step.set(part.changed ? preview.newestStep : null);
     } catch (err) {

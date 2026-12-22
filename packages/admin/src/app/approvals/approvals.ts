@@ -3,6 +3,8 @@ import { RouterLink } from "@angular/router";
 import type { ApprovalItem } from "@pagewell/schemas";
 import { listApps } from "../apps/apps.api";
 import { Api, ApiError, errorMessage } from "../core/api";
+import { HomeNote } from "../pages/home-note";
+import { type HomePage, makeHomePage, readHomePage } from "../pages/pages.api";
 import { postFieldsApps } from "../posts/post-fields.api";
 import { ApprovalChanges } from "./approval-changes";
 import { approveRequest, canAnswer, listApprovals, sendBackRequest } from "./approvals.api";
@@ -18,7 +20,7 @@ const KIND: Record<ApprovalItem["type"], string> = {
 /** Everything that waits for this person: approve makes it live, send back returns it with a reason. */
 @Component({
   selector: "pw-approvals",
-  imports: [ApprovalChanges, PagePreview, RouterLink],
+  imports: [ApprovalChanges, HomeNote, PagePreview, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
     ul {
@@ -50,6 +52,10 @@ const KIND: Record<ApprovalItem["type"], string> = {
             @if (item.type === "page" && item.id && changes.version(); as version) {
               <pw-page-preview [id]="item.id" [version]="version" />
             }
+            @if (item.makeHome) {
+              <label class="field"><input type="checkbox" checked (change)="chooseHome(item, $any($event.target).checked)" /> Make this the home page</label>
+              <pw-home-note [home]="home()" />
+            }
             <label class="field">Reason, if you send it back
               <input name="note" (input)="notes.set(item.id, value($event))" />
             </label>
@@ -78,6 +84,9 @@ export class Approvals {
   protected readonly notice = signal("");
   protected readonly error = signal("");
   protected readonly notes = new Map<string | null, string>();
+  /** The pages asked to become the home page that this person unticked. */
+  private readonly notHome = new Set<string | null>();
+  protected readonly home = signal<HomePage | null | undefined>(undefined);
   /** Some app that is on adds fields to posts: each post links to its form. */
   protected readonly postFields = signal(false);
 
@@ -93,8 +102,14 @@ export class Approvals {
     return (event.target as HTMLInputElement).value;
   }
 
+  protected chooseHome(item: ApprovalItem, on: boolean): void {
+    if (on) this.notHome.delete(item.id);
+    else this.notHome.add(item.id);
+  }
+
   protected approve(item: ApprovalItem, version: string): Promise<void> {
-    return this.answer(item, approveRequest(item, version), `Approved: ${item.title}`);
+    const makeHome = item.makeHome === true && !this.notHome.has(item.id);
+    return this.answer(item, approveRequest(item, version), `Approved: ${item.title}`, makeHome);
   }
 
   protected sendBack(item: ApprovalItem): Promise<void> {
@@ -106,14 +121,20 @@ export class Approvals {
     return this.answer(item, sendBackRequest(item, note), `Sent back: ${item.title}`);
   }
 
-  private async answer(item: ApprovalItem, request: { path: string; body: unknown }, done: string) {
+  private async answer(
+    item: ApprovalItem,
+    request: { path: string; body: unknown },
+    done: string,
+    makeHome = false,
+  ) {
     this.busy.set(true);
     this.notice.set("");
     this.error.set("");
     try {
       await this.api.post(request.path, request.body);
       this.items.update((all) => all?.filter((i) => i !== item) ?? null);
-      this.notice.set(done);
+      const isHome = makeHome && (await this.makeHome(item));
+      this.notice.set(isHome ? `${done}. It is the home page now.` : done);
     } catch (err) {
       this.error.set(errorMessage(err, "Could not save your answer."));
       // Changed or answered meanwhile: show how it waits now.
@@ -123,18 +144,41 @@ export class Approvals {
     }
   }
 
+  /** Only a live page can be the home page, so this follows the approval, which stays when this fails. */
+  private async makeHome(item: ApprovalItem): Promise<boolean> {
+    try {
+      await makeHomePage(this.api, item.id ?? "");
+      this.home.set({ title: item.title });
+      return true;
+    } catch {
+      this.error.set("The page is live, but it is not the home page yet. Open it under Pages to choose it.");
+      return false;
+    }
+  }
+
   /** New cards, so what changed must be read again before Approve. */
   private reload(): Promise<void> {
     this.items.set(null);
     this.notes.clear();
+    this.notHome.clear();
     return this.load();
   }
 
   private async load(): Promise<void> {
     try {
-      this.items.set((await listApprovals(this.api)).items);
+      const { items } = await listApprovals(this.api);
+      this.items.set(items);
+      if (items.some((item) => item.makeHome)) this.loadHome();
     } catch (err) {
       this.error.set(errorMessage(err, "Could not load what waits for you."));
     }
+  }
+
+  /** Without its title the note still says what happens to the present home page. */
+  private loadHome(): void {
+    readHomePage(this.api).then(
+      (home) => this.home.set(home),
+      () => this.home.set(undefined),
+    );
   }
 }

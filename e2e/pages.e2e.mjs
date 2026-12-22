@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
+import { userRoles } from "../packages/core/dist/db/index.js";
 import { createDeps, proposePostChange, updatePage } from "../packages/core/dist/index.js";
 import { startSite } from "./site.mjs";
 
@@ -42,6 +43,13 @@ test("the pages list opens a page; a saved edit stays a draft until it is made l
   const applied = await env.api("GET", `pages/${id}`);
   const titles = Object.fromEntries(applied.translations.map((t) => [t.locale, t.title]));
   assert.deepEqual(titles, { en: "Our story", fa: "داستان ما" });
+
+  await english.getByLabel("Title").fill("Our long story");
+  await page.getByRole("button", { name: "Save draft" }).click();
+  await page.getByText("Saved as a draft.").waitFor();
+  assert.equal(await page.getByRole("button", { name: "Make this the home page" }).isDisabled(), true);
+  await page.getByRole("button", { name: "Make changes live" }).click();
+  await page.getByText("The changes are live.").waitFor();
 });
 
 test("approving a waiting page makes it live", async () => {
@@ -56,6 +64,96 @@ test("approving a waiting page makes it live", async () => {
   await page.getByText("Approved: Page team").waitFor();
   assert.equal(await card.count(), 0);
   assert.equal((await env.api("GET", `pages/${id}`)).status, "published");
+});
+
+const homeTitle = async () => {
+  const { items } = await env.api("GET", "pages?status=published");
+  return items.find((p) => p.isHome)?.translations[0].title;
+};
+
+test("a live page becomes the home page, and the screen names the page it replaces", async () => {
+  const { page } = env;
+  const welcome = await makePage("welcome", "published");
+  await env.api("POST", `pages/${welcome}/home`);
+  const id = await makePage("shop", "published");
+  await page.goto(`${env.origin}/admin/pages/${id}`);
+  await page.getByText("The home page is now “Page welcome”.").waitFor();
+  await page.getByRole("button", { name: "Make this the home page" }).click();
+  await page.getByText("This is the home page").waitFor();
+  assert.equal(await homeTitle(), "Page shop");
+  assert.equal((await env.api("GET", `pages/${welcome}`)).status, "published");
+
+  await page.getByRole("group", { name: "English" }).getByLabel("Title").fill("Our shop");
+  await page.getByRole("button", { name: "Save draft" }).click();
+  await page.getByText("Saved as a draft.").waitFor();
+  await page.getByRole("link", { name: "← Pages" }).click();
+  await page.getByRole("row", { name: "Page shop Live, home page" }).waitFor();
+});
+
+/** Gives the signed-in person another role, as the server sees it. */
+const setRole = (roleId) => createDeps(env.site.platform, "e2e").db.update(userRoles).set({ roleId });
+
+test("an editor reads why a page with waiting changes cannot become the home page, and what to do", async () => {
+  const { page } = env;
+  const id = await makePage("news", "published");
+  const makeHome = page.getByRole("button", { name: "Make this the home page" });
+  await setRole("editor");
+  try {
+    await page.goto(`${env.origin}/admin/pages/${id}`);
+    await page.getByRole("group", { name: "English" }).getByLabel("Title").fill("Newer");
+    await page.getByRole("button", { name: "Save draft" }).click();
+    await page.getByText("An owner or admin can make them live").waitFor();
+    assert.equal(await makeHome.isDisabled(), true);
+    assert.equal(await page.getByRole("button", { name: "Make changes live" }).count(), 0);
+
+    await page.goto(`${env.origin}/admin/edit`);
+    const change = page.getByRole("listitem", { name: "Newer" });
+    await change.getByRole("button", { name: "Throw away" }).click();
+    await change.waitFor({ state: "detached" });
+    await page.goto(`${env.origin}/admin/pages/${id}`);
+    await makeHome.click();
+    await page.getByText("This is the home page").waitFor();
+  } finally {
+    await setRole("owner");
+  }
+});
+
+/** The card of a page the AI sent with the wish to make it the home page, its changes read. */
+async function askedForHome(slug) {
+  const id = await makePage(slug, "draft");
+  await env.api("POST", `pages/${id}/transition`, { to: "in_review", note: "New front", makeHome: true });
+  await env.page.goto(`${env.origin}/admin/approvals`);
+  const card = env.page.getByRole("listitem", { name: `Page ${slug}` });
+  await card.getByRole("button", { name: "See what changes" }).click();
+  await card.getByText("The home page is now").waitFor();
+  return card;
+}
+const homeTick = (card) => card.getByRole("checkbox", { name: "Make this the home page" });
+
+test("approving with the tick makes the page the home page", async () => {
+  const card = await askedForHome("front");
+  assert.equal(await homeTick(card).isChecked(), true);
+  await card.getByRole("button", { name: "Approve" }).click();
+  await env.page.getByText("Approved: Page front. It is the home page now.").waitFor();
+  assert.equal(await homeTitle(), "Page front");
+});
+
+test("the owner unticks the home page, and the page only goes live", async () => {
+  const card = await askedForHome("other");
+  await homeTick(card).uncheck();
+  await card.getByRole("button", { name: "Approve" }).click();
+  await env.page.getByText("Approved: Page other").waitFor();
+  assert.equal(await homeTitle(), "Page front");
+});
+
+test("a page that went live but did not become the home page says so", async () => {
+  const { page } = env;
+  const card = await askedForHome("almost");
+  await page.route("**/pages/*/home", (route) => route.fulfill({ status: 500, json: {} }));
+  await card.getByRole("button", { name: "Approve" }).click();
+  await page.getByText("The page is live, but it is not the home page yet.").waitFor();
+  assert.equal(await homeTitle(), "Page front");
+  await page.unroute("**/pages/*/home");
 });
 
 test("the owner sees a waiting page as visitors will, and never a version other than the one to approve", async () => {
