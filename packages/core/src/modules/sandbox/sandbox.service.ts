@@ -51,7 +51,7 @@ const changed = () => new AppError("conflict", "The site changed meanwhile: relo
 
 function requireOwner(actor: Actor): void {
   requireHumanPermission(actor, "settings:manage");
-  if (actor.role !== "owner") throw new AppError("forbidden", "Only the site owner can use the sandbox");
+  if (actor.role !== "owner") throw new AppError("forbidden", "Only the site owner can use the sample site");
 }
 
 export async function getSandbox(deps: Deps, actor: Actor): Promise<SandboxView> {
@@ -73,9 +73,9 @@ export async function startSandbox(
   plugins: PluginSamples = NO_PLUGIN_SAMPLES,
 ) {
   requireOwner(actor);
-  if (await findSandbox(deps.db)) throw new AppError("conflict", "The sandbox is already on");
+  if (await findSandbox(deps.db)) throw new AppError("conflict", "A sample site is already on");
   if (await siteHasContent(deps.db)) {
-    throw new AppError("conflict", "The sandbox is only for a site with no content yet");
+    throw new AppError("conflict", "A sample site is only for a site with no content yet");
   }
   const prepared = await prepare(deps, actor, preset, source, plugins);
   await putAndBatch(deps, prepared, (load) => startBatch(deps.db, load, audit(deps, actor, "start", preset)));
@@ -103,7 +103,7 @@ export async function switchSandbox(
 ) {
   requireOwner(actor);
   const state = await findSandbox(deps.db);
-  if (!state) throw new AppError("conflict", "The sandbox is off");
+  if (!state) throw new AppError("conflict", "No sample site is on");
   const prepared = await prepare(deps, actor, preset, source, plugins);
   const old = await sampleMediaKeys(deps.db, state.media);
   await putAndBatch(deps, prepared, (load) =>
@@ -118,7 +118,7 @@ export async function switchSandbox(
 export async function stopSandbox(deps: Deps, actor: Actor): Promise<SandboxView> {
   requireOwner(actor);
   const state = await findSandbox(deps.db);
-  if (!state) throw new AppError("conflict", "The sandbox is off");
+  if (!state) throw new AppError("conflict", "No sample site is on");
   const old = await sampleMediaKeys(deps.db, state.media);
   if (!(await stopBatch(deps.db, audit(deps, actor, "stop", state.preset)))) throw changed();
   await deleteFiles(deps, old);

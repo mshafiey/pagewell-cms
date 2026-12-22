@@ -8,6 +8,9 @@ import { findSandbox } from "./sandbox.repo.js";
  */
 export const assertNoSandbox: ContentGuard = async (deps) => {
   if (await findSandbox(deps.db)) {
-    throw new AppError("conflict", "Turn off the sandbox to start your real site");
+    throw new AppError(
+      "conflict",
+      "The sample site is on. The owner stops it on Home in the admin panel first",
+    );
   }
 };

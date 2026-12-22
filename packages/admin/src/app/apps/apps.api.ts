@@ -21,6 +21,8 @@ const base = (plugin: string, screen: string) => `plugins/${enc(plugin)}/screens
 export const listApps = async (api: Api): Promise<PluginInfo[]> =>
   (await api.get<{ items: PluginInfo[] }>("plugins")).items;
 
+export const turnApp = (api: Api, id: string, on: boolean) => api.put<void>(`plugins/${enc(id)}`, { on });
+
 export const screenLinks = (apps: PluginInfo[]): ScreenLink[] =>
   apps.flatMap((p) => p.screens.map((screen) => ({ plugin: p.id, screen })));
 

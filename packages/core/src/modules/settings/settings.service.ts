@@ -13,7 +13,12 @@ import { isPluginOn, mayHavePlugin } from "../../plugins/state.js";
 import { insertAuditRow } from "../audit/audit.repo.js";
 import { auditRow } from "../audit/audit.service.js";
 import { emitSiteChanged, requireHumanPermission } from "../site-changed.js";
-import { loadStoredSettings, onlyAllowedPlugins, type SettingsSnapshot } from "./settings.load.js";
+import {
+  loadAllStoredSettings,
+  loadStoredSettings,
+  onlyAllowedPlugins,
+  type SettingsSnapshot,
+} from "./settings.load.js";
 import { upsertSettingsStatement } from "./settings.repo.js";
 
 /** Cache key. The value is a `SettingsSnapshot`; `version` changes with every saved change. */
@@ -63,6 +68,12 @@ function requireRights(actor: Actor, keys: readonly string[]): void {
   if (keys.includes("plugins")) requireHumanPermission(actor, "plugins:manage");
 }
 
+/** The stored states of the plugins the operator took away: a caller never sees them, so a save keeps them. */
+function hiddenPlugins(deps: SecretFreeDeps, stored: PluginState): PluginState {
+  const hidden = Object.entries(stored).filter(([id]) => !mayHavePlugin(deps.config.allowedPlugins, id));
+  return Object.fromEntries(hidden);
+}
+
 /** Turning a plugin on needs the operator's yes. Turning it off, or leaving it, always works. */
 function refusePluginsNotAllowed(deps: SecretFreeDeps, before: PluginState, after: PluginState): void {
   for (const id of Object.keys(after)) {
@@ -102,7 +113,8 @@ export async function updateSettings(
   const parsedInput = UpdateSettingsInputSchema.safeParse(input);
   if (!parsedInput.success) throw invalid(parsedInput.error.issues);
   const requested = Object.entries(parsedInput.data).filter(([, v]) => v !== undefined);
-  const current = await loadStoredSettings(deps);
+  const stored = await loadAllStoredSettings(deps);
+  const current = { ...stored, settings: onlyAllowedPlugins(stored.settings, deps.config.allowedPlugins) };
   const changed = requested.filter(
     ([k, v]) => JSON.stringify(v) !== JSON.stringify(current.settings[k as keyof Settings]),
   );
@@ -110,7 +122,11 @@ export async function updateSettings(
   const { plugins } = parsedInput.data;
   if (plugins) refusePluginsNotAllowed(deps, current.settings.plugins, plugins);
 
-  const merged = SettingsSchema.safeParse({ ...current.settings, ...Object.fromEntries(changed) });
+  const merged = SettingsSchema.safeParse({
+    ...stored.settings,
+    ...Object.fromEntries(changed),
+    ...(plugins && { plugins: { ...hiddenPlugins(deps, stored.settings.plugins), ...plugins } }),
+  });
   if (!merged.success) throw invalid(merged.error.issues);
   const next = merged.data;
   const now = deps.clock.now();
@@ -128,4 +144,24 @@ export async function updateSettings(
   await cacheSettings(deps, snapshot);
   await emitSiteChanged(deps, "settings", actor);
   return snapshot;
+}
+
+/**
+ * Turns one plugin on or off, from the stored list, so an old cache never undoes a change of another
+ * plugin. Already so (also `trial` or `licensed` for on): the state stays and only the cache is renewed.
+ */
+export async function setPluginOn(
+  deps: SecretFreeDeps,
+  actor: Actor,
+  id: string,
+  on: boolean,
+): Promise<SettingsSnapshot> {
+  requireRights(actor, ["plugins"]);
+  const current = await loadStoredSettings(deps);
+  const { plugins } = current.settings;
+  if (isPluginOn(plugins, id) === on) {
+    await cacheSettings(deps, current);
+    return current;
+  }
+  return updateSettings(deps, actor, { plugins: { ...plugins, [id]: on ? "on" : "off" } });
 }

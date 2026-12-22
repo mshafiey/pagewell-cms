@@ -1,7 +1,7 @@
 import type { Item } from "@pagewell/schemas";
 import { describe, expect, it } from "vitest";
 import { Api } from "../core/api";
-import { publishScreenItem } from "./apps.api";
+import { publishScreenItem, turnApp } from "./apps.api";
 
 describe("an item of an app's screen", () => {
   it("is made live as the version on the screen", async () => {
@@ -14,5 +14,17 @@ describe("an item of an app's screen", () => {
     await publishScreenItem(api, "faq", "questions", item);
     const path = "/api/admin/plugins/faq/screens/questions/items/01J00000000000000000000001/publish";
     expect(calls).toEqual([["POST", path, { baseRevision: item.updatedAt }]]);
+  });
+});
+
+describe("turning an app on or off", () => {
+  it("sends only that app's switch, never the list of all apps", async () => {
+    const calls: unknown[] = [];
+    const api = new Api(async (path, init) => {
+      calls.push([init.method, path, init.body]);
+      return new Response(null, { status: 204 });
+    });
+    await turnApp(api, "notes", false);
+    expect(calls).toEqual([["PUT", "/api/admin/plugins/notes", '{"on":false}']]);
   });
 });

@@ -155,6 +155,9 @@ export const PluginInfoSchema = z.object({
     .nullable(),
 });
 
+/** Body of `PUT /api/admin/plugins/<id>`. */
+export const PluginSwitchSchema = z.strictObject({ on: z.boolean() });
+
 /** `/api/admin/posts/<id>/plugin-fields/<plugin>`. */
 export const PostPluginFieldsParamSchema = z.object({ id: IdSchema, plugin: PluginIdSchema });
 /** The body of that `PUT`: an object; the plugin's own schema checks what is in it. */

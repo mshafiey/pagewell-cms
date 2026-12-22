@@ -9,12 +9,21 @@ import { loadSettingRows } from "./settings.repo.js";
 /** `version`: the time of the last change, or `default` on a site that never saved settings. */
 export type SettingsSnapshot = { version: string; settings: Settings };
 
-/**
- * Straight from the database: the defaults with the stored rows on top. One query. A stored
- * value that no longer fits the schema is a server fault, not the visitor's.
- */
+/** Straight from the database, as `loadAllStoredSettings`, with only the plugins the operator allows. */
 export async function loadStoredSettings(
   deps: Pick<SecretFreeDeps, "db" | "log" | "config">,
+): Promise<SettingsSnapshot> {
+  const { version, settings } = await loadAllStoredSettings(deps);
+  return { version, settings: onlyAllowedPlugins(settings, deps.config.allowedPlugins) };
+}
+
+/**
+ * The defaults with the stored rows on top, also the plugins the operator took away: only for a save
+ * that must keep them. One query. A stored value that no longer fits the schema is a server fault, not
+ * the visitor's.
+ */
+export async function loadAllStoredSettings(
+  deps: Pick<SecretFreeDeps, "db" | "log">,
 ): Promise<SettingsSnapshot> {
   const rows = await loadSettingRows(deps.db);
   const merged = { ...DEFAULT_SETTINGS, ...Object.fromEntries(rows.map((r) => [r.key, r.value])) };
@@ -27,10 +36,7 @@ export async function loadStoredSettings(
     .map((r) => r.updatedAt)
     .sort()
     .at(-1);
-  return {
-    version: version ?? "default",
-    settings: onlyAllowedPlugins(parsed.data, deps.config.allowedPlugins),
-  };
+  return { version: version ?? "default", settings: parsed.data };
 }
 
 /**

@@ -135,3 +135,46 @@ describe("plugin settings in the server", () => {
     expect((await s.call("PUT", PATH, { headers, body: { label: "ai" } })).status).toBe(401);
   });
 });
+
+describe("turning a plugin on or off", () => {
+  const status = async (s: Awaited<ReturnType<typeof site>>) =>
+    ((await (await s.call("GET", "/api/admin/plugins", { cookie: s.cookie })).json()) as PluginList).items[0];
+  type PluginList = { items: { status: string }[] };
+  const PLUGIN = "/api/admin/plugins/demo";
+
+  it("works for the owner, for this one plugin", async () => {
+    const s = await site();
+    expect((await s.call("PUT", PLUGIN, { cookie: s.cookie, body: { on: true } })).status).toBe(204);
+    expect(await status(s)).toMatchObject({ status: "on" });
+    expect((await s.call("PUT", PLUGIN, { cookie: s.cookie, body: { on: false } })).status).toBe(204);
+    expect(await status(s)).toMatchObject({ status: "off" });
+  });
+
+  it("refuses an editor, a request without a session, a wrong body and an unknown plugin", async () => {
+    const s = await site();
+    const body = { on: true };
+    expect((await s.call("PUT", PLUGIN, { cookie: await editorCookie(s), body })).status).toBe(403);
+    expect((await s.call("PUT", PLUGIN, { body })).status).toBe(401);
+    expect((await s.call("PUT", PLUGIN, { cookie: s.cookie, body: { on: "yes" } })).status).toBe(400);
+    expect((await s.call("PUT", "/api/admin/plugins/other", { cookie: s.cookie, body })).status).toBe(404);
+    expect(await status(s)).toMatchObject({ status: "off" });
+  });
+
+  it("never meets a plugin's own route, also one that takes any path", async () => {
+    const own = definePlugin({
+      ...{ id: "own", version: "1.0.0", requires: "^0.1.0", plan: "free" },
+      about: { name: "Own", what: "A demo app.", adds: "a route.", icon: "grid" },
+      permissions: [{ permission: "own:edit", roles: ["owner"] }],
+      setup(ctx) {
+        const handler = async ({ params }: { params: Record<string, string> }) => params;
+        ctx.routes.admin({ method: "PUT", path: "/:any", permission: "own:edit", handler });
+      },
+    });
+    const platform = await createTestPlatform();
+    const call = clientFor(createServer({ plugins: createPluginRegistry([own]) }), platform);
+    const { cookie } = await setUpOwner(call, platform);
+    expect((await call("PUT", "/api/admin/plugins/own", { cookie, body: { on: true } })).status).toBe(204);
+    const answer = await call("PUT", "/api/admin/plugins/own/status", { cookie, body: { on: false } });
+    expect(await answer.json()).toEqual({ any: "status" });
+  });
+});
