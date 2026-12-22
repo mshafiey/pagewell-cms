@@ -1,67 +1,33 @@
 import { type Item, ItemDraftInputSchema, type Locale } from "@pagewell/schemas";
-import { and, desc, eq, isNotNull, isNull, ne, sql } from "drizzle-orm";
+import { and, desc, eq, isNull, ne } from "drizzle-orm";
 import type { Actor } from "../../actor.js";
-import { type BatchStatement, batchGuardWith, runGuarded } from "../../db/db.js";
 import { items } from "../../db/schema/index.js";
 import type { SecretFreeDeps } from "../../deps.js";
 import { AppError } from "../../errors.js";
 import { requirePermission } from "../../permissions/permissions.js";
 import type { ContentType } from "../../plugins/contract.js";
 import { parseOrThrow } from "../../plugins/parse.js";
-import { recordAudit } from "../audit/audit.service.js";
 import { assertMayAddContent } from "../content-guard.js";
 import { assertMediaExist, mediaRefs, newRefs } from "../media/media.refs.js";
+import { revisionStatements } from "../posts/revisions.repo.js";
 import { deleteLinksOf } from "../preview-links/preview-links.repo.js";
 import { assertBaseRevision, LOOK_AGAIN, readAgain } from "../revision-check.js";
 import { emitLive, emitSiteChanged } from "../site-changed.js";
-import { assertMayGoLive, assertServerFields, draftToSave } from "./items.rules.js";
+import {
+  changed,
+  type Data,
+  findRow,
+  findUsable,
+  notFound,
+  type Row,
+  toItem,
+  updateSeen,
+} from "./items.rows.js";
+import { assertMayGoLive, assertServerFields, draftToSave, sameJson } from "./items.rules.js";
 import { indexItem } from "./items.search.js";
-
-declare module "../../hooks.js" {
-  interface HookEvents {
-    /**
-     * An item's draft was saved, it went live or left the live site, or a person moved it to the trash, put
-     * it back or deleted it for good. Not when the weekly job deletes what sat in the trash.
-     */
-    "item:afterChange": { type: string; id: string; by: string };
-  }
-}
 
 /** The most items one admin list returns. */
 export const ITEMS_LIST_MAX = 100;
-
-type Row = typeof items.$inferSelect;
-type Data = Record<string, unknown>;
-
-const notFound = (type: ContentType) => new AppError("not_found", `${type.label}: item not found`);
-
-const same = (a: Data, b: Data) => JSON.stringify(a) === JSON.stringify(b);
-
-/** Writes answer with the row they wrote, not a new read: its `updatedAt` names the caller's own version. */
-export function toItem(row: Omit<Row, "createdBy" | "createdAt" | "updatedBy" | "trashedAt">): Item {
-  const status = row.published === null ? "draft" : same(row.draft, row.published) ? "published" : "changed";
-  const { id, type, slug, publishedAt, updatedAt } = row;
-  return { id, type, locale: row.locale as Locale, slug, data: row.draft, status, publishedAt, updatedAt };
-}
-
-/** The item, in the trash or not. */
-export async function findRow(deps: SecretFreeDeps, type: ContentType, id: string): Promise<Row> {
-  const [row] = await deps.db
-    .select()
-    .from(items)
-    .where(and(eq(items.id, id), eq(items.type, type.id)))
-    .limit(1);
-  if (!row) throw notFound(type);
-  return row;
-}
-
-/** An item somebody may change now: not in the trash. */
-async function findUsable(deps: SecretFreeDeps, type: ContentType, id: string): Promise<Row> {
-  const row = await findRow(deps, type, id);
-  if (row.trashedAt)
-    throw new AppError("conflict", "This item is in the trash: a person must put it back first");
-  return row;
-}
 
 async function assertSlugFree(
   deps: SecretFreeDeps,
@@ -82,40 +48,6 @@ async function assertSlugFree(
   if (taken) throw new AppError("conflict", "This slug is already used", { slug: ["Already used"] });
 }
 
-/** The audit row and the hook of a change. */
-export async function changed(
-  deps: SecretFreeDeps,
-  actor: Actor,
-  type: ContentType,
-  id: string,
-  action: string,
-) {
-  await recordAudit(deps, actor, { action: `item.${action}`, targetType: type.id, targetId: id });
-  await deps.hooks.emit("item:afterChange", { type: type.id, id, by: actor.userId });
-}
-
-/** Changes the version of the item the service read (`seen`) only, else a conflict and nothing is written. */
-export async function updateSeen(
-  deps: SecretFreeDeps,
-  seen: Row,
-  set: Partial<Row>,
-  also: readonly BatchStatement[] = [],
-) {
-  const version = and(
-    eq(items.id, seen.id),
-    eq(items.updatedAt, seen.updatedAt),
-    // Two changes in one millisecond have the same time, so also: as live and as trashed as it was seen.
-    seen.published ? isNotNull(items.published) : isNull(items.published),
-    seen.trashedAt ? isNotNull(items.trashedAt) : isNull(items.trashedAt),
-  );
-  const ok = await runGuarded(deps.db, [
-    batchGuardWith(deps.db, sql`EXISTS (SELECT 1 FROM ${items} WHERE ${version})`),
-    deps.db.update(items).set(set).where(eq(items.id, seen.id)),
-    ...also,
-  ]);
-  if (!ok) throw new AppError("conflict", "This item was changed meanwhile, reload and retry");
-}
-
 /** Slug and locale are the live address, not part of the draft: they stay while the item is live. */
 function keepLiveAddress(row: Row, locale: string, slug: string) {
   if (row.published !== null && (row.locale !== locale || row.slug !== slug)) {
@@ -124,10 +56,11 @@ function keepLiveAddress(row: Row, locale: string, slug: string) {
 }
 
 /**
- * Creates an item (no `id`) or saves a new draft of one. Drafts only: the live copy never changes
- * here, so the AI may call it when the type's `edit` permission allows (ADR 0007). `baseRevision` = the
- * `updatedAt` the caller read: changed since → conflict, nothing saved (ADR 0072). The type's `serverFields`
- * in `input` are ignored; plugin code writes them with `server`, never for the AI (ADR 0080).
+ * Creates an item (no `id`) or saves a new draft of one, keeping the draft before as a version. Drafts
+ * only: the live copy never changes here, so the AI may call it when the type's `edit` permission allows
+ * (ADR 0007). `baseRevision` = the `updatedAt` the caller read: changed since → conflict, nothing saved
+ * (ADR 0072). The type's `serverFields` in `input` are ignored; plugin code writes them with `server`,
+ * never for the AI (ADR 0080).
  */
 export async function saveItemDraft<T>(
   deps: SecretFreeDeps,
@@ -139,23 +72,51 @@ export async function saveItemDraft<T>(
   requirePermission(actor, type.edit);
   if (server) assertServerFields(actor, type, server);
   const { id, locale, slug, data, baseRevision } = parseOrThrow(ItemDraftInputSchema, input, "Invalid item");
+  const before = id ? await findUsable(deps, type, id) : undefined;
+  if (before) assertBaseRevision(before.updatedAt, baseRevision, readAgain("item"));
+  else await assertMayAddContent(deps);
+  const draft = await draftToSave(type, data, before?.draft, server);
+  const action = before ? "save_draft" : "create";
+  return writeDraft(deps, actor, type, before, { locale, slug, draft }, { action });
+}
+
+type Next = { locale: string; slug: string; draft: Data };
+
+/**
+ * The statements that keep the draft a save replaces as an older version (ADR 0079). None when the save
+ * changes nothing, server-only fields included: a sync that saves the same data again must not push out
+ * the real versions.
+ */
+function keepVersion(deps: SecretFreeDeps, actor: Actor, before: Row, next: Next, createdAt: string) {
+  const { locale, slug, draft } = before;
+  if (locale === next.locale && slug === next.slug && sameJson(draft, next.draft)) return [];
+  const viaAi = actor.type === "ai";
+  const version = { id: deps.ids.newId(), authorId: actor.userId, viaAi, createdAt };
+  return revisionStatements(deps.db, "item", toItem(before), version);
+}
+
+/** Writes a checked draft, new or over the version `before`: the save of a draft and of an older version. */
+export async function writeDraft(
+  deps: SecretFreeDeps,
+  actor: Actor,
+  type: ContentType,
+  before: Row | undefined,
+  next: Next,
+  audit: { action: string; meta?: Data },
+): Promise<Item> {
+  const { locale, slug, draft } = next;
   const now = deps.clock.now();
   const by = actor.userId;
-  const itemId = id ?? deps.ids.newId();
-  const before = id ? await findUsable(deps, type, id) : undefined;
-  if (before) {
-    assertBaseRevision(before.updatedAt, baseRevision, readAgain("item"));
-    keepLiveAddress(before, locale, slug);
-  } else await assertMayAddContent(deps);
-  const draft = await draftToSave(type, data, before?.draft, server);
+  const id = before?.id ?? deps.ids.newId();
+  if (before) keepLiveAddress(before, locale, slug);
   const photos = newRefs(mediaRefs(draft, "data"), mediaRefs(before?.draft, "data"));
   await assertMediaExist(deps.db, actor, photos);
-  await assertSlugFree(deps, type, locale, slug, itemId);
+  await assertSlugFree(deps, type, locale, slug, id);
   const set = { locale, slug, draft, updatedBy: by, updatedAt: now };
-  const made = { id: itemId, type: type.id, published: null, publishedAt: null };
-  if (before) await updateSeen(deps, before, set);
+  const made = { id, type: type.id, published: null, publishedAt: null };
+  if (before) await updateSeen(deps, before, set, keepVersion(deps, actor, before, next, now));
   else await deps.db.insert(items).values({ ...made, ...set, createdBy: by, createdAt: now });
-  await changed(deps, actor, type, itemId, id ? "save_draft" : "create");
+  await changed(deps, actor, type, id, audit.action, audit.meta);
   return toItem({ ...(before ?? made), ...set });
 }
 

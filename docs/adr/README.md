@@ -81,4 +81,5 @@ Each lasting design choice has one short record here (ADR 0001). Copy
 | [0076](0076-site-icon-and-own-files.md)                     | The site's icon and its own files                             | accepted |
 | [0077](0077-plugin-item-trash.md)                           | Trash for plugin items                                        | accepted |
 | [0078](0078-start-on-a-node-host.md)                        | Run a site on a Node host with `pagewell start`               | accepted |
+| [0079](0079-plugin-item-versions.md)                        | Older versions of plugin items                                | accepted |
 | [0080](0080-rules-of-a-content-type.md)                     | A content type gives its own publish and field rules          | accepted |

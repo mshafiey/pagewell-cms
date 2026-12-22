@@ -7,7 +7,8 @@ import { AppError } from "../../errors.js";
 import type { ContentType } from "../../plugins/contract.js";
 import { deleteLinksOf } from "../preview-links/preview-links.repo.js";
 import { deleteTrashed } from "../trash/trash.repo.js";
-import { changed, findRow, ITEMS_LIST_MAX, requirePublisher, toItem, updateSeen } from "./items.service.js";
+import { changed, findRow, toItem, updateSeen } from "./items.rows.js";
+import { ITEMS_LIST_MAX, requirePublisher } from "./items.service.js";
 
 // The trash for plugin items (ADR 0077): as for posts, only an item that is not live goes there, it keeps
 // its slug, and the weekly job deletes it after `TRASH_KEEP_DAYS`. People with the type's `publish`

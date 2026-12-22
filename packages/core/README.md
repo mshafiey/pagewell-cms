@@ -149,6 +149,7 @@ The plugin contract, version 2 (ADR 0029). Plugin authors import it through `@pa
 | `migratePlugins(db, registry)`                                                  | Applies the plugins' own migrations after core, each in its own scope; only `<prefix>_*` names                |
 | `saveItemDraft`, `publishItem`, `unpublishItem`, `getItem`, `listItems`         | The item store for content types: drafts for people and the AI, live by people, the type's rules (ADR 0080)   |
 | `trashItem`, `restoreItem`, `deleteItemForever`, `listTrashedItems`             | The trash of those items (ADR 0077), for people only                                                          |
+| `listItemRevisions`, `restoreItemRevision`                                      | Older versions of those items (ADR 0079): only people bring one back, as a draft                              |
 | `itemReader(db)`                                                                | Published copies of items for public routes, never drafts                                                     |
 | `attachPluginHooks`, `listPlugins`, `pluginTools`, `pluginGuides`, `matchRoute` | What the server uses to mount plugins                                                                         |
 | `CORE_VERSION`, `satisfiesCaret`                                                | The plugin API version a plugin's `requires` caret range is checked against                                   |

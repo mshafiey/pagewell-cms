@@ -113,12 +113,12 @@ export const pageTranslations = sqliteTable(
   ],
 );
 
-/** A full snapshot of a post or page before each save. */
+/** A full snapshot of a post, page or plugin item before each save. */
 export const revisions = sqliteTable(
   "revisions",
   {
     id: id(),
-    entityType: text("entity_type", { enum: ["post", "page"] }).notNull(),
+    entityType: text("entity_type", { enum: ["post", "page", "item"] }).notNull(),
     entityId: text("entity_id").notNull(),
     snapshot: json<unknown>("snapshot").notNull(),
     authorId: text("author_id").references(() => users.id),

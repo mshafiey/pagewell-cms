@@ -12,7 +12,7 @@ type Data = Record<string, unknown>;
 const isObject = (v: unknown): v is Data => typeof v === "object" && v !== null;
 
 /** Equal as stored JSON: the order of keys does not count, nor a key that is `undefined`. */
-function sameJson(a: unknown, b: unknown): boolean {
+export function sameJson(a: unknown, b: unknown): boolean {
   if (!isObject(a) || !isObject(b)) return a === b;
   if (Array.isArray(a) !== Array.isArray(b)) return false;
   return [...new Set([...Object.keys(a), ...Object.keys(b)])].every((key) => sameJson(a[key], b[key]));
@@ -43,16 +43,17 @@ async function keptFields(type: ContentType, stored: Data, sent: Data, invalid: 
 /**
  * The data a save stores, checked by the type's schema. Server-only fields never come from `data`: they stay as
  * `stored`, and `server` (from plugin code) is written over them. A stored one that the schema refuses or
- * changes now is dropped, so the item can still be saved; one in `server` is an error then.
+ * changes now is dropped, so the item can still be saved; one in `server` is an error then. `invalid`: the message when the
+ * schema refuses `data`.
  */
 export async function draftToSave(
   type: ContentType,
   data: Data,
   stored: Data = {},
   server: Data = {},
+  invalid = `Invalid ${type.label} item`,
 ): Promise<Data> {
   const names: readonly string[] = type.serverFields ?? [];
-  const invalid = `Invalid ${type.label} item`;
   const sent = only(data, (name) => !names.includes(name));
   const own = only(server, () => true);
   const before = only(stored, (name) => names.includes(name) && !Object.hasOwn(server, name));

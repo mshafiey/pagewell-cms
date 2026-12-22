@@ -27,6 +27,8 @@ describe("the example plugin", () => {
       "POST /screens/questions/items",
       "POST /screens/questions/items/:id/publish",
       "POST /screens/questions/items/:id/unpublish",
+      "GET /screens/questions/items/:id/revisions",
+      "POST /screens/questions/items/:id/revisions/:revisionId/restore",
       "GET /screens/questions/trash",
       "POST /screens/questions/items/:id/trash",
       "POST /screens/questions/items/:id/restore",

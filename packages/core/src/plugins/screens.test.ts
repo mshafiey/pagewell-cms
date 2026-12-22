@@ -47,6 +47,8 @@ describe("plugin schema screens", () => {
       "POST /screens/things/items screeny:edit_draft",
       "POST /screens/things/items/:id/publish screeny:publish",
       "POST /screens/things/items/:id/unpublish screeny:publish",
+      "GET /screens/things/items/:id/revisions screeny:edit_draft",
+      "POST /screens/things/items/:id/revisions/:revisionId/restore screeny:edit_draft",
       "GET /screens/things/trash screeny:publish",
       "POST /screens/things/items/:id/trash screeny:publish",
       "POST /screens/things/items/:id/restore screeny:publish",
@@ -99,6 +101,22 @@ describe("plugin schema screens", () => {
     await run("POST", "/items/:id/trash", { id });
     await run("DELETE", "/items/:id", { id });
     expect(await run("GET", "/trash")).toEqual({ items: [] });
+  });
+
+  it("list the older versions and bring one back over the draft the person saw", async () => {
+    const t = await createTestDeps();
+    await turnOn(t, "screeny");
+    const run = async (method: string, path: string, params = {}, body?: unknown) =>
+      (await call(method, `/screens/things/items${path}`, editor, body)).run(t.deps, params);
+    const body = { locale: "en", slug: "one", data: { title: "One" } };
+    const { id, updatedAt } = (await run("POST", "", {}, body)) as { id: string; updatedAt: string };
+    t.clock.advance(1000);
+    await run("POST", "", {}, { ...body, id, data: { title: "Two" } });
+    const [version] = (await run("GET", "/:id/revisions", { id })) as { id: string }[];
+    const back = (baseRevision?: string) =>
+      run("POST", "/:id/revisions/:revisionId/restore", { id, revisionId: version?.id }, { baseRevision });
+    await expect(back(updatedAt)).rejects.toMatchObject({ code: "conflict" });
+    expect(await back()).toMatchObject({ id, data: { title: "One" } });
   });
 
   it("publish only the version the person saw", async () => {

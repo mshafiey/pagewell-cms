@@ -1,6 +1,7 @@
 // `@pagewell/core/plugins`: the plugin contract (ADR 0029). What `@pagewell/plugin-sdk` re-exports for
 // plugin authors, plus what the server uses to mount plugins. Everything here is semver-covered.
 
+export { listItemRevisions, restoreItemRevision } from "../modules/items/items.history.js";
 export { ITEM_VIEW_READS } from "../modules/items/items.pages.js";
 export {
   type ItemFilter,
