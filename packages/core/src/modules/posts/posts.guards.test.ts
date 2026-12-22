@@ -1,10 +1,14 @@
 import type { CreatePostInput, Role } from "@pagewell/schemas";
+import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
 import type { Actor } from "../../actor.js";
 import { pages, pageTranslations } from "../../db/schema/index.js";
 import { aiDraftsOnly } from "../../permissions/permissions.js";
 import type { TestDeps } from "../../testing/index.js";
 import { contentTestDeps, OTHER, USER } from "../content.test-utils.js";
+import { updateWorkflow as movePage } from "../pages/pages.repo.js";
+import { createPage } from "../pages/pages.service.js";
+import { updateWorkflow as movePost } from "./posts.repo.js";
 import {
   createPost,
   listPostRevisions,
@@ -147,5 +151,29 @@ describe("shared URL space with pages", () => {
     await expect(createPost(t.deps, editor(), input("about", "Mine"))).rejects.toMatchObject({
       code: "conflict",
     });
+  });
+});
+
+describe("a state change", () => {
+  const next = {
+    status: "published" as const,
+    publishAt: null,
+    publishedAt: T0,
+    updatedAt: "2026-01-02T00:00:00.000Z",
+    reviewNote: null,
+  };
+
+  it("does not publish a post whose words were saved after the service read it", async () => {
+    const seen = await createPost(t.deps, editor(), input("late-words", "Old"));
+    t.clock.advance(1000);
+    await updatePost(t.deps, editor(), seen.id, input("late-words", "New"));
+    expect(await movePost(t.deps.db, seen, next)).toBe(false);
+  });
+
+  it("does not publish a page whose words were saved after the service read it", async () => {
+    const translations = [{ locale: "en" as const, title: "Old", slug: "late-page", blocks: [] }];
+    const seen = await createPage(t.deps, editor(), { translations });
+    await t.deps.db.update(pages).set({ updatedAt: "2026-01-01T12:00:00.000Z" }).where(eq(pages.id, seen.id));
+    expect(await movePage(t.deps.db, seen, next)).toBe(false);
   });
 });

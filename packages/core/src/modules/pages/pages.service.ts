@@ -162,7 +162,7 @@ export async function transitionPage(deps: Deps, actor: Actor, id: string, input
     updatedAt: now,
     reviewNote: nextReviewNote(actor, page.status, to, input.note, now, input.makeHome),
   };
-  if (!(await updateWorkflow(deps.db, id, page.status, next))) throw changedMeanwhile();
+  if (!(await updateWorkflow(deps.db, page, next))) throw changedMeanwhile();
   await syncNotes(deps, actor, { type: "page", id }, to, next.reviewNote);
   await recordAudit(deps, actor, {
     action: "page.transition",

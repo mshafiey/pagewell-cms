@@ -144,12 +144,20 @@ type Workflow = {
   reviewNote: ReviewNote | null;
 };
 
-/** Changes status only if it is still `from` (the status the rules read). False = changed meanwhile. */
-export async function updateWorkflow(db: Db, id: string, from: ContentStatus, to: Workflow) {
+/** Changes the status of the version the service read (`seen`) only. False = changed meanwhile, words too. */
+export async function updateWorkflow(db: Db, seen: Pick<Post, "id" | "status" | "updatedAt">, to: Workflow) {
   const rows = await db
     .update(posts)
     .set(to)
-    .where(and(eq(posts.id, id), eq(posts.type, "post"), eq(posts.status, from), isNull(posts.trashedAt)))
+    .where(
+      and(
+        eq(posts.id, seen.id),
+        eq(posts.type, "post"),
+        eq(posts.status, seen.status),
+        eq(posts.updatedAt, seen.updatedAt),
+        isNull(posts.trashedAt),
+      ),
+    )
     .returning({ id: posts.id });
   return rows.length > 0;
 }
