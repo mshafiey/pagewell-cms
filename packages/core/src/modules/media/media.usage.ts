@@ -24,7 +24,8 @@ const FRONT = "Front page";
 
 /**
  * Where each of these photos is used, for the photo picker and the delete confirm: posts, pages, lists and
- * plugin items (by their address) not in the trash, and the logo. Six queries, whatever the number of photos. The test preview counts too: a photo just chosen there is not "not used yet".
+ * plugin items (by their address) not in the trash, and the logo. Six queries, whatever the number of
+ * photos. The test preview counts too: a photo just chosen there is not "not used yet".
  */
 export async function getMediaUses(deps: Deps, actor: Actor, ids: string[]): Promise<MediaUses> {
   requirePermission(actor, "media:read");
