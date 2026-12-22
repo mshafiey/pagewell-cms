@@ -14,9 +14,10 @@ import { PreviewLinks } from "../preview-links/preview-links";
 import { PostCover } from "./post-cover";
 import { postFieldsApps } from "./post-fields.api";
 import { type PostWords, postWords, suggestedSlug, translationsOf } from "./post-form";
-import { type Move, mayChange, movesFor } from "./post-moves";
+import { type Move, mayChange, maySchedule, movesFor, scheduleAt } from "./post-moves";
 import { PostTopics } from "./post-topics";
 import { createPost, movePost, readPost, savePost } from "./posts.api";
+import { PublishLater } from "./publish-later";
 import { RichTextEditor } from "./rich-text-editor";
 import type { Topics } from "./topic-names";
 
@@ -30,7 +31,7 @@ type Field = "title" | "slug" | "summary" | "seoTitle" | "seoDescription";
  */
 @Component({
   selector: "pw-post-edit",
-  imports: [RouterLink, PostCover, PostTopics, RichTextEditor, PreviewLinks],
+  imports: [RouterLink, PostCover, PostTopics, PublishLater, RichTextEditor, PreviewLinks],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { "(window:beforeunload)": "unsaved() && $event.preventDefault()" },
   styles: `
@@ -51,7 +52,7 @@ type Field = "title" | "slug" | "summary" | "seoTitle" | "seoDescription";
     <h1>{{ post() ? "Edit post" : "New post" }}</h1>
     @if (words(); as words) {
       @if (post(); as saved) {
-        <p class="muted">State: {{ status[saved.status] }}</p>
+        <p class="muted">State: {{ status[saved.status] }}@if (saved.status === "scheduled" && saved.publishAt) {, goes live {{ when(saved.publishAt) }}}</p>
         @if (saved.reviewNote) { <p>Note: “{{ saved.reviewNote.text }}”</p> }
       }
       @if (!canChange()) {
@@ -89,6 +90,7 @@ type Field = "title" | "slug" | "summary" | "seoTitle" | "seoDescription";
             <button type="button" class="secondary" [disabled]="busy()" (click)="go(move)">{{ move.label }}</button>
           }
         </div>
+        @if (later()) { <pw-publish-later [busy]="busy()" (chosen)="go(scheduleAt($event))" /> }
       </form>
       @if (notice()) { <p role="status" class="ok">{{ notice() }}</p> }
       @if (post(); as saved) {
@@ -121,6 +123,9 @@ export class PostEdit implements HoldsWork {
   readonly unsaved = signal(false);
   protected readonly canChange = computed(() => mayChange(this.post(), this.user()));
   protected readonly moves = computed(() => movesFor(this.post()?.status ?? "draft", this.user()?.role));
+  protected readonly later = computed(() => maySchedule(this.post()?.status ?? "draft", this.user()?.role));
+  protected readonly scheduleAt = scheduleAt;
+  protected readonly when = (iso: string) => new Date(iso).toLocaleString(document.documentElement.lang);
   protected readonly saveLabel = computed(() =>
     this.post()?.status === "published" ? "Save and update the website" : "Save",
   );
@@ -178,7 +183,7 @@ export class PostEdit implements HoldsWork {
         this.error.set("The text changed while it was being saved. Press the button again.");
         return;
       }
-      this.post.set(await movePost(this.api, post, move.to));
+      this.post.set(await movePost(this.api, post, move));
       this.notice.set(move.done);
     }, "Could not change the state of the post.");
   }
