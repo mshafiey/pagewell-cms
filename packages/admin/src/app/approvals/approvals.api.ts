@@ -1,9 +1,15 @@
-import type { ApprovalItem, ApprovalList } from "@pagewell/schemas";
+import type { ApprovalItem, ApprovalList, Locale, WaitingPagePreview } from "@pagewell/schemas";
 import type { Api } from "../core/api";
 
 type Request = { path: string; body: Record<string, unknown> };
 
 export const listApprovals = (api: Api) => api.get<ApprovalList>("approvals");
+
+/** A waiting page as visitors will see it; without `locale` in its first language. */
+export const readPagePreview = (api: Api, id: string, locale?: Locale) =>
+  api.get<WaitingPagePreview>(
+    `approvals/page/${encodeURIComponent(id)}/preview${locale ? `?locale=${locale}` : ""}`,
+  );
 
 /** Whether this screen can answer the item. The profile draft is answered on its own screen. */
 export const canAnswer = (item: ApprovalItem): boolean =>

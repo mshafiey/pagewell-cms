@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
-import { createDeps, proposePostChange } from "../packages/core/dist/index.js";
+import { createDeps, proposePostChange, updatePage } from "../packages/core/dist/index.js";
 import { startSite } from "./site.mjs";
 
 let env;
@@ -56,6 +56,33 @@ test("approving a waiting page makes it live", async () => {
   await page.getByText("Approved: Page team").waitFor();
   assert.equal(await card.count(), 0);
   assert.equal((await env.api("GET", `pages/${id}`)).status, "published");
+});
+
+test("the owner sees a waiting page as visitors will, and never a version other than the one to approve", async () => {
+  const { page } = env;
+  const block = (heading) => ({ id: "01JC00000000000000000000B1", type: "hero", data: { heading } });
+  const words = (heading) => [
+    { ...blank("en", "Page visit", "visit"), blocks: [block(heading)] },
+    { ...blank("fa", "صفحه بازدید", "visit"), blocks: [block("خوش آمدید")] },
+  ];
+  const { id } = await env.api("POST", "pages", { translations: words("Come and see us") });
+  await env.api("POST", `pages/${id}/transition`, { to: "in_review", note: "Please look" });
+  await page.goto(`${env.origin}/admin/approvals`);
+  const card = page.getByRole("listitem", { name: "Page visit" });
+  await card.getByRole("button", { name: "See what changes" }).click();
+  await card.getByRole("button", { name: "See the page" }).click();
+  const frame = card.frameLocator("iframe");
+  await frame.getByRole("heading", { name: "Come and see us" }).waitFor();
+  await card.getByLabel("Language of the preview").selectOption({ label: "Persian" });
+  await frame.getByRole("heading", { name: "خوش آمدید" }).waitFor();
+  assert.equal(await frame.locator("html").getAttribute("dir"), "rtl");
+
+  const { userId } = await env.api("GET", "auth/me");
+  const ai = { type: "ai", userId, role: "owner", clientId: "e2e" };
+  await updatePage(createDeps(env.site.platform, "e2e"), ai, id, { translations: words("Closed today") });
+  await card.getByLabel("Language of the preview").selectOption({ label: "English" });
+  await card.getByText("The page was changed meanwhile.").waitFor();
+  assert.equal(await card.locator("iframe").count(), 0);
 });
 
 test("sending a waiting page back needs a reason and returns it to draft", async () => {

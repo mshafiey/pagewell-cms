@@ -44,7 +44,7 @@ What the business is and how it sounds. You read it before you write anything.
   applies it in "Edit my website"; you never do.
 
 ## When a draft is ready
-- "Send it to me to check." (\`submit_for_review\` with a short note, one draft or several; the owner approves it in the admin panel)
+- "Send it to me to check." (\`submit_for_review\` with a short note, one draft or several; the owner checks it in the admin panel, a page also as visitors will see it, and approves it)
 - "Wait, do not send that one yet." (\`withdraw_submission\`: it is a draft again)
 - "What is waiting for me?" (\`list_pending_reviews\`: what waits, what was sent back and why, with the links)
 
