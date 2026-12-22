@@ -70,3 +70,4 @@ Each lasting design choice has one short record here (ADR 0001). Copy
 | [0063](0063-signed-webhook.md)                              | Signed webhook for live changes                               | accepted |
 | [0064](0064-links-between-plugin-samples.md)                | Links between plugin samples                                  | accepted |
 | [0065](0065-purge-by-inbox-status.md)                       | Purge by inbox status                                         | accepted |
+| [0066](0066-plugin-sample-photos.md)                        | Plugin sample photos                                          | accepted |

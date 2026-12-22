@@ -345,6 +345,17 @@ const bowl = { slug: "bowl", data: { title: "Bowl", artistId: sampleItemRef(1) }
 ctx.samples.add(artwork, [{ en: bowl, fa: bowl, de: bowl }]);
 ```
 
+`ctx.samples.photos([...])` (1 to 12) adds pictures (ADR 0066). Each has a `ref` from
+`samplePhotoRef(n)`, a `file` name, the `width` and `height` of the largest file, and an `alt` text in
+every locale. The ref stands wherever a sample item or a block holds a media id, and as the `cover` of a
+sample post. The site ships the files as WebP: `assets/samples/<plugin id>/<file>.webp` (1600 px wide),
+`<file>-960.webp` and `<file>-480.webp`. A photo without its files is left out and the sample still loads.
+
+```ts
+const alt = { en: "A blue bowl", fa: "یک کاسهٔ آبی", de: "Eine blaue Schale" };
+ctx.samples.photos([{ ref: samplePhotoRef(1), file: "bowl", width: 1600, height: 1200, alt }]);
+```
+
 `ctx.samples.pages([...])` and `ctx.samples.posts([...])` ship core pages and posts for the sample
 site, so a sandbox of your business shows your blocks (ADR 0054). Each has a `key` and, in every
 locale, a `title` and `slug`; a page has `blocks` (core blocks and plugin blocks as `{ type, data }`),

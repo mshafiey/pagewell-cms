@@ -6,11 +6,13 @@ import type {
   PluginContext,
   PluginSampleItem,
   PluginSamplePage,
+  PluginSamplePhoto,
   PluginSamplePost,
 } from "./contract.js";
 import type { PluginRegistry } from "./installed.js";
 import { addSamplePages, addSamplePosts } from "./sample-content.js";
-import { type SampleItemIds, withItemIds, withPluginRefs } from "./sample-refs.js";
+import { addSamplePhotos } from "./sample-photos.js";
+import { type SampleItemIds, withItemIds, withPhotoIds, withPluginRefs } from "./sample-refs.js";
 import { isPluginOn } from "./state.js";
 
 /** The most sample items one content type ships: a sample shows the idea, it is not a data set. */
@@ -50,6 +52,10 @@ export function samples({ plugin, claim }: Collector): PluginContext["samples"] 
       claim(where);
       plugin.samples.push({ type, items: parsed });
     },
+    photos(list) {
+      claim("sample photos");
+      addSamplePhotos(plugin, list);
+    },
     pages(list) {
       claim("sample pages");
       addSamplePages(plugin, list);
@@ -66,8 +72,10 @@ export type PluginSamples = {
   items: PluginSampleSet[];
   pages: PluginSamplePage[];
   posts: PluginSamplePost[];
+  /** `file` holds the plugin's folder here: `<plugin id>/<file>`. */
+  photos: PluginSamplePhoto[];
 };
-export const NO_PLUGIN_SAMPLES: PluginSamples = { items: [], pages: [], posts: [] };
+export const NO_PLUGIN_SAMPLES: PluginSamples = { items: [], pages: [], posts: [], photos: [] };
 
 /** The samples of the plugins that are on, in config order: what the sandbox loads with the site sample. */
 export function pluginSamples(registry: PluginRegistry, state: PluginState): PluginSamples {
@@ -77,7 +85,8 @@ export function pluginSamples(registry: PluginRegistry, state: PluginState): Plu
       id: p.id,
       samples: p.samples.map((s) => ({ ...s, items: withPluginRefs(s.items, i) })),
       samplePages: withPluginRefs(p.samplePages, i),
-      samplePosts: p.samplePosts,
+      samplePosts: withPluginRefs(p.samplePosts, i),
+      samplePhotos: withPluginRefs(p.samplePhotos, i).map((x) => ({ ...x, file: `${p.id}/${x.file}` })),
     }));
   const keyed = <T extends { key: string }>(p: { id: string }, list: T[]) =>
     list.map((x) => ({ ...x, key: `${p.id}:${x.key}` }));
@@ -85,6 +94,7 @@ export function pluginSamples(registry: PluginRegistry, state: PluginState): Plu
     items: on.flatMap((p) => p.samples),
     pages: on.flatMap((p) => keyed(p, p.samplePages)),
     posts: on.flatMap((p) => keyed(p, p.samplePosts)),
+    photos: on.flatMap((p) => p.samplePhotos),
   };
 }
 
@@ -96,7 +106,15 @@ type ItemRow = typeof items.$inferInsert;
  */
 export function sampleItemRows(
   sets: readonly PluginSampleSet[],
-  at: { locales: readonly Locale[]; defaultLocale: Locale; newId: () => string; now: string; userId: string },
+  at: {
+    locales: readonly Locale[];
+    defaultLocale: Locale;
+    newId: () => string;
+    now: string;
+    userId: string;
+    /** The media id of each sample photo, by its `ref`. */
+    mediaIds: ReadonlyMap<string, string>;
+  },
 ): { rows: ItemRow[]; ids: SampleItemIds } {
   const ids = new Map<string, Partial<Record<Locale, string>>>();
   const stamp = {
@@ -123,7 +141,7 @@ export function sampleItemRows(
   );
   // Every id is known now, so an item may name one that comes later in the list.
   const rows = made.map(({ data, ...row }) => {
-    const live = withItemIds(data, ids, row.locale);
+    const live = withPhotoIds(withItemIds(data, ids, row.locale), at.mediaIds);
     return { ...row, draft: live, published: live, ...stamp };
   });
   return { rows, ids };

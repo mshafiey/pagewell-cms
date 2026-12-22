@@ -1,7 +1,7 @@
 import type { Role } from "@pagewell/schemas";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { Actor } from "../../actor.js";
-import { businessProfile, categories, lists, media, userRoles, users } from "../../db/schema/index.js";
+import { businessProfile, categories, lists, media, posts, userRoles, users } from "../../db/schema/index.js";
 import type { Assets } from "../../ports/assets.js";
 import { createTestDeps, type TestDeps } from "../../testing/index.js";
 import { auditRows } from "../content.test-utils.js";
@@ -174,14 +174,22 @@ describe("sandbox loads", () => {
     expect(await cards(t, "fa")).toEqual([]);
   });
 
-  it("nothing for a missing photo, and takes its photos back out when the site changed meanwhile", async () => {
+  it("starts without its photos when the site ships none: no cover, no media, every page there", async () => {
     const t = await siteWith(["en"]);
+    // Some hosts answer a missing file with a page instead of a 404.
     const html: Assets = { read: async () => new TextEncoder().encode("<!doctype html>").buffer };
-    await expect(startSandbox(t.deps, owner, "company", html)).rejects.toMatchObject({
-      code: "conflict",
-      message: expect.stringContaining("set it up without the sample site"),
-    });
+    await startSandbox(t.deps, owner, "company", html);
     expect(t.storage.files.size).toBe(0);
+    expect(await t.deps.db.select({ id: media.id }).from(media)).toEqual([]);
+    const covers = await t.deps.db.select({ cover: posts.coverMediaId }).from(posts);
+    expect(covers.length).toBeGreaterThan(0);
+    expect(covers.every((p) => p.cover === null)).toBe(true);
+    await stopSandbox(t.deps, owner);
+    expect((await getSandbox(t.deps, owner)).canStart).toBe(true);
+  });
+
+  it("takes its photos back out when the site changed meanwhile", async () => {
+    const t = await siteWith(["en"]);
     let raced = false;
     const racing: Assets = {
       async read(path) {

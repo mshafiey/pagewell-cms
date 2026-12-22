@@ -42,6 +42,8 @@ async function loadSamples(t: PluginTest, defaultLocale: Locale): Promise<Row[]>
     newId: () => t.deps.ids.newId(),
     now: t.clock.now(),
     userId: TEST_USER,
+    // Ids of no media: the check reads titles, texts and addresses, never a picture.
+    mediaIds: new Map(t.plugin.samplePhotos.map((p) => [p.ref, t.deps.ids.newId()])),
   };
   const { rows } = sampleItemRows(t.plugin.samples, at);
   for (let i = 0; i < rows.length; i += 10) await t.deps.db.insert(items).values(rows.slice(i, i + 10));

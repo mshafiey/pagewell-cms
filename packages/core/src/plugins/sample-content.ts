@@ -10,7 +10,7 @@ import { SAMPLES } from "../modules/sandbox/samples/index.js";
 import { fail } from "./context.js";
 import type { PluginSamplePage, PluginSamplePost } from "./contract.js";
 import type { InstalledPlugin, PluginRegistry } from "./installed.js";
-import { checkItemRefs } from "./sample-refs.js";
+import { checkSampleRefs } from "./sample-refs.js";
 
 // Core pages and posts a plugin ships for the sandbox (ADR 0054): checked at start, so a broken
 // sample fails a test of the plugin, never a site that loads it.
@@ -79,13 +79,13 @@ const placeholderId = (n: number) => `0000000000BK${String(n).padStart(14, "0")}
 
 /**
  * At start, after the plugin's blocks are registered: each sample page's blocks pass the block checks
- * (core blocks and the blocks of this or an earlier plugin), every sample item ref has its item, and no
+ * (core blocks and the blocks of this or an earlier plugin), every sample ref has its item or photo, and no
  * two plugins share a sample slug.
  */
 export function checkSampleContent(registry: PluginRegistry): void {
   const plugin = registry.at(-1);
   if (!plugin) return;
-  checkItemRefs(plugin);
+  checkSampleRefs(plugin);
   for (const page of plugin.samplePages) {
     for (const [locale, t] of Object.entries(page.t)) {
       const blocks = t.blocks.map((b, n) => ({ ...b, id: placeholderId(n) }) as BlockEnvelope);

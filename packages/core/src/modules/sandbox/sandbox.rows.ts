@@ -27,6 +27,8 @@ export type SampleContext = {
   authorId: string;
   /** Sample photo `ref` → its media id (sandbox.photos.ts). */
   mediaIds: ReadonlyMap<string, string>;
+  /** Refs of the photos whose files the site does not ship: a post gets no cover from them. */
+  missingPhotos?: ReadonlySet<string>;
   /** Plugin sample items by `ref`, for the blocks of plugin pages (ADR 0064). */
   itemIds: SampleItemIds;
 };
@@ -109,7 +111,7 @@ function postRows(sample: Sample, { ctx, idOf, each }: Helpers) {
       status: "published" as const,
       authorId: p.author ? idOf("user", p.author) : ctx.authorId,
       categoryId: p.category ? idOf("category", p.category) : null,
-      coverMediaId: p.cover ? mediaId(ctx, p.cover.ref) : null,
+      coverMediaId: p.cover && !ctx.missingPhotos?.has(p.cover.ref) ? mediaId(ctx, p.cover.ref) : null,
       publishedAt: at,
       createdAt: at,
       updatedAt: at,

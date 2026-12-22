@@ -4,6 +4,7 @@ import { items } from "../../db/schema/index.js";
 import type { ContentType, PluginItemPage } from "../../plugins/contract.js";
 import { definePlugin } from "../../plugins/contract.js";
 import { createPluginRegistry } from "../../plugins/registry.js";
+import { NO_PLUGIN_SAMPLES } from "../../plugins/samples.js";
 import type { TestDeps } from "../../testing/index.js";
 import { as, contentTestDeps, USER } from "../content.test-utils.js";
 import { startSandbox } from "../sandbox/sandbox.service.js";
@@ -104,7 +105,7 @@ describe("sandbox: sample items", () => {
     await updateSettings(t.deps, as("owner"), { plugins: { beach: "on" } });
     const sample = { slug: "whelk", data: { title: "Whelk" } };
     const set = { type: searchable, items: [{ en: sample, fa: sample, de: sample }] };
-    await startSandbox(t.deps, as("owner"), "company", sampleFiles, { items: [set], pages: [], posts: [] });
+    await startSandbox(t.deps, as("owner"), "company", sampleFiles, { ...NO_PLUGIN_SAMPLES, items: [set] });
     expect(await found("whelk")).toEqual(["whelk"]);
   });
 });

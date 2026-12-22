@@ -1,7 +1,7 @@
 import type { PluginSamples } from "../../plugins/samples.js";
 import type { Sample, SampleMenuItem, SamplePage } from "./sample.js";
 
-// The pages and posts of the plugins that are on, added to a core sample (ADR 0054). Pure.
+// The pages, posts and photos of the plugins that are on, added to a core sample (ADR 0054). Pure.
 
 /** Points menu links at `to` instead of the page `from` (the home page a plugin replaced). */
 const relink = (items: SampleMenuItem[], from: string, to: string): SampleMenuItem[] =>
@@ -12,12 +12,13 @@ const relink = (items: SampleMenuItem[], from: string, to: string): SampleMenuIt
   }));
 
 /**
- * The sample with the plugins' pages and posts after its own. A plugin page with `home` becomes the
+ * The sample with the plugins' photos, pages and posts after its own. A plugin page with `home` becomes the
  * home page (the first in config order): the core home stays as a plain page, and menu links to it
  * go to the new home. A plugin page with `menu` gets a link at the end of the main menu.
  */
-export function withPluginContent(sample: Sample, plugins: Pick<PluginSamples, "pages" | "posts">): Sample {
-  if (plugins.pages.length === 0 && plugins.posts.length === 0) return sample;
+export function withPluginContent(sample: Sample, plugins: Omit<PluginSamples, "items">): Sample {
+  const photos = [...sample.photos, ...plugins.photos];
+  if (plugins.pages.length === 0 && plugins.posts.length === 0) return { ...sample, photos };
   const home = plugins.pages.find((p) => p.home);
   const coreHome = sample.pages.find((p) => p.home);
   const pages: SamplePage[] = [
@@ -31,8 +32,12 @@ export function withPluginContent(sample: Sample, plugins: Pick<PluginSamples, "
   const menu = home && coreHome ? relink(sample.menu, coreHome.key, home.key) : sample.menu;
   return {
     ...sample,
+    photos,
     pages,
-    posts: [...sample.posts, ...plugins.posts],
+    posts: [
+      ...sample.posts,
+      ...plugins.posts.map(({ cover, ...p }) => (cover === undefined ? p : { ...p, cover: { ref: cover } })),
+    ],
     menu: [...menu, ...links],
   };
 }

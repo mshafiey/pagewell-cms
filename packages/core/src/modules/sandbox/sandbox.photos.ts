@@ -1,6 +1,5 @@
 import type { Locale, MediaVariantWidth } from "@pagewell/schemas";
 import type { mediaTranslations as altTable, media as mediaTable } from "../../db/schema/index.js";
-import { AppError } from "../../errors.js";
 import type { Assets } from "../../ports/assets.js";
 import type { HttpMetadata, Storage } from "../../ports/storage.js";
 import { httpMetadataFor, mediaKey, sniffMimeType, variantKey } from "../media/media.rules.js";
@@ -15,9 +14,14 @@ const MIME = "image/webp";
 export type PhotoUpload = { key: string; body: ArrayBuffer; http: HttpMetadata };
 export type PhotoContext = { locales: readonly Locale[]; newId: () => string; now: string; userId: string };
 
-/** The photos' media rows, the uploads, and `ref → media id` for the blocks and covers. */
+/**
+ * The photos' media rows, the uploads, and `ref → media id` for the blocks, items and covers. A photo
+ * whose files the site does not ship is left out (`missing`): its id then names no media, which every
+ * page draws like a deleted photo, without a picture (ADR 0066).
+ */
 export async function samplePhotos(files: Assets, photos: readonly SamplePhoto[], ctx: PhotoContext) {
   const ids = new Map<string, string>();
+  const missing = new Set<string>();
   const uploads: PhotoUpload[] = [];
   const media: (typeof mediaTable.$inferInsert)[] = [];
   const mediaTranslations: (typeof altTable.$inferInsert)[] = [];
@@ -26,18 +30,20 @@ export async function samplePhotos(files: Assets, photos: readonly SamplePhoto[]
     const key = mediaKey(id, MIME, ctx.now);
     const filename = `${p.file.split("/").pop()}.webp`;
     const http = httpMetadataFor(MIME, filename);
-    const original = await read(files, `${p.file}.webp`);
-    uploads.push({ key, body: original, http });
-    for (const w of VARIANTS) {
-      uploads.push({ key: variantKey(key, w), body: await read(files, `${p.file}-${w}.webp`), http });
-    }
     ids.set(p.ref, id);
+    const found = await readSizes(files, p.file);
+    if (!found) {
+      missing.add(p.ref);
+      continue;
+    }
+    uploads.push({ key, body: found.original, http });
+    for (const { width, body } of found.copies) uploads.push({ key: variantKey(key, width), body, http });
     media.push({
       id,
       key,
       filename,
       mimeType: MIME,
-      size: original.byteLength,
+      size: found.original.byteLength,
       width: p.width,
       height: p.height,
       variants: VARIANTS,
@@ -46,25 +52,29 @@ export async function samplePhotos(files: Assets, photos: readonly SamplePhoto[]
     });
     mediaTranslations.push(...ctx.locales.map((locale) => ({ mediaId: id, locale, alt: p.alt[locale] })));
   }
-  return { ids, uploads, rows: { media, mediaTranslations } };
+  return { ids, missing, uploads, rows: { media, mediaTranslations } };
 }
 
 export type PhotoRows = Awaited<ReturnType<typeof samplePhotos>>["rows"];
 
-/**
- * A shipped file. A missing or wrong one means the site runs without its asset files: say so plainly,
- * so the owner can set up without the sample site.
- */
-async function read(files: Assets, file: string): Promise<ArrayBuffer> {
-  const body = await files.read(`samples/${file}`);
-  const head = body && new Uint8Array(body, 0, Math.min(16, body.byteLength));
-  if (!body || !head || sniffMimeType(head) !== MIME) {
-    throw new AppError(
-      "conflict",
-      `Sample photo missing: ${file}. This site has no sample photos installed; set it up without the sample site.`,
-    );
+/** The original and its smaller copies, or null when the site does not ship all of them. */
+async function readSizes(files: Assets, file: string) {
+  const original = await readWebp(files, `${file}.webp`);
+  if (!original) return null;
+  const copies: { width: MediaVariantWidth; body: ArrayBuffer }[] = [];
+  for (const width of VARIANTS) {
+    const body = await readWebp(files, `${file}-${width}.webp`);
+    if (!body) return null;
+    copies.push({ width, body });
   }
-  return body;
+  return { original, copies };
+}
+
+/** A shipped file, or null when there is none or it is something else (some hosts answer with a page). */
+async function readWebp(files: Assets, file: string): Promise<ArrayBuffer | null> {
+  const body = await files.read(`samples/${file}`);
+  if (!body) return null;
+  return sniffMimeType(new Uint8Array(body, 0, Math.min(16, body.byteLength))) === MIME ? body : null;
 }
 
 /** One file at a time: some hosts allow only a few open connections per request. */
