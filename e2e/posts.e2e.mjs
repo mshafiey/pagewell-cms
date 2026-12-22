@@ -307,3 +307,32 @@ test("a post gets a time to go live by itself, and can go back to draft", async 
   await page.getByText("The post is a draft again.").waitFor();
   assert.equal((await env.api("GET", `posts/${id}`)).publishAt, null);
 });
+
+test("a post goes to the trash and comes back with its last words", async () => {
+  const { page } = env;
+  const { id } = await makePost("bin", [p(text("Keep"))]);
+  await open(id);
+  await page.getByLabel("Title", { exact: true }).first().fill("Last title");
+  await page.getByRole("button", { name: "Move to trash" }).click();
+  const row = page.getByRole("listitem", { name: "Last title" });
+  await row.getByRole("button", { name: "Put back" }).click();
+  await page.getByText("Back in your posts: Last title").waitFor();
+  assert.equal(await row.count(), 0);
+  assert.equal((await env.api("GET", `posts/${id}`)).trashedAt, null);
+});
+
+test("deleting a post for good asks first", async () => {
+  const { page } = env;
+  const { id } = await makePost("gone", [p(text("Bye"))]);
+  await env.api("POST", `posts/${id}/trash`);
+  await page.goto(`${env.origin}/admin/posts`);
+  await page.getByRole("link", { name: "Trash" }).click();
+  const row = page.getByRole("listitem", { name: "Post gone" });
+  page.once("dialog", (dialog) => dialog.dismiss());
+  await row.getByRole("button", { name: "Delete for good" }).click();
+  await env.api("GET", `posts/${id}`);
+  page.once("dialog", (dialog) => dialog.accept());
+  await row.getByRole("button", { name: "Delete for good" }).click();
+  await page.getByText("Deleted for good: Post gone").waitFor();
+  await assert.rejects(env.api("GET", `posts/${id}`), /404/);
+});

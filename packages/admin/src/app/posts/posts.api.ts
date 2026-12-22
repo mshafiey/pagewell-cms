@@ -22,3 +22,16 @@ export type PostMove = { to: ContentStatus; publishAt?: string };
 /** Moves the version this person sees to another state: `published` makes it live. */
 export const movePost = (api: Api, post: Post, { to, publishAt }: PostMove) =>
   api.post<Post>(`${path(post.id)}/transition`, { to, publishAt, baseRevision: post.updatedAt });
+
+export const listTrash = (api: Api, cursor?: string | null) =>
+  api.get<PostList>(`posts?limit=50&trashed=true${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ""}`);
+
+export const trashPost = (api: Api, id: string) => api.post<void>(`${path(id)}/trash`);
+export const restorePost = (api: Api, id: string) => api.post<void>(`${path(id)}/restore`);
+/** Deletes a post of the trash for good. */
+export const deletePost = (api: Api, id: string) => api.delete<void>(path(id));
+
+/** The server deletes a part of the trash per call and says when `more` is left. */
+export async function emptyTrash(api: Api): Promise<void> {
+  while ((await api.delete<{ more: boolean }>("posts/trash")).more);
+}

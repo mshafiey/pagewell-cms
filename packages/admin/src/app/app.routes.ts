@@ -75,6 +75,11 @@ export const routes: Routes = [
         title: "New post",
       },
       {
+        path: "posts/trash",
+        loadComponent: () => import("./posts/posts-trash").then((m) => m.PostsTrash),
+        title: "Trash",
+      },
+      {
         path: "posts/:id",
         loadComponent: () => import("./posts/post-edit").then((m) => m.PostEdit),
         canDeactivate: [keepsUnsaved],

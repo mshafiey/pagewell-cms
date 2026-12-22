@@ -20,8 +20,11 @@ export function movesFor(status: ContentStatus, role: string | undefined): Move[
   return status === "draft" ? [SEND, PUBLISH] : [TO_DRAFT, PUBLISH];
 }
 
-/** Whether to offer a publish time. A scheduled post goes back to draft first, then gets a new time. */
-export const maySchedule = (status: ContentStatus, role: string | undefined): boolean =>
+/**
+ * Whether to offer a publish time and the trash: to publishers, for a post that is not live or scheduled.
+ * (Such a post goes back to draft first.)
+ */
+export const mayScheduleOrTrash = (status: ContentStatus, role: string | undefined): boolean =>
   mayPublish(role) && (status === "draft" || status === "in_review");
 
 /** Puts a post live by itself at `publishAt` (UTC). */
