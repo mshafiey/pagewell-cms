@@ -94,9 +94,14 @@ export async function setInboxStatus<I>(
   return getInboxEntry(deps, form, id);
 }
 
-/** True when the plugin's migrations name `column TEXT` (a missing column would fail every entry). */
-export const hasColumn = (migrations: readonly { sql: string }[], column: string) =>
-  migrations.some((m) => new RegExp(String.raw`\b${column}\s+TEXT\b`, "i").test(m.sql));
+/**
+ * True when one statement of the plugin's migrations names both `table` and `column TEXT` (a missing
+ * column would fail every entry).
+ */
+export const hasColumn = (migrations: readonly { sql: string }[], table: string, column: string) =>
+  migrations
+    .flatMap((m) => m.sql.split(";"))
+    .some((s) => [table, String.raw`${column}\s+TEXT`].every((p) => new RegExp(`\\b${p}\\b`, "i").test(s)));
 
 /** At start: the inbox is valid, its table has the columns it needs, and its post status is one of its own. */
 export function checkInbox<I>(c: Collector, form: PluginPublicForm<I>): PluginInbox | undefined {
@@ -116,12 +121,12 @@ export function checkInbox<I>(c: Collector, form: PluginPublicForm<I>): PluginIn
     fail(plugin.id, `form ${form.name}: a status is repeated`);
   checkScreenFields(plugin.id, `inbox ${form.name}`, parsed.data.fields);
   c.known(def.permission);
-  if (!hasColumn(plugin.migrations, "status"))
+  if (!hasColumn(plugin.migrations, form.table, "status"))
     fail(plugin.id, `form ${form.name}: the table needs a status TEXT column`);
   if (def.post) {
     if (!def.statuses.includes(def.post.status))
       fail(plugin.id, `form ${form.name}: post.status is not a status`);
-    if (!hasColumn(plugin.migrations, "post_id"))
+    if (!hasColumn(plugin.migrations, form.table, "post_id"))
       fail(plugin.id, `form ${form.name}: the table needs a post_id TEXT column`);
   }
   return parsed.data;

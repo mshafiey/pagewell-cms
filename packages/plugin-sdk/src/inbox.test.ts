@@ -251,6 +251,16 @@ describe("a purge by inbox status", () => {
     expect(await purge()).toBe(1);
   });
 
+  it("ignores a status_at column of another table", async () => {
+    const other = "CREATE TABLE memo_log (id TEXT PRIMARY KEY, status_at TEXT);";
+    const memo = await testPlugin(desk({}, `${TABLE}\n${other}`, "memo"));
+    await memo.turnOn();
+    await memo.send("idea", { fields: { headline: "Market moves" }, captchaToken: "x" });
+    const path = `/inbox/idea/entries/${(await entries(memo))[0]?.id}`;
+    const changed = memo.admin("PUT", path, { actor: editor, body: { status: "dismissed" } });
+    expect(await changed).toMatchObject({ status: "dismissed" });
+  });
+
   it("refuses an unknown status and a table without the column", async () => {
     await expect(purgeFormEntries(t.deps, form, 30, { status: "gone" })).rejects.toThrow(/no status gone/);
     await expect(purgeFormEntries(t.deps, FORM, 30, { status: "used" })).rejects.toThrow(/status_at TEXT/);

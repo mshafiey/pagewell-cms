@@ -24,13 +24,18 @@ Option 3, found at the start like `post_id`:
   `claimInboxEntry`, `draftFromInboxEntry`) writes the time. Setting the same status again changes nothing.
 - `purgeFormEntries(deps, form, days, { status })` removes only entries that have had that status for
   `days`, and their photos. Without `status` it works as before.
-- An entry without a time (it got its status before the column came) counts from its arrival.
+- An entry without a time (it got its status before the column came) counts from its arrival,
+  as before. The migration that adds the column can fill it for the entries already there.
 - A purge by status on a table without the column, or for an unknown status, throws: a purge that quietly
   does nothing would keep personal data.
 
 ## Consequences
 
 - A plugin that already has an inbox adds the column with one new migration; nothing changes until then.
+- A plugin's own `UPDATE` of a status does not write the time; the helpers do.
+- A post draft that is refused puts its entry back, which counts as a status change.
+- With photos, the purge deletes exactly the rows it read, so an entry opened again meanwhile is never left
+  without its photos.
 - Open entries are not removed by a purge by status. A plugin that also wants an upper limit runs a second
   purge without `status`.
 - The AI needs nothing new: purges are background jobs, and inbox entries stay for people only.

@@ -133,17 +133,19 @@ export async function purgeFormEntries(
   const before = new Date(
     Date.parse(deps.clock.now()) - Math.max(1, Math.trunc(days)) * DAY_MS,
   ).toISOString();
-  const purged = purgedRows(form, before, only.status);
+  let purged = purgedRows(form, before, only.status);
   if (form.photos && !deps.storage) throw new Error(`Form ${form.name} has photos: purge it with storage`);
   if (deps.storage && form.photos) {
-    const old = await deps.db.all<{ photos: string | null }>(
-      sql`SELECT photos FROM ${tableOf(form.table)} WHERE ${purged}`,
+    const old = await deps.db.all<{ id: string; photos: string | null }>(
+      sql`SELECT id, photos FROM ${tableOf(form.table)} WHERE ${purged}`,
     );
     await deletePhotos(
       deps.storage,
       form.photos.folder,
       old.flatMap((r) => photoNames(r.photos)),
     );
+    // Exactly these rows: one that a person opens again meanwhile must not stay without its photos.
+    purged = sql`id IN (SELECT value FROM json_each(${JSON.stringify(old.map((r) => r.id))}))`;
   }
   const gone = await deps.db.all<{ id: string }>(
     sql`DELETE FROM ${tableOf(form.table)} WHERE ${purged} RETURNING id`,
@@ -258,7 +260,7 @@ export function forms(c: Collector): PluginContext["forms"] {
           inbox: {
             statuses: inbox.statuses,
             post: inbox.post,
-            statusAt: hasColumn(plugin.migrations, "status_at"),
+            statusAt: hasColumn(plugin.migrations, form.table, "status_at"),
           },
         }),
       };

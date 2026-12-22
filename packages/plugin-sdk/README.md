@@ -253,6 +253,9 @@ plugin writes, with the fields it may see.
 To keep entries for a time after they are done, add a `status_at TEXT` column (ADR 0065): core writes the
 time of each status change there, and `purgeFormEntries(deps, form, 90, { status: "closed" })` in a weekly
 job removes entries that have been closed for 90 days. Entries in other statuses stay.
+An entry without a time counts from its arrival, so when you add the column to a table that already has
+entries, fill it in the same migration (for example with the day of the change). Change a status only
+through these helpers: your own `UPDATE` does not write the time.
 
 For a change two calls may make at once, use the conditional helpers (ADR 0055).
 `claimInboxEntry(deps, actor, form, id, { from: "new", to: "used" })` wins only while the entry still has
