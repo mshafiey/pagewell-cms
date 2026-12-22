@@ -2,7 +2,9 @@ import { ChangeDetectionStrategy, Component, inject, signal } from "@angular/cor
 import { RouterLink } from "@angular/router";
 import type { Post } from "@pagewell/schemas";
 import { Api, errorMessage } from "../core/api";
+import { Auth } from "../core/auth";
 import { localeName } from "../core/locale-name";
+import { mayPublish } from "../core/roles";
 import { STATUS_LABEL } from "../core/status";
 import { listPosts } from "./posts.api";
 
@@ -26,7 +28,7 @@ import { listPosts } from "./posts.api";
   `,
   template: `
     <h1>Posts</h1>
-    <p><a routerLink="/posts/new">Write a new post</a></p>
+    <p class="row"><a routerLink="/posts/new">Write a new post</a> @if (mayPublish(role())) { <a routerLink="/posts/trash">Trash</a> }</p>
     @if (error()) {
       <p role="alert" class="error">{{ error() }}</p>
     } @else if (posts() === null) {
@@ -52,6 +54,9 @@ import { listPosts } from "./posts.api";
 })
 export class PostsList {
   private readonly api = inject(Api);
+  private readonly user = inject(Auth).user;
+  protected readonly role = () => this.user()?.role;
+  protected readonly mayPublish = mayPublish;
   protected readonly status = STATUS_LABEL;
   protected readonly posts = signal<Post[] | null>(null);
   protected readonly next = signal<string | null>(null);

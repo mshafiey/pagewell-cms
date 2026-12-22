@@ -1,8 +1,8 @@
 import { Location } from "@angular/common";
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal } from "@angular/core";
-import { RouterLink } from "@angular/router";
+import { Router, RouterLink } from "@angular/router";
 import { dirOf } from "@pagewell/i18n";
-import type { Locale, Post, RichTextDoc } from "@pagewell/schemas";
+import type { Locale, Post } from "@pagewell/schemas";
 import { listApps } from "../apps/apps.api";
 import { Api, errorMessage } from "../core/api";
 import { Auth } from "../core/auth";
@@ -13,17 +13,15 @@ import type { HoldsWork } from "../core/unsaved.guard";
 import { PreviewLinks } from "../preview-links/preview-links";
 import { PostCover } from "./post-cover";
 import { postFieldsApps } from "./post-fields.api";
-import { type PostWords, postWords, suggestedSlug, translationsOf } from "./post-form";
-import { type Move, mayChange, maySchedule, movesFor, scheduleAt } from "./post-moves";
+import { type PostWords, postWords, translationsOf } from "./post-form";
+import { PostLanguage } from "./post-language";
+import { type Move, mayChange, mayScheduleOrTrash, movesFor, scheduleAt } from "./post-moves";
 import { PostTopics } from "./post-topics";
-import { createPost, movePost, readPost, savePost } from "./posts.api";
+import { createPost, movePost, readPost, savePost, trashPost } from "./posts.api";
 import { PublishLater } from "./publish-later";
-import { RichTextEditor } from "./rich-text-editor";
 import type { Topics } from "./topic-names";
 
 const NO_TOPICS: Topics = { categoryId: null, tagIds: [] };
-
-type Field = "title" | "slug" | "summary" | "seoTitle" | "seoDescription";
 
 /**
  * Writes a new post (no `id`) or changes one: its words in every language of the site and its state.
@@ -31,7 +29,7 @@ type Field = "title" | "slug" | "summary" | "seoTitle" | "seoDescription";
  */
 @Component({
   selector: "pw-post-edit",
-  imports: [RouterLink, PostCover, PostTopics, PublishLater, RichTextEditor, PreviewLinks],
+  imports: [RouterLink, PostCover, PostTopics, PublishLater, PostLanguage, PreviewLinks],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { "(window:beforeunload)": "unsaved() && $event.preventDefault()" },
   styles: `
@@ -43,7 +41,8 @@ type Field = "title" | "slug" | "summary" | "seoTitle" | "seoDescription";
       cursor: pointer;
       font-weight: 700;
     }
-    .words {
+    pw-post-language {
+      display: block;
       margin-block-start: 0.9rem;
     }
   `,
@@ -62,24 +61,7 @@ type Field = "title" | "slug" | "summary" | "seoTitle" | "seoDescription";
         @for (w of words; track w.locale; let i = $index) {
           <details class="card" [open]="i === 0 || has(w.locale)" [attr.lang]="w.locale" [attr.dir]="dir(w.locale)">
             <summary lang="en">{{ name(w.locale) }}</summary>
-            <div class="stack words">
-              <label class="field"><span lang="en">Title</span>
-                <input name="title-{{ i }}" maxlength="200" [value]="w.title" (input)="set(i, 'title', $event)" />
-              </label>
-              <label class="field"><span lang="en">Summary</span>
-                <textarea name="summary-{{ i }}" rows="2" maxlength="500" [value]="w.summary ?? ''" (input)="set(i, 'summary', $event)"></textarea>
-              </label>
-              <pw-rich-text-editor label="Text" [doc]="w.body" (changed)="setBody(i, $event)" />
-              <label class="field"><span lang="en">Address</span>
-                <input name="slug-{{ i }}" [value]="w.slug" [placeholder]="slug(w)" (input)="set(i, 'slug', $event)" />
-              </label>
-              <label class="field"><span lang="en">Title for search engines</span>
-                <input name="seo-title-{{ i }}" maxlength="70" [value]="w.seoTitle ?? ''" (input)="set(i, 'seoTitle', $event)" />
-              </label>
-              <label class="field"><span lang="en">Summary for search engines</span>
-                <textarea name="seo-{{ i }}" rows="2" maxlength="160" [value]="w.seoDescription ?? ''" (input)="set(i, 'seoDescription', $event)"></textarea>
-              </label>
-            </div>
+            <pw-post-language [words]="w" (changed)="change(i, $event)" />
           </details>
         }
         <pw-post-cover [mediaId]="cover()" (changed)="setCover($event)" />
@@ -89,8 +71,11 @@ type Field = "title" | "slug" | "summary" | "seoTitle" | "seoDescription";
           @for (move of moves(); track move.label) {
             <button type="button" class="secondary" [disabled]="busy()" (click)="go(move)">{{ move.label }}</button>
           }
+          @if (post() && laterOrTrash()) {
+            <button type="button" class="secondary" [disabled]="busy()" (click)="trash()">Move to trash</button>
+          }
         </div>
-        @if (later()) { <pw-publish-later [busy]="busy()" (chosen)="go(scheduleAt($event))" /> }
+        @if (laterOrTrash()) { <pw-publish-later [busy]="busy()" (chosen)="go(scheduleAt($event))" /> }
       </form>
       @if (notice()) { <p role="status" class="ok">{{ notice() }}</p> }
       @if (post(); as saved) {
@@ -108,6 +93,7 @@ type Field = "title" | "slug" | "summary" | "seoTitle" | "seoDescription";
 export class PostEdit implements HoldsWork {
   private readonly api = inject(Api);
   private readonly location = inject(Location);
+  private readonly router = inject(Router);
   private readonly user = inject(Auth).user;
   readonly id = input<string>();
   /** The post as the server has it; null until a new one is saved. */
@@ -123,7 +109,9 @@ export class PostEdit implements HoldsWork {
   readonly unsaved = signal(false);
   protected readonly canChange = computed(() => mayChange(this.post(), this.user()));
   protected readonly moves = computed(() => movesFor(this.post()?.status ?? "draft", this.user()?.role));
-  protected readonly later = computed(() => maySchedule(this.post()?.status ?? "draft", this.user()?.role));
+  protected readonly laterOrTrash = computed(() =>
+    mayScheduleOrTrash(this.post()?.status ?? "draft", this.user()?.role),
+  );
   protected readonly scheduleAt = scheduleAt;
   protected readonly when = (iso: string) => new Date(iso).toLocaleString(document.documentElement.lang);
   protected readonly saveLabel = computed(() =>
@@ -134,7 +122,6 @@ export class PostEdit implements HoldsWork {
   protected readonly status = STATUS_LABEL;
   protected readonly name = (locale: string) => localeName(locale);
   protected readonly dir = dirOf;
-  protected readonly slug = suggestedSlug;
   protected readonly localesOf = (post: Post) => post.translations.map((t) => t.locale);
   protected readonly has = (locale: Locale) => !!this.post()?.translations.some((t) => t.locale === locale);
 
@@ -144,14 +131,6 @@ export class PostEdit implements HoldsWork {
       (apps) => this.postFields.set(postFieldsApps(apps).length > 0),
       () => this.postFields.set(false),
     );
-  }
-
-  protected set(index: number, field: Field, event: Event): void {
-    this.change(index, { [field]: (event.target as HTMLInputElement | HTMLTextAreaElement).value });
-  }
-
-  protected setBody(index: number, body: RichTextDoc): void {
-    this.change(index, { body });
   }
 
   protected setCover(mediaId: string | null): void {
@@ -172,26 +151,38 @@ export class PostEdit implements HoldsWork {
     }, "Could not save the post.");
   }
 
-  /** Saves first, so what goes live or to approval is what the person sees. */
   protected async go(move: Move): Promise<void> {
     await this.run(async () => {
-      if ((this.unsaved() || !this.post()) && !(await this.saveWords())) return;
-      const post = this.post();
+      const post = await this.savedPost();
       if (!post) return;
-      // Words typed while the save ran are not in the saved post: never publish without them.
-      if (this.unsaved()) {
-        this.error.set("The text changed while it was being saved. Press the button again.");
-        return;
-      }
       this.post.set(await movePost(this.api, post, move));
       this.notice.set(move.done);
     }, "Could not change the state of the post.");
   }
 
-  private change(index: number, part: Partial<PostWords>): void {
+  protected async trash(): Promise<void> {
+    await this.run(async () => {
+      const post = await this.savedPost();
+      if (!post) return;
+      await trashPost(this.api, post.id);
+      this.unsaved.set(false);
+      await this.router.navigateByUrl("/posts/trash");
+    }, "Could not move the post to the trash.");
+  }
+
+  protected change(index: number, part: Partial<PostWords>): void {
     this.words.update((all) => all?.map((w, i) => (i === index ? { ...w, ...part } : w)) ?? null);
     this.unsaved.set(true);
     this.notice.set("");
+  }
+
+  /** The post with everything on the screen saved, so what moves on is what the person sees; else null. */
+  private async savedPost(): Promise<Post | null> {
+    if ((this.unsaved() || !this.post()) && !(await this.saveWords())) return null;
+    if (!this.unsaved()) return this.post();
+    // Words typed while the save ran are not in the saved post.
+    this.error.set("The text changed while it was being saved. Press the button again.");
+    return null;
   }
 
   /** False when some words cannot be saved yet; the screen then says why. */

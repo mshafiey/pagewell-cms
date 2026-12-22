@@ -1,6 +1,6 @@
 import type { ContentStatus } from "@pagewell/schemas";
 import { describe, expect, it } from "vitest";
-import { mayChange, maySchedule, movesFor } from "./post-moves";
+import { mayChange, mayScheduleOrTrash, movesFor } from "./post-moves";
 
 const targets = (status: ContentStatus, role: string) => movesFor(status, role).map((m) => m.to);
 
@@ -19,12 +19,12 @@ describe("the buttons that move a post", () => {
   });
 });
 
-describe("a publish time", () => {
-  it("is offered to publishers, for a post that is not live or scheduled yet", () => {
-    expect(maySchedule("draft", "editor")).toBe(true);
-    expect(maySchedule("in_review", "owner")).toBe(true);
-    expect(maySchedule("scheduled", "owner")).toBe(false);
-    expect(maySchedule("draft", "author")).toBe(false);
+describe("a publish time and the trash", () => {
+  it("are offered to publishers, for a post that is not live or scheduled yet", () => {
+    expect(mayScheduleOrTrash("draft", "editor")).toBe(true);
+    expect(mayScheduleOrTrash("in_review", "owner")).toBe(true);
+    expect(mayScheduleOrTrash("scheduled", "owner")).toBe(false);
+    expect(mayScheduleOrTrash("draft", "author")).toBe(false);
   });
 });
 
