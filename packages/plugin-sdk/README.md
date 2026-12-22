@@ -115,6 +115,9 @@ page: {
   a `mediaId` gets its `photo` (with `srcset`), and a `url` or `href` stays only as a site path or an
   http(s) link. An `alt` next to the `mediaId` (pick the page's language in `view`) wins over the
   media library's alt text; without one the library's alt in the page's language is used. `title`, `description` and `image` (a media id) fill the SEO and Open Graph tags.
+- A video or sound: give the link as `playerLink` in the view data (one, or one per object of a list) and print
+  `{{playerHtml}}`. It is a click-to-load player in the page's language; it is empty for a link that
+  `embedFromLink` of `@pagewell/schemas` does not know. Check the field with `EmbedLinkSchema` (ADR 0068).
 - Keep one photo id in a text field named `mediaId`, or ending in `MediaId` (`coverMediaId`; use such a name for
   nothing else). Core then refuses an AI draft that names a photo the library does not have. The photo's uses
   name the item, and the AI cannot change its alt text while the item is live.

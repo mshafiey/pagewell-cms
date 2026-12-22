@@ -1,8 +1,8 @@
 import { type Block, BlockSchema, isListBlock, type ListBlock } from "@pagewell/schemas";
 import { html, raw, toHtml } from "../internal/html.js";
-import { renderRichText } from "../rich-text.js";
 import type { EachItem } from "../theme-engine.js";
 import { type MarkedDoc, mark, markBlock, markHtml } from "./pick.js";
+import { richTextIn } from "./sections.js";
 import type { MediaRef, RenderContext } from "./types.js";
 
 // The editor's preview of a themed page: every part has its address, so click-to-edit works whoever
@@ -23,7 +23,7 @@ export function pickedPage(page: { id: string; title: string; blocks: readonly B
     return block as Block;
   });
   const richText = (doc: MarkedDoc) => {
-    const body = renderRichText(doc, { media });
+    const body = richTextIn({ ...c, media })(doc);
     return doc.address ? markHtml(body, doc.address) : body;
   };
   return { blocks, media, richText, title: mark(page.title, `page:${page.id}.title`) };

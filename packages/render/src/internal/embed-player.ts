@@ -1,4 +1,4 @@
-import type { EmbedPlayer } from "@pagewell/schemas";
+import { type EmbedPlayer, embedFromLink, embedPlayer } from "@pagewell/schemas";
 import { escapeHtml } from "./escape.js";
 
 /** Words of a click-to-load player, in the page's language. */
@@ -31,3 +31,14 @@ export function renderPlayer(player: EmbedPlayer, labels?: EmbedLabels): string 
   }
   return `${head}<div class="pw-embed-slot">${button}${about}</div></div>`;
 }
+
+/** The player of a pasted link; nothing for a link no known service plays. */
+export function linkPlayer(link: string, labels: EmbedLabels): string {
+  const ref = embedFromLink(link);
+  const player = ref && embedPlayer(ref.provider, ref.embedId);
+  return player ? renderPlayer(player, labels) : "";
+}
+
+/** The site script that starts a player on the visitor's click; written once, on a page that has one. */
+export const playerScript = (page: string): string =>
+  page.includes(' data-pw-embed="') ? '<script type="module" src="/ui.js"></script>' : "";

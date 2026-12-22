@@ -1,5 +1,6 @@
 import { dirOf } from "@pagewell/i18n";
 import type { Brand, RouteType, ThemeFiles, ThemeWords } from "@pagewell/schemas";
+import { playerScript } from "../internal/embed-player.js";
 import { html, raw, toHtml } from "../internal/html.js";
 import { type EachItem, type Parts, parseTemplate, renderTemplate } from "../theme-engine.js";
 import { brandCss } from "./brand.js";
@@ -102,7 +103,7 @@ export function renderPage(
   // `<` in theme.css; it is escaped here too, so a theme that skipped the check cannot close the style tag.
   const own = (theme.files["theme.css"] ?? "").replaceAll("<", "\\3c ");
   const css = `${brandCss(site.brand.look, c.locale)}\n${PLATFORM_CSS}\n${own}`;
-  return documentOf(c, seo, `<style>${css}</style>`, page);
+  return documentOf(c, seo, `<style>${css}</style>`, page + playerScript(page));
 }
 
 /** The page of a site without a theme yet: its name and one line, in its language. */

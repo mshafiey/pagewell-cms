@@ -2,7 +2,6 @@ import {
   isDrawn,
   itemFields,
   postData,
-  renderRichText,
   type SectionMore,
   type SiteView,
   viewMediaIds,
@@ -158,10 +157,6 @@ export async function pluginBlockData(
   if (loaded.size === 0) return loaded;
   const ids = viewMediaIds([...loaded.values()]).filter((id) => !site.ctx.media[id]);
   const media = { ...site.ctx.media, ...(ids.length > 0 && (await loadMedia(deps, site.ctx.locale, ids))) };
-  const src = {
-    media,
-    lists: {},
-    richText: (doc: Parameters<typeof renderRichText>[0]) => renderRichText(doc, { media }),
-  };
-  return new Map([...loaded].map(([id, data]) => [id, itemFields(data, src)]));
+  const page = { locale: site.ctx.locale, media };
+  return new Map([...loaded].map(([id, data]) => [id, itemFields(data, page)]));
 }

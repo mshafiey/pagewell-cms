@@ -7,8 +7,11 @@ import {
   type SiteDataPhoto,
   type SiteDataSection,
 } from "@pagewell/schemas";
+import { linkPlayer } from "../internal/embed-player.js";
 import { safeHref } from "../internal/escape.js";
-import type { MediaRef } from "./types.js";
+import { renderRichText } from "../rich-text.js";
+import type { MediaRef, RenderContext } from "./types.js";
+import { UI } from "./words.js";
 
 // A page section as site data: the block's own fields. Rich text becomes
 // `<field>Html` (made here, by the server), a photo id gets its `photo`, a list id gets its `list`.
@@ -29,6 +32,8 @@ export type SectionSources = {
   media: Readonly<Record<string, MediaRef>>;
   lists: Readonly<Record<string, SiteDataList>>;
   richText: (doc: RichTextDoc) => string;
+  /** Plugin data only: the player of a `playerLink`. */
+  player?: (link: string) => string;
   /** What a section shows besides its own fields (posts, server-made parts), by section id. */
   more?: ReadonlyMap<string, Record<string, unknown>>;
 };
@@ -53,13 +58,14 @@ function value(v: unknown, src: SectionSources, split: Split): unknown {
   return isRecord(v) ? fields(v, src, split) : v;
 }
 
-/** What a string field adds besides itself: its lines or cells, the photo of a media id, the list of a list id. */
+/** What a string field adds besides itself: its lines or cells, the photo of a media id, the player of a link, the list of a list id. */
 function extras(k: string, v: string, src: SectionSources, split: Split): Record<string, unknown> {
   const out: Record<string, unknown> = {};
   if (split.lines.has(k)) out[`${k}Lines`] = pieces(v, "\n");
   if (split.cells.has(k)) out[`${k}Cells`] = pieces(v, "|");
   const photo = k === "mediaId" ? photoOf(src.media[v]) : undefined;
   if (photo) out.photo = photo;
+  if (k === "playerLink" && src.player) out.playerHtml = src.player(v);
   if (k === "listId" && src.lists[v]) out.list = src.lists[v];
   return out;
 }
@@ -106,9 +112,23 @@ function safeLinks(v: unknown): unknown {
   return out;
 }
 
-/** A plugin item's view data with the same rules as a section's fields, links checked (ADR 0042). */
-export const itemFields = (data: Record<string, unknown>, src: SectionSources): Record<string, unknown> =>
-  fields(safeLinks(data) as Record<string, unknown>, src, { lines: NONE, cells: NONE });
+type PageContext = Pick<RenderContext, "locale" | "media">;
+
+/** Rich text on a page of the site, with players in the page's language. */
+export const richTextIn = ({ locale, media }: PageContext) => {
+  const { embed } = UI[locale];
+  return (doc: RichTextDoc) => renderRichText(doc, { media, embed });
+};
+
+/**
+ * A plugin item's view data with the same rules as a section's fields, links checked (ADR 0042). A
+ * `playerLink` gets its player as `playerHtml` (ADR 0068).
+ */
+export function itemFields(data: Record<string, unknown>, page: PageContext): Record<string, unknown> {
+  const player = (link: string) => linkPlayer(link, UI[page.locale].embed);
+  const src = { media: page.media, lists: {}, richText: richTextIn(page), player };
+  return fields(safeLinks(data) as Record<string, unknown>, src, { lines: NONE, cells: NONE });
+}
 
 /** Most photos one item view loads (one query for all of them). */
 const MAX_VIEW_MEDIA = 100;

@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { parseTemplate, renderTemplate } from "../theme-engine.js";
 import { PLATFORM_TEMPLATES } from "./platform.js";
-import { itemListRouteData, itemRouteData } from "./route-data.js";
+import { itemListRouteData, itemRouteData, postRouteData } from "./route-data.js";
 import { viewMediaIds } from "./sections.js";
-import { doc, siteOf } from "./site.test-utils.js";
+import { doc, row, siteOf } from "./site.test-utils.js";
 
 // Plugin item pages (ADR 0042): the view's data under the theme rules.
 
@@ -85,6 +85,28 @@ describe("item page data", () => {
       data: { photos: [{ mediaId: "m1", alt: "دریای آبی" }] },
     }).item as unknown as { photos: { photo: { alt: string } }[] };
     expect(fa.photos[0]?.photo.alt).toBe("دریای آبی");
+  });
+
+  const player = (data: Record<string, unknown>) =>
+    (itemRouteData(site(), { url: "/en/books/a/", title: "A", data }).item as { playerHtml?: string })
+      .playerHtml;
+
+  it("turns a playerLink into a click-to-load player in the page's language", () => {
+    const html = player({ playerLink: "https://youtu.be/dQw4w9WgXcQ" });
+    expect(html).toContain('data-pw-embed="https://www.youtube-nocookie.com/');
+    expect(html).toContain('aria-label="Play the video"');
+  });
+
+  it("gives no player for a site that is not on the list, and drops a supplied one", () => {
+    expect(player({ playerLink: "https://example.com/film", playerHtml: "<script>" })).toBe("");
+    expect(player({ playerHtml: "<script>" })).toBeUndefined();
+  });
+
+  it("gives a post's plugin fields their player", () => {
+    const film = { videos: [{ playerLink: "https://youtu.be/dQw4w9WgXcQ" }] };
+    const more = { tags: [], cards: [], fields: { "my-shop": film } };
+    const { post } = postRouteData(site(), { ...row(1), body: doc("Hi") }, more);
+    expect(JSON.stringify(post)).toContain("data-pw-embed=");
   });
 
   it("keeps the server's address over a url in the data", () => {

@@ -36,14 +36,13 @@ describe("platformPieces", () => {
     expect(pieces.size).toBe(0);
   });
 
-  it("draws a click-to-load player with the site script for a known service", () => {
+  it("draws a click-to-load player for a known service", () => {
     const pieces = platformPieces(
       [block("embed", { items: [{ link: "https://www.youtube.com/watch?v=dQw4w9WgXcQ" }] })],
       ctx("fa"),
     );
     const embed = pieces.get("B-embed")?.embedHtml ?? "";
     expect(embed).toContain("data-pw-embed=");
-    expect(embed).toContain('<script type="module" src="/ui.js"></script>');
   });
 
   it("writes the contact form with topic chips when the section has topics", () => {
