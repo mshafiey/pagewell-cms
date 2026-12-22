@@ -83,6 +83,8 @@ export type CardRow = {
   coverHeight: number | null;
   /** Widths of the cover's stored smaller copies; missing = none. */
   coverVariants?: readonly MediaVariantWidth[] | null;
+  /** What is in the cover photo, in the page's language when the photo has it. */
+  coverAlt?: string | null;
 };
 
 /** The shared part of every page in one language, made by the caller from published rows. */

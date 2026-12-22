@@ -4,7 +4,7 @@ import type { TestDeps } from "../../testing/index.js";
 import { as, contentTestDeps, USER } from "../content.test-utils.js";
 import { insertMedia } from "../media/media.repo.js";
 import { createPage, setHomePage, transitionPage } from "../pages/pages.service.js";
-import { createPost, transitionPost, trashPost } from "../posts/posts.service.js";
+import { createPost, transitionPost, trashPost, updatePost } from "../posts/posts.service.js";
 import { createCategory, createTag } from "../taxonomy/taxonomy.service.js";
 import { countLiveCards, listCategoryTags, listLiveCards, listLiveNeighbours } from "./live.cards.js";
 import { findLiveHomePage, findLivePage, findLivePost, listLiveSlugs, listLiveTags } from "./live.items.js";
@@ -185,6 +185,38 @@ describe("live photos", () => {
       [none]: null,
     });
     expect(rows[0]).not.toHaveProperty("locale");
+  });
+
+  it("gives a post's cover its alt text by the same rule, on the card and the post", async () => {
+    const [both, one] = ["01JC0000000000000000000P06", "01JC0000000000000000000P07"];
+    const alt = [
+      { locale: "en" as const, alt: "A bridge" },
+      { locale: "fa" as const, alt: "پل" },
+    ];
+    await insertMedia(t.deps.db, photo(both, alt));
+    await insertMedia(t.deps.db, photo(one, alt.slice(1)));
+    const coverAlts = async (coverMediaId: string | null) => {
+      await updatePost(t.deps, editor(), ids.new ?? "", { coverMediaId });
+      return Promise.all(
+        (["en", "fa"] as const).map(async (locale) => {
+          const [card] = await listLiveCards(t.deps, locale, { limit: 1 });
+          const post = await findLivePost(t.deps, locale, card?.slug ?? "");
+          return [card?.coverAlt, post?.coverAlt];
+        }),
+      );
+    };
+    expect(await coverAlts(both)).toEqual([
+      ["A bridge", "A bridge"],
+      ["پل", "پل"],
+    ]);
+    expect(await coverAlts(one)).toEqual([
+      ["پل", "پل"],
+      ["پل", "پل"],
+    ]);
+    expect(await coverAlts(null)).toEqual([
+      [null, null],
+      [null, null],
+    ]);
   });
 
   it("gives a photo with stored copies a srcset and an old photo only its address", async () => {
