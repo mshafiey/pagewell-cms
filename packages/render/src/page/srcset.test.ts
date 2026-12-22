@@ -61,6 +61,11 @@ describe("photos with smaller copies", () => {
     expect(cardOf(siteOf("en"), row(1)).cover).not.toHaveProperty("srcset");
   });
 
+  it("gives a post card's cover the photo's alt text, and none when the photo has none", () => {
+    expect(cardOf(siteOf("fa"), row(1, { coverAlt: "یک کاسه" })).cover?.alt).toBe("یک کاسه");
+    expect(cardOf(siteOf("en"), row(1, { coverAlt: null })).cover).not.toHaveProperty("alt");
+  });
+
   it("writes srcset for an image in rich text and leaves it out without copies", () => {
     expect(image({ srcset: SRCSET })).toContain(`srcset="${SRCSET}" sizes="${PHOTO_SIZES}"`);
     expect(image({})).not.toContain("srcset");

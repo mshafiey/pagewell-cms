@@ -89,6 +89,7 @@ export function cardOf(site: SiteView, row: CardRow): PostCard {
       cover: {
         url: m(mediaUrl(row.coverKey), `post:${row.id}.cover`),
         ...(srcset && { srcset }),
+        ...(row.coverAlt && { alt: row.coverAlt }),
         ...(row.coverWidth && { width: row.coverWidth }),
         ...(row.coverHeight && { height: row.coverHeight }),
       },

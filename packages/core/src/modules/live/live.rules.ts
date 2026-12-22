@@ -1,6 +1,13 @@
 import type { MediaVariantWidth } from "@pagewell/schemas";
 import { and, eq, isNotNull, isNull, sql } from "drizzle-orm";
-import { media, pages, postPluginFields, posts, postTranslations } from "../../db/schema/index.js";
+import {
+  media,
+  mediaTranslations,
+  pages,
+  postPluginFields,
+  posts,
+  postTranslations,
+} from "../../db/schema/index.js";
 import type { Deps } from "../../deps.js";
 
 // The conditions every public read shares: published and not in the trash. Drafts, items in
@@ -29,6 +36,11 @@ export const coverJoin = and(eq(media.id, posts.coverMediaId), isNull(media.dele
 export const postIn = (locale: string) =>
   and(eq(postTranslations.postId, posts.id), eq(postTranslations.locale, locale));
 
+/** The cover's alt text by the rule of `listLiveMedia`: in the post's language, else in another one. Same query. */
+const coverAlt = sql<
+  string | null
+>`(select t.alt from ${mediaTranslations} t where t.media_id = ${media.id} order by t.locale = ${postTranslations.locale} desc, t.locale limit 1)`;
+
 export const cardColumns = {
   id: posts.id,
   slug: postTranslations.slug,
@@ -41,6 +53,7 @@ export const cardColumns = {
   coverWidth: media.width,
   coverHeight: media.height,
   coverVariants: media.variants,
+  coverAlt,
 };
 
 /** A post as a list shows it. */
@@ -57,4 +70,5 @@ export type LiveCardRow = {
   coverWidth: number | null;
   coverHeight: number | null;
   coverVariants: MediaVariantWidth[] | null;
+  coverAlt: string | null;
 };
