@@ -51,7 +51,7 @@ const KIND: Record<ApprovalItem["type"], string> = {
               <button type="button" class="secondary" [disabled]="busy()" (click)="sendBack(item)">Send back</button>
             </div>
           } @else {
-            <p class="muted">Open it on its own screen to answer.</p>
+            <p><a routerLink="/business">Open Business and voice to answer</a></p>
           }
         </li>
       }
