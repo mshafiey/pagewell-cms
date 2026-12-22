@@ -142,15 +142,26 @@ async function prepare(
   const now = deps.clock.now();
   const base = { locales: settings.locales, newId: () => deps.ids.newId(), now };
   const photos = await samplePhotos(files, sample.photos, { ...base, userId: actor.userId });
+  if (photos.missing.size > 0) deps.log.warn("sandbox.photos_missing", { count: photos.missing.size });
   const context = { ...base, defaultLocale: settings.defaultLocale, authorId: actor.userId };
-  const at = { ...base, defaultLocale: settings.defaultLocale, userId: actor.userId };
+  const at = {
+    ...base,
+    defaultLocale: settings.defaultLocale,
+    userId: actor.userId,
+    mediaIds: photos.ids,
+  };
   const { rows: items, ids: itemIds } = sampleItemRows(plugins.items, at);
-  const rows = sampleRows(sample, { ...context, mediaIds: photos.ids, itemIds });
+  const rows = sampleRows(sample, {
+    ...context,
+    mediaIds: photos.ids,
+    missingPhotos: photos.missing,
+    itemIds,
+  });
   const business = SAMPLE_BUSINESS[preset];
   const profile = BusinessProfileSchema.parse({
     texts: settings.locales.map((locale) => ({ locale, ...business[locale] })),
   });
-  const state = { preset, startedAt: now, media: [...photos.ids.values()] };
+  const state = { preset, startedAt: now, media: photos.rows.media.map((m) => m.id) };
   const brand = BrandSchema.parse(sample.brand);
   const itemIndex = liveItemEntries(
     plugins.items.map((set) => set.type),

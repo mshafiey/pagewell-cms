@@ -39,6 +39,7 @@ function install(def: PluginDefinition): InstalledPlugin {
     inboxes: [],
     samples: [],
     samplePages: [],
+    samplePhotos: [],
     samplePosts: [],
   };
   const permissions = new Set<string>([...CORE_PERMISSIONS, ...def.permissions.map((p) => p.permission)]);

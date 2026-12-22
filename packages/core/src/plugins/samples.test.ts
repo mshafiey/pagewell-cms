@@ -10,7 +10,7 @@ import { createTestDeps } from "../testing/index.js";
 import type { ContentType, PluginContext, PluginDefinition, PluginSampleItem } from "./contract.js";
 import { editor, owner, tiny, titled, USER } from "./plugins.test-utils.js";
 import { createPluginRegistry } from "./registry.js";
-import { pluginSamples } from "./samples.js";
+import { NO_PLUGIN_SAMPLES, pluginSamples } from "./samples.js";
 
 type Thing = { title: string };
 const item = (slug: string, title: string): PluginSampleItem<Thing> => ({
@@ -52,7 +52,7 @@ afterAll(() => registerContentGuard(null));
 
 describe("plugin samples", () => {
   it("come only from plugins that are on", () => {
-    expect(pluginSamples(registry, {})).toEqual({ items: [], pages: [], posts: [] });
+    expect(pluginSamples(registry, {})).toEqual(NO_PLUGIN_SAMPLES);
     expect(pluginSamples(registry, { samply: "on" }).items.map((s) => s.items.length)).toEqual([2]);
   });
 

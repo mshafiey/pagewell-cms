@@ -60,7 +60,7 @@ export type SamplePost = {
   category?: string;
   /** Keys of `Sample.tags`. */
   tags?: string[];
-  cover?: SamplePhoto;
+  cover?: Pick<SamplePhoto, "ref">;
   /** Days before the load time: the newest post is published first. */
   daysAgo: number;
   t: PerLocale<{ title: string; slug: string; summary: string; body: RichTextDoc }>;

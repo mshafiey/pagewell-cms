@@ -15,9 +15,9 @@ import { ASSETS_DIR } from "@pagewell/assets"; // absolute path of the `site/` f
 `pagewell dev` serves this folder unless the project has its own `assets` folder. The Cloudflare
 adapter uploads it as Workers static assets.
 
-Sample photos for the sample sites are not included yet: only photos with a clear public-domain
-or CC0 licence, or made by the project, may ship here. A project can add its own under
-`assets/samples/`.
+Sample photos are not included, to keep this package small: the sample sites start without pictures.
+A project can add photos under `assets/samples/`, and a plugin's under `assets/samples/<plugin id>/`
+(ADR 0066); use only photos whose licence allows it.
 
 ## Licences
 

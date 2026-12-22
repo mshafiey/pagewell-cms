@@ -396,6 +396,21 @@ export type PluginSampleItem<T = unknown> = Record<Locale, { slug: string; data:
   ref?: string;
 };
 
+/**
+ * A picture for the sandbox (`samples.photos`, ADR 0066). The site ships its files, WebP in three widths:
+ * `samples/<plugin id>/<file>.webp` (1600 px), `-960` and `-480`. They load into the media library.
+ */
+export type PluginSamplePhoto = {
+  /** From `samplePhotoRef`: sample items, page blocks and post covers name the photo by it. */
+  ref: string;
+  /** The file name without folder, size and `.webp`. */
+  file: string;
+  /** Size in pixels of the largest file. */
+  width: number;
+  height: number;
+  alt: Record<Locale, string>;
+};
+
 /** One block of a sample page: a core block or a plugin block (`<plugin id>-<name>`) with its data. */
 export type PluginSampleBlock = { type: string; data: Record<string, unknown> };
 
@@ -417,6 +432,8 @@ export type PluginSamplePage = {
 export type PluginSamplePost = {
   key: string;
   daysAgo: number;
+  /** A sample photo of the plugin, by its `samplePhotoRef`. */
+  cover?: string;
   t: Record<Locale, { title: string; slug: string; summary: string; body: RichTextDoc }>;
 };
 
@@ -494,6 +511,8 @@ export type PluginContext = {
    */
   samples: {
     add<T>(type: ContentType<T>, items: readonly PluginSampleItem<T>[]): void;
+    /** Pictures for the sample items, pages and posts; once per plugin. */
+    photos(list: readonly PluginSamplePhoto[]): void;
     /** Core pages for the sample site, with the plugin's blocks; once per plugin. */
     pages(list: readonly PluginSamplePage[]): void;
     /** Core posts for the sample site; once per plugin. */

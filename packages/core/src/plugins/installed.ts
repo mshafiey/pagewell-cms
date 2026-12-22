@@ -22,6 +22,7 @@ import type {
   PluginGuide,
   PluginHookHandler,
   PluginSamplePage,
+  PluginSamplePhoto,
   PluginSamplePost,
   PluginTheme,
 } from "./contract.js";
@@ -109,6 +110,7 @@ export type InstalledPlugin = PluginManifest & {
   samples: PluginSampleSet[];
   /** Core pages and posts for the sample site (`samples.pages`, `samples.posts`). */
   samplePages: PluginSamplePage[];
+  samplePhotos: PluginSamplePhoto[];
   samplePosts: PluginSamplePost[];
   /** Tags for live pages' <head>, once per plugin. */
   head?: PluginHeadEntry;

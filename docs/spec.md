@@ -213,7 +213,7 @@ clean-words check passes.
       jobs run) — done when: a generated project starts with `npm run dev`; `doctor` prints
       only "set" or "missing"; first `0.x` release.
       `@pagewell/assets` ships the page scripts (`ui.js`, `forms.js`) and the OFL fonts; `pagewell dev`
-      serves it by default. Sample photos are not shipped until their licence is clear.
+      serves it by default. It ships no sample photos: a site or a plugin brings its own (ADR 0066).
 - [x] P21: `@pagewell/adapter-cloudflare` + budget check — done when: the contract suite
       passes on local D1 and the budget check is green.
       ADR 0035: one Worker (0.48 MB gzip with a plugin); migrations as files for
