@@ -17,7 +17,7 @@ import { thumbnailUrl } from "../media/media.api";
 import { PhotoPicker } from "../media/photo-picker";
 import { showPictures } from "./box-pictures";
 import { linkAddress } from "./link-address";
-import { nodesToDoc, pastedDoc } from "./rich-text-from-dom";
+import { nodesToDoc, plainDoc } from "./rich-text-from-dom";
 import { describePhoto, docToNodes, partBox, partOf } from "./rich-text-to-dom";
 import { PANELS, type Panel, TOOLS, type Tool } from "./rich-text-tools";
 
@@ -174,15 +174,21 @@ export class RichTextEditor {
     this.read();
   }
 
-  /** Pasted HTML goes through rich text, so only what a post may hold gets in. */
+  /**
+   * Pasted HTML goes through rich text, so only what a post may hold gets in. `DOMParser` makes a
+   * separate document that runs no script and loads nothing.
+   */
   protected paste(event: ClipboardEvent): void {
     event.preventDefault();
     const plain = event.clipboardData?.getData("text/plain") ?? "";
+    const html = event.clipboardData?.getData("text/html");
     if (this.isInside("pre")) {
       this.run("insertText", plain);
       return;
     }
-    const doc = pastedDoc(event.clipboardData?.getData("text/html") ?? "", plain);
+    const doc = html
+      ? nodesToDoc(new DOMParser().parseFromString(html, "text/html").body.childNodes)
+      : plainDoc(plain);
     const nodes = docToNodes(doc, document);
     const [first] = nodes;
     // One paragraph is pasted into the line the cursor is in.
