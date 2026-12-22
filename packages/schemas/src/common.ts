@@ -26,6 +26,9 @@ export const IdParamSchema = z.object({ id: IdSchema });
 /** ISO 8601 time in UTC. */
 export const DateTimeSchema = z.iso.datetime();
 
+/** `baseRevision` is the `updatedAt` the person saw; changed since → conflict. */
+export const BaseRevisionSchema = z.object({ baseRevision: DateTimeSchema.optional() });
+
 /** Workflow: draft → in_review → scheduled → published. Trash is a separate `trashedAt` time. */
 export const ContentStatusSchema = z.enum(["draft", "in_review", "scheduled", "published"]);
 export type ContentStatus = z.infer<typeof ContentStatusSchema>;

@@ -43,9 +43,8 @@ async function audited<T>(deps: Deps, actor: Actor, meta: Record<string, string>
   }
 }
 
-/** The JSON body of a write; a body that is not JSON is a 400. GET has none. */
+/** The JSON body, if any; one that is not JSON is a 400. */
 async function bodyOf(c: Context<ServerEnv>): Promise<unknown> {
-  if (c.req.method === "GET") return undefined;
   const raw = await c.req.text();
   if (raw === "") return undefined;
   try {

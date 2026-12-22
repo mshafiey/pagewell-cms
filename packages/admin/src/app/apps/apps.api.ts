@@ -1,12 +1,18 @@
-import type { InboxEntry, Item, Locale, PluginInbox, PluginInfo, PluginScreen } from "@pagewell/schemas";
+import type {
+  InboxEntry,
+  Item,
+  ItemDraftInput,
+  Locale,
+  PluginInbox,
+  PluginInfo,
+  PluginScreen,
+} from "@pagewell/schemas";
 import type { Api } from "../core/api";
 
 /** A screen of an app that is on, with the app it belongs to: one menu entry. */
 export type ScreenLink = { plugin: string; screen: PluginScreen };
 /** `page`: the type has a public page, so its drafts can get a guest preview link. */
 export type ScreenList = { items: Item[]; locales: Locale[]; page: { mainLocale: Locale | null } | null };
-/** What the edit form sends: `id` is missing for a new item. */
-export type ItemDraft = { id?: string; locale: Locale; slug: string; data: Record<string, unknown> };
 
 const enc = encodeURIComponent;
 const base = (plugin: string, screen: string) => `plugins/${enc(plugin)}/screens/${enc(screen)}/items`;
@@ -41,12 +47,15 @@ export const listScreenItems = (api: Api, plugin: string, screen: string) =>
 export const readScreenItem = (api: Api, plugin: string, screen: string, id: string) =>
   api.get<Item>(`${base(plugin, screen)}/${enc(id)}`);
 
-export const saveScreenItem = (api: Api, plugin: string, screen: string, draft: ItemDraft) =>
+export const saveScreenItem = (api: Api, plugin: string, screen: string, draft: ItemDraftInput) =>
   api.post<Item>(base(plugin, screen), draft);
 
-/** Makes the item live (`publish`) or takes it off the site (`unpublish`). */
-export const setScreenItemLive = (api: Api, plugin: string, screen: string, id: string, live: boolean) =>
-  api.post<Item>(`${base(plugin, screen)}/${enc(id)}/${live ? "publish" : "unpublish"}`);
+/** Makes the version of the item this person sees live; the server refuses when somebody changed it since. */
+export const publishScreenItem = (api: Api, plugin: string, screen: string, item: Item) =>
+  api.post<Item>(`${base(plugin, screen)}/${enc(item.id)}/publish`, { baseRevision: item.updatedAt });
+
+export const unpublishScreenItem = (api: Api, plugin: string, screen: string, item: Item) =>
+  api.post<Item>(`${base(plugin, screen)}/${enc(item.id)}/unpublish`);
 
 /** A form inbox of an app that is on: one menu entry (`/apps/<plugin>/inbox/<form>`). */
 export type InboxLink = { plugin: string; inbox: PluginInbox };

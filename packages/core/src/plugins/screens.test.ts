@@ -81,6 +81,23 @@ describe("plugin schema screens", () => {
     expect(await publish.run(t.deps, { id: made.id })).toMatchObject({ status: "published" });
   });
 
+  it("publish only the version the person saw", async () => {
+    const t = await createTestDeps();
+    await turnOn(t, "screeny");
+    const body = { locale: "en", slug: "one", data: { title: "One" } };
+    const made = (await (await call("POST", "/screens/things/items", editor, body)).run(t.deps)) as {
+      id: string;
+      updatedAt: string;
+    };
+    t.clock.advance(1000);
+    await (await call("POST", "/screens/things/items", ai, { id: made.id, ...body })).run(t.deps);
+    const publish = (sent: unknown) => call("POST", "/screens/things/items/:id/publish", editor, sent);
+    const old = await publish({ baseRevision: made.updatedAt });
+    await expect(old.run(t.deps, { id: made.id })).rejects.toMatchObject({ code: "conflict" });
+    const wrong = await publish({ baseRevision: "yesterday" });
+    await expect(wrong.run(t.deps, { id: made.id })).rejects.toMatchObject({ code: "validation" });
+  });
+
   it("check the plugin is on, the permission and the type's schema", async () => {
     const t = await createTestDeps();
     const list = await call("GET", "/screens/things/items", author);

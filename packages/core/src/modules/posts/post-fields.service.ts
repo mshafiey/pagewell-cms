@@ -1,3 +1,4 @@
+import type { Post } from "@pagewell/schemas";
 import { and, eq, inArray, sql } from "drizzle-orm";
 import type { Actor } from "../../actor.js";
 import { batchGuardWith, runGuarded } from "../../db/db.js";
@@ -86,16 +87,17 @@ function checkedFields(
   return out;
 }
 
-/** True while the post is not trashed and still has the status the service read. */
-const stillAs = (postId: string, status: string) =>
-  sql`EXISTS (SELECT 1 FROM ${posts} WHERE ${posts.id} = ${postId} AND ${posts.type} = 'post'
-    AND ${posts.status} = ${status} AND ${posts.trashedAt} IS NULL)`;
+/** True while the post is not trashed and still is the version the service read. */
+const stillAs = (seen: Post) =>
+  sql`EXISTS (SELECT 1 FROM ${posts} WHERE ${posts.id} = ${seen.id} AND ${posts.type} = 'post'
+    AND ${posts.status} = ${seen.status} AND ${posts.updatedAt} = ${seen.updatedAt}
+    AND ${posts.trashedAt} IS NULL)`;
 
 /**
  * Saves one plugin's fields of a post, replacing them. People only; the same rights as changing the
  * post (a live post needs publish rights). The plugin's schema checks the body (per-locale fields:
- * each translation's entry). A post published, scheduled or trashed meanwhile is a conflict: nothing
- * is written.
+ * each translation's entry). The save is a new version of the post, so whoever has it open for approval
+ * must look again (ADR 0072). A post changed, moved or trashed meanwhile is a conflict: nothing is written.
  */
 export async function savePostPluginFields(
   deps: Deps,
@@ -114,9 +116,9 @@ export async function savePostPluginFields(
     seen.translations.map((t) => t.locale),
   );
   const updatedAt = deps.clock.now();
-  // The rights above were checked against `seen.status`: write only if the post still has it.
+  // The rights and languages above were checked against `seen`: write only if the post still is that version.
   const ok = await runGuarded(deps.db, [
-    batchGuardWith(deps.db, stillAs(postId, seen.status)),
+    batchGuardWith(deps.db, stillAs(seen)),
     deps.db
       .insert(postPluginFields)
       .values({ postId, pluginId, data, updatedAt })
@@ -124,6 +126,7 @@ export async function savePostPluginFields(
         target: [postPluginFields.postId, postPluginFields.pluginId],
         set: { data, updatedAt },
       }),
+    deps.db.update(posts).set({ updatedAt }).where(eq(posts.id, postId)),
   ]);
   if (!ok) throw changedMeanwhile();
   await recordAudit(deps, actor, { action: "post.update", targetType: "post", targetId: postId });

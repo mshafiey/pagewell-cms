@@ -25,6 +25,7 @@ import {
   updatePost,
 } from "@pagewell/core";
 import {
+  BaseRevisionSchema,
   CreatePageInputSchema,
   CreatePostInputSchema,
   IdParamSchema,
@@ -88,9 +89,10 @@ export const postsRoutes: Hono<ServerEnv> = new Hono<ServerEnv>()
   .get("/:id/revisions", id, async (c) =>
     c.json(await listPostRevisions(c.get("deps"), c.get("actor"), c.req.valid("param").id)),
   )
-  .post("/:id/revisions/:revisionId/restore", revision, async (c) => {
+  .post("/:id/revisions/:revisionId/restore", revision, validate("query", BaseRevisionSchema), async (c) => {
     const { id, revisionId } = c.req.valid("param");
-    return c.json(await restorePostRevision(c.get("deps"), c.get("actor"), id, revisionId));
+    const { baseRevision } = c.req.valid("query");
+    return c.json(await restorePostRevision(c.get("deps"), c.get("actor"), id, revisionId, baseRevision));
   })
   // Plugin fields (people only to save): the plugin's schema checks the body in the service.
   .get("/:id/plugin-fields", id, async (c) =>
@@ -142,7 +144,8 @@ export const pagesRoutes: Hono<ServerEnv> = new Hono<ServerEnv>()
   .get("/:id/revisions", id, async (c) =>
     c.json(await listPageRevisions(c.get("deps"), c.get("actor"), c.req.valid("param").id)),
   )
-  .post("/:id/revisions/:revisionId/restore", revision, async (c) => {
+  .post("/:id/revisions/:revisionId/restore", revision, validate("query", BaseRevisionSchema), async (c) => {
     const { id, revisionId } = c.req.valid("param");
-    return c.json(await restorePageRevision(c.get("deps"), c.get("actor"), id, revisionId));
+    const { baseRevision } = c.req.valid("query");
+    return c.json(await restorePageRevision(c.get("deps"), c.get("actor"), id, revisionId, baseRevision));
   });

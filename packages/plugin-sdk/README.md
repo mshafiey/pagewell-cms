@@ -290,6 +290,27 @@ with the usual `{ fields, captchaToken }` JSON and `photo` files. Core keeps JPE
 `GET /api/admin/plugins/<id>/forms/<form>/photos/<name>`, and `purgeFormEntries(deps, form, days)`
 removes the photos with their entries. The entry counts once for the hourly limit.
 
+## Items: check, then change
+
+An item's `updatedAt` names its version. A draft can change between the moment you read it and the
+moment you write, so name the version you read as `baseRevision` (ADR 0072):
+
+```ts
+const item = await getItem(deps, actor, question, id);
+assertReady(item.data); // your own check
+await publishItem(deps, actor, question, id, item.updatedAt); // the 5th argument: baseRevision
+
+const { locale, slug, updatedAt: baseRevision } = item;
+const data = { ...item.data, answer };
+await saveItemDraft(deps, actor, question, { id, locale, slug, data, baseRevision });
+```
+
+When the draft changed since, the call throws an `AppError` with the code `conflict` and nothing happens:
+nothing goes live or is saved, guest links stay and no hook runs. Read the item again and repeat your
+check. Without `baseRevision` the call takes the draft as it is now. Each save and publish gives a new
+`updatedAt`; use the one in the answer for your next call. An MCP tool that edits items should take
+`baseRevision` in its input, so the AI never overwrites a person's edit.
+
 ## Schema screens
 
 `ctx.screens.add({ name, label, type, fields: screenFields(MyFields) })` gives one of your content
@@ -301,6 +322,7 @@ of its own inputs, left out while all are empty). Lists of objects and objects i
 refused. The form follows the schema's input side, so a transform still gets an input. Labels come from
 `.meta({ title })`, `.describe()` or the `labels` argument. Core serves the routes under
 `/screens/<name>/items` with the type's permissions; publishing stays people-only (ADR 0036).
+The form saves and makes live only the version the person has open (ADR 0072).
 
 ## Fields on posts
 
@@ -308,7 +330,8 @@ refused. The form follows the schema's input side, so a transform still gets an 
 adds typed fields to every core post, for example a corrections note. Core keeps one row per post
 and plugin, checks every save with `schema`, and serves `GET /api/admin/posts/<id>/plugin-fields` and
 `PUT …/plugin-fields/<id>`: people only, with the post's own rights (a live post needs publish rights),
-while the plugin is on. The admin panel draws the form at `/posts/<id>/fields` (linked from Approvals).
+while the plugin is on. A save is a change of the post: its `updatedAt` moves, so an approval of the version
+before is refused (ADR 0072). The admin panel draws the form at `/posts/<id>/fields` (linked from Approvals).
 The AI reads them in `get_post` as `pluginFields` with your `label` and one-line `description`, and
 cannot change them (ADR 0052).
 

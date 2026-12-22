@@ -10,13 +10,15 @@ export type ContentTypeId = z.infer<typeof ContentTypeIdSchema>;
 
 /**
  * What a draft save sends: no `id` creates an item, an `id` changes that item's draft. `data` is
- * checked by the content type's own fields schema; this schema only bounds its size.
+ * checked by the content type's own fields schema; this schema only bounds its size. With an `id`,
+ * `baseRevision` is the `updatedAt` the caller read: changed since → conflict, nothing saved.
  */
 export const ItemDraftInputSchema = z.strictObject({
   id: IdSchema.optional(),
   locale: LocaleSchema,
   slug: SlugSchema,
   data: z.record(z.string().max(40), z.unknown()),
+  baseRevision: DateTimeSchema.optional(),
 });
 export type ItemDraftInput = z.infer<typeof ItemDraftInputSchema>;
 

@@ -1,4 +1,5 @@
 import {
+  BaseRevisionSchema,
   type Permission,
   type PluginScreen,
   type PluginScreenField,
@@ -16,6 +17,7 @@ import { getSettings } from "../modules/settings/settings.service.js";
 import { requirePermission } from "../permissions/permissions.js";
 import { type Collector, fail, pluginDeps } from "./context.js";
 import type { ContentType, PluginContext, PluginDeps } from "./contract.js";
+import { parseOrThrow } from "./parse.js";
 import { offPluginRoute, pluginIsOn } from "./state-check.js";
 
 type Call = { body: unknown; params: Record<string, string>; deps: PluginDeps; actor: Actor };
@@ -61,7 +63,10 @@ function screenRoutes(name: string, type: ContentType): ScreenRoute[] {
       method: "POST",
       path: `${base}/:id/publish`,
       permission: type.publish,
-      run: (c) => publishItem(c.deps, c.actor, type, id(c)),
+      run: (c) => {
+        const { baseRevision } = parseOrThrow(BaseRevisionSchema, c.body ?? {}, "Invalid publish");
+        return publishItem(c.deps, c.actor, type, id(c), baseRevision);
+      },
     },
     {
       method: "POST",

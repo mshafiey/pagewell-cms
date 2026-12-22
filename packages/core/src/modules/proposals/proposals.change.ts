@@ -15,7 +15,7 @@ import { assertMediaExist, newRefs, postMediaRefs } from "../media/media.refs.js
 import { getPage } from "../pages/pages.service.js";
 import { nextPostContent } from "../posts/posts.rules.js";
 import { canEditPost, getPost } from "../posts/posts.service.js";
-import { assertBaseRevision } from "../revision-check.js";
+import { assertBaseRevision, readAgain } from "../revision-check.js";
 import { requireHumanPermission } from "../site-changed.js";
 import { assertSlugsFree } from "../slugs.js";
 import { oldOnes } from "./proposals.old.js";
@@ -42,7 +42,7 @@ export async function proposePostChange(
   const post = await getPost(deps, actor, input.id);
   if (!canEditPost(actor, post)) throw noPermission();
   if (!isLive(post)) throw new AppError("conflict", notLive("post"));
-  assertBaseRevision("post", post.updatedAt, input.baseRevision);
+  assertBaseRevision(post.updatedAt, input.baseRevision, readAgain("post"));
   const next = nextPostContent(actor, post, input.change);
   await assertSlugsFree(deps.db, next.translations, { type: "post", id: post.id }, post.translations);
   const photos = newRefs(postMediaRefs(next.translations), postMediaRefs(post.translations));

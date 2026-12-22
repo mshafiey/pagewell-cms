@@ -5,6 +5,7 @@ import { AppError } from "../../errors.js";
 import { requirePermission } from "../../permissions/permissions.js";
 import { recordAudit } from "../audit/audit.service.js";
 import { findRevisionSnapshot, listRevisionRows } from "../posts/revisions.repo.js";
+import { assertBaseRevision, readAgain } from "../revision-check.js";
 import { trashPageDraft, untrashPage } from "./pages.repo.js";
 import {
   changedMeanwhile,
@@ -42,10 +43,20 @@ export async function listPageRevisions(deps: Deps, actor: Actor, id: string): P
   return listRevisionRows(deps.db, "page", id);
 }
 
-/** Puts an old revision back as the current content. The current content becomes a revision too. */
-export async function restorePageRevision(deps: Deps, actor: Actor, id: string, revisionId: string) {
+/**
+ * Puts an old revision back as the current content. The current content becomes a revision too.
+ * `baseRevision` as in `updatePage`: a save the caller did not see is never replaced.
+ */
+export async function restorePageRevision(
+  deps: Deps,
+  actor: Actor,
+  id: string,
+  revisionId: string,
+  baseRevision?: string,
+) {
   const page = await getEditable(deps, actor, id);
   requireDraftOrPublisher(actor, page);
+  assertBaseRevision(page.updatedAt, baseRevision, readAgain("page"));
   const snapshot = await findRevisionSnapshot(deps.db, "page", id, revisionId);
   if (!snapshot) throw new AppError("not_found", "Revision not found");
   const content = CreatePageInputSchema.safeParse(snapshot);

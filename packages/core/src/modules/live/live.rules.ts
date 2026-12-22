@@ -10,8 +10,9 @@ import type { Deps } from "../../deps.js";
 export type ReadDeps = Pick<Deps, "db">;
 
 /**
- * When a post last changed for its readers: its own edit, or a plugin field saved on it (a corrections
- * note changes the page without touching the post row). Same query, no extra read.
+ * When a post last changed for its readers: its own edit, or a plugin field saved on it. Saving a field
+ * moves the post's own time too (ADR 0072), but fields saved before that rule have only theirs. Same query,
+ * no extra read.
  */
 export const postChangedAt = sql<string>`max(${posts.updatedAt}, coalesce((select max(f.updated_at) from ${postPluginFields} f where f.post_id = ${posts.id}), ${posts.updatedAt}))`;
 

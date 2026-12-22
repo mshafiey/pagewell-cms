@@ -184,7 +184,7 @@ export class PostEdit implements HoldsWork {
     await this.run(async () => {
       const before = this.post();
       if (!before) return;
-      const post = await restoreVersion(this.api, before.id, version.id);
+      const post = await restoreVersion(this.api, before, version.id);
       this.post.set(post);
       this.show(post);
       this.notice.set("The older version is back.");

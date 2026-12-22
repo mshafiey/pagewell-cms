@@ -93,6 +93,21 @@ describe("baseRevision", () => {
     await expect(updatePost(t.deps, ai(), post.id, { tagIds: [] })).resolves.toBeTruthy();
   });
 
+  it("an older version never replaces a save the person did not see", async () => {
+    const opened = await createPost(t.deps, editor(), input("rev-old", "First"));
+    t.clock.advance(1000);
+    const seen = await updatePost(t.deps, editor(), opened.id, input("rev-old", "Second"));
+    t.clock.advance(1000);
+    const newer = await updatePost(t.deps, ai(), opened.id, input("rev-old", "Theirs"));
+    const first = (await listPostRevisions(t.deps, editor(), opened.id)).at(-1)?.id as string;
+    await expect(
+      restorePostRevision(t.deps, editor(), opened.id, first, seen.updatedAt),
+    ).rejects.toMatchObject({ code: "conflict" });
+    expect(await listPostRevisions(t.deps, editor(), opened.id)).toHaveLength(2);
+    const back = await restorePostRevision(t.deps, editor(), opened.id, first, newer.updatedAt);
+    expect(back.translations[0]?.title).toBe("First");
+  });
+
   it("a post published while the AI saves gets nothing written (guarded batch)", async () => {
     const post = await createPost(t.deps, editor(), input("rev-race", "Draft"));
     t.clock.advance(1000);

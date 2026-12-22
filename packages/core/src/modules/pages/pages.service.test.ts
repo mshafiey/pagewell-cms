@@ -5,7 +5,7 @@ import { aiDraftsOnly } from "../../permissions/permissions.js";
 import type { TestDeps } from "../../testing/index.js";
 import { expectAudited as audited, contentTestDeps, USER } from "../content.test-utils.js";
 import { createPost } from "../posts/posts.service.js";
-import { trashPage } from "./pages.history.js";
+import { listPageRevisions, restorePageRevision, trashPage } from "./pages.history.js";
 import {
   countPages,
   createPage,
@@ -114,6 +114,18 @@ describe("updatePage and revisions", () => {
     );
     expect(saved.targetId).toBe(page.id);
     expect(blockIds(await getPage(t.deps, editor(), page.id))).toEqual([b.id, a.id]);
+  });
+
+  it("an older version never replaces a save the person did not see", async () => {
+    const page = await make();
+    const slug = page.translations[0]?.slug as string;
+    t.clock.advance(1000);
+    const theirs = await updatePage(t.deps, editor(), page.id, input(slug, []));
+    const [first] = await listPageRevisions(t.deps, editor(), page.id);
+    const restore = (seen: string) =>
+      restorePageRevision(t.deps, editor(), page.id, first?.id as string, seen);
+    await expect(restore(page.updatedAt)).rejects.toMatchObject({ code: "conflict" });
+    expect(blockIds(await restore(theirs.updatedAt))).toEqual(blockIds(page));
   });
 
   it("a page published while the AI saves gets nothing written (guarded batch)", async () => {

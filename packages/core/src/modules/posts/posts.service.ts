@@ -18,7 +18,7 @@ import { assertMayAddContent } from "../content-guard.js";
 import { assertMediaExist, postMediaRefs } from "../media/media.refs.js";
 import { endPreviewLinks } from "../preview-links/preview-links.end.js";
 import { nextReviewNote, syncNotes } from "../review-note.js";
-import { assertBaseRevision, assertSeenRevision } from "../revision-check.js";
+import { assertBaseRevision, LOOK_AGAIN, readAgain } from "../revision-check.js";
 import { emitTransition } from "../site-changed.js";
 import { assertSlugsFree } from "../slugs.js";
 import {
@@ -133,7 +133,7 @@ export async function updatePost(
 ) {
   const post = await getEditable(deps, actor, id);
   requireDraftOrPublisher(actor, post);
-  assertBaseRevision("post", post.updatedAt, baseRevision);
+  assertBaseRevision(post.updatedAt, baseRevision, readAgain("post"));
   // Nothing sent → nothing saved: `updatedAt` stays, no revision, no audit line.
   if (Object.values(input).every((value) => value === undefined)) return post;
   return saveContent(deps, actor, post, input, "post.update");
@@ -147,7 +147,7 @@ export async function transitionPost(deps: Deps, actor: Actor, id: string, input
   }
   // Edit rights were checked by getEditable; going live or leaving live also needs publish rights.
   if (needsPublishRight(post.status, to)) requirePermission(actor, "posts:publish");
-  assertSeenRevision(post.updatedAt, input.baseRevision);
+  assertBaseRevision(post.updatedAt, input.baseRevision, LOOK_AGAIN);
   const now = deps.clock.now();
   if (to === "scheduled" && !(input.publishAt && input.publishAt > now)) {
     throw new AppError("validation", "Scheduling needs a publish time in the future", {
@@ -208,10 +208,20 @@ export async function listPostRevisions(deps: Deps, actor: Actor, id: string): P
   return listRevisionRows(deps.db, "post", id);
 }
 
-/** Puts an old revision back as the current content. The current content becomes a revision too. */
-export async function restorePostRevision(deps: Deps, actor: Actor, id: string, revisionId: string) {
+/**
+ * Puts an old revision back as the current content. The current content becomes a revision too.
+ * `baseRevision` as in `updatePost`: a save the caller did not see is never replaced.
+ */
+export async function restorePostRevision(
+  deps: Deps,
+  actor: Actor,
+  id: string,
+  revisionId: string,
+  baseRevision?: string,
+) {
   const post = await getEditable(deps, actor, id);
   requireDraftOrPublisher(actor, post);
+  assertBaseRevision(post.updatedAt, baseRevision, readAgain("post"));
   const snapshot = await findRevisionSnapshot(deps.db, "post", id, revisionId);
   if (!snapshot) throw new AppError("not_found", "Revision not found");
   const content = CreatePostInputSchema.safeParse(snapshot);

@@ -6,7 +6,7 @@ import { definePlugin } from "../../plugins/contract.js";
 import { itemPages } from "../../plugins/item-pages.js";
 import { createPluginRegistry } from "../../plugins/registry.js";
 import type { TestDeps } from "../../testing/index.js";
-import { aiAs, as, auditRows, contentTestDeps } from "../content.test-utils.js";
+import { aiAs, as, auditRows, contentTestDeps, meanwhile } from "../content.test-utils.js";
 import { publishItem, saveItemDraft, unpublishItem } from "../items/items.service.js";
 import { loadStoredSettings } from "../settings/settings.load.js";
 import { updateSettings } from "../settings/settings.service.js";
@@ -133,6 +133,18 @@ describe("guest preview links of plugin items", () => {
     await expect(share(t, item.id)).rejects.toMatchObject({ code: "conflict" });
     await unpublishItem(t.deps, owner, book, item.id);
     expect(await linkCount(t)).toBe(0);
+  });
+
+  it("keeps the links when the publish is refused, as the draft changed after the check", async () => {
+    const t = await site();
+    const { id, locale, slug, data } = await draftOf(t);
+    await share(t, id);
+    meanwhile(t, () => {
+      t.clock.advance(1000);
+      return saveItemDraft(t.deps, owner, book, { id, locale, slug, data });
+    });
+    await expect(publishItem(t.deps, owner, book, id)).rejects.toMatchObject({ code: "conflict" });
+    expect(await linkCount(t)).toBe(1);
   });
 
   it("refuses a share that a publish overtook between the read and the write", async () => {

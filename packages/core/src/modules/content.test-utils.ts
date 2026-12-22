@@ -32,6 +32,16 @@ export async function contentTestDeps(): Promise<TestDeps> {
 export const auditRows = (t: TestDeps, action: string) =>
   t.deps.db.select().from(auditLog).where(eq(auditLog.action, action));
 
+/** Runs `change` once, just before the next batch: another request writing between read and write. */
+export function meanwhile(t: TestDeps, change: () => Promise<unknown>) {
+  const batch = t.deps.db.batch.bind(t.deps.db);
+  t.deps.db.batch = (async (statements: Parameters<typeof batch>[0]) => {
+    t.deps.db.batch = batch;
+    await change();
+    return batch(statements);
+  }) as unknown as typeof batch;
+}
+
 /** Records the content and site-changed hook events, in order. */
 export function recordEvents(t: TestDeps): string[] {
   const seen: string[] = [];

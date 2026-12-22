@@ -55,6 +55,23 @@ describe("admin API: posts and pages", () => {
     expect(await now.json()).toMatchObject({ translations: [{ title: "In time" }] });
   });
 
+  it("brings an older version back only over the version the person opened", async () => {
+    const { call, cookie } = await withOwner();
+    const made = await call("POST", "/api/admin/posts", { cookie, body: newPost });
+    const { id } = (await made.json()) as { id: string };
+    const body = { translations: [{ ...translation, title: "Newer" }] };
+    await call("PUT", `/api/admin/posts/${id}`, { cookie, body });
+    const list = await call("GET", `/api/admin/posts/${id}/revisions`, { cookie });
+    const [version] = (await list.json()) as { id: string }[];
+    const path = `/api/admin/posts/${id}/revisions/${version?.id}/restore`;
+    const stale = await call("POST", `${path}?baseRevision=2020-01-01T00:00:00.000Z`, { cookie });
+    expect(stale.status).toBe(409);
+    expect((await call("POST", `${path}?baseRevision=yesterday`, { cookie })).status).toBe(400);
+    // Without a version, and with the JSON type but no body, it restores as it always did.
+    const back = await call("POST", path, { cookie, headers: { "content-type": "application/json" } });
+    expect(await back.json()).toMatchObject({ translations: [{ title: "First post" }] });
+  });
+
   it("moves a post to the trash, brings it back and deletes it for good", async () => {
     const { call, cookie } = await withOwner();
     const { id } = (await (await call("POST", "/api/admin/posts", { cookie, body: newPost })).json()) as {
