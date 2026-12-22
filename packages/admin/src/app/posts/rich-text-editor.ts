@@ -81,7 +81,7 @@ const plainDoc = (text: string): RichTextDoc => ({
     }
   `,
   template: `
-    <div class="row" role="toolbar" aria-label="Text tools">
+    <div class="row" role="group" aria-label="Text tools">
       @for (tool of tools; track tool.label) {
         <button type="button" class="secondary" (mousedown)="$event.preventDefault()" (click)="use(tool)">{{ tool.label }}</button>
       }
@@ -109,12 +109,14 @@ export class RichTextEditor {
   protected readonly linking = signal(false);
   protected readonly problem = signal("");
   private readonly area = viewChild.required<ElementRef<HTMLElement>>("text");
+  private readonly address = viewChild<ElementRef<HTMLElement>>("address");
   /** The doc on the screen: writing it again would move the person's cursor. */
   private shown: RichTextDoc | null = null;
   /** Where the link goes: the address field takes the selection away from the text. */
   private linkRange: Range | null = null;
 
   constructor() {
+    effect(() => this.address()?.nativeElement.focus());
     effect(() => {
       const doc = this.doc();
       if (doc === this.shown) return;

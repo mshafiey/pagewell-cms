@@ -96,6 +96,9 @@ test("a change in the text keeps every other part of the post as it was", async 
   await env.page.keyboard.type("!");
   await save();
   assert.deepEqual(await saved(id), [...FULL.slice(0, -1), p(text("The end!"))]);
+  await env.page.getByRole("button", { name: "Undo", exact: true }).click();
+  await save();
+  assert.deepEqual(await saved(id), FULL, "undo still works after a save");
 });
 
 test("the tools make lists, quotes and links", async () => {

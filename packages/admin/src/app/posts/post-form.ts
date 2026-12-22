@@ -21,6 +21,9 @@ export function postWords(post: Post | null, locales: readonly Locale[]): PostWo
 /** The address a post gets when nobody writes one. */
 export const suggestedSlug = (words: PostWords): string => slugify(words.title, words.locale);
 
+/** These texts are one line: a line break somebody typed becomes a space. */
+const oneLine = (text: string | undefined) => text?.replace(/\s*\n\s*/g, " ").trim();
+
 const isEmpty = (w: PostWords) =>
   ![w.title, w.slug, w.summary, w.seoTitle, w.seoDescription].some((text) => text?.trim()) &&
   w.body.content.length === 0;
@@ -36,7 +39,14 @@ export function translationsOf(
   const saved = new Set(post?.translations.map((t) => t.locale));
   const translations = words
     .filter((w) => saved.has(w.locale) || !isEmpty(w))
-    .map((w) => ({ ...w, title: w.title.trim(), slug: w.slug.trim() || suggestedSlug(w) }));
+    .map((w) => ({
+      ...w,
+      title: w.title.trim(),
+      slug: w.slug.trim() || suggestedSlug(w),
+      summary: oneLine(w.summary),
+      seoTitle: oneLine(w.seoTitle),
+      seoDescription: oneLine(w.seoDescription),
+    }));
   const problem = translations.find((t) => !t.title || !t.slug)?.locale ?? null;
   return { translations, problem };
 }

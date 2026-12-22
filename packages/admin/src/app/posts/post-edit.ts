@@ -151,6 +151,11 @@ export class PostEdit implements HoldsWork {
       if ((this.unsaved() || !this.post()) && !(await this.saveWords())) return;
       const post = this.post();
       if (!post) return;
+      // Words typed while the save ran are not in the saved post: never publish without them.
+      if (this.unsaved()) {
+        this.error.set("The text changed while it was being saved. Press the button again.");
+        return;
+      }
       this.post.set(await movePost(this.api, post, move.to));
       this.notice.set(move.done);
     }, "Could not change the state of the post.");
@@ -179,13 +184,22 @@ export class PostEdit implements HoldsWork {
     // The address now names the post, so a reload opens it; the screen itself stays.
     if (!before) this.location.replaceState(`/posts/${saved.id}`);
     // Words typed while the save ran stay on the screen and still wait to be saved.
-    if (this.words() === sent) this.show(saved);
+    if (this.words() === sent) {
+      this.show(saved);
+      this.keepBodies(sent);
+    }
     return true;
   }
 
   private show(post: Post | null): void {
     this.words.set(postWords(post, this.locales));
     this.unsaved.set(false);
+  }
+
+  /** The text on the screen stays as it is after a save, so undo and the cursor keep working. */
+  private keepBodies(sent: readonly PostWords[]): void {
+    const bodyOf = (w: PostWords) => sent.find((s) => s.locale === w.locale)?.body ?? w.body;
+    this.words.update((all) => all?.map((w) => ({ ...w, body: bodyOf(w) })) ?? null);
   }
 
   private async load(id: string | undefined): Promise<void> {

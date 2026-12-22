@@ -23,6 +23,14 @@ describe("the words of a post", () => {
     expect(suggestedSlug({ ...fa, title: "سلام دنیا" })).toBe("سلام-دنیا");
   });
 
+  it("turn a line break in a one-line text into a space", () => {
+    const words = { ...english, summary: "One\ntwo \n\n three\n", seoDescription: "a\nb" };
+    expect(translationsOf([words], post).translations[0]).toMatchObject({
+      summary: "One two three",
+      seoDescription: "a b",
+    });
+  });
+
   it("name the language that has text but no title, or a title without a letter", () => {
     const [en] = postWords(null, ["en"]);
     if (!en) throw new Error("one part expected");
