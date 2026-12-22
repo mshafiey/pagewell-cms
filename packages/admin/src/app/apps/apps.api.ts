@@ -15,10 +15,11 @@ export type ScreenLink = { plugin: string; screen: PluginScreen };
 export type ScreenList = { items: Item[]; locales: Locale[]; page: { mainLocale: Locale | null } | null };
 
 const enc = encodeURIComponent;
+const base = (plugin: string, screen: string) => `plugins/${enc(plugin)}/screens/${enc(screen)}/items`;
+
 /** The address of one item in the admin API. */
 export const screenItemPath = (plugin: string, screen: string, id: string) =>
   `${base(plugin, screen)}/${enc(id)}`;
-const base = (plugin: string, screen: string) => `plugins/${enc(plugin)}/screens/${enc(screen)}/items`;
 
 /** The apps of this site, with the screens and settings form of each app that is on. */
 export const listApps = async (api: Api): Promise<PluginInfo[]> =>
