@@ -45,9 +45,10 @@ function pageFilters(pages: readonly ItemPageEntry[], settings: Settings) {
   return out;
 }
 
-/** A hit's address: a post or page at `/{locale}/{slug}/`, an item at `/{locale}/{base}/{slug}/`. */
+/** A hit's address: a post or page at `/{locale}/{slug}/`, an item at `/{locale}/{base}/{slug}/`, the home page at `/{locale}/`. */
 const hitPath = (h: SearchHit, bases: ReadonlyMap<string, string>) => {
   const base = h.itemType && bases.get(h.itemType);
+  if (h.isHome) return href(h.locale as Locale);
   return href(h.locale as Locale, base ? [base, h.slug] : [h.slug]);
 };
 

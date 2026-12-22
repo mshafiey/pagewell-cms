@@ -139,10 +139,12 @@ describe("live pages and site", () => {
     expect(rows.map((r) => r.slug).sort()).toEqual(["about", "en-new"]);
   });
 
-  it("lists live addresses for the sitemap, pages first, within the limit", async () => {
+  it("lists live addresses for the sitemap, pages first, without the home page, within the limit", async () => {
+    await page("team", true);
+    await setHomePage(t.deps, editor(), ids.about ?? "");
     const slugs = (await listLiveAddresses(t.deps, "en", 100)).map((a) => a.slug);
-    expect(slugs).toEqual(["about", "en-new", "en-old"]);
-    expect((await listLiveAddresses(t.deps, "en", 2)).map((a) => a.slug)).toEqual(["about", "en-new"]);
+    expect(slugs).toEqual(["team", "en-new", "en-old"]);
+    expect((await listLiveAddresses(t.deps, "en", 2)).map((a) => a.slug)).toEqual(["team", "en-new"]);
   });
 });
 

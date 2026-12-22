@@ -41,7 +41,7 @@ const searchTool = tool({
   name: "search_content",
   readOnly: true,
   description:
-    "Search published posts and pages by text. Returns id, type, status, title, slug and a snippet (the found words are inside <mark> tags). Drafts: list_posts.",
+    "Search published posts and pages by text. Returns id, type, status, title, slug, `isHome` for the home page (its address is the language's root) and a snippet (the found words are inside <mark> tags). Drafts: list_posts.",
   input: McpSearchInputSchema.strict(),
   // Search reads published rows only, so the status is always "published".
   handler: async ({ q, locale }, { deps }) =>

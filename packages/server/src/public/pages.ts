@@ -27,7 +27,7 @@ import {
 import type { Block, Locale } from "@pagewell/schemas";
 import type { Context } from "hono";
 import type { PublicEnv } from "../env.js";
-import { tagParam } from "./cache.js";
+import { MOVED_CACHE, tagParam } from "./cache.js";
 import { drawPage } from "./draw.js";
 import { type LiveSite, loadSite, settingsOf } from "./site.js";
 import { withPostData } from "./structured-data.js";
@@ -133,13 +133,17 @@ async function postPage(c: C, locale: Locale, slug: string, post: LivePost) {
   );
 }
 
-/** A post first, then a page: the two kinds share the `/{locale}/{slug}/` address. */
+/**
+ * A post first, then a page: the two kinds share the `/{locale}/{slug}/` address. The home page has
+ * one address, the language root: its slug redirects there, for minutes only (the owner may pick another home page).
+ */
 export async function slugPage(c: C, locale: Locale, slug: string) {
   const deps = c.get("deps");
   const post = await findLivePost(deps, locale, slug);
   if (post) return postPage(c, locale, slug, post);
   const page = await findLivePage(deps, locale, slug);
   if (!page) return null;
+  if (page.isHome) return c.body(null, 301, { location: href(locale), "cache-control": MOVED_CACHE });
   const { blocks, mediaIds } = pageBlocks(page.blocks ?? []);
   const live = await loadSite(c, locale, mediaIds);
   if (!live.localeOk) return null;

@@ -36,6 +36,8 @@ export type SearchHit = {
   itemType?: string;
   locale: string;
   slug: string;
+  /** The home page: its address is the language root, not its slug. */
+  isHome?: true;
   /** HTML-safe: only `<mark>` tags, everything else escaped. */
   title: string;
   snippet: string;
@@ -113,6 +115,7 @@ export async function searchContent(deps: Pick<Deps, "db">, query: SearchQuery):
       ...(r.item_type && { itemType: r.item_type }),
       locale: r.locale,
       slug: r.slug,
+      ...(r.is_home === 1 && { isHome: true as const }),
       title: markToHtml(visibleText(r.title)),
       snippet: markToHtml(oneSpace(found.get(r.rowid) ?? snippetText(r.snippet, r.head))),
     }),

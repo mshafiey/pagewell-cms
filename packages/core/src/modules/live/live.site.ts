@@ -51,7 +51,7 @@ export async function findSiteMenus(deps: ReadDeps, locale: Locale) {
   return { main: of("main"), footer: of("footer") };
 }
 
-/** Slugs of live posts and pages in one locale by id (menu links). One query per kind asked. */
+/** Slugs of live posts and pages in one locale by id (menu links), and which one is the home page. One query per kind asked. */
 export async function listContentSlugs(
   deps: ReadDeps,
   locale: Locale,
@@ -66,7 +66,7 @@ export async function listContentSlugs(
     : [];
   const pageRows = ids.pages.length
     ? await deps.db
-        .select({ id: pages.id, slug: pageTranslations.slug })
+        .select({ id: pages.id, slug: pageTranslations.slug, isHome: pages.isHome })
         .from(pages)
         .innerJoin(
           pageTranslations,
@@ -74,12 +74,12 @@ export async function listContentSlugs(
         )
         .where(and(livePage, inIds(pages.id, ids.pages)))
     : [];
-  return [...postRows, ...pageRows];
+  return [...postRows.map((r) => ({ ...r, isHome: false })), ...pageRows];
 }
 
 /**
- * Every live page and post address in one locale for the sitemap, pages first (few, and the main
- * addresses of a site), then the newest posts. At most `limit` (a sitemap file holds 50,000). Two queries.
+ * Every live page and post address in one locale for the sitemap, without the home page (its address
+ * is the language root). Pages first (few, and the main addresses of a site), then the newest posts. At most `limit` (a sitemap file holds 50,000). Two queries.
  */
 export async function listLiveAddresses(deps: ReadDeps, locale: Locale, limit: number) {
   const pageRows = await deps.db
@@ -89,7 +89,7 @@ export async function listLiveAddresses(deps: ReadDeps, locale: Locale, limit: n
       pageTranslations,
       and(eq(pageTranslations.pageId, pages.id), eq(pageTranslations.locale, locale)),
     )
-    .where(livePage)
+    .where(and(livePage, eq(pages.isHome, false)))
     .orderBy(desc(pages.updatedAt), desc(pages.id))
     .limit(limit);
   const postRows = await deps.db
