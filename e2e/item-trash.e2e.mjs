@@ -230,3 +230,20 @@ test("the trash of the next screen is not replaced by a late answer of the one b
   assert.equal(await button("Put back: A note").count(), 1);
   assert.equal(await button("Put back: A question").count(), 0);
 });
+
+test("the list of the next screen is not replaced by a late answer of the one before", async () => {
+  const { page } = env;
+  await make("late-list", "A listed question");
+  const notes = "plugins/faq/screens/notes/items";
+  await env.api("POST", notes, { locale: "en", slug: "listed", data: { question: "A listed note" } });
+
+  const release = await hold(`**/${ITEMS}`, "GET");
+  const asked = page.waitForRequest(`**/${ITEMS}`);
+  await page.goto(`${env.origin}/admin/apps/faq/questions`);
+  await asked;
+  await go("notes");
+  await page.getByRole("link", { name: "A listed note" }).waitFor();
+  await release();
+  assert.equal(await page.getByRole("link", { name: "A listed note" }).count(), 1);
+  assert.equal(await page.getByRole("link", { name: "A listed question" }).count(), 0);
+});
