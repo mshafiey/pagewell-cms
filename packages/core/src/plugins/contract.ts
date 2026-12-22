@@ -105,7 +105,8 @@ export type ItemFilterCall = { settings<S>(schema: Parser<S>): S };
 /**
  * What a visitor sees of one item. `data` goes to the template as `item` after the theme rules: every
  * text is escaped, a field ending in `Html` is dropped, a rich-text field `x` becomes `xHtml` (the core
- * rich-text renderer) and an object with a `mediaId` gets its `photo` (with `srcset`).
+ * rich-text renderer), an object with a `mediaId` gets its `photo` (with `srcset`) and one with a
+ * `playerLink` its click-to-load player as `playerHtml`.
  */
 export type ItemView = {
   /** The page's `<title>` and Open Graph title (at most 70 characters shows whole in results). */

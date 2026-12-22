@@ -1,17 +1,14 @@
 import type { Block, RichTextDoc, SiteDataList } from "@pagewell/schemas";
-import { renderRichText } from "../rich-text.js";
 import type { ShownList } from "./lists.js";
 import { pickedPage } from "./pick-page.js";
 import { platformPieces } from "./platform.js";
 import { type SectionMore, sectionPosts } from "./section-posts.js";
-import { itemFields, photoOf, sectionsData, withKindFields, withOwnFields } from "./sections.js";
+import { itemFields, photoOf, richTextIn, sectionsData, withKindFields, withOwnFields } from "./sections.js";
 import { postData, siteBase, withoutHtml } from "./site-data.js";
 import type { CardRow, MediaRef, SiteView } from "./types.js";
 
 // The site data of one route: `siteBase` and the route's own part, made from the rows the caller
 // already read. A request never builds the whole site.
-
-const richTextOf = (site: SiteView) => (doc: RichTextDoc) => renderRichText(doc, { media: site.ctx.media });
 
 /** A page as `pageData` takes it. */
 export type PageInput = { id: string; title: string; url: string; isHome: boolean; blocks: readonly Block[] };
@@ -61,7 +58,7 @@ export function pageData(
     ...platformPieces(page.blocks, ctx),
     ...loaded,
   ]);
-  const richText = picked?.richText ?? richTextOf(site);
+  const richText = picked?.richText ?? richTextIn(ctx);
   const sections = sectionsData(blocks, { media, lists, richText, more });
   for (const section of sections) {
     withKindFields(section);
@@ -79,10 +76,9 @@ function pluginFieldsData(
   site: SiteView,
   fields: Readonly<Record<string, Readonly<Record<string, unknown>>>>,
 ) {
-  const src = { media: site.ctx.media, lists: {}, richText: richTextOf(site) };
   return Object.fromEntries(
     Object.entries(fields).map(([id, data]) => {
-      const own = itemFields({ ...data }, src);
+      const own = itemFields({ ...data }, site.ctx);
       withOwnFields(own); // a list entry without a field shows it empty, not the field around it
       return [id.replaceAll("-", "_"), own];
     }),
@@ -107,7 +103,7 @@ export function postRouteData(
     post: {
       ...postData(site, post),
       ...(more.fields && { fields: pluginFieldsData(site, more.fields) }),
-      bodyHtml: richTextOf(site)(post.body),
+      bodyHtml: richTextIn(site.ctx)(post.body),
       tags: more.tags,
       ...(post.authorName && { author: post.authorName }),
       ...(more.older && { older: postData(site, more.older) }),
@@ -154,7 +150,7 @@ export function categoryRouteData(
 export type ItemInput = { url: string; data: Record<string, unknown> };
 
 const itemOf = (site: SiteView, { url, data }: ItemInput) => {
-  const own = itemFields(data, { media: site.ctx.media, lists: {}, richText: richTextOf(site) });
+  const own = itemFields(data, site.ctx);
   return { ...own, url }; // the server's address wins
 };
 

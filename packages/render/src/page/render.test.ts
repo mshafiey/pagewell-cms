@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 import { ctx } from "./fixtures.test-utils.js";
 import { mark } from "./pick.js";
 import { renderPage, renderUnderConstruction } from "./render.js";
-import { SETTINGS } from "./site.test-utils.js";
+import { postRouteData } from "./route-data.js";
+import { row, SETTINGS, siteOf } from "./site.test-utils.js";
 
 const brand = SETTINGS.brand ?? {
   look: { accent: "#000000", base: "white", font: "modern", size: "md", corners: "soft" },
@@ -30,6 +31,22 @@ describe("renderPage", () => {
     expect(out.indexOf("--brand-accent")).toBeLessThan(out.indexOf(".fld,"));
     expect(out.indexOf(".fld,")).toBeLessThan(out.indexOf(".x{}"));
     expect(out).toContain("<body><p>A &amp; B</p></body>");
+  });
+
+  it("plays the videos of a post's text on the page, with the site script once and only when needed", () => {
+    const site = siteOf("fa");
+    const film = { type: "embed", attrs: { provider: "youtube", embedId: "dQw4w9WgXcQ" } } as const;
+    const draw = (content: (typeof film)[]) => {
+      const post = { ...row(1), body: { type: "doc" as const, content } };
+      const data = postRouteData(site, post, { tags: [], cards: [] });
+      return renderPage(theme("{{post.bodyHtml}}"), { ctx: site.ctx, brand }, seo, "post", data);
+    };
+    const seo = { title: "T", path: "/fa/a/" };
+    const out = draw([film, film]);
+    expect(out.match(/data-pw-embed="/g)).toHaveLength(2);
+    expect(out).toContain('aria-label="پخش ویدیو"');
+    expect(out.match(/src="\/ui\.js"/g)).toHaveLength(1);
+    expect(draw([])).not.toContain("/ui.js");
   });
 
   it("sends the language switch to this page's copy, through the address that remembers the choice", () => {

@@ -238,3 +238,25 @@ test("a player added from inside code goes below it, and the person can write on
   await save();
   assert.deepEqual(await saved(id), [code, film, p(text("After the film"))]);
 });
+
+test("a visitor plays a video in a post; nothing is asked of the other site before the click", async () => {
+  const { page } = env;
+  const film = { type: "embed", attrs: { provider: "youtube", embedId: "dQw4w9WgXcQ" } };
+  await env.useStarterTheme();
+  const { id } = await makePost("film", [p(text("Watch:")), film]);
+  await open(id);
+  await page.getByRole("button", { name: "Publish" }).click();
+  await page.getByText("The post is live.").waitFor();
+  const asked = [];
+  await page.route("https://www.youtube-nocookie.com/**", (route) => {
+    asked.push(route.request().url());
+    return route.fulfill({ contentType: "text/html", body: "<p>The film</p>" });
+  });
+  await page.goto(`${env.origin}/en/film/`);
+  const play = page.getByRole("button", { name: "Play the video" });
+  await play.waitFor();
+  assert.deepEqual(asked, []);
+  await play.click();
+  await page.frameLocator("iframe").getByText("The film").waitFor();
+  assert.equal(asked.length, 1);
+});

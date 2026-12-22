@@ -6,6 +6,7 @@ import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { startNode } from "../packages/adapter-node/dist/index.js";
+import { settings } from "../packages/core/dist/db/index.js";
 import { createDeps, createSetupLink } from "../packages/core/dist/index.js";
 
 const { chromium } = createRequire(import.meta.url)("playwright");
@@ -38,6 +39,7 @@ export async function startSite() {
     port,
     hostname: "127.0.0.1",
     adminDir: join(import.meta.dirname, "../packages/admin/dist"),
+    assetsDir: join(import.meta.dirname, "../packages/assets/site"),
     log: () => {},
   });
   const browser = await chromium.launch();
@@ -69,6 +71,15 @@ export async function startSite() {
         type: "blog",
         samples: false,
       });
+    },
+    /** Draws the live pages with the starter theme instead of "under construction". */
+    async useStarterTheme() {
+      const { db } = createDeps(site.platform, "e2e");
+      const set = { value: false };
+      await db
+        .insert(settings)
+        .values({ key: "construction", updatedAt: "", ...set })
+        .onConflictDoUpdate({ target: settings.key, set });
     },
     async close() {
       await browser.close();

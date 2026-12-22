@@ -1,6 +1,6 @@
-import { type Block, embedFromLink, embedPlayer } from "@pagewell/schemas";
-import { renderPlayer } from "../internal/embed-player.js";
-import { type Html, html, raw, toHtml } from "../internal/html.js";
+import type { Block } from "@pagewell/schemas";
+import { linkPlayer } from "../internal/embed-player.js";
+import { type Html, html, toHtml } from "../internal/html.js";
 import { type Parts, parseTemplate } from "../theme-engine.js";
 import { chartFigure } from "./chart.js";
 import { contactForm, hasTopics, newsletterForm, recommendForm, topicForm } from "./forms.js";
@@ -49,17 +49,9 @@ export function platformData(c: RenderContext, searchPath: string, query = "") {
   };
 }
 
-/** The script of click-to-load players. A module runs once per page, however often it is listed. */
-const UI_JS = html`<script type="module" src="/ui.js"></script>`;
-
 /** The players of an `embed` section, in the order given; a link that no longer has a player is skipped. */
-function embedPlayers(b: Extract<Block, { type: "embed" }>, c: RenderContext): Html[] {
-  return b.data.items.flatMap((item) => {
-    const ref = embedFromLink(item.link);
-    const player = ref && embedPlayer(ref.provider, ref.embedId);
-    return player ? [raw(renderPlayer(player, UI[c.locale].embed))] : [];
-  });
-}
+const embedPlayers = (b: Extract<Block, { type: "embed" }>, c: RenderContext): string =>
+  b.data.items.map((item) => linkPlayer(item.link, UI[c.locale].embed)).join("");
 
 function piece(b: Block, c: RenderContext): Record<string, string> | undefined {
   switch (b.type) {
@@ -72,8 +64,8 @@ function piece(b: Block, c: RenderContext): Record<string, string> | undefined {
     case "chart":
       return { chartHtml: toHtml(chartFigure(b, c)) };
     case "embed": {
-      const players = embedPlayers(b, c);
-      return players.length ? { embedHtml: toHtml(html`${players}${UI_JS}`) } : undefined;
+      const embedHtml = embedPlayers(b, c);
+      return embedHtml ? { embedHtml } : undefined;
     }
     default:
       return undefined;

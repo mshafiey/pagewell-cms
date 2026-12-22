@@ -87,6 +87,19 @@ describe("item page data", () => {
     expect(fa.photos[0]?.photo.alt).toBe("دریای آبی");
   });
 
+  it("turns a playerLink into a click-to-load player, and another site's link into nothing", () => {
+    const videos = [
+      { playerLink: "https://youtu.be/dQw4w9WgXcQ" },
+      { playerLink: "https://example.com/film" },
+    ];
+    const data = itemRouteData(site(), { url: "/en/books/a/", title: "A", data: { videos } }).item as {
+      videos?: { playerHtml: string }[];
+    };
+    expect(data.videos?.[0]?.playerHtml).toContain('data-pw-embed="https://www.youtube-nocookie.com/');
+    expect(data.videos?.[0]?.playerHtml).toContain('aria-label="Play the video"');
+    expect(data.videos?.[1]?.playerHtml).toBe("");
+  });
+
   it("keeps the server's address over a url in the data", () => {
     const data = itemRouteData(site(), { url: "/en/books/a/", title: "A", data: { url: "/elsewhere/" } });
     expect(data.item.url).toBe("/en/books/a/");
