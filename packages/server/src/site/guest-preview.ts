@@ -68,9 +68,14 @@ type DraftPage = Pick<Page, "id" | "isHome"> &
   Pick<PageTranslation, "title" | "slug" | "blocks"> & { seoTitle?: string | null | undefined };
 
 /** One draft page on the live site; null when the site does not have the language. The caller checked who may see it. */
-export async function drawDraftPage(deps: Deps, page: DraftPage, locale: Locale): Promise<string | null> {
+export async function drawDraftPage(
+  deps: Deps,
+  page: DraftPage,
+  locale: Locale,
+  known?: Settings,
+): Promise<string | null> {
   const { blocks, mediaIds } = pageBlocks(page.blocks);
-  const live = await liveSite(deps, locale, mediaIds);
+  const live = await liveSite(deps, locale, mediaIds, known);
   if (!live.localeOk) return null;
   const url = href(locale, page.isHome ? [] : [page.slug]);
   const seo: Seo = { title: page.seoTitle ?? page.title, path: url, noindex: true };

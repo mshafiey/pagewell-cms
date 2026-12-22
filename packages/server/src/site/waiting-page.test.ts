@@ -1,7 +1,8 @@
-import { createPage, transitionPage } from "@pagewell/core";
+import { createPage, transitionPage, trashPage } from "@pagewell/core";
 import type { Locale, WaitingPagePreview } from "@pagewell/schemas";
 import { describe, expect, it } from "vitest";
 import { type TestSite, testSite } from "../public/public.test-utils.js";
+import { sessionCookieOf } from "../server.test-utils.js";
 
 const words = (site: TestSite, locale: Locale, title: string, slug: string) => ({
   locale,
@@ -22,6 +23,18 @@ async function waitingPage(site: TestSite, titles: Partial<Record<Locale, string
 
 const read = (site: TestSite, id: string, query = "", cookie: string | undefined = site.cookie) =>
   site.call("GET", `/api/admin/approvals/page/${id}/preview${query}`, cookie ? { cookie } : {});
+
+/** The session of an author: may read pages, may not approve them. */
+async function authorCookie(site: TestSite) {
+  const made = await site.call("POST", "/api/admin/users", {
+    cookie: site.cookie,
+    body: { username: "author", displayName: "Author", role: "author" },
+  });
+  const { invite } = (await made.json()) as { invite: { url: string } };
+  const token = new URL(invite.url).hash.replace("#token=", "");
+  const body = { token, password: "a long author password for tests" };
+  return sessionCookieOf(await site.call("POST", "/api/admin/auth/password/set", { body })) as string;
+}
 
 describe("the preview of a waiting page", () => {
   it("draws the page as visitors will see it, without scripts, with the version it shows", async () => {
@@ -58,11 +71,34 @@ describe("the preview of a waiting page", () => {
     expect((await read(site, id, "?locale=fa")).status).toBe(409);
   });
 
-  it("does not find a page that does not wait, and shows nothing without a session", async () => {
+  it("does not find a page that was sent back", async () => {
+    const site = await testSite(["en"]);
+    const id = await waitingPage(site, { en: "Our team" });
+    await transitionPage(site.deps, site.owner, id, { to: "draft", note: "Shorter" });
+    expect((await read(site, id)).status).toBe(404);
+  });
+
+  it("does not find a waiting page in the trash", async () => {
+    const site = await testSite(["en"]);
+    const id = await waitingPage(site, { en: "Our team" });
+    await trashPage(site.deps, site.owner, id);
+    expect((await read(site, id)).status).toBe(404);
+  });
+
+  it("is only for a signed-in person who may approve pages", async () => {
     const site = await testSite(["en"]);
     const id = await waitingPage(site, { en: "Our team" });
     expect((await read(site, id, "", "")).status).toBe(401);
-    await transitionPage(site.deps, site.owner, id, { to: "draft", note: "Shorter" });
-    expect((await read(site, id)).status).toBe(404);
+    const author = await authorCookie(site);
+    expect((await site.call("GET", `/api/admin/pages/${id}`, { cookie: author })).status).toBe(200);
+    expect((await read(site, id, "", author)).status).toBe(403);
+  });
+
+  it("stays well under the query budget", async () => {
+    const site = await testSite(["en"]);
+    const id = await waitingPage(site, { en: "Our team" });
+    site.platform.queries.length = 0;
+    expect((await read(site, id)).status).toBe(200);
+    expect(site.platform.queries.length).toBeLessThan(20);
   });
 });
