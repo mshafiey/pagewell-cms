@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { Api } from "../core/api";
-import { mayManageWebhook, readWebhook, removeWebhook, rotateWebhookSecret, setWebhook } from "./webhook.api";
+import { readWebhook, removeWebhook, rotateWebhookSecret, setWebhook } from "./webhook.api";
 
 const HOOK = "https://receiver.example.com/hooks/pagewell";
 
@@ -35,17 +35,5 @@ describe("the webhook calls of the admin", () => {
     const remove = fakeApi(new Response(null, { status: 204 }));
     await removeWebhook(remove.api);
     expect(remove.calls[0]).toMatchObject({ method: "DELETE", path: "/api/admin/webhook" });
-  });
-});
-
-describe("the webhook menu link", () => {
-  it("shows for owners and admins only", () => {
-    expect(["owner", "admin", "editor", "author", undefined].map(mayManageWebhook)).toEqual([
-      true,
-      true,
-      false,
-      false,
-      false,
-    ]);
   });
 });

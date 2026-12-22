@@ -11,7 +11,7 @@ import {
 } from "../apps/apps.api";
 import { Api } from "../core/api";
 import { Auth } from "../core/auth";
-import { mayManageWebhook } from "../webhook/webhook.api";
+import { mayManageSettings } from "../core/roles";
 
 /** The signed-in frame: the top bar with the menu (with the apps' screens and settings) and sign out, and the current screen. */
 @Component({
@@ -52,6 +52,7 @@ import { mayManageWebhook } from "../webhook/webhook.api";
         <a routerLink="/pages" routerLinkActive="active">Pages</a>
         <a routerLink="/photos" routerLinkActive="active">Photos</a>
         <a routerLink="/approvals" routerLinkActive="active">Approvals</a>
+        <a routerLink="/business" routerLinkActive="active">Business and voice</a>
         @for (link of screens(); track link.plugin + "/" + link.screen.name) {
           <a [routerLink]="['/apps', link.plugin, link.screen.name]" routerLinkActive="active">{{ link.screen.label }}</a>
         }
@@ -61,7 +62,7 @@ import { mayManageWebhook } from "../webhook/webhook.api";
         @for (app of settings(); track app.id) {
           <a [routerLink]="['/apps', app.id, 'settings']" routerLinkActive="active">{{ app.about.name }} settings</a>
         }
-        @if (mayManageWebhook(auth.user()?.role)) {
+        @if (mayManageSettings(auth.user()?.role)) {
           <a routerLink="/webhook" routerLinkActive="active">Webhook</a>
         }
       </nav>
@@ -73,7 +74,7 @@ import { mayManageWebhook } from "../webhook/webhook.api";
 })
 export class Shell {
   protected readonly auth = inject(Auth);
-  protected readonly mayManageWebhook = mayManageWebhook;
+  protected readonly mayManageSettings = mayManageSettings;
   /** The screens, inboxes and settings of the apps that are on; the menu works without them if they cannot load. */
   protected readonly screens = signal<ScreenLink[]>([]);
   protected readonly settings = signal<PluginInfo[]>([]);
