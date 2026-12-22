@@ -39,7 +39,7 @@ import { listPages } from "./pages.api";
           @for (page of pages(); track page.id) {
             <tr>
               <td><a [routerLink]="['/pages', page.id]">{{ page.translations[0]?.title }}</a></td>
-              <td>{{ status[page.status] }}</td>
+              <td>{{ status[page.status] }}{{ page.isHome ? ", home page" : "" }}</td>
               <td>{{ languages(page) }}</td>
             </tr>
           }
