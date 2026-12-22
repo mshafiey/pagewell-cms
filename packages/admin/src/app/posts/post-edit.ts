@@ -9,8 +9,8 @@ import { localeName } from "../core/locale-name";
 import { readLocales } from "../core/site-locales";
 import { STATUS_LABEL } from "../core/status";
 import type { HoldsWork } from "../core/unsaved.guard";
+import { PhotoField } from "../media/photo-field";
 import { PreviewLinks } from "../preview-links/preview-links";
-import { PostCover } from "./post-cover";
 import { PostFieldsLink } from "./post-fields-link";
 import { type PostForm, type PostWords, postForm, translationsOf, withBodies, withWords } from "./post-form";
 import { PostLanguage } from "./post-language";
@@ -29,7 +29,7 @@ import type { Topics } from "./topic-names";
   selector: "pw-post-edit",
   imports: [
     RouterLink,
-    PostCover,
+    PhotoField,
     PostFieldsLink,
     PostTopics,
     PublishLater,
@@ -71,7 +71,7 @@ import type { Topics } from "./topic-names";
             <pw-post-language [words]="w" (changed)="change(i, $event)" />
           </details>
         }
-        <pw-post-cover [mediaId]="form.cover" (changed)="edit({ cover: $event })" />
+        <pw-photo-field label="Cover photo" [mediaId]="form.cover" (changed)="edit({ cover: $event })" />
         <pw-post-topics [value]="form.topics" [locale]="form.words[0]!.locale" (changed)="editTopics($event)" />
         <div class="row">
           <button type="submit" [disabled]="busy()">{{ saveLabel() }}</button>

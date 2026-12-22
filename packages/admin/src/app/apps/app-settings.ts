@@ -1,9 +1,10 @@
-import { ChangeDetectionStrategy, Component, effect, inject, input, signal } from "@angular/core";
+import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal } from "@angular/core";
 import type { PluginInfo } from "@pagewell/schemas";
 import { Api, errorMessage } from "../core/api";
+import type { Data } from "../forms/data-fields";
+import { DataForm } from "../forms/data-form";
 import { listApps, readAppSettings, saveAppSettings, settingsApps } from "./apps.api";
-import { ScreenFields } from "./screen-fields";
-import { type FormValues, formValues, settingsBody } from "./screen-form";
+import { dataFields, settingsBody } from "./screen-form";
 
 /**
  * An app's settings, drawn from the form the app declares. Only owners and admins may open it; a
@@ -11,13 +12,13 @@ import { type FormValues, formValues, settingsBody } from "./screen-form";
  */
 @Component({
   selector: "pw-app-settings",
-  imports: [ScreenFields],
+  imports: [DataForm],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (app(); as app) {
       <h1>{{ app.about.name }}: settings</h1>
       <form class="stack" (submit)="$event.preventDefault(); save()">
-        <pw-screen-fields [fields]="app.settings" [values]="values()" (changed)="set($event.key, $event.value)" />
+        <pw-data-form [fields]="fields()" [value]="values()" (changed)="values.set($event)" />
         <div class="row"><button type="submit" [disabled]="busy()">Save</button></div>
       </form>
     } @else if (!error()) {
@@ -31,20 +32,17 @@ export class AppSettings {
   private readonly api = inject(Api);
   readonly plugin = input.required<string>();
   protected readonly app = signal<PluginInfo | null>(null);
-  protected readonly values = signal<FormValues>({});
+  protected readonly fields = computed(() => dataFields(this.app()?.settings ?? []));
+  protected readonly values = signal<Data>({});
   protected readonly busy = signal(false);
   protected readonly notice = signal("");
   protected readonly error = signal("");
   /** What the server holds, so settings the form does not show are sent back unchanged. */
-  private stored: Record<string, unknown> = {};
+  private stored: Data = {};
 
   constructor() {
     // The same component serves every app's settings link, so reload when the app changes.
     effect(() => void this.load(this.plugin()));
-  }
-
-  protected set(key: string, value: string | boolean): void {
-    this.values.update((all) => ({ ...all, [key]: value }));
   }
 
   protected async save(): Promise<void> {
@@ -89,8 +87,8 @@ export class AppSettings {
     }
   }
 
-  private show(values: Record<string, unknown>): void {
+  private show(values: Data): void {
     this.stored = values;
-    this.values.set(formValues(this.app()?.settings ?? [], values));
+    this.values.set(values);
   }
 }

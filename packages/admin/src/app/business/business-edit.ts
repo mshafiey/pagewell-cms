@@ -10,6 +10,7 @@ import { readLocales } from "../core/site-locales";
 import type { HoldsWork } from "../core/unsaved.guard";
 import type { Data } from "../forms/data-fields";
 import { DataForm } from "../forms/data-form";
+import { BOTH_SIDES } from "../forms/on-top-of";
 import { editDraft, readBusiness, saveLive } from "./business.api";
 import {
   DOCUMENT_FIELDS,
@@ -20,8 +21,8 @@ import {
   hasChanges,
   liveBody,
   type ProfileForm,
-  partName,
   problemPlace,
+  profileClashLine,
   profileForm,
   profileOnTopOf,
   stampOf,
@@ -194,10 +195,8 @@ export class BusinessEdit implements OnInit, HoldsWork {
     const { form, both } = profileOnTopOf(this.before, before, this.form() ?? {});
     this.form.set(form);
     this.unsaved.set(hasChanges(this.before, form));
-    const names = both.map((part) => partName(part, this.name)).join(", ");
-    this.error.set(
-      `${what} Check them, then save again.${names ? ` Changed on both sides, yours is in the form: ${names}.` : ""}`,
-    );
+    this.error.set(`${what} Check them, then save again.${both.length > 0 ? BOTH_SIDES : ""}`);
+    this.problems.set(both.map((clash) => profileClashLine(clash, this.name)));
   }
 
   private fill(view: BusinessProfileView): void {

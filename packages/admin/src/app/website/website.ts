@@ -3,6 +3,7 @@ import type { Locale, Page } from "@pagewell/schemas";
 import { Api, errorMessage } from "../core/api";
 import { localeName } from "../core/locale-name";
 import { readLocales } from "../core/site-locales";
+import type { HoldsWork } from "../core/unsaved.guard";
 import { readSiteDraft, type SiteDraft } from "../pages/pages.api";
 import { PageSections } from "./page-sections";
 import { PreviewFrame } from "./preview-frame";
@@ -19,6 +20,7 @@ import { goBack, type PreviewChange, readLivePages, readPreview } from "./websit
   selector: "pw-website",
   imports: [PageSections, PreviewFrame, SiteChanges, SiteCheck],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { "(window:beforeunload)": "unsaved() && $event.preventDefault()" },
   styles: `
     section {
       margin-block-end: 1.5rem;
@@ -42,11 +44,11 @@ import { goBack, type PreviewChange, readLivePages, readPreview } from "./websit
     @if (notice()) { <p role="status" class="ok">{{ notice() }}</p> }
     @if (error()) { <p role="alert" class="error">{{ error() }}</p> }
     @if (draft(); as d) {
-      <pw-site-changes [draft]="d" [locale]="locale() ?? ''" [busy]="busy()" (changed)="run($event)" (show)="show($event)" />
-      <pw-site-check [draft]="d" [pages]="pages()" (show)="showPage($event)" />
+      <pw-site-changes [attr.inert]="waiting()" [draft]="d" [locale]="locale() ?? ''" [busy]="busy()" (changed)="run($event)" (show)="show($event)" />
+      <pw-site-check [attr.inert]="waiting()" [draft]="d" [pages]="pages()" (show)="showPage($event)" />
 
       <section class="stack" aria-label="Preview">
-        <div class="row">
+        <div class="row" [attr.inert]="waiting()">
           <label>Page
             <select [value]="page()" (change)="show($any($event.target).value)">
               @for (choice of choices(); track choice.id) {
@@ -66,11 +68,11 @@ import { goBack, type PreviewChange, readLivePages, readPreview } from "./websit
       </section>
 
       @if (shown(); as id) {
-        <pw-page-sections [page]="id" [locale]="locale()!" [draft]="d" [busy]="busy()" (changed)="run($event)" />
+        <pw-page-sections [page]="id" [locale]="locale()!" [draft]="d" [busy]="busy()" [(unsaved)]="unsaved" (changed)="run($event)" />
       }
 
       @if (d.canApply && d.applied.length) {
-        <section class="card stack" aria-labelledby="back-title">
+        <section class="card stack" aria-labelledby="back-title" [attr.inert]="waiting()">
           <h2 id="back-title">Go back</h2>
           <p class="muted">Brings the website as it was before an Apply into the preview. Nothing goes live until you apply it.</p>
           <ul>
@@ -87,7 +89,7 @@ import { goBack, type PreviewChange, readLivePages, readPreview } from "./websit
     }
   `,
 })
-export class Website implements OnInit {
+export class Website implements OnInit, HoldsWork {
   private readonly api = inject(Api);
   protected readonly draft = signal<SiteDraft | null>(null);
   protected readonly locales = signal<Locale[]>([]);
@@ -96,6 +98,9 @@ export class Website implements OnInit {
   /** The page the preview drew; null while another one loads, and for a front page that is not a page of its own. */
   protected readonly shown = signal<string | null>(null);
   protected readonly phone = signal(false);
+  /** A section holds words nobody saved: the rest of the screen waits, or it would reload over them. */
+  readonly unsaved = signal(false);
+  protected readonly waiting = computed(() => (this.unsaved() ? "" : null));
   protected readonly html = signal("");
   protected readonly busy = signal(false);
   protected readonly notice = signal("");
@@ -128,19 +133,20 @@ export class Website implements OnInit {
   }
 
   protected showIn(locale: Locale): void {
-    this.locale.set(locale);
+    this.choose(this.page(), locale);
     void this.draw();
   }
 
   protected showPage({ page, locale }: PageInLanguage): void {
-    this.choose(page);
-    this.showIn(locale);
+    this.choose(page, locale);
+    void this.draw();
   }
 
-  /** The sections of the page before it go at once, so no button changes a page that is not on show. */
-  private choose(page: string): void {
-    if (page !== this.page()) this.shown.set(null);
+  /** The sections go until the preview is drawn, so nobody changes a page or language that is not on show. */
+  private choose(page: string, locale = this.locale()): void {
+    this.shown.set(null);
     this.page.set(page);
+    this.locale.set(locale);
   }
 
   protected back(applied: string): Promise<void> {

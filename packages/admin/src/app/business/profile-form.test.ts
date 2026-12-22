@@ -15,6 +15,7 @@ import {
   hasChanges,
   liveBody,
   problemPlace,
+  profileClashLine,
   profileForm,
   profileOnTopOf,
   TEXT_FIELDS,
@@ -103,12 +104,27 @@ describe("a profile that changed meanwhile", () => {
     );
     const { form, both } = profileOnTopOf(newer, before, withEn({ about: "By hand.", tone: ["warm"] }));
     expect(form.en).toEqual({ about: "By hand.", goals: ["Teach"], tone: ["warm"] });
-    expect(both).toEqual([{ group: "en", key: "about" }]);
+    expect(both).toEqual([{ group: "en", path: ["about"], theirs: "From the AI.", mine: "By hand." }]);
   });
 
   it("does not name a part that both sides changed to the same words", () => {
     const newer = profileForm({ ...profile, texts: [{ locale: "en", about: "By hand." }] }, ["en"]);
     expect(profileOnTopOf(newer, before, withEn({ about: "By hand." })).both).toEqual([]);
+  });
+
+  it("keeps an offer that was added while this person changed another", () => {
+    const course = { name: "Course", price: "90" };
+    const newer = withEn({ offers: [{ name: "Course" }, { name: "Workshop" }] });
+    const { form, both } = profileOnTopOf(newer, before, withEn({ offers: [course] }));
+    expect(form.en?.offers).toEqual([course, { name: "Workshop" }]);
+    expect(both).toEqual([]);
+  });
+
+  it("says what the newer profile has, and in which language", () => {
+    const clash = { group: "fa", path: ["offers", "0", "name"], theirs: "Course", mine: "" };
+    expect(profileClashLine(clash, (l) => l.toUpperCase())).toMatch(/^FA: Offer 1, Name: .*Course/);
+    const gone = { group: "documents", path: ["documents", "0"], theirs: undefined, mine: {} };
+    expect(profileClashLine(gone, String)).toBe("Document 1: the newer one is empty.");
   });
 
   const merged = (newer: object[], mine: object[], old: object[] = profile.documents) => {
@@ -141,10 +157,22 @@ describe("a profile that changed meanwhile", () => {
   });
 
   it("names the documents only when both sides changed the same one", () => {
-    const both = [{ group: "documents", key: "documents" }];
-    expect(merged([{ ...prices, text: "Cup 7" }], [myPrices])).toMatchObject({ documents: [myPrices], both });
-    expect(merged([{ ...prices, text: "Cup 7" }], [])).toMatchObject({ documents: [], both });
-    expect(merged([], [myPrices])).toMatchObject({ documents: [myPrices], both });
+    const theirs = { ...prices, text: "Cup 7" };
+    const group = "documents";
+    const { documents, both } = merged([hours, theirs], [myPrices]);
+    expect(documents).toEqual([hours, myPrices]);
+    expect(both).toEqual([{ group, path: ["documents", "1"], theirs, mine: myPrices }]);
+    expect(both.map((clash) => profileClashLine(clash, String))).toEqual([
+      "Document 2: the newer one is “\u2068Prices, Cup 7\u2069”.",
+    ]);
+    expect(merged([theirs], [])).toMatchObject({
+      documents: [],
+      both: [{ group, path: ["documents"], theirs: [theirs] }],
+    });
+    expect(merged([], [myPrices])).toMatchObject({
+      documents: [myPrices],
+      both: [{ group, path: ["documents", "0"], theirs: undefined }],
+    });
     expect(merged([], [prices])).toMatchObject({ documents: [], both: [] });
   });
 });

@@ -5,6 +5,8 @@ import type { Item, Locale, PluginScreen } from "@pagewell/schemas";
 import { Api, errorMessage } from "../core/api";
 import { localeName } from "../core/locale-name";
 import type { HoldsWork } from "../core/unsaved.guard";
+import type { Data } from "../forms/data-fields";
+import { DataForm } from "../forms/data-form";
 import { PreviewLinks } from "../preview-links/preview-links";
 import {
   findScreen,
@@ -17,11 +19,10 @@ import {
   trashScreenItem,
   unpublishScreenItem,
 } from "./apps.api";
-import { ScreenFields } from "./screen-fields";
-import { type FormValues, formValues, ITEM_STATUS, itemData, itemShareLocales } from "./screen-form";
+import { dataFields, ITEM_STATUS, itemData, itemShareLocales } from "./screen-form";
 
 /** What the form holds. A change makes a new object, so two of them can be compared with `===`. */
-type ItemForm = { locale: string; slug: string; values: FormValues };
+type ItemForm = { locale: string; slug: string; values: Data };
 type Place = { plugin: string; name: string; id: string };
 
 /**
@@ -31,7 +32,7 @@ type Place = { plugin: string; name: string; id: string };
  */
 @Component({
   selector: "pw-screen-edit",
-  imports: [RouterLink, ScreenFields, PreviewLinks],
+  imports: [RouterLink, DataForm, PreviewLinks],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { "(window:beforeunload)": "unsaved() && $event.preventDefault()" },
   template: `
@@ -48,7 +49,7 @@ type Place = { plugin: string; name: string; id: string };
         <label class="field">Address
           <input name="slug" dir="ltr" [value]="form().slug" (input)="edit({ slug: value($event) })" />
         </label>
-        <pw-screen-fields [fields]="screen.fields" [values]="form().values" (changed)="set($event.key, $event.value)" />
+        <pw-data-form [fields]="fields()" [value]="form().values" (changed)="edit({ values: $event })" />
         <div class="row">
           <button type="submit" [disabled]="busy()">Save draft</button>
           @if (item(); as item) {
@@ -85,6 +86,7 @@ export class ScreenEdit implements HoldsWork {
   private readonly place = computed(() => ({ plugin: this.plugin(), name: this.name(), id: this.itemId() }));
   protected readonly status = ITEM_STATUS;
   protected readonly screen = signal<PluginScreen | null>(null);
+  protected readonly fields = computed(() => dataFields(this.screen()?.fields ?? []));
   protected readonly item = signal<Item | null>(null);
   protected readonly locales = signal<Locale[]>([]);
   /** The type's public page, when it has one: only then can a draft be shared. */
@@ -102,10 +104,6 @@ export class ScreenEdit implements HoldsWork {
 
   constructor() {
     effect(() => void this.load(this.place()));
-  }
-
-  protected set(key: string, value: string | boolean): void {
-    this.edit({ values: { ...this.form().values, [key]: value } });
   }
 
   protected edit(part: Partial<ItemForm>): void {
@@ -185,7 +183,7 @@ export class ScreenEdit implements HoldsWork {
       this.form.set({
         locale: item?.locale ?? list.locales[0] ?? "",
         slug: item?.slug ?? "",
-        values: formValues(screen?.fields ?? [], item?.data),
+        values: item?.data ?? {},
       });
       this.screen.set(screen);
       if (!screen) this.error.set("This app screen is not available. Is the app on?");

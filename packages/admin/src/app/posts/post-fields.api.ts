@@ -1,6 +1,7 @@
 import type { PluginInfo, PluginScreenField, Post } from "@pagewell/schemas";
-import { type FormValues, formValues, itemData } from "../apps/screen-form";
+import { dataFields, itemData } from "../apps/screen-form";
 import type { Api } from "../core/api";
+import type { Data, DataField } from "../forms/data-fields";
 import { readPost } from "./posts.api";
 
 /**
@@ -11,6 +12,8 @@ export type PostFieldsApp = {
   plugin: string;
   label: string;
   fields: PluginScreenField[];
+  /** The same fields as the form draws them. */
+  inputs: DataField[];
   perLocale: boolean;
 };
 
@@ -18,7 +21,9 @@ const enc = encodeURIComponent;
 
 /** The apps that are on and add fields to posts. */
 export const postFieldsApps = (apps: readonly PluginInfo[]): PostFieldsApp[] =>
-  apps.flatMap((p) => (p.postFields ? [{ plugin: p.id, ...p.postFields }] : []));
+  apps.flatMap((p) =>
+    p.postFields ? [{ plugin: p.id, ...p.postFields, inputs: dataFields(p.postFields.fields) }] : [],
+  );
 
 /** App id → that app's saved fields of one post. */
 export type SavedFields = Record<string, Record<string, unknown>>;
@@ -45,8 +50,8 @@ export const savePostFields = (api: Api, post: Post, plugin: string, data: Recor
 /** The one part of an app whose fields hold one value for every translation. */
 export const ALL_LANGUAGES = "";
 
-/** Part (a locale, or `ALL_LANGUAGES`) → the form's values of one app's fields. */
-export type FieldParts = Record<string, FormValues>;
+/** Part (a locale, or `ALL_LANGUAGES`) → what the form of one app's fields holds. */
+export type FieldParts = Record<string, Data>;
 
 /** The parts of an app's box: one per translation for per-locale fields, else one. */
 export const partsOf = (app: PostFieldsApp, locales: readonly string[]): readonly string[] =>
@@ -62,10 +67,7 @@ export function fieldParts(
   return Object.fromEntries(
     partsOf(app, locales).map((part) => {
       const one = savedIn(part);
-      return [
-        part,
-        formValues(app.fields, one && typeof one === "object" ? (one as Record<string, unknown>) : {}),
-      ];
+      return [part, one && typeof one === "object" ? (one as Data) : {}];
     }),
   );
 }

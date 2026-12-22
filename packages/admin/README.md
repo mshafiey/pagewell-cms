@@ -14,7 +14,7 @@ cookie. It never imports core (ADR 0028).
 | `/admin/login`          | Password, then the authenticator code when the account has one                                                        |
 | `/admin/login/recovery` | A new password with a recovery code                                                                                   |
 | `/admin/`               | Home; on an empty site the owner starts, changes or stops a sample site here                                          |
-| `/admin/edit`           | Edit my website: what changed, what is missing, the preview, the sections of a page, Apply, undo, go back             |
+| `/admin/edit`           | Edit my website: what changed, what is missing, the preview, change the sections by hand, Apply, undo, go back        |
 | `/admin/posts`          | Every post with its state; "Write a new post"                                                                         |
 | `/admin/posts/:id`      | The post editor: words, photos, videos, cover, category and tags, preview links, publish now or later, older versions |
 | `/admin/posts/trash`    | Posts in the trash: put back or delete for good                                                                       |

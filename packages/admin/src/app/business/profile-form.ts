@@ -1,14 +1,6 @@
 import type { BusinessProfile, BusinessProfileView, BusinessText, Locale } from "@pagewell/schemas";
-import {
-  asList,
-  changedKeys,
-  clean,
-  type Data,
-  type DataField,
-  onTopOf,
-  pathLabel,
-  same,
-} from "../forms/data-fields";
+import { asList, changedKeys, clean, type Data, type DataField, pathLabel, same } from "../forms/data-fields";
+import { type Clash, clashLine, onTopOf } from "../forms/on-top-of";
 
 // The profile as a form (ADR 0073): one group of inputs per language, and one for the documents.
 
@@ -95,7 +87,7 @@ const byTitle = (docs: Data[], title: string) => docs.find((doc) => titleOf(doc)
  * `onTopOf` for the documents, one by one (the title names one): the newer ones, without those this
  * person removed, and with those they added or changed.
  */
-function documentsOnTopOf(newer: Data[], before: Data[], mine: Data[]): { data: Data; both: string[] } {
+function documentsOnTopOf(newer: Data[], before: Data[], mine: Data[]): { data: Data; both: Clash[] } {
   const typed = mine.filter((doc) => !same(doc, byTitle(before, titleOf(doc))));
   const gone = before.filter((doc) => !byTitle(mine, titleOf(doc)));
   const inPlace = newer.flatMap((doc) => {
@@ -104,24 +96,33 @@ function documentsOnTopOf(newer: Data[], before: Data[], mine: Data[]): { data: 
     return byTitle(typed, title) ? typed.filter((t) => titleOf(t) === title) : [doc];
   });
   const added = typed.filter((doc) => !byTitle(newer, titleOf(doc)));
-  const clash = [...typed, ...gone].map(titleOf).some((title) => {
+  const documents = [...inPlace, ...added];
+  const both = [...typed, ...gone].map(titleOf).flatMap((title): Clash[] => {
     const theirs = byTitle(newer, title);
-    return !same(theirs, byTitle(before, title)) && !same(theirs, byTitle(mine, title));
+    const own = byTitle(mine, title);
+    if (same(theirs, byTitle(before, title)) || same(theirs, own)) return [];
+    const place = documents.findIndex((doc) => titleOf(doc) === title);
+    // A document this person removed has no place in the form any more.
+    if (place < 0) return [{ path: [DOCUMENTS], theirs: [theirs], mine: [] }];
+    return [{ path: [DOCUMENTS, String(place)], theirs, mine: own }];
   });
-  return { data: { [DOCUMENTS]: [...inPlace, ...added] }, both: clash ? [DOCUMENTS] : [] };
+  return { data: { [DOCUMENTS]: documents }, both };
 }
+
+/** A part of the profile both sides changed. */
+export type ProfileClash = Clash & { group: string };
 
 /** The newer profile with the parts, and the documents, this person changed on top. */
 export function profileOnTopOf(newer: ProfileForm, before: ProfileForm, mine: ProfileForm) {
   const form: ProfileForm = {};
-  const both: Part[] = [];
+  const both: ProfileClash[] = [];
   for (const group of groupsOf(newer, before, mine)) {
     const merged =
       group === DOCUMENTS
         ? documentsOnTopOf(documentsIn(newer[group]), documentsIn(before[group]), documentsIn(mine[group]))
         : onTopOf(newer[group] ?? {}, before[group] ?? {}, mine[group] ?? {});
     form[group] = merged.data;
-    both.push(...merged.both.map((key) => ({ group, key })));
+    both.push(...merged.both.map((clash) => ({ group, ...clash })));
   }
   return { form, both };
 }
@@ -164,10 +165,13 @@ export function goneDocuments(before: ProfileForm, form: ProfileForm): string[] 
 
 const fieldsOf = (group: string) => (group === DOCUMENTS ? DOCUMENT_FIELDS : TEXT_FIELDS);
 
-/** "Offers (Persian)", or "Documents". */
-export function partName({ group, key }: Part, languageName: (locale: string) => string): string {
-  const label = pathLabel(fieldsOf(group), [key]);
-  return group === DOCUMENTS ? label : `${label} (${languageName(group)})`;
+/** What the newer profile has where both sides changed it: "Persian: Offer 2, Name: the newer one is …". */
+export function profileClashLine(
+  { group, ...clash }: ProfileClash,
+  languageName: (locale: string) => string,
+): string {
+  const line = clashLine(fieldsOf(group), clash);
+  return group === DOCUMENTS ? line : `${languageName(group)}: ${line}`;
 }
 
 /** Where the server found a problem, as "Offer 2, Name (Persian)". `sent`: the profile it checked. */
