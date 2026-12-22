@@ -38,6 +38,7 @@
     "@pagewell/core": "workspace:*",
     "@pagewell/mcp": "workspace:*",
     "@pagewell/render": "workspace:*",
+    "@pagewell/samples": "workspace:*",
     "@pagewell/schemas": "workspace:*",
     "hono": "4.13.27"
   },

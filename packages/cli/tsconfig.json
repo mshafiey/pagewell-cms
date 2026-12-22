@@ -10,6 +10,7 @@
   "include": ["src"],
   "references": [
     { "path": "../core" },
+    { "path": "../samples" },
     { "path": "../server" },
     { "path": "../adapter-node" },
     { "path": "../assets" }

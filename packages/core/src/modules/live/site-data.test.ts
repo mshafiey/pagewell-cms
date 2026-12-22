@@ -4,7 +4,7 @@ import type { Actor } from "../../actor.js";
 import { userRoles, users } from "../../db/schema/index.js";
 import { createTestDeps } from "../../testing/index.js";
 import { startSandbox } from "../sandbox/sandbox.service.js";
-import { sampleFiles } from "../sandbox/sandbox.test-utils.js";
+import { testSamples } from "../sandbox/sandbox.test-utils.js";
 import { loadStoredSettings } from "../settings/settings.load.js";
 import { updateSettings } from "../settings/settings.service.js";
 import { buildSiteData } from "./site-pages.js";
@@ -20,7 +20,7 @@ async function companySite() {
     .values({ id: OWNER, username: "owner", displayName: "Owner", createdAt: t.clock.now() });
   await t.deps.db.insert(userRoles).values({ userId: OWNER, roleId: "owner" });
   await updateSettings(t.deps, owner, { locales: ["en", "fa"] });
-  await startSandbox(t.deps, owner, "company", sampleFiles);
+  await startSandbox(t.deps, owner, "company", testSamples);
   const { settings } = await loadStoredSettings(t.deps);
   return { t, rows: liveSiteRows(t.deps, settings) };
 }

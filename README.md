@@ -206,6 +206,7 @@ All packages use the `@pagewell` scope and are released together with one versio
 | [`i18n`](packages/i18n/README.md)                             | Locales, text normalization, slugs, Jalali and Gregorian dates |
 | [`render`](packages/render/README.md)                         | Pure HTML renderer, shared by the server and the admin preview |
 | [`core`](packages/core/README.md)                             | Services, permissions, hooks, plugin registry, port types      |
+| [`samples`](packages/samples/README.md)                       | The sample sites an owner can try in the sandbox               |
 | [`knowledge`](packages/knowledge/README.md)                   | What the owner's AI reads: MCP instructions and guides         |
 | [`mcp`](packages/mcp/README.md)                               | MCP tools and a stateless JSON-RPC handler                     |
 | [`server`](packages/server/README.md)                         | Hono apps: admin API, `/mcp`, OAuth, public site               |

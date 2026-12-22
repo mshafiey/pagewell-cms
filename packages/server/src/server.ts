@@ -1,6 +1,7 @@
 import { assertNoSandbox, registerContentGuard } from "@pagewell/core";
-import type { PluginRegistry } from "@pagewell/core/plugins";
+import { checkSampleSlugs, type PluginRegistry } from "@pagewell/core/plugins";
 import type { Platform } from "@pagewell/core/ports";
+import { SAMPLES } from "@pagewell/samples";
 import { type AdminOptions, createAdminApp } from "./admin/app.js";
 import type { RequestInfo } from "./env.js";
 import { type JobsReport, runJobs } from "./jobs.js";
@@ -32,6 +33,7 @@ export function createServer(options: ServerOptions = {}): PagewellServer {
   // Real content cannot be added while the sample site is on.
   registerContentGuard(assertNoSandbox);
   const plugins = options.plugins ?? [];
+  checkSampleSlugs(plugins, SAMPLES);
   // The site, the AI's links and the jobs' messages use one address.
   const siteOrigin = options.public?.siteOrigin ?? options.admin?.siteOrigin;
   const origin = siteOrigin === undefined ? {} : { siteOrigin };

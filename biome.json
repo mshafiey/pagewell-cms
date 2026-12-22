@@ -52,6 +52,7 @@
         "packages/schemas/src/**",
         "packages/render/src/**",
         "packages/core/src/**",
+        "packages/samples/src/**",
         "packages/knowledge/src/**"
       ],
       "linter": {

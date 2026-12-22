@@ -1,16 +1,15 @@
-import { BlockSchema, LIST_TYPES, type Locale, LocaleSchema, toJsonSchema } from "@pagewell/schemas";
+import { BlockSchema, LIST_TYPES, toJsonSchema } from "@pagewell/schemas";
 import type { SampleBlock } from "../modules/sandbox/sample.js";
-import { SAMPLES } from "../modules/sandbox/samples/index.js";
 import { fieldList } from "./fields.js";
+import { COMPANY_EXAMPLES } from "./guide.examples.company.js";
+import { PERSONAL_EXAMPLES } from "./guide.examples.personal.js";
 import { BLOCK_PURPOSES } from "./purposes.js";
 
 // Builds the AI's "pages" guide from the block list, so it can never name a block or field that does
-// not exist. Examples come from the sandbox samples, lists cut to two items. Building it costs tens of
-// milliseconds, too much for a cold start, so `guide.test.ts` writes the text to `pages-guide.gen.ts`.
+// not exist; a block without an example is a type error. Building it costs tens of milliseconds, too
+// much for a cold start, so `guide.test.ts` writes the text to `pages-guide.gen.ts`.
 export const EXAMPLE_BLOCK_ID = "01JC00000000000000000000B1";
 const EXAMPLE_LIST_ID = "01JC00000000000000000000A1";
-/** The guide is written in the first supported locale; its examples come from the same one. */
-const GUIDE_LOCALE = LocaleSchema.options[0] as Locale;
 type Json = Record<string, unknown>;
 
 /** One rich text with a link mark, shown in the guide header (checked against the schema in guide.test.ts). */
@@ -31,11 +30,8 @@ export const RICH_TEXT_LINK_EXAMPLE = {
   ],
 };
 
-/**
- * Blocks with their own rows: the samples keep rows in lists, so these examples are written here. They
- * stay short on purpose; the guide sends rows to lists.
- */
-const ROW_EXAMPLES: Record<string, SampleBlock> = {
+/** Blocks with their own rows. They stay short on purpose; the guide sends rows to lists. */
+const ROW_EXAMPLES = {
   team: { type: "team", data: { heading: "Our team", members: [{ name: "Alex Example", role: "Founder" }] } },
   testimonials: {
     type: "testimonials",
@@ -45,35 +41,21 @@ const ROW_EXAMPLES: Record<string, SampleBlock> = {
   steps: { type: "steps", data: { items: [{ title: "Write to us", body: "We answer within a day." }] } },
   timeline: { type: "timeline", data: { items: [{ when: "2024", title: "We opened", body: "" }] } },
   stats: { type: "stats", data: { items: [{ value: "120", label: "happy customers" }] } },
+} satisfies Record<string, SampleBlock>;
+
+type ListBlockType = `list-${string}`;
+/** One example per block; list blocks share theirs (`exampleBlocks`). */
+const EXAMPLES: Record<Exclude<SampleBlock["type"], ListBlockType>, SampleBlock> = {
+  ...ROW_EXAMPLES,
+  ...PERSONAL_EXAMPLES,
+  ...COMPANY_EXAMPLES,
 };
 
-/** Lists cut to two items, deep. */
-function shorten(value: unknown): unknown {
-  if (Array.isArray(value)) return value.slice(0, 2).map(shorten);
-  if (value && typeof value === "object") {
-    return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, shorten(v)]));
-  }
-  return value;
-}
-
-function firstSampleBlocks(): Map<string, SampleBlock> {
-  const found = new Map<string, SampleBlock>(Object.entries(ROW_EXAMPLES));
-  for (const sample of Object.values(SAMPLES))
-    for (const page of sample.pages)
-      for (const block of page.t[GUIDE_LOCALE].blocks)
-        if (!found.has(block.type)) found.set(block.type, block);
-  return found;
-}
-
-/** A sample block as the AI sends it: with an id, shortened when the short one still passes its schema. */
+/** One example per block type as the AI sends it: with an id. */
 export function exampleBlocks(): Map<string, unknown> {
-  const out = new Map<string, unknown>();
-  for (const [type, block] of firstSampleBlocks()) {
-    const full = { id: EXAMPLE_BLOCK_ID, ...block };
-    const short = shorten(full);
-    const schema = BlockSchema.options.find((o) => o.shape.type.value === type);
-    out.set(type, schema?.safeParse(short).success ? short : full);
-  }
+  const out = new Map<string, unknown>(
+    Object.entries(EXAMPLES).map(([type, block]) => [type, { id: EXAMPLE_BLOCK_ID, ...block }]),
+  );
   // A list section shows a list by its id: the example is the same for every type.
   for (const type of LIST_TYPES)
     out.set(`list-${type}`, {

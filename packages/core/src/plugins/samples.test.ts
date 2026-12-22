@@ -5,7 +5,7 @@ import { itemReader } from "../modules/items/items.public.js";
 import { saveItemDraft } from "../modules/items/items.service.js";
 import { assertNoSandbox } from "../modules/sandbox/sandbox.guard.js";
 import { startSandbox, stopSandbox } from "../modules/sandbox/sandbox.service.js";
-import { sampleFiles } from "../modules/sandbox/sandbox.test-utils.js";
+import { testSamples } from "../modules/sandbox/sandbox.test-utils.js";
 import { createTestDeps } from "../testing/index.js";
 import type { ContentType, PluginContext, PluginDefinition, PluginSampleItem } from "./contract.js";
 import { editor, owner, tiny, titled, USER } from "./plugins.test-utils.js";
@@ -58,7 +58,7 @@ describe("plugin samples", () => {
 
   it("load published with the sample site and leave with it", async () => {
     const t = await emptySite();
-    await startSandbox(t.deps, owner, "personal", sampleFiles, pluginSamples(registry, { samply: "on" }));
+    await startSandbox(t.deps, owner, "personal", testSamples, pluginSamples(registry, { samply: "on" }));
     const read = itemReader(t.deps.db);
     expect((await read.items(type, "en")).map((i) => i.data)).toEqual([{ title: "One" }, { title: "Two" }]);
     await expect(
@@ -71,7 +71,7 @@ describe("plugin samples", () => {
   it("an item of a plugin means the site is not empty: the sandbox does not start", async () => {
     const t = await emptySite();
     await saveItemDraft(t.deps, editor, type, { locale: "en", slug: "mine", data: { title: "Mine" } });
-    await expect(startSandbox(t.deps, owner, "personal", sampleFiles)).rejects.toMatchObject({
+    await expect(startSandbox(t.deps, owner, "personal", testSamples)).rejects.toMatchObject({
       code: "conflict",
     });
   });

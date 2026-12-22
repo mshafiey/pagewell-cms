@@ -12,6 +12,7 @@ import {
   goBackToBefore,
   keepMySiteChange,
   redoSiteChange,
+  type SampleSource,
   sampleStarter,
   setupSite,
   startSandbox,
@@ -21,6 +22,7 @@ import {
   undoSiteChange,
 } from "@pagewell/core";
 import { NO_PLUGIN_SAMPLES, type PluginRegistry, pluginSamples } from "@pagewell/core/plugins";
+import { SAMPLES } from "@pagewell/samples";
 import {
   ChangeSiteInputSchema,
   ExportPartQuerySchema,
@@ -79,11 +81,16 @@ export const siteDraftRoutes: Hono<ServerEnv> = new Hono<ServerEnv>()
     c.json(await goBackToBefore(c.get("deps"), c.get("actor"), c.req.valid("json").applied)),
   );
 
-// The first setup and the sandbox: the owner only, never the AI. Sample photos come from the `Assets` port.
+const sampleSource = (c: Context<ServerEnv>): SampleSource => ({
+  sites: SAMPLES,
+  files: c.env.platform.assets,
+});
+
+// The first setup and the sandbox: the owner only, never the AI.
 export const siteSetupRoutes: Hono<ServerEnv> = new Hono<ServerEnv>()
   .use(requireSession)
   .post("/", validate("json", SiteSetupInputSchema), async (c) => {
-    const starter = sampleStarter(c.env.platform.assets);
+    const starter = sampleStarter(sampleSource(c));
     await setupSite(c.get("deps"), c.get("actor"), c.req.valid("json"), starter);
     return c.body(null, 204);
   });
@@ -101,16 +108,12 @@ export const sandboxRoutes = (registry: PluginRegistry): Hono<ServerEnv> =>
     .post("/start", validate("json", SandboxInputSchema), async (c) => {
       const { preset } = c.req.valid("json");
       const plugins = await samplesOf(registry, c);
-      return c.json(
-        await startSandbox(c.get("deps"), c.get("actor"), preset, c.env.platform.assets, plugins),
-      );
+      return c.json(await startSandbox(c.get("deps"), c.get("actor"), preset, sampleSource(c), plugins));
     })
     .post("/switch", validate("json", SandboxInputSchema), async (c) => {
       const { preset } = c.req.valid("json");
       const plugins = await samplesOf(registry, c);
-      return c.json(
-        await switchSandbox(c.get("deps"), c.get("actor"), preset, c.env.platform.assets, plugins),
-      );
+      return c.json(await switchSandbox(c.get("deps"), c.get("actor"), preset, sampleSource(c), plugins));
     })
     .post("/stop", async (c) => c.json(await stopSandbox(c.get("deps"), c.get("actor"))));
 

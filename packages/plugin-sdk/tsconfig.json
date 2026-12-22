@@ -9,5 +9,5 @@
     "types": []
   },
   "include": ["src"],
-  "references": [{ "path": "../core" }, { "path": "../schemas" }]
+  "references": [{ "path": "../core" }, { "path": "../samples" }, { "path": "../schemas" }]
 }

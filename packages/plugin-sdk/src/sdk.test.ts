@@ -1,6 +1,8 @@
 import { parseBlocks } from "@pagewell/core";
+import { SAMPLES } from "@pagewell/samples";
 import { beforeEach, describe, expect, it } from "vitest";
 import { faq } from "./faq-example.test-utils.js";
+import { definePlugin } from "./index.js";
 import { aiAs, type PluginTest, personAs, testPlugin } from "./testing.js";
 
 const draft = { locale: "en", slug: "opening-hours", question: "When are you open?", answer: "Every day." };
@@ -156,5 +158,18 @@ describe("a plugin that is off", () => {
     await expect(t.visit("/questions", { locale: "en" })).rejects.toMatchObject({ code: "not_found" });
     await expect(t.tool("faq_create_question_draft", draft)).rejects.toThrow(/is off/);
     expect(await t.job("forget-old-questions")).toBe("off");
+  });
+});
+
+describe("a plugin whose sample post takes a slug of a sample site", () => {
+  it("does not install", async () => {
+    const slug = SAMPLES.personal.posts[0]?.t.en.slug ?? "";
+    const text = { title: "Mine", slug, summary: "Mine", body: { type: "doc" as const, content: [] } };
+    const clash = definePlugin({
+      ...{ id: "clash", version: "1.0.0", requires: "^0.1.0", plan: "free", permissions: [] },
+      about: { name: "Clash", what: "A clash.", adds: "a post.", icon: "grid" },
+      setup: (ctx) => ctx.samples.posts([{ key: "mine", daysAgo: 1, t: { en: text, fa: text, de: text } }]),
+    });
+    await expect(testPlugin(clash)).rejects.toThrow(`${slug} is used by another sample`);
   });
 });

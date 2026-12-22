@@ -3,10 +3,9 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { media, mediaTranslations, pageTranslations, posts, userRoles, users } from "../db/schema/index.js";
 import { registerContentGuard } from "../modules/content-guard.js";
 import { itemReader } from "../modules/items/items.public.js";
-import { SAMPLES } from "../modules/sandbox/samples/index.js";
 import { assertNoSandbox } from "../modules/sandbox/sandbox.guard.js";
 import { startSandbox, stopSandbox } from "../modules/sandbox/sandbox.service.js";
-import { sampleFiles } from "../modules/sandbox/sandbox.test-utils.js";
+import { sampleFiles, testSites } from "../modules/sandbox/sandbox.test-utils.js";
 import type { Assets } from "../ports/assets.js";
 import { createTestDeps } from "../testing/index.js";
 import type { ContentType, PluginContext, PluginDefinition, PluginSamplePhoto } from "./contract.js";
@@ -78,7 +77,7 @@ const filesOf = (ids: readonly string[]): Assets => ({
   read: (path) =>
     sampleFiles.read(
       ids.some((id) => path.startsWith(`samples/${id}/bowl`))
-        ? `samples/${SAMPLES.personal.photos[0]?.file}.webp`
+        ? `samples/${testSites.personal.photos[0]?.file}.webp`
         : path,
     ),
 });
@@ -90,7 +89,7 @@ async function loaded(files: Assets) {
     .values({ id: USER, username: "owner", displayName: "Owner", createdAt: t.clock.now() });
   await t.deps.db.insert(userRoles).values({ userId: USER, roleId: "owner" });
   const on = pluginSamples(registry, { photoone: "on", phototwo: "on" });
-  await startSandbox(t.deps, owner, "personal", files, on);
+  await startSandbox(t.deps, owner, "personal", { sites: testSites, files }, on);
   const [item] = await itemReader(t.deps.db).items(typeOf("photoone"), "en");
   return { t, shown: (item?.data as Work | undefined)?.mediaId };
 }

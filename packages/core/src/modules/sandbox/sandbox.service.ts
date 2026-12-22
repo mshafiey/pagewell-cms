@@ -2,6 +2,7 @@ import {
   BrandSchema,
   BusinessProfileSchema,
   type PresetId,
+  PresetIdSchema,
   type SandboxView,
   type SiteType,
 } from "@pagewell/schemas";
@@ -18,9 +19,8 @@ import { loadStoredSettings } from "../settings/settings.load.js";
 import { cacheSettings, getSettings } from "../settings/settings.service.js";
 import { emitSiteChanged, requireHumanPermission } from "../site-changed.js";
 import type { StartSamples } from "../site-setup/site-setup.service.js";
+import type { SampleSites } from "./sample.js";
 import { withPluginContent } from "./sample-plugins.js";
-import { SAMPLE_BUSINESS } from "./samples/business.js";
-import { SAMPLES } from "./samples/index.js";
 import { type PhotoUpload, putPhotos, samplePhotos } from "./sandbox.photos.js";
 import {
   findSandbox,
@@ -34,16 +34,18 @@ import {
 import { sampleRows } from "./sandbox.rows.js";
 
 // The sandbox: a site with no content tries a sample site, then turns it off. Owner only, never the
-// AI. While it is on, real content is refused (`assertNoSandbox`). Photos come from the static files
-// (`Assets`) and are stored before the batch; the files of a failed batch, or of the sample being
-// replaced or turned off, are deleted after it.
+// AI. While it is on, real content is refused (`assertNoSandbox`). The content is passed in
+// (`SampleSource`, ADR 0071). Photos are stored before the batch; the files of a failed batch, or of
+// the sample being replaced or turned off, are deleted after it.
 
-const PRESETS_WITH_SAMPLE = Object.keys(SAMPLES) as PresetId[];
+/** Where the samples come from: the sample sites, and the static files that hold their photos. */
+export type SampleSource = { sites: SampleSites; files: Assets };
+
 const view = (preset: PresetId | null, canStart: boolean): SandboxView => ({
   active: preset !== null,
   preset,
   canStart,
-  presets: PRESETS_WITH_SAMPLE,
+  presets: PresetIdSchema.options,
 });
 const changed = () => new AppError("conflict", "The site changed meanwhile: reload and try again");
 
@@ -67,7 +69,7 @@ export async function startSandbox(
   deps: Deps,
   actor: Actor,
   preset: PresetId,
-  files: Assets,
+  source: SampleSource,
   plugins: PluginSamples = NO_PLUGIN_SAMPLES,
 ) {
   requireOwner(actor);
@@ -75,7 +77,7 @@ export async function startSandbox(
   if (await siteHasContent(deps.db)) {
     throw new AppError("conflict", "The sandbox is only for a site with no content yet");
   }
-  const prepared = await prepare(deps, actor, preset, files, plugins);
+  const prepared = await prepare(deps, actor, preset, source, plugins);
   await putAndBatch(deps, prepared, (load) => startBatch(deps.db, load, audit(deps, actor, "start", preset)));
   await done(deps, actor);
   return view(preset, false);
@@ -84,11 +86,11 @@ export async function startSandbox(
 /** The sample of each site type the first setup offers. */
 const PRESET_OF: Record<SiteType, PresetId> = { blog: "personal", company: "company" };
 
-/** The sample starter for `setupSite`: loads the site type's sample, its photos read from `files`. */
+/** The sample starter for `setupSite`: loads the site type's sample, from `source`. */
 export const sampleStarter =
-  (files: Assets): StartSamples =>
+  (source: SampleSource): StartSamples =>
   async (deps, actor, type) => {
-    await startSandbox(deps, actor, PRESET_OF[type], files);
+    await startSandbox(deps, actor, PRESET_OF[type], source);
   };
 
 /** Replaces the sample with another template's sample (and the plugins' samples again). */
@@ -96,13 +98,13 @@ export async function switchSandbox(
   deps: Deps,
   actor: Actor,
   preset: PresetId,
-  files: Assets,
+  source: SampleSource,
   plugins: PluginSamples = NO_PLUGIN_SAMPLES,
 ) {
   requireOwner(actor);
   const state = await findSandbox(deps.db);
   if (!state) throw new AppError("conflict", "The sandbox is off");
-  const prepared = await prepare(deps, actor, preset, files, plugins);
+  const prepared = await prepare(deps, actor, preset, source, plugins);
   const old = await sampleMediaKeys(deps.db, state.media);
   await putAndBatch(deps, prepared, (load) =>
     switchBatch(deps.db, load, audit(deps, actor, "switch", preset)),
@@ -131,17 +133,17 @@ async function prepare(
   deps: Deps,
   actor: Actor,
   preset: PresetId,
-  files: Assets,
+  source: SampleSource,
   plugins: PluginSamples,
 ): Promise<Prepared> {
   // The route checks the input too; a caller that skipped it gets a plain refusal, not a crash.
-  if (!Object.hasOwn(SAMPLES, preset))
+  if (!Object.hasOwn(source.sites, preset))
     throw new AppError("validation", "There is no sample for this template");
-  const sample = withPluginContent(SAMPLES[preset], plugins);
+  const sample = withPluginContent(source.sites[preset], plugins);
   const { settings } = await getSettings(deps);
   const now = deps.clock.now();
   const base = { locales: settings.locales, newId: () => deps.ids.newId(), now };
-  const photos = await samplePhotos(files, sample.photos, { ...base, userId: actor.userId });
+  const photos = await samplePhotos(source.files, sample.photos, { ...base, userId: actor.userId });
   if (photos.missing.size > 0) deps.log.warn("sandbox.photos_missing", { count: photos.missing.size });
   const context = { ...base, defaultLocale: settings.defaultLocale, authorId: actor.userId };
   const at = {
@@ -157,9 +159,8 @@ async function prepare(
     missingPhotos: photos.missing,
     itemIds,
   });
-  const business = SAMPLE_BUSINESS[preset];
   const profile = BusinessProfileSchema.parse({
-    texts: settings.locales.map((locale) => ({ locale, ...business[locale] })),
+    texts: settings.locales.map((locale) => ({ locale, ...sample.business[locale] })),
   });
   const state = { preset, startedAt: now, media: photos.rows.media.map((m) => m.id) };
   const brand = BrandSchema.parse(sample.brand);

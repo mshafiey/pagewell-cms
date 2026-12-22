@@ -112,29 +112,9 @@ export type Sample = {
   footerMenu?: SampleMenuItem[];
   /** Its look, logo, opening hours and time zone. */
   brand: Brand;
+  /** What the owner's AI reads about the business while the sample is on. */
+  business: SampleBusiness;
 };
 
-/**
- * Rich text from parts: "## " a heading, "> " a quote, "* a | b" a bullet list (key facts), else a paragraph.
- */
-export function doc(...parts: string[]): RichTextDoc {
-  const text = (s: string) => [{ type: "text" as const, text: s }];
-  const paragraph = (s: string) => ({ type: "paragraph" as const, content: text(s) });
-  return {
-    type: "doc",
-    content: parts.map((p) => {
-      if (p.startsWith("## "))
-        return { type: "heading" as const, attrs: { level: 2 as const }, content: text(p.slice(3)) };
-      if (p.startsWith("> ")) return { type: "blockquote" as const, content: [paragraph(p.slice(2))] };
-      if (p.startsWith("* "))
-        return {
-          type: "bulletList" as const,
-          content: p
-            .slice(2)
-            .split(" | ")
-            .map((item) => ({ type: "listItem" as const, content: [paragraph(item)] })),
-        };
-      return paragraph(p);
-    }),
-  };
-}
+/** One sample site per template: the content the sandbox loads. Core has none of its own (ADR 0071). */
+export type SampleSites = Record<PresetId, Sample>;
