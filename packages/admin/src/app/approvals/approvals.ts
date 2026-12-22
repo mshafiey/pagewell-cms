@@ -6,6 +6,7 @@ import { Api, ApiError, errorMessage } from "../core/api";
 import { postFieldsApps } from "../posts/post-fields.api";
 import { ApprovalChanges } from "./approval-changes";
 import { approveRequest, canAnswer, listApprovals, sendBackRequest } from "./approvals.api";
+import { PagePreview } from "./page-preview";
 
 const KIND: Record<ApprovalItem["type"], string> = {
   post: "Post",
@@ -17,7 +18,7 @@ const KIND: Record<ApprovalItem["type"], string> = {
 /** Everything that waits for this person: approve makes it live, send back returns it with a reason. */
 @Component({
   selector: "pw-approvals",
-  imports: [ApprovalChanges, RouterLink],
+  imports: [ApprovalChanges, PagePreview, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
     ul {
@@ -46,6 +47,9 @@ const KIND: Record<ApprovalItem["type"], string> = {
           @if (item.type === "post" && postFields()) { <p><a [routerLink]="['/posts', item.id, 'fields']">Fields from apps</a></p> }
           @if (canAnswer(item)) {
             <pw-approval-changes #changes [item]="item" />
+            @if (item.type === "page" && item.id && changes.version(); as version) {
+              <pw-page-preview [id]="item.id" [version]="version" />
+            }
             <label class="field">Reason, if you send it back
               <input name="note" (input)="notes.set(item.id, value($event))" />
             </label>

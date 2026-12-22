@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { DateTimeSchema, IdSchema, LocaleSchema } from "./common.js";
+import { DateTimeSchema, IdSchema, type Locale, LocaleSchema } from "./common.js";
 import { ProposalKindSchema, ProposalSchema } from "./proposal.js";
 
 /** One thing that waits for a person: a post or page in review, or the Business and voice draft. */
@@ -58,6 +58,20 @@ export type ReviewChanges = z.infer<typeof ReviewChangesSchema>;
 
 /** Route params of the review view's read: one waiting post or page. */
 export const ReviewItemParamSchema = z.object({ type: z.enum(["post", "page"]), id: IdSchema });
+
+/** Which language the preview of a waiting page shows; left out: the first one it is written in. */
+export const WaitingPageQuerySchema = z.strictObject({ locale: LocaleSchema.optional() });
+
+/** A waiting page as visitors will see it. */
+export type WaitingPagePreview = {
+  /** A whole document for a sandboxed frame. */
+  html: string;
+  locale: Locale;
+  /** The site languages the page is written in. */
+  locales: Locale[];
+  /** The version drawn: the same as in `ReviewChanges` when it is the one the person approves. */
+  updatedAt: string;
+};
 
 /** What the AI sent and where it stands: waiting for a person, or sent back with a reason. */
 export const PendingReviewSchema = z.object({

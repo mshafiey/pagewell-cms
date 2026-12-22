@@ -18,7 +18,7 @@ import {
   pageBlocks,
 } from "@pagewell/core/public";
 import { href, type LiveTheme, postRouteData, type Seo, STARTER_LIVE } from "@pagewell/render";
-import type { Locale, Settings } from "@pagewell/schemas";
+import type { Locale, Page, PageTranslation, Settings } from "@pagewell/schemas";
 import { drawWith } from "../public/draw.js";
 import { itemDrawing } from "../public/item-pages.js";
 
@@ -61,7 +61,14 @@ async function drawPost(deps: Deps, id: string, locale: Locale): Promise<string 
 
 async function drawPage(deps: Deps, id: string, locale: Locale): Promise<string | null> {
   const page = await findPreviewPage(deps, id, locale);
-  if (!page) return null;
+  return page ? drawDraftPage(deps, page, locale) : null;
+}
+
+type DraftPage = Pick<Page, "id" | "isHome"> &
+  Pick<PageTranslation, "title" | "slug" | "blocks"> & { seoTitle?: string | null | undefined };
+
+/** One draft page on the live site; null when the site does not have the language. The caller checked who may see it. */
+export async function drawDraftPage(deps: Deps, page: DraftPage, locale: Locale): Promise<string | null> {
   const { blocks, mediaIds } = pageBlocks(page.blocks);
   const live = await liveSite(deps, locale, mediaIds);
   if (!live.localeOk) return null;

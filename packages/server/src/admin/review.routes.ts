@@ -32,11 +32,13 @@ import {
   ProposalApproveSchema,
   ProposalSendBackSchema,
   ReviewItemParamSchema,
+  WaitingPageQuerySchema,
 } from "@pagewell/schemas";
 import { Hono } from "hono";
 import type { ServerEnv } from "../env.js";
 import { requireSession } from "../internal/session.js";
 import { validate } from "../internal/validate.js";
+import { drawWaitingPage } from "../site/waiting-page.js";
 
 const id = validate("param", IdParamSchema);
 
@@ -48,6 +50,10 @@ export const approvalsRoutes: Hono<ServerEnv> = new Hono<ServerEnv>()
   .get("/:type/:id/changes", validate("param", ReviewItemParamSchema), async (c) => {
     const { type, id } = c.req.valid("param");
     return c.json(await getReviewChanges(c.get("deps"), c.get("actor"), type, id));
+  })
+  .get("/page/:id/preview", id, validate("query", WaitingPageQuerySchema), async (c) => {
+    const { locale } = c.req.valid("query");
+    return c.json(await drawWaitingPage(c.get("deps"), c.get("actor"), c.req.valid("param").id, locale));
   });
 
 export const proposalsRoutes: Hono<ServerEnv> = new Hono<ServerEnv>()
