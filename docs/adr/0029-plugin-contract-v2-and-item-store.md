@@ -79,4 +79,5 @@ What the news site needs, checked against the earlier codebase:
   `/api/public/plugins/<id>/…`); that wiring is the next step.
 - Next extension points, in the order the news site needs them: public forms, blocks, themes,
   jobs, schema screens, samples. External-login providers wait for the gallery repo.
-- Item trash and revisions are not built yet, so items cannot be deleted.
+- Item trash and revisions are not built yet, so items cannot be deleted. Update 2026-12-22: the trash is
+  built (ADR 0077).

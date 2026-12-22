@@ -9,7 +9,7 @@ import { deleteTrashed, type TrashKind, trashedIds } from "./trash.repo.js";
 // trash; a weekly job removes what sat there for `TRASH_KEEP_DAYS`. Never the AI (ADR 0007).
 // Trashed rows are never live, so visitors see no change and no cache must be cleared.
 
-/** How long a post or page stays in the trash before the weekly job deletes it. */
+/** How long a post, page or plugin item stays in the trash before the weekly job deletes it. */
 export const TRASH_KEEP_DAYS = 30;
 /** Rows one call deletes per kind: 90 ids stay under the 100 bound values some drivers allow. */
 export const TRASH_BATCH = 90;
@@ -51,7 +51,7 @@ export async function emptyTrash(
 
 /**
  * Weekly job: what sat in the trash for `TRASH_KEEP_DAYS` goes for good, at most `batch` of each
- * kind per run (the rest waits for the next run). Two queries when nothing is old, at most eight.
+ * kind per run (the rest waits for the next run). Three queries when nothing is old, at most twelve.
  */
 export async function purgeOldTrash(
   deps: Pick<Deps, "db" | "ids" | "clock">,
@@ -59,7 +59,7 @@ export async function purgeOldTrash(
 ): Promise<number> {
   const before = new Date(Date.parse(deps.clock.now()) - TRASH_KEEP_DAYS * DAY_MS).toISOString();
   let total = 0;
-  for (const kind of ["post", "page"] as const) {
+  for (const kind of ["post", "page", "item"] as const) {
     const gone = await deleteTrashed(deps.db, kind, await trashedIds(deps.db, kind, batch, before));
     if (gone.length > 0) {
       await recordAudit(deps, null, {

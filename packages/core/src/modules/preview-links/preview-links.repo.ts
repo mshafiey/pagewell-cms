@@ -51,13 +51,20 @@ function stillAsSeen(db: Db, seen: SeenDraft): SQL {
   );
 }
 
-/** An item is a draft while it has no live copy; any save or publish changes its `updated_at`. */
+/** An item is a draft while it has no live copy and is not in the trash; any save or publish changes its `updated_at`. */
 const itemStillAsSeen = (db: Db, seen: SeenDraft) =>
   exists(
     db
       .select({ id: items.id })
       .from(items)
-      .where(and(eq(items.id, seen.id), isNull(items.published), eq(items.updatedAt, seen.updatedAt))),
+      .where(
+        and(
+          eq(items.id, seen.id),
+          isNull(items.published),
+          isNull(items.trashedAt),
+          eq(items.updatedAt, seen.updatedAt),
+        ),
+      ),
   );
 
 /**
@@ -112,7 +119,7 @@ export const DRAFT_STATES = ["draft", "in_review"] as const;
 
 /**
  * True while the link's own draft can still be shown: a post or page not live, scheduled or trashed, or an
- * item with no live copy. Correlated with the `preview_links` row of the query it is used in.
+ * item with no live copy and not trashed. Correlated with the `preview_links` row of the query it is used in.
  */
 const linkTargetIsDraft = (db: Db): SQL => {
   const content = (t: typeof posts | typeof pages) =>
@@ -128,7 +135,7 @@ const linkTargetIsDraft = (db: Db): SQL => {
     db
       .select({ id: items.id })
       .from(items)
-      .where(and(eq(items.id, previewLinks.targetId), isNull(items.published))),
+      .where(and(eq(items.id, previewLinks.targetId), isNull(items.published), isNull(items.trashedAt))),
   );
   return or(
     and(eq(previewLinks.kind, "post"), content(posts)),

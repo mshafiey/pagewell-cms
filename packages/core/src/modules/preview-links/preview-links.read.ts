@@ -98,7 +98,7 @@ export async function viewPreviewItem(
   const [row] = await deps.db
     .select({ id: items.id, type: items.type, locale: items.locale, slug: items.slug, data: items.draft })
     .from(items)
-    .where(and(eq(items.id, id), isNull(items.published)))
+    .where(and(eq(items.id, id), isNull(items.published), isNull(items.trashedAt)))
     .limit(1);
   const entry = row && pages.find((e) => e.type.id === row.type);
   if (!entry || !itemPageServed(settings, entry, locale)) return null;

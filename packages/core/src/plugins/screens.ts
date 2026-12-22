@@ -13,6 +13,7 @@ import {
   saveItemDraft,
   unpublishItem,
 } from "../modules/items/items.service.js";
+import { deleteItemForever, listTrashedItems, restoreItem, trashItem } from "../modules/items/items.trash.js";
 import { getSettings } from "../modules/settings/settings.service.js";
 import { requirePermission } from "../permissions/permissions.js";
 import { type Collector, fail, pluginDeps } from "./context.js";
@@ -22,7 +23,7 @@ import { offPluginRoute, pluginIsOn } from "./state-check.js";
 
 type Call = { body: unknown; params: Record<string, string>; deps: PluginDeps; actor: Actor };
 type ScreenRoute = {
-  method: "GET" | "POST";
+  method: "GET" | "POST" | "DELETE";
   path: string;
   permission: Permission;
   run(call: Call): Promise<unknown>;
@@ -40,7 +41,28 @@ async function listAnswer(deps: PluginDeps, actor: Actor, type: ContentType) {
   return { items: await listItems(deps, actor, type), locales: settings.locales, page };
 }
 
-/** The five routes of one screen: list, read, save a draft, publish, take off the site. */
+/** The trash of one screen (ADR 0077), with the type's `publish` permission. `DELETE` is for good. */
+function trashRoutes(name: string, type: ContentType): ScreenRoute[] {
+  const item = `/screens/${name}/items/:id`;
+  const permission = type.publish;
+  const on =
+    (change: typeof trashItem) =>
+    ({ deps, actor, params }: Call) =>
+      change(deps, actor, type, params.id ?? "");
+  return [
+    {
+      method: "GET",
+      path: `/screens/${name}/trash`,
+      permission,
+      run: async (c) => ({ items: await listTrashedItems(c.deps, c.actor, type) }),
+    },
+    { method: "POST", path: `${item}/trash`, permission, run: on(trashItem) },
+    { method: "POST", path: `${item}/restore`, permission, run: on(restoreItem) },
+    { method: "DELETE", path: item, permission, run: on(deleteItemForever) },
+  ];
+}
+
+/** The routes of one screen: list, read, save a draft, publish, take off the site, then the trash. */
 function screenRoutes(name: string, type: ContentType): ScreenRoute[] {
   const base = `/screens/${name}/items`;
   const id = (call: Call) => call.params.id ?? "";
@@ -74,6 +96,7 @@ function screenRoutes(name: string, type: ContentType): ScreenRoute[] {
       permission: type.publish,
       run: (c) => unpublishItem(c.deps, c.actor, type, id(c)),
     },
+    ...trashRoutes(name, type),
   ];
 }
 

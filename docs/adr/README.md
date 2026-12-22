@@ -79,3 +79,4 @@ Each lasting design choice has one short record here (ADR 0001). Copy
 | [0072](0072-checked-version.md)                             | Only the version somebody saw goes live or is replaced        | accepted |
 | [0073](0073-one-profile-to-edit-by-hand.md)                 | A person edits the waiting draft, else the live profile       | accepted |
 | [0076](0076-site-icon-and-own-files.md)                     | The site's icon and its own files                             | accepted |
+| [0077](0077-plugin-item-trash.md)                           | Trash for plugin items                                        | accepted |

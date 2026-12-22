@@ -114,11 +114,11 @@ describe("purgeOldTrash", () => {
     expect((await audited("post.purge_trash"))[0]).toMatchObject({ actorType: "system", actorId: null });
   });
 
-  it("runs two queries when nothing is old, and is safe to run again", async () => {
+  it("runs three queries when nothing is old, and is safe to run again", async () => {
     await addPost();
     t.queries.length = 0;
     expect(await purgeOldTrash(t.deps)).toBe(0);
-    expect(t.queries).toHaveLength(2);
+    expect(t.queries).toHaveLength(3);
     expect(await purgeOldTrash(t.deps)).toBe(0);
   });
 });
