@@ -1,10 +1,10 @@
-import { type Locale, listNameIn, type Menu } from "@pagewell/schemas";
+import { type Locale, listNameIn, type Menu, type SiteCheckAnswer } from "@pagewell/schemas";
 import type { Actor } from "../../actor.js";
 import type { Deps } from "../../deps.js";
 import { listDraftHeads } from "./draft.repo.js";
 import { getSiteLists } from "./lists.service.js";
 import { loadParts, storedSettings } from "./parts.js";
-import { type CheckItem, type CheckPage, menuPageIds, missingIn, siteChecks } from "./site-check.js";
+import { type CheckPage, menuPageIds, missingIn, siteChecks } from "./site-check.js";
 import { requireEditor, toDraftPart } from "./site-draft.service.js";
 import { listPageHeads, type PageHeadRow } from "./website.repo.js";
 
@@ -13,7 +13,7 @@ import { listPageHeads, type PageHeadRow } from "./website.repo.js";
 
 const MENUS = ["main", "footer"];
 
-export async function checkWebsite(deps: Deps, actor: Actor): Promise<Record<string, CheckItem[]>> {
+export async function checkWebsite(deps: Deps, actor: Actor): Promise<SiteCheckAnswer> {
   requireEditor(actor);
   const lists = await getSiteLists(deps, actor);
   const settings = await storedSettings(deps);

@@ -38,7 +38,7 @@ What the business is and how it sounds. You read it before you write anything.
 - "Make our site look warmer." / "Add a page with our prices." / "Put a FAQ on the About page." (\`get_website\` for the
   map and one part, then \`change_website\`: up to 30 changes in one call, all or nothing. Prices, hours, people,
   questions and other rows go into a list (\`add_list\`, \`add_list_entry\`) shown by a \`list-<type>\` section.)
-- "Is anything missing?" (\`check_website\`: the owner's Check, per language; run it after you build or change the site)
+- "Is anything missing?" (\`check_website\`: the list the owner sees under "Check" in "Edit my website", per language; run it after you build or change the site. Fix what you can and tell the owner the rest)
 - "Undo that." (\`undo_my_change\` with the \`step\` you got: only your own newest change)
 - A menu or a live page is changed the same way (\`change_website\`). Every page needs a menu link: add it with the page.
 - It all goes into the owner's test preview: give them the \`editorUrl\` and say what is \`stillEmpty\`. Only the owner

@@ -120,3 +120,42 @@ test("a change that came after this person looked is not applied unseen", async 
   await env.page.getByRole("alert").waitFor();
   await change("Look, opening hours and time zone").waitFor();
 });
+
+test("the Check names a page without a menu link, says how to fix it and shows the page", async () => {
+  const id = `01K${"0".repeat(23)}`;
+  const translations = ["en", "fa"].map((locale) => ({
+    locale,
+    title: "Page alone",
+    slug: "alone",
+    blocks: [],
+  }));
+  await env.api("POST", "site-draft/changes", { changes: [{ op: "add_page", id, translations }], seen: {} });
+  await open();
+  await env.page.getByText(/^Check: \d+ things? to look at$/).click();
+  const item = env.page
+    .getByRole("list", { name: "Persian" })
+    .getByRole("listitem")
+    .filter({ hasText: "Page alone" });
+  await item.getByText("No menu link opens this page.").waitFor();
+  await item.getByText("Ask your AI assistant to add this page to the main or footer menu.").waitFor();
+  await item.getByRole("button", { name: "Show Page alone in Persian" }).click();
+  await frame().locator("html[lang=fa]").waitFor();
+  await frame().getByText("Page alone").first().waitFor();
+
+  await button("Throw away").click();
+  await env.page.getByText("Thrown away. Undo brings it back.").waitFor();
+  await item.waitFor({ state: "detached" });
+});
+
+test("the Check offers no preview of a page that is not in that language yet", async () => {
+  const id = `01M${"0".repeat(23)}`;
+  const translations = [{ locale: "en", title: "Page half", slug: "half", blocks: [] }];
+  await env.api("POST", "site-draft/changes", { changes: [{ op: "add_page", id, translations }], seen: {} });
+  await open();
+  await env.page.getByText(/^Check: \d+ things? to look at$/).click();
+  const lineIn = (language) =>
+    env.page.getByRole("list", { name: language }).getByRole("listitem").filter({ hasText: "Page half" });
+  await lineIn("Persian").getByText("Ask your AI assistant to write this page in Persian.").waitFor();
+  assert.equal(await lineIn("Persian").getByRole("button").count(), 0);
+  assert.equal(await lineIn("English").getByRole("button", { name: "Show Page half in English" }).count(), 1);
+});

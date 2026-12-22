@@ -1,10 +1,13 @@
-import type { Locale, Page, SitePreviewHtml } from "@pagewell/schemas";
+import type { Locale, Page, SiteCheckAnswer, SitePreviewHtml } from "@pagewell/schemas";
 import type { Api } from "../core/api";
 import { listPages } from "../pages/pages.api";
 
 /** One page of the site preview, drawn. `page` is an id, or "front" for the front page. */
 export const readPreview = (api: Api, page: string, locale: Locale) =>
   api.get<SitePreviewHtml>(`site-draft/preview?${new URLSearchParams({ page, locale })}`);
+
+/** What is missing in the preview, per language, as the AI's `check_website` answers it. */
+export const readCheck = (api: Api) => api.get<SiteCheckAnswer>("site-draft/check");
 
 /** `step`: the newest step the person saw; the server refuses when another came after it. */
 export const undoStep = (api: Api, step: string) => api.post<void>("site-draft/undo", { step });

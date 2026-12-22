@@ -1,15 +1,16 @@
-// The editor's Check, one pure rule for the admin's Check tab and the AI's `check_website`. No imports:
-// the admin panel can run it in the browser too.
+import type { SiteCheckItem } from "@pagewell/schemas";
+
+// The Check of "Edit my website", one pure rule for the admin screen and the AI's `check_website`.
 
 export const EMPTY_LIST = "This list has nothing in it yet: a section that shows it stays empty.";
 export const UNUSED_LIST = "No section shows this list.";
 export const NO_MENU_LINK = "No menu link opens this page.";
-export const NOT_IN_LANGUAGE = "This page is not in this language yet: open it to write it.";
+export const NOT_IN_LANGUAGE =
+  "This page is not in this language yet, so visitors who read it do not find the page.";
 
 export type CheckList = { id: string; name: string; entries: number; used: boolean };
 /** `missing`: the page has no words in the chosen language, so visitors of that language do not see it. */
 export type CheckPage = { id: string; name: string; isHome: boolean; missing?: boolean };
-export type CheckItem = { id: string; name: string; note: string };
 
 /**
  * A list with nothing in it, or not shown anywhere; a page (not the home page) not in the language yet, or that no
@@ -20,7 +21,7 @@ export function siteChecks(
   lists: readonly CheckList[],
   pages: readonly CheckPage[],
   menuPages: ReadonlySet<string> | null,
-): CheckItem[] {
+): SiteCheckItem[] {
   return [
     ...lists
       .filter((l) => l.entries === 0 || !l.used)
