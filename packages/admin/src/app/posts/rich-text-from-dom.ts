@@ -34,9 +34,19 @@ const isBlock = (node: Node): boolean =>
 
 export function nodesToDoc(nodes: Iterable<Node>): RichTextDoc {
   const content = blocks(nodes);
-  // Only an empty line: nothing was written.
-  const empty = content.length === 1 && content[0]?.type === "paragraph" && !content[0].content?.length;
-  return { type: "doc", content: empty ? [] : content };
+  const last = content.at(-1);
+  // An empty last line is only the place to write on.
+  if (last?.type === "paragraph" && !last.content?.length) content.pop();
+  return { type: "doc", content };
+}
+
+/** Plain text → one paragraph per line; empty lines only part them. */
+export function plainDoc(text: string): RichTextDoc {
+  const lines = text.split(/\r?\n/).filter((line) => line.trim());
+  return {
+    type: "doc",
+    content: lines.map((line) => ({ type: "paragraph", content: [{ type: "text", text: line }] })),
+  };
 }
 
 /** Block elements one by one; the loose text and inline elements between them become paragraphs. */

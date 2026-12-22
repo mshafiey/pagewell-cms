@@ -1,4 +1,4 @@
-import type { RichTextDoc, RichTextNode } from "@pagewell/schemas";
+import { embedPlayer, type RichTextDoc, type RichTextNode } from "@pagewell/schemas";
 
 // Rich text JSON → the elements of the visual editor, made one by one, never from an HTML string.
 
@@ -6,7 +6,6 @@ const MARK_TAGS = { bold: "strong", italic: "em", underline: "u", strike: "s", c
 
 const PART_LABELS: Partial<Record<RichTextNode["type"], string>> = {
   image: "Photo",
-  embed: "Video or audio player",
   callout: "Box",
   pair: "Good and bad boxes",
   product: "Product card",
@@ -73,12 +72,39 @@ function orderedList(node: RichTextNode, dom: Document): Node {
   });
 }
 
-/** A part the editor does not change: one box that names it. */
-function partBox(node: RichTextNode, dom: Document): Node {
+/** What the box of a part says: a player names its service and address, a photo its description. */
+function partLabel({ type, attrs }: RichTextNode): string {
+  const player = type === "embed" ? embedPlayer(attrs?.provider, attrs?.embedId) : null;
+  if (player) return `${player.name}: ${player.link}`;
+  return (type === "image" && attrs?.alt) || (PART_LABELS[type] ?? "Part");
+}
+
+/** A part that is not text: one box that names it, with a small picture when `picture` is given. */
+export function partBox(node: RichTextNode, dom: Document, picture?: string): Element {
   const key = `${PAGE_LOAD}-${parts.size}`;
   parts.set(key, node);
-  const label = dom.createTextNode(PART_LABELS[node.type] ?? "Part");
-  return element(dom, "div", [label], { [PART_ATTRIBUTE]: key, contenteditable: "false" });
+  const box = element(dom, "div", [dom.createTextNode(partLabel(node))], {
+    [PART_ATTRIBUTE]: key,
+    contenteditable: "false",
+    // A keyboard reaches the box too; the editor then shows what can be done with it.
+    tabindex: "0",
+    dir: "auto",
+  });
+  if (picture) box.prepend(element(dom, "img", [], { src: picture, alt: "" }));
+  return box;
+}
+
+/** Gives a photo's box another description. */
+export function describePhoto(box: Element, alt: string): void {
+  const key = box.getAttribute(PART_ATTRIBUTE) ?? "";
+  const node = parts.get(key);
+  if (node?.type !== "image") return;
+  const described: RichTextNode = {
+    type: "image",
+    attrs: { mediaId: node.attrs?.mediaId, ...(alt && { alt }) },
+  };
+  parts.set(key, described);
+  if (box.lastChild) box.lastChild.textContent = partLabel(described);
 }
 
 function toElement(node: RichTextNode, dom: Document): Node {

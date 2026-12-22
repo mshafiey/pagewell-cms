@@ -170,7 +170,8 @@ export function embedPlayer(provider: unknown, embedId: unknown): EmbedPlayer | 
 }
 
 /** A link in an `embed` block: kept as pasted, shown through `embedFromLink`. */
-export const EmbedLinkSchema = z
+// Pure: a browser bundle can drop it, with Zod.
+export const EmbedLinkSchema = /* @__PURE__ */ z
   .string()
   .trim()
   .max(EMBED_LINK_MAX)

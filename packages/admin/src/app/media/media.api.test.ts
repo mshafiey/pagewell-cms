@@ -84,7 +84,7 @@ describe("library files", () => {
     await uploadFile(new Api(fetcher), photo, async () => prepared);
     expect(fetcher).toHaveBeenCalledTimes(4);
     const media = { key: "media/ab/bowl.webp", variants: [480, 960] } as Media;
-    expect(thumbnailUrl(media)).toBe("/media/media/ab/bowl-480.webp");
-    expect(thumbnailUrl({ ...media, variants: [] })).toBe("/media/media/ab/bowl.webp");
+    expect(thumbnailUrl(media)).toBe("/media/ab/bowl-480.webp");
+    expect(thumbnailUrl({ ...media, variants: [] })).toBe("/media/ab/bowl.webp");
   });
 });
