@@ -84,7 +84,7 @@ describe("baseRevision", () => {
     await updatePost(t.deps, editor(), post.id, { tagIds: [] }); // a person edits in the admin
     await expect(updatePost(t.deps, ai(), post.id, { tagIds: [] }, saved.updatedAt)).rejects.toMatchObject({
       code: "conflict",
-      message: "The post changed. Read it again (get_post), then make your change.",
+      message: "The post changed. Read it again, then make your change.",
     });
     await expect(updatePost(t.deps, ai(), post.id, { tagIds: [] })).resolves.toBeTruthy();
   });

@@ -123,7 +123,7 @@ export async function createPost(deps: SecretFreeDeps, actor: Actor, input: Crea
   return post;
 }
 
-/** `baseRevision` = the `updatedAt` the caller read (the AI): changed since → conflict, nothing saved. */
+/** `baseRevision` = the `updatedAt` the caller read: changed since → conflict, nothing saved. */
 export async function updatePost(
   deps: Deps,
   actor: Actor,

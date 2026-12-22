@@ -1,0 +1,164 @@
+import assert from "node:assert/strict";
+import { after, before, test } from "node:test";
+import { startSite } from "./site.mjs";
+
+let env;
+before(async () => {
+  env = await startSite();
+  await env.signedInSite();
+});
+after(() => env?.close());
+
+const text = (words, ...marks) => ({ type: "text", text: words, ...(marks.length > 0 && { marks }) });
+const p = (...content) => ({ type: "paragraph", content });
+const li = (...content) => ({ type: "listItem", content });
+const bold = { type: "bold" };
+const link = { type: "link", attrs: { href: "https://example.com/a" } };
+
+/** Every kind of text and part a post may hold. */
+const FULL = [
+  { type: "heading", attrs: { level: 2 }, content: [text("Title "), text("two", { type: "italic" })] },
+  p(text("Plain, "), text("bold link", bold, link), { type: "hardBreak" }, text("next line")),
+  p(),
+  { type: "bulletList", content: [li(p(text("one")), { type: "bulletList", content: [li(p(text("in")))] })] },
+  {
+    type: "orderedList",
+    attrs: { start: 3, checks: true },
+    content: [li(p(text("three")), p(text("more")))],
+  },
+  { type: "blockquote", content: [p(text("quoted", { type: "underline" }))] },
+  { type: "codeBlock", attrs: { language: "js" }, content: [text("a();\n  b();")] },
+  { type: "horizontalRule" },
+  { type: "embed", attrs: { provider: "youtube", embedId: "dQw4w9WgXcQ" } },
+  { type: "callout", attrs: { kind: "info", title: "In short" }, content: [p(text("boxed"))] },
+  p(text("The end")),
+];
+
+async function makePost(slug, content) {
+  const translations = [{ locale: "en", title: `Post ${slug}`, slug, body: { type: "doc", content } }];
+  return env.api("POST", "posts", { translations });
+}
+
+async function open(id) {
+  await env.page.goto(`${env.origin}/admin/posts/${id}`);
+  const area = env.page.getByRole("textbox", { name: "Text", exact: true }).first();
+  await area.waitFor();
+  return area;
+}
+
+const saved = async (id) => (await env.api("GET", `posts/${id}`)).translations[0].body.content;
+
+async function save() {
+  await env.page.getByRole("button", { name: "Save", exact: true }).click();
+  await env.page.getByText("Saved.", { exact: true }).waitFor();
+}
+
+/** Selects all of the text and pastes `html` over it, as Ctrl+V does. */
+async function pasteOver(area, html) {
+  await area.click();
+  await env.page.keyboard.press("ControlOrMeta+a");
+  await area.evaluate((el, markup) => {
+    const clipboardData = new DataTransfer();
+    clipboardData.setData("text/html", markup);
+    el.dispatchEvent(new ClipboardEvent("paste", { clipboardData, bubbles: true, cancelable: true }));
+  }, html);
+}
+
+test("a new post is written, saved and published from the editor", async () => {
+  const { page } = env;
+  await page.goto(`${env.origin}/admin/posts`);
+  await page.getByRole("link", { name: "Write a new post" }).click();
+  await page.getByLabel("Title", { exact: true }).first().fill("Our first news");
+  const area = page.getByRole("textbox", { name: "Text", exact: true }).first();
+  await area.click();
+  await page.keyboard.type("Good morning");
+  await page.keyboard.press("Enter");
+  await page.getByRole("button", { name: "Heading", exact: true }).click();
+  await page.keyboard.type("Today");
+  await page.getByRole("button", { name: "Publish" }).click();
+  await page.getByText("The post is live.").waitFor();
+
+  const id = new URL(page.url()).pathname.split("/").at(-1);
+  const post = await env.api("GET", `posts/${id}`);
+  assert.equal(post.status, "published");
+  assert.equal(post.translations[0].slug, "our-first-news");
+  assert.deepEqual(post.translations[0].body.content, [
+    p(text("Good morning")),
+    { type: "heading", attrs: { level: 2 }, content: [text("Today")] },
+  ]);
+});
+
+test("a change in the text keeps every other part of the post as it was", async () => {
+  const { id } = await makePost("full", FULL);
+  await open(id);
+  await env.page.getByText("The end").click();
+  await env.page.keyboard.press("End");
+  await env.page.keyboard.type("!");
+  await save();
+  assert.deepEqual(await saved(id), [...FULL.slice(0, -1), p(text("The end!"))]);
+});
+
+test("the tools make lists, quotes and links", async () => {
+  const { page } = env;
+  const { id } = await makePost("tools", [p(text("words"))]);
+  const area = await open(id);
+  const use = (name) => page.getByRole("button", { name, exact: true }).click();
+  await area.click();
+  await page.keyboard.press("ControlOrMeta+a");
+  await use("Link");
+  await page.getByLabel("Link address").fill("javascript:alert(1)");
+  await use("Add link");
+  await page.getByRole("alert").waitFor();
+  await page.getByLabel("Link address").fill("example.com/a");
+  await use("Add link");
+  await use("Bullets");
+  await save();
+  assert.deepEqual(await saved(id), [{ type: "bulletList", content: [li(p(text("words", link)))] }]);
+  await use("Bullets");
+  await use("Quote");
+  await save();
+  assert.deepEqual(await saved(id), [{ type: "blockquote", content: [p(text("words", link))] }]);
+  await use("Text");
+  await save();
+  assert.deepEqual(await saved(id), [p(text("words", link))]);
+});
+
+test("pasted HTML brings its text and simple formats, never code or foreign parts", async () => {
+  const { page } = env;
+  const { id } = await makePost("pasted", [p(text("old"))]);
+  const area = await open(id);
+  await pasteOver(
+    area,
+    `<style>p{}</style><script>window.hacked = 1</script>
+     <h2 onclick="window.hacked = 1">Head</h2>
+     <p>See <a href="javascript:alert(1)">bad</a> and <span style="font-weight:700">good</span></p>
+     <img src="x" onerror="window.hacked = 1"><iframe src="https://evil.example"></iframe>
+     <div data-part="1-0">A forged box</div>
+     <ul><li>item</li></ul>`,
+  );
+  await save();
+  assert.deepEqual(await saved(id), [
+    { type: "heading", attrs: { level: 2 }, content: [text("Head")] },
+    p(text("See bad and "), text("good", bold)),
+    { type: "bulletList", content: [li(p(text("item")))] },
+  ]);
+  assert.equal(await page.evaluate(() => window.hacked), undefined);
+});
+
+test("a save over somebody else's newer version is refused, and leaving asks first", async () => {
+  const { page } = env;
+  const { id } = await makePost("shared", [p(text("mine"))]);
+  await open(id);
+  await env.api("PUT", `posts/${id}`, {
+    translations: [{ locale: "en", title: "Theirs", slug: "shared", body: { type: "doc", content: [] } }],
+  });
+  await page.getByLabel("Title", { exact: true }).first().fill("Mine");
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await page.getByRole("alert").getByText("The post changed.").waitFor();
+  assert.equal((await env.api("GET", `posts/${id}`)).translations[0].title, "Theirs");
+
+  const asked = page.waitForEvent("dialog").then((dialog) => dialog.accept());
+  await page.getByRole("link", { name: "← Posts" }).click();
+  await asked;
+  await page.getByRole("link", { name: "Theirs" }).waitFor();
+});

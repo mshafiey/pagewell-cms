@@ -71,3 +71,4 @@ Each lasting design choice has one short record here (ADR 0001). Copy
 | [0064](0064-links-between-plugin-samples.md)                | Links between plugin samples                                  | accepted |
 | [0065](0065-purge-by-inbox-status.md)                       | Purge by inbox status                                         | accepted |
 | [0066](0066-plugin-sample-photos.md)                        | Plugin sample photos                                          | accepted |
+| [0067](0067-post-editor-on-the-browser.md)                  | Post editor on the browser's own editing                      | accepted |

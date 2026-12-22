@@ -50,6 +50,7 @@ import { mayManageSettings } from "../core/roles";
       <nav aria-label="Main">
         <a routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">Home</a>
         <a routerLink="/pages" routerLinkActive="active">Pages</a>
+        <a routerLink="/posts" routerLinkActive="active">Posts</a>
         <a routerLink="/photos" routerLinkActive="active">Photos</a>
         <a routerLink="/approvals" routerLinkActive="active">Approvals</a>
         <a routerLink="/business" routerLinkActive="active">Business and voice</a>
