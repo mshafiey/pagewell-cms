@@ -6,13 +6,13 @@ import { AppError, type FieldErrors } from "../../errors.js";
 
 type Ref = { path: string; id: string };
 
-/** Every `mediaId` inside a value (block data, a rich text body), with the path to it. */
+/** Every photo id (`mediaId`, `coverMediaId`) inside a value (block data, a rich text body, an item), with its path. */
 export function mediaRefs(value: unknown, path: string, out: Ref[] = []): Ref[] {
   if (Array.isArray(value)) {
     for (const [i, item] of value.entries()) mediaRefs(item, `${path}.${i}`, out);
   } else if (typeof value === "object" && value !== null) {
     for (const [key, v] of Object.entries(value)) {
-      if (key === "mediaId" && typeof v === "string") out.push({ path: `${path}.${key}`, id: v });
+      if (/mediaId$/i.test(key) && typeof v === "string") out.push({ path: `${path}.${key}`, id: v });
       else mediaRefs(v, `${path}.${key}`, out);
     }
   }

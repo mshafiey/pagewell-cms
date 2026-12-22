@@ -2,7 +2,6 @@ import {
   addMediaVariant,
   deleteMedia,
   getMedia,
-  getMediaUsage,
   getMediaUses,
   listMedia,
   replaceMediaFile,
@@ -44,9 +43,6 @@ export const mediaRoutes: Hono<ServerEnv> = new Hono<ServerEnv>()
   )
   .get("/:id", id, async (c) =>
     c.json(await getMedia(c.get("deps"), c.get("actor"), c.req.valid("param").id)),
-  )
-  .get("/:id/usage", id, async (c) =>
-    c.json(await getMediaUsage(c.get("deps"), c.get("actor"), c.req.valid("param").id)),
   )
   .put("/:id", id, validate("json", UpdateMediaInputSchema), async (c) =>
     c.json(await updateMedia(c.get("deps"), c.get("actor"), c.req.valid("param").id, c.req.valid("json"))),

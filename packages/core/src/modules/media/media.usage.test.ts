@@ -1,12 +1,20 @@
 import type { List } from "@pagewell/schemas";
 import { beforeEach, describe, expect, it } from "vitest";
 import type { Actor } from "../../actor.js";
-import { lists, pages, pageTranslations, posts, postTranslations, siteDraft } from "../../db/schema/index.js";
+import {
+  items,
+  lists,
+  pages,
+  pageTranslations,
+  posts,
+  postTranslations,
+  siteDraft,
+} from "../../db/schema/index.js";
 import type { TestDeps } from "../../testing/index.js";
 import { assertMediaExist, newRefs, pageMediaRefs } from "./media.refs.js";
 import { deleteMedia, uploadMedia } from "./media.service.js";
 import { fileOf, mediaTestDeps, SAMPLES, USER } from "./media.test-utils.js";
-import { getMediaUsage, getMediaUses, isMediaLive } from "./media.usage.js";
+import { getMediaUses, isMediaLive } from "./media.usage.js";
 
 let t: TestDeps;
 const editor: Actor = { type: "user", userId: USER, role: "editor" };
@@ -42,11 +50,18 @@ async function addPage(title: string, mediaId: string, trashedAt: string | null 
   return id;
 }
 
+async function addItem(slug: string, draft: Record<string, unknown>, published: Record<string, unknown>) {
+  const at = t.clock.now();
+  const by = { createdBy: USER, createdAt: at, updatedBy: USER, updatedAt: at };
+  const row = { id: nextId(), type: "shop:product", locale: "en", slug, publishedAt: at, ...by };
+  await t.deps.db.insert(items).values({ ...row, draft, published });
+}
+
 beforeEach(async () => {
   t = await mediaTestDeps();
 });
 
-describe("getMediaUsage and getMediaUses", () => {
+describe("getMediaUses", () => {
   it("names the posts, pages and lists that use a photo, not the trashed ones", async () => {
     const used = await upload("used.png");
     const free = await upload("free.png");
@@ -58,24 +73,21 @@ describe("getMediaUsage and getMediaUses", () => {
     const data = { type: "people", texts: [{ locale: "en", name: list.name }], entries: [entry] } as List;
     await t.deps.db.insert(lists).values({ id: list.id, data, updatedAt: t.clock.now() });
 
-    expect(await getMediaUsage(t.deps, editor, used.id)).toEqual({
-      posts: [{ id: post, title: "Cover post" }],
-      pages: [{ id: about, title: "About us" }],
-      lists: [{ id: list.id, title: list.name }],
-      look: false,
-    });
-    expect(await getMediaUsage(t.deps, editor, free.id)).toEqual({
-      posts: [],
-      pages: [],
-      lists: [],
-      look: false,
-    });
-    await expect(getMediaUsage(t.deps, editor, "01J00000000000000000000000")).rejects.toMatchObject({
-      code: "not_found",
+    expect(await getMediaUses(t.deps, editor, [used.id, free.id])).toEqual({
+      [used.id]: ["Cover post", "About us", "Our team"],
     });
   });
 
-  it("names the uses of many photos at once, the preview too, in five queries", async () => {
+  it("names a plugin item by its address, for a photo of its draft or its live copy", async () => {
+    const [first, second] = [await upload("a.png"), await upload("b.png")];
+    await addItem("blue-vase", { photos: [{ mediaId: first.id }] }, { photos: [{ mediaId: second.id }] });
+    expect(await getMediaUses(t.deps, editor, [first.id, second.id])).toEqual({
+      [first.id]: ["blue-vase"],
+      [second.id]: ["blue-vase"],
+    });
+  });
+
+  it("names the uses of many photos at once, the preview too, in six queries", async () => {
     const used = await upload("used.png");
     const free = await upload("free.png");
     const inDraft = await upload("draft.png");
@@ -88,7 +100,7 @@ describe("getMediaUsage and getMediaUses", () => {
       [used.id]: ["Cover post"],
       [inDraft.id]: ["New list"],
     });
-    expect(t.queries).toHaveLength(5);
+    expect(t.queries).toHaveLength(6);
   });
 });
 
@@ -99,6 +111,13 @@ describe("isMediaLive", () => {
     expect(await isMediaLive(t.deps.db, photo.id)).toBe(false);
     await addPost("Live", photo.id, "published");
     expect(await isMediaLive(t.deps.db, photo.id)).toBe(true);
+  });
+
+  it("counts a plugin item only while its live copy shows the photo", async () => {
+    const [inDraft, live] = [await upload("a.png"), await upload("b.png")];
+    await addItem("blue-vase", { coverMediaId: inDraft.id }, { coverMediaId: live.id });
+    expect(await isMediaLive(t.deps.db, inDraft.id)).toBe(false);
+    expect(await isMediaLive(t.deps.db, live.id)).toBe(true);
   });
 });
 

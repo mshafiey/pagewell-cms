@@ -136,7 +136,7 @@ export {
   uploadMedia,
   VARIANT_WINDOW_MINUTES,
 } from "./modules/media/media.service.js";
-export { getMediaUsage, getMediaUses } from "./modules/media/media.usage.js";
+export { getMediaUses } from "./modules/media/media.usage.js";
 export {
   newUploadLink,
   openUploadLink,
