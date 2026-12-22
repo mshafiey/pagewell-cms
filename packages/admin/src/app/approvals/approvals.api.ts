@@ -9,13 +9,11 @@ export const listApprovals = (api: Api) => api.get<ApprovalList>("approvals");
 export const canAnswer = (item: ApprovalItem): boolean =>
   item.id !== null && (item.type === "post" || item.type === "page" || item.type === "proposal");
 
-/** Approve: a post or page goes live; a proposal (a category, a tag) is made. */
-export function approveRequest(item: ApprovalItem): Request {
+/** Approve: only the version the person saw goes live, a newer one is refused. A proposal (a category, a tag) is made. */
+export function approveRequest(item: ApprovalItem, version: string): Request {
   const id = encodeURIComponent(item.id ?? "");
-  if (item.type === "proposal") {
-    return { path: `proposals/${id}/approve`, body: { updatedAt: item.proposal?.updatedAt ?? item.at } };
-  }
-  return { path: `${item.type}s/${id}/transition`, body: { to: "published" } };
+  if (item.type === "proposal") return { path: `proposals/${id}/approve`, body: { updatedAt: version } };
+  return { path: `${item.type}s/${id}/transition`, body: { to: "published", baseRevision: version } };
 }
 
 /** Send back: a post or page goes back to draft with the reason; a proposal goes back to the AI. */

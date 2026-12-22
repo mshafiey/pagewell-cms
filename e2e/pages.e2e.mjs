@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
+import { createDeps, proposePostChange } from "../packages/core/dist/index.js";
 import { startSite } from "./site.mjs";
 
 let env;
@@ -49,6 +50,8 @@ test("approving a waiting page makes it live", async () => {
   await page.goto(`${env.origin}/admin/approvals`);
   const card = page.getByRole("listitem", { name: "Page team" });
   await card.getByText("Please check the team page").waitFor();
+  assert.equal(await card.getByRole("button", { name: "Approve" }).count(), 0, "not before it is read");
+  await card.getByRole("button", { name: "See what changes" }).click();
   await card.getByRole("button", { name: "Approve" }).click();
   await page.getByText("Approved: Page team").waitFor();
   assert.equal(await card.count(), 0);
@@ -74,4 +77,47 @@ test("the AI's link to a waiting item opens the approvals", async () => {
   await page.goto(`${env.origin}/admin/approvals/review?item=page:any`);
   await page.getByRole("heading", { name: "Approvals" }).waitFor();
   await page.getByText("Page linked").waitFor();
+});
+
+test("words saved after they were read are not approved unseen", async () => {
+  const { page } = env;
+  const translations = [{ locale: "en", title: "Offer", slug: "offer", body: { type: "doc", content: [] } }];
+  const { id } = await env.api("POST", "posts", { translations });
+  await env.api("POST", `posts/${id}/transition`, { to: "in_review", note: "Please look" });
+  await page.goto(`${env.origin}/admin/approvals`);
+  const card = page.getByRole("listitem", { name: "Offer" });
+  await card.getByRole("button", { name: "See what changes" }).click();
+  await card.getByRole("button", { name: "Approve" }).waitFor();
+  await env.api("PUT", `posts/${id}`, { translations: [{ ...translations[0], summary: "Half price" }] });
+  await card.getByRole("button", { name: "Approve" }).click();
+  await page.getByRole("alert").waitFor();
+  assert.equal((await env.api("GET", `posts/${id}`)).status, "in_review");
+
+  await card.getByRole("button", { name: "See what changes" }).click();
+  await card.getByText("Half price").waitFor();
+  await card.getByRole("button", { name: "Approve" }).click();
+  await page.getByText("Approved: Offer").waitFor();
+  assert.equal((await env.api("GET", `posts/${id}`)).status, "published");
+});
+
+test("the owner reads what the AI changes in a live post before it can be approved", async () => {
+  const { page } = env;
+  const translations = [{ locale: "en", title: "Hours", slug: "hours", body: { type: "doc", content: [] } }];
+  const { id } = await env.api("POST", "posts", { translations });
+  await env.api("POST", `posts/${id}/transition`, { to: "published" });
+  const owner = await env.api("GET", "auth/me");
+  await proposePostChange(
+    createDeps(env.site.platform, "e2e"),
+    { type: "ai", userId: owner.userId, role: "owner", clientId: "e2e" },
+    { id, note: "New hours", change: { translations: [{ ...translations[0], summary: "Open till nine" }] } },
+  );
+  await page.goto(`${env.origin}/admin/approvals`);
+  const card = page.getByRole("listitem", { name: "Hours" });
+  await card.getByText("New hours").waitFor();
+  assert.equal(await card.getByRole("button", { name: "Approve" }).count(), 0);
+  await card.getByRole("button", { name: "See what changes" }).click();
+  await card.getByText("Open till nine").waitFor();
+  await card.getByRole("button", { name: "Approve" }).click();
+  await page.getByText("Approved: Hours").waitFor();
+  assert.equal((await env.api("GET", `posts/${id}`)).translations[0].summary, "Open till nine");
 });

@@ -18,14 +18,13 @@ function part(label: string, before: Lines, after: Lines): ReviewChange[] {
   return [{ label, kind, before, after }];
 }
 
+const ID_KEY = /(^id|Id|_id)$/;
+
 /** Every text in a block's data, in order (headings, bodies, item titles): enough to see what a block says. */
 function blockLines(value: unknown): Lines {
   if (typeof value === "string") return lines(value);
-  if (Array.isArray(value)) return value.flatMap(blockLines);
-  if (value && typeof value === "object") {
-    return Object.entries(value).flatMap(([key, v]) => (/(^id|Id|_id)$/.test(key) ? [] : blockLines(v)));
-  }
-  return [];
+  if (!value || typeof value !== "object") return [];
+  return Object.entries(value).flatMap(([key, v]) => (ID_KEY.test(key) ? [] : blockLines(v)));
 }
 
 type PostText = Post["translations"][number];
@@ -50,29 +49,36 @@ function postParts(before: PostText | undefined, after: PostText | undefined): R
   ];
 }
 
-/** Shown when a block changed in something that is not text (a photo, the layout, a number, hidden). */
-export const NO_TEXT_CHANGE =
-  "A photo, the layout or another setting changed (no text). Open it in the editor.";
+export const NO_TEXT_CHANGE = "A photo, the layout or another setting changed.";
+
+/** A block without its texts and `hidden`, which the lines show already. */
+const settings = (block: PageText["blocks"][number]) =>
+  JSON.stringify({ ...block, hidden: 0 }, (key, v) => (typeof v === "string" && !ID_KEY.test(key) ? "" : v));
 
 function pageParts(before: PageText | undefined, after: PageText | undefined): ReviewChange[] {
   const old = new Map((before?.blocks ?? []).map((b) => [b.id, b]));
   const now = new Map((after?.blocks ?? []).map((b) => [b.id, b]));
-  const blocks = [...(after?.blocks ?? []), ...(before?.blocks ?? []).filter((b) => !now.has(b.id))];
+  const live = [...old.keys()].filter((id) => now.has(id));
+  const place = (id: string) => `${live.indexOf(id) + 1}`;
+  const next = [...now.keys()].filter((id) => old.has(id));
   return [
     ...part("Title", lines(before?.title), lines(after?.title)),
-    ...blocks.flatMap((b) => {
-      const was = old.get(b.id);
-      const is = now.get(b.id);
-      const label = `Section: ${b.type}`;
-      const text = (x: typeof b | undefined) =>
-        x ? [...blockLines(x.data), ...(x.hidden ? ["hidden"] : [])] : [];
+    // The new version's sections in its order, then the removed ones.
+    ...[...new Map([...now, ...old]).keys()].flatMap((id) => {
+      const was = old.get(id);
+      const is = now.get(id);
+      const label = `Section: ${(is ?? was)?.type}`;
+      const text = (x: typeof was) => (x ? [...blockLines(x.data), ...(x.hidden ? ["hidden"] : [])] : []);
       // A block without any text (a divider) still counts as added or removed.
       if (!was) return [{ label, kind: "new" as const, before: [], after: text(is) }];
       if (!is) return [{ label, kind: "removed" as const, before: text(was), after: [] }];
       const changed = part(label, text(was), text(is));
-      if (changed.length || JSON.stringify(was) === JSON.stringify(is)) return changed;
-      return [{ label, kind: "changed" as const, before: [], after: [NO_TEXT_CHANGE] }];
+      if (settings(was) !== settings(is))
+        changed.push({ label, kind: "changed", before: [], after: [NO_TEXT_CHANGE] });
+      return changed;
     }),
+    // Both by the places in the live version, like "1 2 3" and "2 1 3".
+    ...part("Order of the sections", live.map(place), next.map(place)),
     ...findParts(before, after),
   ];
 }
@@ -94,15 +100,13 @@ function perLanguage<T extends Entry>(
     .filter((l) => l.changes.length > 0);
 }
 
-/** What a post changes outside its texts; the reviewer is told to open the editor for these. */
-export function postOtherChanges(before: Post | null, after: Post): string[] {
-  const differs = (a: unknown, b: unknown) => JSON.stringify(a ?? null) !== JSON.stringify(b ?? null);
-  return [
-    differs(before?.coverMediaId, after.coverMediaId) ? "Cover photo" : null,
-    differs(before?.categoryId, after.categoryId) ? "Category" : null,
-    differs(before?.tagIds ?? [], after.tagIds) ? "Tags" : null,
-  ].filter((label): label is string => label !== null);
-}
+const OTHER = { "Cover photo": "coverMediaId", Category: "categoryId", Tags: "tagIds" } as const;
+
+/** What a post changes outside its texts, by name. */
+export const postOtherChanges = (before: Post | null, after: Post): string[] =>
+  Object.entries(OTHER)
+    .filter(([, key]) => String(before?.[key] ?? "") !== String(after[key] ?? ""))
+    .map(([label]) => label);
 
 /** Languages without a change are left out; `before` null = the item was never live (everything is new). */
 export const postChanges = (before: Post | null, after: Post) => perLanguage(before, after, postParts);
