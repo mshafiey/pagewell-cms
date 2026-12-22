@@ -208,7 +208,7 @@ export type SiteDraftPart = {
   liveChanged: boolean;
 };
 
-/** One thing the check of the preview found: a list or a page (`id`), and what is wrong with it. */
+/** One thing the check of the preview found: a list or a page (`id`; "home" when no page is the home page yet), and what is wrong with it. */
 export type SiteCheckItem = { id: string; name: string; note: string };
 /** What the check found, per language of the site. */
 export type SiteCheckAnswer = Record<string, SiteCheckItem[]>;

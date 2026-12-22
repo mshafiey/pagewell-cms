@@ -13,6 +13,12 @@ import {
 import { PaginationQuerySchema } from "./pagination.js";
 
 describe("SlugSchema", () => {
+  it("names a half-space, which nobody sees, as the problem", () => {
+    const messageOf = (slug: string) => SlugSchema.safeParse(slug).error?.issues[0]?.message;
+    expect(messageOf("می\u200cخوانم")).toContain("half-space (ZWNJ, U+200C)");
+    expect(messageOf("Hello world")).toContain("small letters");
+  });
+
   it.each(["hello-world", "post-2026", "سلام-دنیا"])("accepts %s", (slug) => {
     expect(SlugSchema.safeParse(slug).success).toBe(true);
   });

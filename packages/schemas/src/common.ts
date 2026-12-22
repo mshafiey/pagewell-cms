@@ -13,7 +13,15 @@ export type Locale = z.infer<typeof LocaleSchema>;
 const SLUG_PATTERN = /^[\p{Ll}\p{Lo}\p{Nd}]+(?:-[\p{Ll}\p{Lo}\p{Nd}]+)*$/u;
 
 const INVALID_SLUG = "Invalid slug: use small letters, numbers and single dashes, for example my-first-post";
-export const SlugSchema = z.string().min(1).max(100).regex(SLUG_PATTERN, INVALID_SLUG);
+const HALF_SPACE = "\u200c";
+const HALF_SPACE_SLUG = "Invalid slug: it has a half-space (ZWNJ, U+200C). Put a single dash in its place";
+export const SlugSchema = z
+  .string()
+  .min(1)
+  .max(100)
+  .regex(SLUG_PATTERN, {
+    error: (issue) => (String(issue.input).includes(HALF_SPACE) ? HALF_SPACE_SLUG : INVALID_SLUG),
+  });
 export type Slug = z.infer<typeof SlugSchema>;
 
 /** ULID: 26 Crockford base32 characters. */
