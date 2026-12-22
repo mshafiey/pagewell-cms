@@ -391,6 +391,25 @@ test("an older version of a post comes back, and so does the newer one", async (
   assert.deepEqual(await saved(id), [p(text("Second words"))]);
 });
 
+test("an older version never replaces somebody else's newer save", async () => {
+  const { page } = env;
+  const { id } = await makePost("overtaken", [p(text("First"))]);
+  const { translations } = await env.api("GET", `posts/${id}`);
+  const saveAs = (words) =>
+    env.api("PUT", `posts/${id}`, {
+      translations: [{ ...translations[0], body: { type: "doc", content: [p(text(words))] } }],
+    });
+  await saveAs("Second");
+  await open(id);
+  await page.getByText("Older versions").click();
+  const back = page.getByRole("button", { name: "Bring back" }).first();
+  await back.waitFor();
+  await saveAs("Theirs");
+  await back.click();
+  await page.getByRole("alert").getByText("The post changed.").waitFor();
+  assert.deepEqual(await saved(id), [p(text("Theirs"))]);
+});
+
 test("a version of a live post asks first, and the form waits while it comes back", async () => {
   const { page } = env;
   const { id } = await makePost("live-versions", [p(text("Old"))]);

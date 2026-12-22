@@ -38,5 +38,8 @@ export async function emptyTrash(api: Api): Promise<void> {
 
 /** The versions the server kept, the newest first. */
 export const listVersions = (api: Api, id: string) => api.get<PostRevision[]>(`${path(id)}/revisions`);
-export const restoreVersion = (api: Api, id: string, version: string) =>
-  api.post<Post>(`${path(id)}/revisions/${encodeURIComponent(version)}/restore`);
+/** Replaces the version this person opened; the server refuses when somebody changed it since. */
+export const restoreVersion = (api: Api, post: Post, version: string) =>
+  api.post<Post>(`${path(post.id)}/revisions/${encodeURIComponent(version)}/restore`, {
+    baseRevision: post.updatedAt,
+  });

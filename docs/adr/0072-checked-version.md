@@ -24,6 +24,8 @@ Option 3, with the same name and the same `conflict` everywhere.
   caller names none. The guest links end in that batch; search, audit and hooks come after it. A refusal
   does none of them.
 - **Schema screens.** The admin form sends the version it shows, for a save and for "Make live".
+- **Older versions of a post.** `restorePostRevision` takes `baseRevision`, and the editor sends the version
+  it has open.
 
 `baseRevision` stays optional: a caller that has checked nothing has no version to name.
 

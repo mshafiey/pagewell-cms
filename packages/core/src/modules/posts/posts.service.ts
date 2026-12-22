@@ -208,10 +208,20 @@ export async function listPostRevisions(deps: Deps, actor: Actor, id: string): P
   return listRevisionRows(deps.db, "post", id);
 }
 
-/** Puts an old revision back as the current content. The current content becomes a revision too. */
-export async function restorePostRevision(deps: Deps, actor: Actor, id: string, revisionId: string) {
+/**
+ * Puts an old revision back as the current content. The current content becomes a revision too.
+ * `baseRevision` as in `updatePost`: a save the caller did not see is never replaced.
+ */
+export async function restorePostRevision(
+  deps: Deps,
+  actor: Actor,
+  id: string,
+  revisionId: string,
+  baseRevision?: string,
+) {
   const post = await getEditable(deps, actor, id);
   requireDraftOrPublisher(actor, post);
+  assertBaseRevision("post", post.updatedAt, baseRevision);
   const snapshot = await findRevisionSnapshot(deps.db, "post", id, revisionId);
   if (!snapshot) throw new AppError("not_found", "Revision not found");
   const content = CreatePostInputSchema.safeParse(snapshot);
