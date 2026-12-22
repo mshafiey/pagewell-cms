@@ -48,9 +48,36 @@ test("the owner sets the webhook, sees each secret once, makes a new one and rem
   await button("Yes, make a new secret").click();
   assert.notEqual(await takeSecret(), first);
 
+  await page.getByLabel("New address").fill(`${HOOK}/2`);
+  await button("Change address").click();
+  assert.equal((await env.api("GET", "webhook")).webhook.url, HOOK, "not changed before the confirmation");
+  await button("Yes, change the address").click();
+  await takeSecret();
+  await page.getByText(`${HOOK}/2`).waitFor();
+
   await button("Remove").click();
   await button("Yes, remove the webhook").click();
   await page.getByText("The webhook is removed.").waitFor();
   assert.equal((await env.api("GET", "webhook")).webhook, null);
   await button("Set webhook").waitFor();
+});
+
+test("a webhook removed in another tab is not shown any more after a failed rotation", async () => {
+  const { page } = env;
+  await env.api("PUT", "webhook", { url: HOOK });
+  await page.goto(`${env.origin}/admin/webhook`);
+  await button("New secret").click();
+  await env.api("DELETE", "webhook");
+  await button("Yes, make a new secret").click();
+  await page.getByRole("alert").getByText("No webhook is set").waitFor();
+  await button("Set webhook").waitFor();
+});
+
+test("an editor has no webhook link in the menu", async () => {
+  const { page } = env;
+  const me = await env.api("GET", "auth/me");
+  await page.route("**/api/admin/auth/me", (route) => route.fulfill({ json: { ...me, role: "editor" } }));
+  await page.goto(`${env.origin}/admin/`);
+  await page.getByRole("link", { name: "Approvals" }).waitFor();
+  assert.equal(await page.getByRole("link", { name: "Webhook" }).count(), 0);
 });

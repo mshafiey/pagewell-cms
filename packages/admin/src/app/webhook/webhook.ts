@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, inject, type OnInit, signal } from "@angular/core";
-import { Api, errorMessage } from "../core/api";
+import { Api, ApiError, errorMessage } from "../core/api";
 import {
   readWebhook,
   removeWebhook,
@@ -10,7 +10,7 @@ import {
 } from "./webhook.api";
 
 /** The actions that stop the current secret at once, so each asks a second time. */
-type Confirm = "rotate" | "remove";
+type Confirm = "rotate" | "remove" | "change";
 
 /**
  * The site's one signed webhook (ADR 0063): set or change its address, make a new secret, remove it.
@@ -74,13 +74,21 @@ type Confirm = "rotate" | "remove";
           }
         </section>
       }
-      <form class="stack" (submit)="$event.preventDefault(); save()">
+      <form class="stack" (submit)="$event.preventDefault(); hook() ? confirm.set('change') : save()">
         <label class="field">{{ hook() ? "New address" : "Address" }}
           <input type="url" dir="ltr" required maxlength="2000" placeholder="https://example.com/hooks/pagewell"
             [value]="url()" (input)="url.set($any($event.target).value)" />
         </label>
         <p class="muted">A full https address on the internet. Every save makes a new secret.</p>
-        <button type="submit" [disabled]="busy() || !url().trim()">{{ hook() ? "Change address" : "Set webhook" }}</button>
+        @if (confirm() === "change") {
+          <p>The current secret stops working at once, and you get a new one to copy.</p>
+          <div class="row">
+            <button type="button" [disabled]="busy()" (click)="save()">Yes, change the address</button>
+            <button type="button" class="secondary" (click)="confirm.set(null)">Cancel</button>
+          </div>
+        } @else {
+          <button type="submit" [disabled]="busy() || !url().trim()">{{ hook() ? "Change address" : "Set webhook" }}</button>
+        }
       </form>
     } @else if (!error()) {
       <p class="muted">Loading…</p>
@@ -155,6 +163,8 @@ export class Webhook implements OnInit {
     try {
       await action();
     } catch (err) {
+      // Removed in another tab meanwhile: stop showing it.
+      if (err instanceof ApiError && err.status === 404) this.hook.set(null);
       this.error.set(errorMessage(err, failure));
     } finally {
       this.confirm.set(null);

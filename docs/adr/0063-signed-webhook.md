@@ -96,6 +96,6 @@ ignore a repeat: delivery is at least once, and this also stops a replay inside 
 - The weekly backup leaves out the webhook and its outbox (a secret, and work in flight): after a
   restore the owner sets the webhook again and gives the receiver the new secret.
 - The admin panel has a Webhook screen for owners and admins (`/admin/webhook`): set or change the
-  address, copy the secret once, make a new secret, remove. A new secret and a removal ask for a
-  confirmation. `get_site_info` gives the AI the screen's address (`ownerSetsItAt`) for the owner.
+  address, copy the secret once, make a new secret, remove. Each step that ends the current secret
+  asks for a confirmation. `get_site_info` gives the AI the screen's address (`ownerSetsItAt`) for the owner.
 - A second webhook, per-event filters or a delivery log are not part of this; each needs its own ADR.
