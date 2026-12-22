@@ -19,6 +19,7 @@ describe("loadStatements", () => {
       ...ctx,
       authorId: newId(),
       mediaIds: photoIds(sample, newId),
+      missingPhotos: new Set(),
       itemIds: new Map(),
     });
     const load = {

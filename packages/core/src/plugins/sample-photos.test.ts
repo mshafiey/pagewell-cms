@@ -140,7 +140,7 @@ describe("a bad sample photo fails the start", () => {
 
   it("by its ref: unknown, used twice, or an item's", () => {
     expect(make((ctx, id) => ctx.samples.add(works(ctx, id), [work(samplePhotoRef(3))]))).toThrow(
-      /no sample photo has the ref/,
+      /no sample has the ref/,
     );
     expect(make((ctx) => ctx.samples.photos([photo(1, "a"), photo(1, "b")]))).toThrow(/used twice/);
     const itemRef = { ...photo(1, "a"), ref: sampleItemRef(1) };

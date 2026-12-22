@@ -33,7 +33,7 @@ const ROW_BLOCKS = ["team", "faq", "stats", "timeline", "steps", "testimonials"]
 
 describe.each(Object.values(SAMPLES))("sample $preset", (sample) => {
   const mediaIds = photoIds(sample, newId);
-  const rows = sampleRows(sample, { ...ctx, mediaIds, itemIds: new Map() });
+  const rows = sampleRows(sample, { ...ctx, mediaIds, missingPhotos: new Set(), itemIds: new Map() });
 
   it("has every locale for every post, page, category and menu", () => {
     expect(rows.postTranslations).toHaveLength(sample.posts.length * ALL.length);

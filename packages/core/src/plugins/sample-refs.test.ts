@@ -171,7 +171,7 @@ describe("a bad sample ref fails the start", () => {
 
   it("when no sample item has it", () => {
     expect(make((t, ctx) => ctx.samples.add(t.works, [work("a", 1, sampleItemRef(7))]))).toThrow(
-      /no sample item has the ref/,
+      /no sample has the ref/,
     );
   });
 

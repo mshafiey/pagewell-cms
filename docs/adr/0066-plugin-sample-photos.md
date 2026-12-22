@@ -33,5 +33,5 @@ Option 3.
 - `PluginSamples` has a `photos` list and `sampleItemRows` needs `mediaIds`: a breaking change for
   direct callers in 0.x.
 - The AI needs no new tool: it sees the photos in `list_media`, like any media.
-- A wrong file name fails no start, because core cannot see the files then. A plugin should test that
-  its files exist.
+- A wrong file name fails no start, because core cannot see the files then. A plugin that ships
+  files should check them in its own tests.

@@ -12,8 +12,7 @@ const relink = (items: SampleMenuItem[], from: string, to: string): SampleMenuIt
   }));
 
 /**
- * The sample with the plugins' photos, pages and posts after its own. A plugin page with `home` becomes the
- * home page (the first in config order): the core home stays as a plain page, and menu links to it
+ * The sample with what the plugins add after its own. A plugin page with `home` becomes the home page (the first in config order): the core home stays as a plain page, and menu links to it
  * go to the new home. A plugin page with `menu` gets a link at the end of the main menu.
  */
 export function withPluginContent(sample: Sample, plugins: Omit<PluginSamples, "items">): Sample {
@@ -36,7 +35,7 @@ export function withPluginContent(sample: Sample, plugins: Omit<PluginSamples, "
     pages,
     posts: [
       ...sample.posts,
-      ...plugins.posts.map(({ cover, ...p }) => (cover === undefined ? p : { ...p, cover: { ref: cover } })),
+      ...plugins.posts.map(({ cover, ...p }) => ({ ...p, ...(cover && { cover: { ref: cover } }) })),
     ],
     menu: [...menu, ...links],
   };

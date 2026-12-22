@@ -9,7 +9,7 @@ import {
   SAMPLE_AUTHOR_DOMAIN,
 } from "@pagewell/schemas";
 import { parseBlocks } from "../../blocks/registry.js";
-import { type SampleItemIds, withItemIds } from "../../plugins/sample-refs.js";
+import { type SampleItemIds, withSampleIds } from "../../plugins/sample-refs.js";
 import { translationRows } from "../search/search.index.js";
 import type { IndexEntry } from "../search/search.repo.js";
 import type { Sample, SampleList, SampleMenuItem } from "./sample.js";
@@ -28,7 +28,7 @@ export type SampleContext = {
   /** Sample photo `ref` → its media id (sandbox.photos.ts). */
   mediaIds: ReadonlyMap<string, string>;
   /** Refs of the photos whose files the site does not ship: a post gets no cover from them. */
-  missingPhotos?: ReadonlySet<string>;
+  missingPhotos: ReadonlySet<string>;
   /** Plugin sample items by `ref`, for the blocks of plugin pages (ADR 0064). */
   itemIds: SampleItemIds;
 };
@@ -104,6 +104,7 @@ function postRows(sample: Sample, { ctx, idOf, each }: Helpers) {
   for (const p of sample.posts)
     if (p.author && !known.has(p.author)) throw new Error(`Sample post ${p.key} has no author ${p.author}`);
   const posts = sample.posts.map((p) => {
+    const cover = p.cover?.ref;
     const at = new Date(Date.parse(ctx.now) - p.daysAgo * DAY).toISOString();
     return {
       id: idOf("post", p.key),
@@ -111,7 +112,7 @@ function postRows(sample: Sample, { ctx, idOf, each }: Helpers) {
       status: "published" as const,
       authorId: p.author ? idOf("user", p.author) : ctx.authorId,
       categoryId: p.category ? idOf("category", p.category) : null,
-      coverMediaId: p.cover && !ctx.missingPhotos?.has(p.cover.ref) ? mediaId(ctx, p.cover.ref) : null,
+      coverMediaId: cover && !ctx.missingPhotos.has(cover) ? ctx.mediaIds.get(cover) : null,
       publishedAt: at,
       createdAt: at,
       updatedAt: at,
@@ -161,7 +162,7 @@ function pageRows(sample: Sample, h: Helpers, lists: ListRow[]) {
 
 /** Fresh block ids and real photo, category, list and item ids, checked like any saved page. */
 function loadBlocks(blocks: readonly object[], locale: Locale, sample: Sample, h: Helpers): BlockEnvelope[] {
-  const withIds = withItemIds(blocks, h.ctx.itemIds, locale).map((b) =>
+  const withIds = withSampleIds(blocks, h.ctx, locale).map((b) =>
     BlockEnvelopeSchema.parse({ ...withRealIds(b, sample, h), id: h.ctx.newId() }),
   );
   const parsed = parseBlocks(withIds);
@@ -214,16 +215,9 @@ function menuRows(sample: Sample, { ctx, idOf }: Helpers) {
   );
 }
 
-function mediaId(ctx: SampleContext, ref: string): string {
-  const id = ctx.mediaIds.get(ref);
-  if (!id) throw new Error(`Sample photo ref has no photo: ${ref}`);
-  return id;
-}
-
-/** Swaps the placeholder ids (`photoRef`, `categoryRef`, `listRef`) for the loaded ids. */
-function withRealIds(block: object, sample: Sample, { ctx, idOf }: Helpers): object {
-  const json = JSON.stringify(block).replace(/"0000000000(PH|CT|LS)(\d{14})"/g, (ref, kind, n: string) => {
-    if (kind === "PH") return `"${mediaId(ctx, ref.slice(1, -1))}"`;
+/** Swaps the placeholder ids (`categoryRef`, `listRef`) for the loaded ids. */
+function withRealIds(block: object, sample: Sample, { idOf }: Helpers): object {
+  const json = JSON.stringify(block).replace(/"0000000000(CT|LS)(\d{14})"/g, (_, kind, n: string) => {
     if (kind === "LS") {
       if (!sample.lists?.[Number(n)]) throw new Error(`Sample list ref has no list: ${n}`);
       return `"${idOf("list", String(Number(n)))}"`;

@@ -12,7 +12,7 @@ import type {
 import type { PluginRegistry } from "./installed.js";
 import { addSamplePages, addSamplePosts } from "./sample-content.js";
 import { addSamplePhotos } from "./sample-photos.js";
-import { type SampleItemIds, withItemIds, withPhotoIds, withPluginRefs } from "./sample-refs.js";
+import { type SampleItemIds, withPluginRefs, withSampleIds } from "./sample-refs.js";
 import { isPluginOn } from "./state.js";
 
 /** The most sample items one content type ships: a sample shows the idea, it is not a data set. */
@@ -141,7 +141,7 @@ export function sampleItemRows(
   );
   // Every id is known now, so an item may name one that comes later in the list.
   const rows = made.map(({ data, ...row }) => {
-    const live = withPhotoIds(withItemIds(data, ids, row.locale), at.mediaIds);
+    const live = withSampleIds(data, { itemIds: ids, mediaIds: at.mediaIds }, row.locale);
     return { ...row, draft: live, published: live, ...stamp };
   });
   return { rows, ids };
