@@ -27,8 +27,8 @@ choose the counter and add the id. Without an id nothing is counted and nothing 
 - **Cloudflare:** one script file, no question.
 - **Google:** the page loads a small script from the site itself, which asks for consent in the language of the page
   (`en`, `fa`, `de`; right-to-left too). Nothing loads from Google before a yes. The answer stays in the
-  visitor's browser. A button at the end of the page changes it: a no after a yes stops Google, deletes its
-  cookies and loads the page anew. Advertising signals are always off.
+  visitor's browser. A button at the end of the page changes it: a no stops Google in every open
+  tab and deletes its cookies. The question comes back after a year, or when the measurement id changes. Advertising signals are always off.
 
 Two things to know:
 
