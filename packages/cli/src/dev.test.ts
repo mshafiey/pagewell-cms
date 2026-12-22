@@ -39,6 +39,31 @@ describe("dev", () => {
     expect(printed.text()).not.toContain("Assets are off");
   });
 
+  it("lets the owner sign in after a restart without PAGEWELL_SECRET", async () => {
+    const { dir, remove } = await tempProject();
+    cleanup.push(remove);
+    const port = await freePort();
+    const origin = `http://localhost:${port}`;
+    const run = async (task: (printed: string) => Promise<Response>) => {
+      const printed = lines();
+      const site = await dev(dir, {}, printed.out, { port: String(port), adminDir: null });
+      const res = await task(printed.text());
+      await site.close();
+      return res.status;
+    };
+    const post = (path: string, body: object) =>
+      fetch(`${origin}/api/admin/auth/${path}`, {
+        method: "POST",
+        headers: { origin, "content-type": "application/json" },
+        body: JSON.stringify(body),
+      });
+    const password = "a long owner password";
+    const token = (printed: string) => /#token=(\S+)/.exec(printed)?.[1];
+    const setup = { username: "owner", displayName: "Owner", password };
+    expect(await run((out) => post("setup", { ...setup, token: token(out) }))).toBe(201);
+    expect(await run(() => post("login", { login: "owner", password, captchaToken: "none" }))).toBe(200);
+  });
+
   it("serves the page scripts and fonts of @pagewell/assets by default", async () => {
     const { dir, remove } = await tempProject();
     cleanup.push(remove);

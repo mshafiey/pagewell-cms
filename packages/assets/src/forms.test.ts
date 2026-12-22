@@ -68,6 +68,16 @@ describe("forms.js", () => {
     },
   );
 
+  it("sends without a bot check on a local site", async () => {
+    const f = fakeForm({ "data-pw-form": "newsletter", "data-no-check": "1", "data-thanks": "Thanks" }, {});
+    const fetch = run(f.form);
+    f.submit()?.({ preventDefault() {} });
+    await flush();
+    const [, init] = fetch.mock.calls[0] as unknown as [string, { body: string }];
+    expect(JSON.parse(init.body)).toMatchObject({ captchaToken: "none" });
+    expect(f.msg.textContent).toBe("Thanks");
+  });
+
   it("posts a contact message as JSON with the bot check token", async () => {
     const fields = {
       name: field("Sam"),

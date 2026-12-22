@@ -6,7 +6,7 @@ import { UI } from "./words.js";
 import { PERSONAL_UI } from "./words-personal.js";
 
 // The visitor forms, drawn by the server: a theme prints them as `formHtml`. `/forms.js` adds the
-// captcha and posts them; with no captcha key it says so on Send. A hidden `website` field catches bots.
+// captcha and posts them; with no captcha key it says so on Send (a local site sends without). A hidden `website` field catches bots.
 
 type Contact = Extract<Block, { type: "contact" }>["data"];
 
@@ -17,25 +17,29 @@ const STATUS = html`<div class="pb-ts"></div><p class="pb-msg" role="status" hid
 export const field = (label: string, input: Html) =>
   html`<label class="pb-l"><span>${label}</span>${input}</label>`;
 
+/** What `/forms.js` reads: the captcha key, or that this local site sends without a check. */
+const botCheck = (c: RenderContext) =>
+  c.captchaOff ? html` data-no-check="1"` : html` data-site-key="${c.captchaSiteKey ?? ""}"`;
+
 /** The contact form. */
 export function contactForm(c: RenderContext): Html {
   const ui = UI[c.locale];
   const done = ui.request;
-  return html`<form class="form" method="post" data-pw-form="contact" data-site-key="${c.captchaSiteKey ?? ""}" data-off="${ui.formOff}" data-thanks="${done.thanks}" data-error="${done.error}"><input type="hidden" name="locale" value="${c.locale}"><input class="fld" name="name" required maxlength="100" placeholder="${ui.name}" aria-label="${ui.name}"><input class="fld" type="email" name="email" required maxlength="254" placeholder="${ui.email}" aria-label="${ui.email}"><textarea class="fld tall" name="message" required maxlength="2000" placeholder="${ui.msg}" aria-label="${ui.msg}"></textarea>${TRAP}${STATUS}<button class="btn-s" type="submit">${ui.send}</button></form>${FORMS_JS}`;
+  return html`<form class="form" method="post" data-pw-form="contact"${botCheck(c)} data-off="${ui.formOff}" data-thanks="${done.thanks}" data-error="${done.error}"><input type="hidden" name="locale" value="${c.locale}"><input class="fld" name="name" required maxlength="100" placeholder="${ui.name}" aria-label="${ui.name}"><input class="fld" type="email" name="email" required maxlength="254" placeholder="${ui.email}" aria-label="${ui.email}"><textarea class="fld tall" name="message" required maxlength="2000" placeholder="${ui.msg}" aria-label="${ui.msg}"></textarea>${TRAP}${STATUS}<button class="btn-s" type="submit">${ui.send}</button></form>${FORMS_JS}`;
 }
 
 /** The newsletter sign-up form. */
 export function newsletterForm(d: { heading: string; button?: string | undefined }, c: RenderContext): Html {
   const ui = UI[c.locale];
   const w = ui.newsletter;
-  return html`<form method="post" data-pw-form="newsletter" data-site-key="${c.captchaSiteKey ?? ""}" data-off="${ui.formOff}" data-thanks="${w.thanks}" data-error="${w.error}"><input type="hidden" name="locale" value="${c.locale}"><input class="fld" type="email" name="email" required maxlength="254" autocomplete="email" dir="ltr" aria-label="${d.heading}">${TRAP}<button class="btn-s" type="submit">${d.button || "→"}</button>${STATUS}</form>${FORMS_JS}`;
+  return html`<form method="post" data-pw-form="newsletter"${botCheck(c)} data-off="${ui.formOff}" data-thanks="${w.thanks}" data-error="${w.error}"><input type="hidden" name="locale" value="${c.locale}"><input class="fld" type="email" name="email" required maxlength="254" autocomplete="email" dir="ltr" aria-label="${d.heading}">${TRAP}<button class="btn-s" type="submit">${d.button || "→"}</button>${STATUS}</form>${FORMS_JS}`;
 }
 
 /** A request sent as a contact message: `/forms.js` joins the fields marked `data-label` into the message. */
 export function requestForm(c: RenderContext, subject: string, extra: Html, button?: string): Html {
   const ui = UI[c.locale];
   const done = ui.request;
-  return html`<form class="form pb-req" method="post" data-pw-form="request" data-site-key="${c.captchaSiteKey ?? ""}" data-off="${ui.formOff}" data-subject="${subject}" data-thanks="${done.thanks}" data-error="${done.error}"><input type="hidden" name="locale" value="${c.locale}">${field(ui.name, html`<input class="fld" name="name" required maxlength="100">`)}${field(ui.email, html`<input class="fld" type="email" name="email" required maxlength="254">`)}${extra}${TRAP}${STATUS}<button class="btn-s" type="submit">${button || done.send}</button></form>${FORMS_JS}`;
+  return html`<form class="form pb-req" method="post" data-pw-form="request"${botCheck(c)} data-off="${ui.formOff}" data-subject="${subject}" data-thanks="${done.thanks}" data-error="${done.error}"><input type="hidden" name="locale" value="${c.locale}">${field(ui.name, html`<input class="fld" name="name" required maxlength="100">`)}${field(ui.email, html`<input class="fld" type="email" name="email" required maxlength="254">`)}${extra}${TRAP}${STATUS}<button class="btn-s" type="submit">${button || done.send}</button></form>${FORMS_JS}`;
 }
 
 /** The book recommendation form of the personal sections. */

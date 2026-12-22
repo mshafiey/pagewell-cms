@@ -44,7 +44,7 @@ listed; `npx pagewell import --media <folder>` adds them later. Links (symlinks)
 
 | Name                    | Required for a deploy | Default                                        |
 | ----------------------- | --------------------- | ---------------------------------------------- |
-| `PAGEWELL_SECRET`       | yes                   | local: random per run                          |
+| `PAGEWELL_SECRET`       | yes                   | local: made once, kept in the data folder      |
 | `PUBLIC_URL`            | yes                   | `http://localhost:<port>`                      |
 | `TURNSTILE_SITE_KEY`    | `start`               | none: the bot check on sign-in and forms       |
 | `TURNSTILE_SECRET_KEY`  | `start`               | none                                           |
@@ -55,6 +55,12 @@ listed; `npx pagewell import --media <folder>` adds them later. Links (symlinks)
 
 With `NODE_ENV=production`, commands use `PUBLIC_URL` for links and refuse to run while a required
 setting is missing. `dev` always runs locally and `start` always in production.
+
+Without `PAGEWELL_SECRET`, `dev` makes one and keeps it in `local-secret.key` in the data folder. The other
+commands use that file, and refuse to run when there is none. Keep that file out of git, like the database: the owner's password works only with the same secret. Production never
+reads it.
+
+A local site without Turnstile keys sends the visitor forms with no bot check, so you can try them.
 
 `start` reads its settings from the environment only, never from `.env`, and names what is missing. It
 never prints a setup link, as its output ends up in the host's logs: run `pagewell setup-link` in a

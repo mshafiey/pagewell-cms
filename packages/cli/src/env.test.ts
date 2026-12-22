@@ -1,4 +1,4 @@
-import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { mkdtemp, rm, stat, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -21,12 +21,38 @@ describe("readEnv", () => {
 });
 
 describe("siteSettings", () => {
-  it("runs locally on localhost with a secret made up for this run", () => {
-    const s = siteSettings("/site", { PORT: "3100" });
+  it("runs locally on localhost with a made-up secret that stays the same", async () => {
+    const dir = await mkdtemp(join(tmpdir(), "pw-env-"));
+    const s = siteSettings(dir, { PORT: "3100" }, { mode: "local" });
+    const { authSecret } = s.config;
     expect(s.config).toMatchObject({ env: "local", adminOrigin: "http://localhost:3100" });
-    expect(s.config.authSecret.length).toBeGreaterThanOrEqual(32);
-    expect(s.dataDir).toBe("/site/data");
-    expect(s.notes).toEqual([expect.stringMatching(/PAGEWELL_SECRET is not set/)]);
+    expect(authSecret.length).toBeGreaterThanOrEqual(32);
+    expect(s.dataDir).toBe(join(dir, "data"));
+    const file = join(dir, "data", "local-secret.key");
+    expect((await stat(file)).mode & 0o777).toBe(0o600);
+    expect(s.notes).toEqual([expect.stringContaining(file)]);
+    expect(s.notes.join()).not.toContain(authSecret);
+    expect(siteSettings(dir, {}).config.authSecret).toBe(authSecret);
+
+    // The person's own secret wins, and a production site never uses the made-up one.
+    expect(siteSettings(dir, { PAGEWELL_SECRET: TEST_SECRET }).config.authSecret).toBe(TEST_SECRET);
+    const production = { NODE_ENV: "production", PUBLIC_URL: "https://site.example" };
+    expect(() => siteSettings(dir, production)).toThrow("Missing PAGEWELL_SECRET.");
+    await rm(dir, { recursive: true });
+  });
+
+  it("makes a secret for `dev` only, and refuses another command without one", async () => {
+    const dir = await mkdtemp(join(tmpdir(), "pw-env-"));
+    expect(() => siteSettings(dir, {})).toThrow("PAGEWELL_SECRET is not set.");
+    await expect(stat(join(dir, "data"))).rejects.toThrow("ENOENT");
+    await rm(dir, { recursive: true });
+  });
+
+  it("makes no secret file when the settings have a secret", async () => {
+    const dir = await mkdtemp(join(tmpdir(), "pw-env-"));
+    expect(siteSettings(dir, { PAGEWELL_SECRET: TEST_SECRET }).notes).toEqual([]);
+    await expect(stat(join(dir, "data"))).rejects.toThrow("ENOENT");
+    await rm(dir, { recursive: true });
   });
 
   it("uses the public address and the secret in production", () => {
@@ -47,13 +73,17 @@ describe("siteSettings", () => {
   });
 
   it("stays local for dev even in production", () => {
-    const s = siteSettings("/site", { NODE_ENV: "production" }, { mode: "local", port: "3001" });
+    const s = siteSettings(
+      "/site",
+      { NODE_ENV: "production", PAGEWELL_SECRET: TEST_SECRET },
+      { mode: "local", port: "3001" },
+    );
     expect(s.config.adminOrigin).toBe("http://localhost:3001");
   });
 
   it("uses port 3000 for a blank PORT, as in .env.example", () => {
-    expect(siteSettings("/site", { PORT: "" }).port).toBe(3000);
-    expect(siteSettings("/site", { PORT: "  " }).port).toBe(3000);
+    expect(siteSettings("/site", { PAGEWELL_SECRET: TEST_SECRET, PORT: "" }).port).toBe(3000);
+    expect(siteSettings("/site", { PAGEWELL_SECRET: TEST_SECRET, PORT: "  " }).port).toBe(3000);
   });
 
   it("refuses a port that is not a number", () => {

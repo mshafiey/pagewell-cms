@@ -22,8 +22,10 @@ project must say where it runs, and a deploy needs a few secrets that must never
 - Settings come from the environment over the project's `.env`: `PAGEWELL_SECRET` and
   `PUBLIC_URL` (required with `NODE_ENV=production`), `PORT`, `PAGEWELL_DATA_DIR`.
 - `doctor` prints only `set` or `missing` for each setting: never a value, length or part.
-- `dev` always runs locally on `http://localhost:<port>`; without a secret it makes one for
-  that run. `create-pagewell` writes one random local secret to the gitignored `.env`.
+- `dev` always runs locally on `http://localhost:<port>`. Without a secret it makes one and keeps it in the
+  data folder (`local-secret.key`, readable by its owner only), because stored passwords need the same one
+  after a restart; production never reads that file. `create-pagewell` writes one random local secret to the
+  gitignored `.env`.
 - `reset-owner` prints the hosting reset link (core's `createHostResetLink`) to the terminal of
   someone with host access; the generated project's AI rules deny it to agents.
 - `reset-owner` prints the hosting reset link (core's `createHostResetLink`) to the terminal of

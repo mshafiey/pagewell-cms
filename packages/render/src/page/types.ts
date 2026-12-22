@@ -58,6 +58,8 @@ export type RenderContext = {
   headTags?: readonly HeadTag[];
   /** Live pages only: the public key of the captcha. Visitor forms say they are off without it. */
   captchaSiteKey?: string;
+  /** A site on the developer's own computer without that key: its visitor forms send with no bot check. */
+  captchaOff?: true;
   /** Admin preview only: every part carries its address (`pick.ts`). */
   pick?: boolean;
 };
