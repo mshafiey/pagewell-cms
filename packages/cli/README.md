@@ -3,18 +3,42 @@
 The `pagewell` command for a Pagewell project (made by `create-pagewell`). It reads
 `pagewell.config.ts` from the current folder and its settings from the environment and `.env`.
 
-| Command                                  | What it does                                                                                                                  |
-| ---------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| `pagewell dev [--port n]`                | The site, `/admin` and `/mcp` on `http://localhost:3000`; while there is no owner, prints a one-time setup link               |
-| `pagewell start [--port n]`              | The site on a host, in production mode: applies pending migrations, then serves plain http behind your https proxy (ADR 0078) |
-| `pagewell doctor [--json]`               | What a deploy needs: each setting is only `set` or `missing`, never a value; exit 1 while one is missing                      |
-| `pagewell migrate`                       | Applies pending core and plugin migrations                                                                                    |
-| `pagewell jobs run`                      | Runs the background jobs once, for a host that schedules them itself                                                          |
-| `pagewell setup-link`                    | A new one-time link (30 minutes) to make the owner account, while there is none                                               |
-| `pagewell reset-owner [--username name]` | The hosting reset: a one-time link (15 minutes) to set a new owner password; using it ends every session                      |
+| Command                                   | What it does                                                                                                                  |
+| ----------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| `pagewell dev [--port n]`                 | The site, `/admin` and `/mcp` on `http://localhost:3000`; while there is no owner, prints a one-time setup link               |
+| `pagewell start [--port n]`               | The site on a host, in production mode: applies pending migrations, then serves plain http behind your https proxy (ADR 0078) |
+| `pagewell doctor [--json]`                | What a deploy needs: each setting is only `set` or `missing`, never a value; exit 1 while one is missing                      |
+| `pagewell migrate`                        | Applies pending core and plugin migrations                                                                                    |
+| `pagewell jobs run`                       | Runs the background jobs once, for a host that schedules them itself                                                          |
+| `pagewell import [file] [--media folder]` | Fills a new, empty site from an export file and copies its media files (ADR 0082)                                             |
+| `pagewell setup-link`                     | A new one-time link (30 minutes) to make the owner account, while there is none                                               |
+| `pagewell reset-owner [--username name]`  | The hosting reset: a one-time link (15 minutes) to set a new owner password; using it ends every session                      |
 
 `--debug` shows the stack of an unexpected error. Exit codes: 0 done, 1 could not do it (the
 message says why and what to run), 2 wrong use.
+
+## Import a site
+
+The file is a weekly backup: the background jobs of every site write one a week to its storage, as
+`backups/weekly-<0 to 3>.json`. On a Node host that is in the data folder, on Cloudflare in the storage bucket. Take the
+newest (`exportedAt` at its start); what changed after it was made is not in it. It holds messages and email addresses
+of people: keep it private.
+
+The new site is a project for platform `node` without any content:
+
+1. `npx pagewell setup-link`, open the link and make the owner account.
+2. `npx pagewell import weekly-0.json --media <folder>`.
+
+Accounts are never imported. What an author wrote stays theirs when the new site has an active account with the same
+username or email before the import; all other work becomes the owner's. People are added with the admin API
+(`/api/admin/users`, see [@pagewell/server](../server/README.md)).
+
+Everything is checked first: with one problem nothing is written and all problems are listed. Ids, addresses, dates and
+statuses stay; content of a plugin that is not in `pagewell.config.ts` is skipped with a note.
+
+The file names the photos and PDFs but does not hold them. `<folder>` is a copy of them: the old site's data folder, or a
+download of its storage bucket, with the `media/<year>/<month>/` folders or all files side by side. Missing files are
+listed; `npx pagewell import --media <folder>` adds them later. Links (symlinks) inside the folder are not followed.
 
 ## Settings
 

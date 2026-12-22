@@ -3,7 +3,8 @@ import { runJobs } from "@pagewell/server";
 import { type Env, isSet } from "./env.js";
 import { type OpenSite, type Out, openSite } from "./site.js";
 
-async function withSite<T>(
+/** Opens the site for one task and closes it, also after an error. */
+export async function withSite<T>(
   dir: string,
   env: Env,
   out: Out,
