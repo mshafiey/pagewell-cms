@@ -1,5 +1,6 @@
 import type { Routes } from "@angular/router";
 import { signedIn } from "./core/auth.guard";
+import { keepsUnsaved } from "./core/unsaved.guard";
 
 export const routes: Routes = [
   { path: "login", loadComponent: () => import("./sign-in/login").then((m) => m.Login), title: "Sign in" },
@@ -55,6 +56,23 @@ export const routes: Routes = [
         path: "photos",
         loadComponent: () => import("./media/photos").then((m) => m.Photos),
         title: "Photos",
+      },
+      {
+        path: "posts",
+        loadComponent: () => import("./posts/posts-list").then((m) => m.PostsList),
+        title: "Posts",
+      },
+      {
+        path: "posts/new",
+        loadComponent: () => import("./posts/post-edit").then((m) => m.PostEdit),
+        canDeactivate: [keepsUnsaved],
+        title: "New post",
+      },
+      {
+        path: "posts/:id",
+        loadComponent: () => import("./posts/post-edit").then((m) => m.PostEdit),
+        canDeactivate: [keepsUnsaved],
+        title: "Edit post",
       },
       {
         path: "posts/:id/fields",

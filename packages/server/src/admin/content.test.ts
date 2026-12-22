@@ -40,6 +40,21 @@ describe("admin API: posts and pages", () => {
     expect(((await list.json()) as { items: unknown[] }).items).toHaveLength(1);
   });
 
+  it("refuses a save over a version the person did not open", async () => {
+    const { call, cookie } = await withOwner();
+    const made = await call("POST", "/api/admin/posts", { cookie, body: newPost });
+    const { id, updatedAt } = (await made.json()) as { id: string; updatedAt: string };
+    const save = (title: string, baseRevision: string) =>
+      call("PUT", `/api/admin/posts/${id}`, {
+        cookie,
+        body: { translations: [{ ...translation, title }], baseRevision },
+      });
+    expect((await save("Too late", "2020-01-01T00:00:00.000Z")).status).toBe(409);
+    expect((await save("In time", updatedAt)).status).toBe(200);
+    const now = await call("GET", `/api/admin/posts/${id}`, { cookie });
+    expect(await now.json()).toMatchObject({ translations: [{ title: "In time" }] });
+  });
+
   it("moves a post to the trash, brings it back and deletes it for good", async () => {
     const { call, cookie } = await withOwner();
     const { id } = (await (await call("POST", "/api/admin/posts", { cookie, body: newPost })).json()) as {

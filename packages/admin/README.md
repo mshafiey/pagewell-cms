@@ -14,6 +14,8 @@ cookie. It never imports core (ADR 0028).
 | `/admin/login`          | Password, then the authenticator code when the account has one      |
 | `/admin/login/recovery` | A new password with a recovery code                                 |
 | `/admin/`               | Home (signed in)                                                    |
+| `/admin/posts`          | Every post with its state; "Write a new post"                       |
+| `/admin/posts/:id`      | The post editor: words in each language, preview links, publish     |
 | `/admin/business`       | Business and voice: the live profile, and the AI's draft to answer  |
 | `/admin/webhook`        | The signed webhook: address, secret shown once, new secret, remove  |
 

@@ -34,7 +34,7 @@ import {
   PostPluginFieldsParamSchema,
   PostTransitionInputSchema,
   RevisionParamSchema,
-  UpdatePostInputSchema,
+  UpdatePostBodySchema,
 } from "@pagewell/schemas";
 import { Hono } from "hono";
 import type { ServerEnv } from "../env.js";
@@ -59,9 +59,17 @@ export const postsRoutes: Hono<ServerEnv> = new Hono<ServerEnv>()
   // "/trash" stands before "/:id": the end of the trash, people only.
   .delete("/trash", async (c) => c.json(await emptyTrash(c.get("deps"), c.get("actor"), "post")))
   .get("/:id", id, async (c) => c.json(await getPost(c.get("deps"), c.get("actor"), c.req.valid("param").id)))
-  .put("/:id", id, validate("json", UpdatePostInputSchema), async (c) =>
-    c.json(await updatePost(c.get("deps"), c.get("actor"), c.req.valid("param").id, c.req.valid("json"))),
-  )
+  .put("/:id", id, validate("json", UpdatePostBodySchema), async (c) => {
+    const { baseRevision, ...input } = c.req.valid("json");
+    const post = await updatePost(
+      c.get("deps"),
+      c.get("actor"),
+      c.req.valid("param").id,
+      input,
+      baseRevision,
+    );
+    return c.json(post);
+  })
   .post("/:id/transition", id, transition, async (c) =>
     c.json(await transitionPost(c.get("deps"), c.get("actor"), c.req.valid("param").id, c.req.valid("json"))),
   )

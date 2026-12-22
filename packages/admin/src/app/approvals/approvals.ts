@@ -41,6 +41,7 @@ const KIND: Record<ApprovalItem["type"], string> = {
           <p class="muted">{{ kind[item.type] }}{{ item.byAi ? " from your AI assistant" : "" }}</p>
           <h2>{{ item.title }}</h2>
           @if (item.note) { <p>“{{ item.note }}”</p> }
+          @if (item.type === "post") { <p><a [routerLink]="['/posts', item.id]">Open the post</a></p> }
           @if (item.type === "post" && postFields()) { <p><a [routerLink]="['/posts', item.id, 'fields']">Fields from apps</a></p> }
           @if (canAnswer(item)) {
             <label class="field">Reason, if you send it back

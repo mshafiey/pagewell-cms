@@ -3,14 +3,8 @@ import { RouterLink } from "@angular/router";
 import type { Page } from "@pagewell/schemas";
 import { Api, errorMessage } from "../core/api";
 import { localeName } from "../core/locale-name";
+import { STATUS_LABEL } from "../core/status";
 import { listPages } from "./pages.api";
-
-const STATUS: Record<Page["status"], string> = {
-  draft: "Draft",
-  in_review: "Waiting for approval",
-  scheduled: "Scheduled",
-  published: "Live",
-};
 
 /** Every page of the site with its state; a page opens in the edit screen. */
 @Component({
@@ -57,7 +51,7 @@ const STATUS: Record<Page["status"], string> = {
 })
 export class PagesList {
   private readonly api = inject(Api);
-  protected readonly status = STATUS;
+  protected readonly status = STATUS_LABEL;
   protected readonly pages = signal<Page[] | null>(null);
   protected readonly next = signal<string | null>(null);
   protected readonly error = signal("");

@@ -35,7 +35,7 @@ import {
     }
   `,
   template: `
-    <p><a routerLink="/approvals">← Approvals</a></p>
+    <p><a [routerLink]="['/posts', id()]">← Post</a></p>
     <h1>Post: fields from apps</h1>
     @if (apps() === null && !error()) {
       <p class="muted">Loading…</p>

@@ -81,6 +81,11 @@ label.field {
   font-weight: 400;
 }
 
+.field input[type="checkbox"] {
+  display: inline;
+  inline-size: auto;
+}
+
 button {
   padding-block: 0.5rem;
   padding-inline: 1rem;

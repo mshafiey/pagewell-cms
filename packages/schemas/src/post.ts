@@ -81,6 +81,9 @@ export type PluginPostDraft = z.input<typeof PluginPostDraftSchema>;
 export const UpdatePostInputSchema = CreatePostInputSchema.partial();
 export type UpdatePostInput = z.infer<typeof UpdatePostInputSchema>;
 
+/** `PUT posts/:id`: `baseRevision` is the `updatedAt` the person opened; changed since → conflict. */
+export const UpdatePostBodySchema = UpdatePostInputSchema.extend({ baseRevision: DateTimeSchema.optional() });
+
 /** Filters for the admin list. The cursor is `<updatedAt>|<id>`, made by the list API. */
 export const PostListQuerySchema = PaginationQuerySchema.extend({
   cursor: z
