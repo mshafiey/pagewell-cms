@@ -18,7 +18,7 @@ import { assertMediaExist, pageMediaRefs } from "../media/media.refs.js";
 import { canTransition, needsPublishRight } from "../posts/posts.rules.js";
 import { endPreviewLinks } from "../preview-links/preview-links.end.js";
 import { nextReviewNote, syncNotes } from "../review-note.js";
-import { assertBaseRevision, assertSeenRevision } from "../revision-check.js";
+import { assertBaseRevision, LOOK_AGAIN, readAgain } from "../revision-check.js";
 import { emitSiteChanged, emitTransition } from "../site-changed.js";
 import { assertSlugsFree } from "../slugs.js";
 import { applyBlockChanges } from "./pages.changes.js";
@@ -129,7 +129,7 @@ async function editPage(
 ) {
   const page = await getEditable(deps, actor, id);
   requireDraftOrPublisher(actor, page);
-  assertBaseRevision("page", page.updatedAt, baseRevision);
+  assertBaseRevision(page.updatedAt, baseRevision, readAgain("page"));
   return saveContent(deps, actor, page, make(page), "page.update");
 }
 
@@ -140,7 +140,7 @@ export async function transitionPage(deps: Deps, actor: Actor, id: string, input
     throw new AppError("conflict", `A page cannot go from ${page.status} to ${to}`);
   }
   if (needsPublishRight(page.status, to)) requirePermission(actor, "pages:publish");
-  assertSeenRevision(page.updatedAt, input.baseRevision);
+  assertBaseRevision(page.updatedAt, input.baseRevision, LOOK_AGAIN);
   if (page.isHome && to !== "published") {
     throw new AppError("conflict", "Choose another home page before unpublishing this one");
   }

@@ -12,7 +12,7 @@ import { recordAudit } from "../audit/audit.service.js";
 import { assertMayAddContent } from "../content-guard.js";
 import { assertMediaExist, mediaRefs, newRefs } from "../media/media.refs.js";
 import { deleteLinksOf } from "../preview-links/preview-links.repo.js";
-import { assertBaseRevision, assertSeenRevision } from "../revision-check.js";
+import { assertBaseRevision, LOOK_AGAIN, readAgain } from "../revision-check.js";
 import { emitLive, emitSiteChanged } from "../site-changed.js";
 import { indexItem } from "./items.search.js";
 
@@ -110,7 +110,7 @@ export async function saveItemDraft<T>(
   const itemId = id ?? deps.ids.newId();
   const before = id ? await findRow(deps, type, id) : undefined;
   if (before) {
-    assertBaseRevision("item", before.updatedAt, baseRevision);
+    assertBaseRevision(before.updatedAt, baseRevision, readAgain("item"));
     keepLiveAddress(before, locale, slug);
   } else await assertMayAddContent(deps);
   const photos = newRefs(mediaRefs(draft, "data"), mediaRefs(before?.draft, "data"));
@@ -144,7 +144,7 @@ export async function publishItem(
 ): Promise<Item> {
   requirePublisher(actor, type);
   const row = await findRow(deps, type, id);
-  assertSeenRevision(row.updatedAt, baseRevision);
+  assertBaseRevision(row.updatedAt, baseRevision, LOOK_AGAIN);
   const now = deps.clock.now();
   const set = { published: row.draft, publishedAt: now, updatedBy: actor.userId, updatedAt: now };
   await updateSeen(deps, row, set, [deleteLinksOf(deps.db, "item", id)]);
