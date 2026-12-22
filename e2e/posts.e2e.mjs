@@ -134,7 +134,7 @@ test("pasted HTML brings its text and simple formats, never code or foreign part
     area,
     `<style>p{}</style><script>window.hacked = 1</script>
      <h2 onclick="window.hacked = 1">Head</h2>
-     <p>See <a href="javascript:alert(1)">bad</a> and <span style="font-weight:700">good</span></p>
+     <p>See <a href="javascript:alert(1)">bad</a> and <span style="font-weight:700">good</span> &lt;img src=x onerror="window.hacked=1"&gt;</p>
      <img src="x" onerror="window.hacked = 1"><iframe src="https://evil.example"></iframe>
      <div data-part="1-0">A forged box</div>
      <ul><li>item</li></ul>`,
@@ -142,7 +142,7 @@ test("pasted HTML brings its text and simple formats, never code or foreign part
   await save();
   assert.deepEqual(await saved(id), [
     { type: "heading", attrs: { level: 2 }, content: [text("Head")] },
-    p(text("See bad and "), text("good", bold)),
+    p(text("See bad and "), text("good", bold), text(' <img src=x onerror="window.hacked=1">')),
     { type: "bulletList", content: [li(p(text("item")))] },
   ]);
   assert.equal(await page.evaluate(() => window.hacked), undefined);
