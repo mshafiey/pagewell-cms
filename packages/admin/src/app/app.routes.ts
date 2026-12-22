@@ -49,8 +49,14 @@ export const routes: Routes = [
         title: "App",
       },
       {
+        path: "apps/:plugin/:screen/trash",
+        loadComponent: () => import("./apps/screen-trash").then((m) => m.ScreenTrash),
+        title: "Trash",
+      },
+      {
         path: "apps/:plugin/:screen/:item",
         loadComponent: () => import("./apps/screen-edit").then((m) => m.ScreenEdit),
+        canDeactivate: [keepsUnsaved],
         title: "Edit item",
       },
       // `editorUrl` of the AI's website tools.

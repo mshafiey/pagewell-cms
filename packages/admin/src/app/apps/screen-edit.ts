@@ -1,8 +1,10 @@
-import { ChangeDetectionStrategy, Component, inject, input, type OnInit, signal } from "@angular/core";
+import { Location } from "@angular/common";
+import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal } from "@angular/core";
 import { Router, RouterLink } from "@angular/router";
 import type { Item, Locale, PluginScreen } from "@pagewell/schemas";
 import { Api, errorMessage } from "../core/api";
 import { localeName } from "../core/locale-name";
+import type { HoldsWork } from "../core/unsaved.guard";
 import { PreviewLinks } from "../preview-links/preview-links";
 import {
   findScreen,
@@ -12,10 +14,15 @@ import {
   readScreenItem,
   type ScreenList,
   saveScreenItem,
+  trashScreenItem,
   unpublishScreenItem,
 } from "./apps.api";
 import { ScreenFields } from "./screen-fields";
 import { type FormValues, formValues, ITEM_STATUS, itemData, itemShareLocales } from "./screen-form";
+
+/** What the form holds. A change makes a new object, so two of them can be compared with `===`. */
+type ItemForm = { locale: string; slug: string; values: FormValues };
+type Place = { plugin: string; name: string; id: string };
 
 /**
  * One item of an app's content type: its language, address and the fields the app's screen lists.
@@ -26,6 +33,7 @@ import { type FormValues, formValues, ITEM_STATUS, itemData, itemShareLocales } 
   selector: "pw-screen-edit",
   imports: [RouterLink, ScreenFields, PreviewLinks],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { "(window:beforeunload)": "unsaved() && $event.preventDefault()" },
   template: `
     <p><a [routerLink]="['/apps', plugin(), name()]">← {{ screen()?.label ?? "Back" }}</a></p>
     <h1>{{ item() ? "Edit" : "Add new" }}</h1>
@@ -33,20 +41,22 @@ import { type FormValues, formValues, ITEM_STATUS, itemData, itemShareLocales } 
       @if (item(); as item) { <p class="muted">{{ status[item.status] }}</p> }
       <form class="stack" (submit)="$event.preventDefault(); save()">
         <label class="field">Language
-          <select name="locale" [value]="locale()" (change)="locale.set(value($event))">
+          <select name="locale" [value]="form().locale" (change)="edit({ locale: value($event) })">
             @for (l of locales(); track l) { <option [value]="l">{{ language(l) }}</option> }
           </select>
         </label>
         <label class="field">Address
-          <input name="slug" dir="ltr" [value]="slug()" (input)="slug.set(value($event))" />
+          <input name="slug" dir="ltr" [value]="form().slug" (input)="edit({ slug: value($event) })" />
         </label>
-        <pw-screen-fields [fields]="screen.fields" [values]="values()" (changed)="set($event.key, $event.value)" />
+        <pw-screen-fields [fields]="screen.fields" [values]="form().values" (changed)="set($event.key, $event.value)" />
         <div class="row">
           <button type="submit" [disabled]="busy()">Save draft</button>
           @if (item(); as item) {
             <button type="button" class="secondary" [disabled]="busy()" (click)="live(true)">Make live</button>
             @if (item.status !== "draft") {
               <button type="button" class="secondary" [disabled]="busy()" (click)="live(false)">Take off the site</button>
+            } @else {
+              <button type="button" class="secondary" [disabled]="busy()" (click)="trash(item)">Move to trash</button>
             }
           }
         </div>
@@ -63,22 +73,25 @@ import { type FormValues, formValues, ITEM_STATUS, itemData, itemShareLocales } 
     @if (error()) { <p role="alert" class="error">{{ error() }}</p> }
   `,
 })
-export class ScreenEdit implements OnInit {
+export class ScreenEdit implements HoldsWork {
   private readonly api = inject(Api);
+  private readonly location = inject(Location);
   private readonly router = inject(Router);
   readonly plugin = input.required<string>();
   readonly name = input.required<string>({ alias: "screen" });
   /** The route's `:item`: an item id, or `new`. */
   readonly itemId = input.required<string>({ alias: "item" });
+  /** What the address names, a new object on each change: an answer for an earlier one comes too late. */
+  private readonly place = computed(() => ({ plugin: this.plugin(), name: this.name(), id: this.itemId() }));
   protected readonly status = ITEM_STATUS;
   protected readonly screen = signal<PluginScreen | null>(null);
   protected readonly item = signal<Item | null>(null);
   protected readonly locales = signal<Locale[]>([]);
   /** The type's public page, when it has one: only then can a draft be shared. */
   protected readonly page = signal<ScreenList["page"]>(null);
-  protected readonly locale = signal("");
-  protected readonly slug = signal("");
-  protected readonly values = signal<FormValues>({});
+  protected readonly form = signal<ItemForm>({ locale: "", slug: "", values: {} });
+  /** Something was changed since the last save. */
+  readonly unsaved = signal(false);
   protected readonly busy = signal(false);
   protected readonly notice = signal("");
   protected readonly error = signal("");
@@ -87,28 +100,37 @@ export class ScreenEdit implements OnInit {
   /** The languages a guest link may show this draft in: none without a public page. */
   protected readonly shareLocales = (item: Item) => itemShareLocales(this.page(), this.locales(), item);
 
-  ngOnInit(): void {
-    void this.load();
+  constructor() {
+    effect(() => void this.load(this.place()));
   }
 
   protected set(key: string, value: string | boolean): void {
-    this.values.update((all) => ({ ...all, [key]: value }));
+    this.edit({ values: { ...this.form().values, [key]: value } });
+  }
+
+  protected edit(part: Partial<ItemForm>): void {
+    this.form.update((form) => ({ ...form, ...part }));
+    this.unsaved.set(true);
   }
 
   protected async save(): Promise<void> {
     const fields = this.screen()?.fields ?? [];
     const before = this.item();
+    const sent = this.form();
     const draft = {
       ...(before && { id: before.id, baseRevision: before.updatedAt }),
-      locale: this.locale() as Locale,
-      slug: this.slug().trim(),
-      data: itemData(fields, this.values()),
+      locale: sent.locale as Locale,
+      slug: sent.slug.trim(),
+      data: itemData(fields, sent.values),
     };
-    await this.run(async () => {
-      const saved = await saveScreenItem(this.api, this.plugin(), this.name(), draft);
+    await this.run(async (at) => {
+      const saved = await saveScreenItem(this.api, at.plugin, at.name, draft);
+      if (at !== this.place()) return;
       this.item.set(saved);
-      if (!before)
-        await this.router.navigate(["/apps", this.plugin(), this.name(), saved.id], { replaceUrl: true });
+      // What was changed while the save ran stays on the screen and still waits to be saved.
+      if (this.form() === sent) this.unsaved.set(false);
+      // The address now names the item, so a reload opens it; the screen itself stays.
+      if (!before) this.location.replaceState(this.router.serializeUrl(this.urlOf(at, saved.id)));
       this.notice.set("Saved as a draft. Visitors see it after you make it live.");
     }, "Could not save.");
   }
@@ -118,44 +140,69 @@ export class ScreenEdit implements OnInit {
     if (!item) return;
     const change = on ? publishScreenItem : unpublishScreenItem;
     await this.run(
-      async () => {
-        this.item.set(await change(this.api, this.plugin(), this.name(), item));
+      async (at) => {
+        const changed = await change(this.api, at.plugin, at.name, item);
+        if (at !== this.place()) return;
+        this.item.set(changed);
         this.notice.set(on ? "It is live." : "It is off the site. The draft stays.");
       },
       on ? "Could not make it live." : "Could not take it off the site.",
     );
   }
 
-  private async load(): Promise<void> {
+  protected async trash(item: Item): Promise<void> {
+    if (this.unsaved() && !confirm("Your last changes are not saved. Move it to the trash without them?"))
+      return;
+    await this.run(async (at) => {
+      await trashScreenItem(this.api, at.plugin, at.name, item.id);
+      if (at !== this.place()) return;
+      this.unsaved.set(false);
+      await this.router.navigateByUrl(this.urlOf(at, "trash"));
+    }, "Could not move it to the trash.");
+  }
+
+  private urlOf(at: Place, last: string) {
+    return this.router.createUrlTree(["/apps", at.plugin, at.name, last]);
+  }
+
+  private async load(at: Place): Promise<void> {
+    this.screen.set(null);
+    this.item.set(null);
+    this.unsaved.set(false);
+    this.notice.set("");
+    this.error.set("");
     try {
       const [links, list] = await Promise.all([
         listScreens(this.api),
-        listScreenItems(this.api, this.plugin(), this.name()),
+        listScreenItems(this.api, at.plugin, at.name),
       ]);
-      const id = this.itemId();
-      const item = id === "new" ? null : await readScreenItem(this.api, this.plugin(), this.name(), id);
-      const screen = findScreen(links, this.plugin(), this.name());
+      const item = at.id === "new" ? null : await readScreenItem(this.api, at.plugin, at.name, at.id);
+      if (at !== this.place()) return;
+      const screen = findScreen(links, at.plugin, at.name);
       this.locales.set(list.locales);
       this.page.set(list.page);
       this.item.set(item);
-      this.locale.set(item?.locale ?? list.locales[0] ?? "");
-      this.slug.set(item?.slug ?? "");
-      this.values.set(formValues(screen?.fields ?? [], item?.data));
+      this.form.set({
+        locale: item?.locale ?? list.locales[0] ?? "",
+        slug: item?.slug ?? "",
+        values: formValues(screen?.fields ?? [], item?.data),
+      });
       this.screen.set(screen);
       if (!screen) this.error.set("This app screen is not available. Is the app on?");
     } catch (err) {
-      this.error.set(errorMessage(err, "Could not load this item."));
+      if (at === this.place()) this.error.set(errorMessage(err, "Could not load this item."));
     }
   }
 
-  private async run(action: () => Promise<void>, failure: string): Promise<void> {
+  private async run(action: (at: Place) => Promise<void>, failure: string): Promise<void> {
+    const at = this.place();
     this.busy.set(true);
     this.notice.set("");
     this.error.set("");
     try {
-      await action();
+      await action(at);
     } catch (err) {
-      this.error.set(errorMessage(err, failure));
+      if (at === this.place()) this.error.set(errorMessage(err, failure));
     } finally {
       this.busy.set(false);
     }
