@@ -30,7 +30,12 @@ function dataField(f: Field): DataField {
         ? { ...base, kind: "ticks", choices }
         : { ...base, kind: "lines" };
     case "group":
-      return { ...base, kind: "group", fields: dataFields(("fields" in f && f.fields) || []) };
+      return {
+        ...base,
+        kind: "group",
+        optional: true,
+        fields: dataFields(("fields" in f && f.fields) || []),
+      };
     default:
       return { ...base, kind: "number" };
   }

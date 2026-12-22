@@ -59,7 +59,7 @@ const NO_TEXT: RichTextDoc = { type: "doc", content: [] };
           <label class="field"><span lang="en">{{ f.label }}</span>
             <select lang="en" (change)="typed(f.key, $event)">
               <option value="">—</option>
-              @for (c of f.choices; track c) { <option [value]="c" [selected]="c === value()[f.key]">{{ c }}</option> }
+              @for (c of f.choices; track c) { <option [value]="c" [selected]="c === value()[f.key]">{{ f.names?.[c] ?? c }}</option> }
             </select>
           </label>
         }
@@ -78,7 +78,7 @@ const NO_TEXT: RichTextDoc = { type: "doc", content: [] };
           <fieldset>
             <legend lang="en">{{ f.label }}</legend>
             <pw-data-form [fields]="f.fields" [value]="group(f.key)" (changed)="set(f.key, $event)" />
-            <p class="muted" lang="en">Leave every box empty to remove it.</p>
+            @if (f.optional) { <p class="muted" lang="en">Leave every box empty to remove it.</p> }
           </fieldset>
         }
         @case ("entries") {
