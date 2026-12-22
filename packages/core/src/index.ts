@@ -91,6 +91,7 @@ export { confirmTotp, enrollTotp, verifyTotpLogin } from "./modules/auth/totp.se
 export { afterFirstFactor, secondFactors, userFromTicket } from "./modules/auth/two-factor.js";
 export { type AuthUser, requireActiveUser } from "./modules/auth/users.js";
 export { BACKUP_SLOTS, backupKey, exportSitePart, runWeeklyBackup } from "./modules/backup/backup.service.js";
+export { importSite, type SiteImport } from "./modules/backup/restore.service.js";
 export { type AiFacts, isProfileEmpty, loadAiFacts } from "./modules/business/ai-facts.js";
 export {
   addAiNote,
@@ -121,9 +122,15 @@ export { fixOwnMediaAlt } from "./modules/media/media.alt.js";
 export { type UploadOnce, uploadMediaOnce } from "./modules/media/media.once.js";
 export { listMediaWithOrigin } from "./modules/media/media.origin.js";
 export { replaceMediaFile } from "./modules/media/media.replace.js";
-export { httpMetadataFor, isStorageKey, mediaKeyFromPath } from "./modules/media/media.rules.js";
+export {
+  allKeys as mediaFileKeys,
+  httpMetadataFor,
+  isStorageKey,
+  mediaKeyFromPath,
+} from "./modules/media/media.rules.js";
 export {
   addMediaVariant,
+  checkFile as checkMediaFile,
   deleteMedia,
   getMedia,
   listMedia,

@@ -1,4 +1,4 @@
-import type { ExportPart } from "@pagewell/schemas";
+import type { ExportPart, ExportRowTable } from "@pagewell/schemas";
 import type { Db } from "../../db/db.js";
 import * as t from "../../db/schema/index.js";
 
@@ -39,6 +39,14 @@ const EXPORT_PARTS = {
     media_translations: t.mediaTranslations,
   },
 } satisfies Record<ExportPart, object>;
+
+const { users: _users, user_roles: _roles, ...site } = EXPORT_PARTS.site;
+/** The tables a restore writes: all of an export but the accounts. */
+export const EXPORT_TABLES = {
+  ...site,
+  ...EXPORT_PARTS.content,
+  ...EXPORT_PARTS.media,
+} satisfies Record<ExportRowTable, object>;
 
 export const EXPORT_PART_NAMES = Object.keys(EXPORT_PARTS) as ExportPart[];
 export type ExportTables = Record<string, unknown[]>;

@@ -176,6 +176,9 @@ const ITEM_STATE_KEY = "searchIndexItems";
 export const itemIndexStateStatement = (db: Db, value: ItemIndexState) =>
   jobStateStatement(db, ITEM_STATE_KEY, value);
 
+/** The settings keys of both states: a restore leaves them out, so the index is built again. */
+export const SEARCH_STATE_KEYS: readonly string[] = [STATE_KEY, ITEM_STATE_KEY];
+
 /** Both rebuild states in one query: the job's whole cost when the index is up to date. */
 export async function readRebuildStates(db: Db) {
   const rows = await db

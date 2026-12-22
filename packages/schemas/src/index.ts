@@ -2,6 +2,7 @@ export * from "./ai-notes.js";
 export * from "./audit.js";
 export * from "./auth.js";
 export * from "./backup.js";
+export * from "./backup-rows.js";
 export * from "./block.js";
 export * from "./block-fields.js";
 export * from "./brand.js";

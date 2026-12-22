@@ -1,7 +1,7 @@
 {
   "name": "@pagewell/cli",
   "version": "0.0.0",
-  "description": "The pagewell command: dev, start, doctor, migrate, jobs run and the one-time setup and owner reset links, for a site on Node.",
+  "description": "The pagewell command: dev, start, doctor, migrate, jobs run, import and the one-time setup and owner reset links, for a site on Node.",
   "license": "AGPL-3.0-only",
   "type": "module",
   "bin": {
@@ -46,6 +46,6 @@
     "zod": "4.6.7"
   },
   "pagewell": {
-    "gzipBudget": 12032
+    "gzipBudget": 15104
   }
 }

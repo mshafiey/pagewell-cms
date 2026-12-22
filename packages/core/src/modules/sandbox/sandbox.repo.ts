@@ -39,7 +39,7 @@ import type { PhotoRows } from "./sandbox.photos.js";
 import type { SampleRows } from "./sandbox.rows.js";
 
 /** The settings row that marks a sandbox (not part of `Settings`: only this module reads it). */
-const KEY = "sandbox";
+export const SANDBOX_KEY = "sandbox";
 /** The sample's look, logo, hours and time zone. Stopping removes the row: the site has the default brand again. */
 const BRAND = "brand";
 /**
@@ -87,16 +87,29 @@ const CLEARED_TABLES: SQLiteTable[] = [
   siteAppliedParts,
   siteApplied,
 ];
-/** A site with a row in any of these is not empty: the sandbox may not start. */
-const CONTENT = ["posts", "pages", "categories", "tags", "menus", "lists", "items", "media", "redirects"];
-const hasContent = sql.raw(CONTENT.map((t) => `EXISTS (SELECT 1 FROM ${t})`).join(" OR "));
+/** A site with a row in any of these is not empty: no sandbox and no import. */
+export const CONTENT_TABLES = [
+  "posts",
+  "pages",
+  "categories",
+  "tags",
+  "menus",
+  "lists",
+  "items",
+  "media",
+  "redirects",
+];
+const hasContent = sql.raw(CONTENT_TABLES.map((t) => `EXISTS (SELECT 1 FROM ${t})`).join(" OR "));
 // No bound values: some drivers cannot batch a raw statement with parameters.
-const sandboxOn = sql.raw(`EXISTS (SELECT 1 FROM settings WHERE key = '${KEY}')`);
+const sandboxOn = sql.raw(`EXISTS (SELECT 1 FROM settings WHERE key = '${SANDBOX_KEY}')`);
 /** Some hosts bind at most 100 values in one statement. */
 const MAX_PARAMS = 100;
 
 export async function findSandbox(db: Db): Promise<SandboxState | null> {
-  const [row] = await db.select({ value: settings.value }).from(settings).where(eq(settings.key, KEY));
+  const [row] = await db
+    .select({ value: settings.value })
+    .from(settings)
+    .where(eq(settings.key, SANDBOX_KEY));
   return (row?.value as SandboxState | undefined) ?? null;
 }
 
@@ -146,7 +159,7 @@ function clearStatements(db: Db): BatchStatement[] {
     ...sampleMediaStatements(db),
     clearSampleProfileStatement(db),
     clearIndexStatement(db),
-    db.delete(settings).where(inArray(settings.key, [KEY, BRAND])),
+    db.delete(settings).where(inArray(settings.key, [SANDBOX_KEY, BRAND])),
   ];
 }
 
@@ -170,7 +183,9 @@ function sampleProfileStatement(db: Db, profile: BusinessProfile, at: string) {
 }
 
 function clearSampleProfileStatement(db: Db) {
-  const startedAt = sql.raw(`(SELECT json_extract(value, '$.startedAt') FROM settings WHERE key = '${KEY}')`);
+  const startedAt = sql.raw(
+    `(SELECT json_extract(value, '$.startedAt') FROM settings WHERE key = '${SANDBOX_KEY}')`,
+  );
   return db
     .update(businessProfile)
     .set({
@@ -191,7 +206,7 @@ function clearSampleProfileStatement(db: Db) {
 /** Deletes the photos listed in the sandbox state, read inside the batch (no stale list, no parameters). */
 function sampleMediaStatements(db: Db) {
   const ids = sql.raw(
-    `SELECT value FROM json_each((SELECT value FROM settings WHERE key = '${KEY}'), '$.media')`,
+    `SELECT value FROM json_each((SELECT value FROM settings WHERE key = '${SANDBOX_KEY}'), '$.media')`,
   );
   return [
     db.delete(mediaTranslations).where(sql`${mediaTranslations.mediaId} IN (${ids})`),
@@ -224,7 +239,7 @@ export function loadStatements(db: Db, { rows, photos, brand, profile, state, us
       .insert(settings)
       .values({ key: BRAND, value: brand, updatedAt: at, updatedBy: userId })
       .onConflictDoUpdate({ target: settings.key, set: { value: brand, updatedAt: at, updatedBy: userId } }),
-    db.insert(settings).values({ key: KEY, value: state, updatedAt: at, updatedBy: userId }),
+    db.insert(settings).values({ key: SANDBOX_KEY, value: state, updatedAt: at, updatedBy: userId }),
   ];
 }
 

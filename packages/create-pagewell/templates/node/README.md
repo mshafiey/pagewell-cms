@@ -48,11 +48,12 @@ folder it makes a second, empty database.
 
 ## Commands
 
-| Command                    | What it does                                                                                                                             |
-| -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| `npx pagewell migrate`     | Applies pending database migrations                                                                                                      |
-| `npx pagewell jobs run`    | Runs the background jobs once (when your host schedules them)                                                                            |
-| `npx pagewell setup-link`  | A new one-time link to make the owner account, while none exists                                                                         |
-| `npx pagewell reset-owner` | Lost the owner password and recovery codes: a one-time link (15 minutes) to set a new one. Run it where the site's data and settings are |
+| Command                                              | What it does                                                                                                                             |
+| ---------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| `npx pagewell migrate`                               | Applies pending database migrations                                                                                                      |
+| `npx pagewell jobs run`                              | Runs the background jobs once (when your host schedules them)                                                                            |
+| `npx pagewell import <export.json> --media <folder>` | Fills a new, empty site from the export file of another one, with its photos. Make the owner account first                               |
+| `npx pagewell setup-link`                            | A new one-time link to make the owner account, while none exists                                                                         |
+| `npx pagewell reset-owner`                           | Lost the owner password and recovery codes: a one-time link (15 minutes) to set a new one. Run it where the site's data and settings are |
 
 Rules for AI agents working in this folder: [AGENTS.md](AGENTS.md).

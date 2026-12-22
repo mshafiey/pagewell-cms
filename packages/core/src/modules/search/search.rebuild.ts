@@ -93,3 +93,16 @@ export async function rebuildSearchIndex(
   const work = itemWork(states.items, searchable);
   return work ? rebuildItems(deps.db, work, searchable) : 0;
 }
+
+/** Every step at once, for a command that may take its time. Never in a request: the steps are its query budget. */
+export async function rebuildWholeIndex(
+  deps: Pick<Deps, "db">,
+  types: readonly ContentType[] = [],
+): Promise<void> {
+  const searchable = types.filter((t) => t.page?.search);
+  for (;;) {
+    const { pages, items } = await readRebuildStates(deps.db);
+    if (pages?.done === INDEX_VERSION && !itemWork(items, searchable)) return;
+    await rebuildSearchIndex(deps, types);
+  }
+}
