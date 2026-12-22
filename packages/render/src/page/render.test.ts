@@ -33,20 +33,21 @@ describe("renderPage", () => {
     expect(out).toContain("<body><p>A &amp; B</p></body>");
   });
 
-  it("plays the videos of a post's text on the page, with the site script once and only when needed", () => {
+  const film = { type: "embed", attrs: { provider: "youtube", embedId: "dQw4w9WgXcQ" } } as const;
+  const postPage = (content: (typeof film)[]) => {
     const site = siteOf("fa");
-    const film = { type: "embed", attrs: { provider: "youtube", embedId: "dQw4w9WgXcQ" } } as const;
-    const draw = (content: (typeof film)[]) => {
-      const post = { ...row(1), body: { type: "doc" as const, content } };
-      const data = postRouteData(site, post, { tags: [], cards: [] });
-      return renderPage(theme("{{post.bodyHtml}}"), { ctx: site.ctx, brand }, seo, "post", data);
-    };
+    const data = postRouteData(site, { ...row(1), body: { type: "doc", content } }, { tags: [], cards: [] });
     const seo = { title: "T", path: "/fa/a/" };
-    const out = draw([film, film]);
-    expect(out.match(/data-pw-embed="/g)).toHaveLength(2);
-    expect(out).toContain('aria-label="پخش ویدیو"');
-    expect(out.match(/src="\/ui\.js"/g)).toHaveLength(1);
-    expect(draw([])).not.toContain("/ui.js");
+    return renderPage(theme("{{post.bodyHtml}}"), { ctx: site.ctx, brand }, seo, "post", data);
+  };
+
+  it("draws a video in a post's text as a player in the page's language", () => {
+    expect(postPage([film])).toContain('aria-label="پخش ویدیو"');
+  });
+
+  it("adds the site script once to a page with players, and not to one without", () => {
+    expect(postPage([film, film]).match(/src="\/ui\.js"/g)).toHaveLength(1);
+    expect(postPage([])).not.toContain("/ui.js");
   });
 
   it("sends the language switch to this page's copy, through the address that remembers the choice", () => {

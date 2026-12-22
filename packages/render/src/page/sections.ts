@@ -112,10 +112,10 @@ function safeLinks(v: unknown): unknown {
   return out;
 }
 
-type PageWords = Pick<RenderContext, "locale" | "media">;
+type PageContext = Pick<RenderContext, "locale" | "media">;
 
 /** Rich text on a page of the site, with players in the page's language. */
-export const richTextIn = ({ locale, media }: PageWords) => {
+export const richTextIn = ({ locale, media }: PageContext) => {
   const { embed } = UI[locale];
   return (doc: RichTextDoc) => renderRichText(doc, { media, embed });
 };
@@ -124,7 +124,7 @@ export const richTextIn = ({ locale, media }: PageWords) => {
  * A plugin item's view data with the same rules as a section's fields, links checked (ADR 0042). A
  * `playerLink` gets its player as `playerHtml` (ADR 0068).
  */
-export function itemFields(data: Record<string, unknown>, page: PageWords): Record<string, unknown> {
+export function itemFields(data: Record<string, unknown>, page: PageContext): Record<string, unknown> {
   const player = (link: string) => linkPlayer(link, UI[page.locale].embed);
   const src = { media: page.media, lists: {}, richText: richTextIn(page), player };
   return fields(safeLinks(data) as Record<string, unknown>, src, { lines: NONE, cells: NONE });

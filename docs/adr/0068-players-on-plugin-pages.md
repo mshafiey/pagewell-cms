@@ -29,6 +29,7 @@ Option 3.
 ## Consequences
 
 - Nothing is asked of the other service before the visitor's click, on every kind of page.
+- The site data the AI reads, and previews (which run no script), still have the link to the service.
 - `itemFields` takes the page's language and photos instead of its sources: a breaking change for
   direct callers in 0.x.
 - `playerLink` is a taken name in plugin data.
