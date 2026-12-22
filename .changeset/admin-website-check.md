@@ -1,6 +1,8 @@
 ---
 "@pagewell/admin": minor
 "@pagewell/server": minor
+"@pagewell/core": patch
+"@pagewell/schemas": patch
 "@pagewell/mcp": patch
 "@pagewell/knowledge": patch
 ---

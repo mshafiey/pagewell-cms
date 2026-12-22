@@ -1,10 +1,9 @@
-import type { Locale, Page, SiteDraftPart } from "@pagewell/schemas";
+import type { Locale, Page, SiteCheckAnswer, SiteCheckItem, SiteDraftPart } from "@pagewell/schemas";
 import { localeName } from "../core/locale-name";
 import { pageKey } from "../pages/pages.api";
-import type { SiteCheckAnswer } from "./website.api";
 
-/** One thing to look at: what is wrong (`note`) and how the owner gets it fixed (`fix`). */
-export type CheckLine = { id: string; name: string; note: string; fix: string; isPage: boolean };
+/** One thing to look at, with how the owner gets it fixed. `canShow`: a page that is written in this language. */
+export type CheckLine = SiteCheckItem & { fix: string; canShow: boolean };
 export type CheckGroup = { locale: Locale; items: CheckLine[] };
 
 const FIX_LIST = "Ask your AI assistant to fill this list, or to show it in a section.";
@@ -38,8 +37,9 @@ export function checkGroups(
       locale: locale as Locale,
       items: items.map((item) => {
         const languages = pages.get(item.id);
-        const fixPage = languages?.includes(locale) ? FIX_MENU : fixLanguage(localeName(locale, uiLang));
-        return { ...item, isPage: !!languages, fix: languages ? fixPage : FIX_LIST };
+        const canShow = !!languages?.includes(locale);
+        const fixPage = canShow ? FIX_MENU : fixLanguage(localeName(locale, uiLang));
+        return { ...item, canShow, fix: languages ? fixPage : FIX_LIST };
       }),
     }))
     .filter((group) => group.items.length > 0);

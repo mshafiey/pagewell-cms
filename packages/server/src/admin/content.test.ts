@@ -142,6 +142,7 @@ describe("admin API: structure, review and site", () => {
       "/api/admin/pages",
       "/api/admin/media",
       "/api/admin/site-draft",
+      "/api/admin/site-draft/check",
     ]) {
       expect((await call("GET", path)).status, path).toBe(401);
     }

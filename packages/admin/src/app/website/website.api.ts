@@ -1,4 +1,4 @@
-import type { Locale, Page, SitePreviewHtml } from "@pagewell/schemas";
+import type { Locale, Page, SiteCheckAnswer, SitePreviewHtml } from "@pagewell/schemas";
 import type { Api } from "../core/api";
 import { listPages } from "../pages/pages.api";
 
@@ -7,7 +7,6 @@ export const readPreview = (api: Api, page: string, locale: Locale) =>
   api.get<SitePreviewHtml>(`site-draft/preview?${new URLSearchParams({ page, locale })}`);
 
 /** What is missing in the preview, per language, as the AI's `check_website` answers it. */
-export type SiteCheckAnswer = Record<string, { id: string; name: string; note: string }[]>;
 export const readCheck = (api: Api) => api.get<SiteCheckAnswer>("site-draft/check");
 
 /** `step`: the newest step the person saw; the server refuses when another came after it. */

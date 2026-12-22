@@ -8,12 +8,12 @@ import {
   output,
   signal,
 } from "@angular/core";
-import type { Locale, Page } from "@pagewell/schemas";
+import type { Locale, Page, SiteCheckAnswer } from "@pagewell/schemas";
 import { Api, errorMessage } from "../core/api";
 import { localeName } from "../core/locale-name";
 import type { SiteDraft } from "../pages/pages.api";
 import { type CheckGroup, checkGroups } from "./check-groups";
-import { readCheck, type SiteCheckAnswer } from "./website.api";
+import { readCheck } from "./website.api";
 
 export type PageInLanguage = { page: string; locale: Locale };
 
@@ -61,8 +61,8 @@ export type PageInLanguage = { page: string; locale: Locale };
                 <strong dir="auto">{{ item.name }}</strong>
                 <p>{{ item.note }}</p>
                 <p class="muted">{{ item.fix }}</p>
-                @if (item.isPage) {
-                  <button type="button" class="secondary" [attr.aria-label]="'Show ' + item.name" (click)="show.emit({ page: item.id, locale: group.locale })">Show</button>
+                @if (item.canShow) {
+                  <button type="button" class="secondary" [attr.aria-label]="'Show ' + item.name + ' in ' + name(group.locale)" (click)="show.emit({ page: item.id, locale: group.locale })">Show</button>
                 }
               </li>
             }

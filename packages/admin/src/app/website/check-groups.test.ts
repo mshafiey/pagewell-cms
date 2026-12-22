@@ -15,9 +15,9 @@ describe("checkGroups", () => {
     expect(groups.map((g) => g.locale)).toEqual(["fa"]);
   });
 
-  it("sends a page of this language to the menu, and only a page can be shown", () => {
+  it("sends a page of this language to the menu, and only the page can be shown", () => {
     const [group] = checkGroups({ en: [item("P1"), item("L1")] }, live, [], "en");
-    expect(group?.items.map((i) => i.isPage)).toEqual([true, false]);
+    expect(group?.items.map((i) => i.canShow)).toEqual([true, false]);
     expect(group?.items[0]?.fix).toContain("menu");
     expect(group?.items[1]?.fix).toContain("list");
   });
@@ -26,6 +26,12 @@ describe("checkGroups", () => {
     expect(fixes({ fa: [item("P2")] }, [changed("P2", "en")])).toEqual([
       "Ask your AI assistant to write this page in Persian.",
     ]);
+  });
+
+  it("offers no preview of a page that is not in this language", () => {
+    const answer = { en: [item("P2")], fa: [item("P2")] };
+    const groups = checkGroups(answer, live, [changed("P2", "en")], "en");
+    expect(groups.map((g) => g.items[0]?.canShow)).toEqual([true, false]);
   });
 
   it("goes by the changed page, not the live one", () => {

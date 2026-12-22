@@ -299,7 +299,7 @@ export {
   previewRows,
   type SitePreview,
 } from "./modules/site-draft/preview.service.js";
-export { type CheckItem, siteChecks } from "./modules/site-draft/site-check.js";
+export { siteChecks } from "./modules/site-draft/site-check.js";
 export {
   type ChangeResult,
   changeSite,
