@@ -63,10 +63,12 @@ describe("admin API: posts and pages", () => {
     await call("PUT", `/api/admin/posts/${id}`, { cookie, body });
     const list = await call("GET", `/api/admin/posts/${id}/revisions`, { cookie });
     const [version] = (await list.json()) as { id: string }[];
-    const restore = (sent?: object) =>
-      call("POST", `/api/admin/posts/${id}/revisions/${version?.id}/restore`, { cookie, body: sent });
-    expect((await restore({ baseRevision: "2020-01-01T00:00:00.000Z" })).status).toBe(409);
-    const back = await restore();
+    const path = `/api/admin/posts/${id}/revisions/${version?.id}/restore`;
+    const stale = await call("POST", `${path}?baseRevision=2020-01-01T00:00:00.000Z`, { cookie });
+    expect(stale.status).toBe(409);
+    expect((await call("POST", `${path}?baseRevision=yesterday`, { cookie })).status).toBe(400);
+    // Without a version, and with the JSON type but no body, it restores as it always did.
+    const back = await call("POST", path, { cookie, headers: { "content-type": "application/json" } });
     expect(await back.json()).toMatchObject({ translations: [{ title: "First post" }] });
   });
 

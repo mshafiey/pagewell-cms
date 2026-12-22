@@ -24,8 +24,8 @@ Option 3, with the same name and the same `conflict` everywhere.
   caller names none. The guest links end in that batch; search, audit and hooks come after it. A refusal
   does none of them.
 - **Schema screens.** The admin form sends the version it shows, for a save and for "Make live".
-- **Older versions of a post.** `restorePostRevision` takes `baseRevision`, and the editor sends the version
-  it has open.
+- **Older versions.** `restorePostRevision` and `restorePageRevision` take `baseRevision`; the admin API takes
+  it in the address, as a restore has no body. The post editor sends the version it has open.
 - **Plugin fields of a post (ADR 0052).** Saving them sets the post's `updatedAt` in the same batch. An
   approval of the version before is refused, and Approvals shows that the post changed after it was sent.
 

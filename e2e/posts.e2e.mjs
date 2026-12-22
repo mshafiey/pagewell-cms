@@ -426,7 +426,7 @@ test("a version of a live post asks first, and the form waits while it comes bac
 
   const waits = () => page.locator("pw-post-edit form").evaluate((form) => form.inert);
   let waited = false;
-  await page.route("**/restore", async (route) => {
+  await page.route("**/restore?*", async (route) => {
     waited = await waits();
     await route.continue();
   });

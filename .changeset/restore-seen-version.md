@@ -5,4 +5,4 @@
 "@pagewell/server": minor
 ---
 
-Bringing back an older version of a post is refused when somebody saved the post after it was opened (`baseRevision`).
+Bringing back an older version of a post or page can name the version the person has open (`?baseRevision=` in the admin API): when somebody saved it since, it is a conflict. The post editor sends it.
