@@ -24,8 +24,9 @@ import { InstalledApps } from "./installed-apps";
           @if (app.status === "off") {
             <button type="button" [disabled]="busy()" (click)="turn(app, true)">Turn on</button>
           } @else if (confirm() === app.id) {
-            <p>Visitors will no longer see what this app adds: its pages, its parts of other pages and its forms. Its
-              links leave the menu, and your AI cannot use it.</p>
+            <p>Visitors will no longer see its pages, its parts of other pages and its forms. Links you made to its
+              pages, like in the site menu, stay and lead to “not found”. It leaves the admin menu, and your AI
+              cannot use it.</p>
             <p>Nothing is deleted. Its content, settings and messages are back when you turn it on again.</p>
             <div class="row">
               <button type="button" [disabled]="busy()" (click)="turn(app, false)">Yes, turn it off</button>

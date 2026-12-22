@@ -6,7 +6,6 @@ import type {
   PluginInbox,
   PluginInfo,
   PluginScreen,
-  PluginState,
 } from "@pagewell/schemas";
 import type { Api } from "../core/api";
 
@@ -22,11 +21,7 @@ const base = (plugin: string, screen: string) => `plugins/${enc(plugin)}/screens
 export const listApps = async (api: Api): Promise<PluginInfo[]> =>
   (await api.get<{ items: PluginInfo[] }>("plugins")).items;
 
-/** Turns one app on or off. The server saves the whole list at once, so the others are read first and sent back. */
-export async function turnApp(api: Api, id: string, on: boolean): Promise<void> {
-  const { settings } = await api.get<{ settings: { plugins: PluginState } }>("settings");
-  await api.put("settings", { plugins: { ...settings.plugins, [id]: on ? "on" : "off" } });
-}
+export const turnApp = (api: Api, id: string, on: boolean) => api.put<void>(`plugins/${enc(id)}`, { on });
 
 export const screenLinks = (apps: PluginInfo[]): ScreenLink[] =>
   apps.flatMap((p) => p.screens.map((screen) => ({ plugin: p.id, screen })));

@@ -42,23 +42,38 @@ test("the owner turns an app on and off, and the menu follows at once", async ()
 test("the owner starts a sample site on Home, loads the other one and stops it", async () => {
   const { page } = env;
   await page.goto(`${env.origin}/admin/`);
-  await button("Start “Personal blog”").click();
+  await button("Load “Personal blog”").click();
+  await page.getByText("A website design you made before is deleted when you stop the sample.").waitFor();
+  assert.equal((await env.api("GET", "sandbox")).active, false, "not started before the confirmation");
+  await button("Yes, load the sample").click();
   await page.getByText("Visitors see the sample “Personal blog”.").waitFor();
   assert.notEqual((await env.api("GET", "posts")).items.length, 0);
 
   await button("Load “Company”").click();
-  await button("Yes, remove it all and load “Company”").click();
+  await page.getByText("This removes all content on the site,").waitFor();
+  await button("Yes, load the sample").click();
   await page.getByText("Visitors see the sample “Company”.").waitFor();
 
   await button("Stop the sample").click();
-  await page.getByText("This removes all content on the site,").waitFor();
+  await page.getByText("go back to the standard ones").waitFor();
   await button("Cancel").click();
   assert.equal((await env.api("GET", "sandbox")).preset, "company", "not stopped before the confirmation");
   await button("Stop the sample").click();
-  await button("Yes, remove it all").click();
+  await button("Yes, stop the sample").click();
   await status("The sample is gone and the site is empty.");
   assert.equal((await env.api("GET", "posts")).items.length, 0);
-  await button("Start “Company”").waitFor();
+  await button("Load “Company”").waitFor();
+});
+
+test("a sample stopped in another tab: the refusal shows, and so does the site as it is now", async () => {
+  const { page } = env;
+  await env.api("POST", "sandbox/start", { preset: "personal" });
+  await page.goto(`${env.origin}/admin/`);
+  await button("Stop the sample").click();
+  await env.api("POST", "sandbox/stop");
+  await button("Yes, stop the sample").click();
+  await page.getByRole("alert").getByText("No sample site is on").waitFor();
+  await page.getByText("Try a sample site").waitFor();
 });
 
 test("an editor sees neither the Apps link nor the sample site", async () => {

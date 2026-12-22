@@ -17,24 +17,14 @@ describe("an item of an app's screen", () => {
   });
 });
 
-/** The admin API of a site with these apps; records what was saved. */
-function siteWith(plugins: Record<string, string>) {
-  const saved: unknown[] = [];
-  const api = new Api(async (_path, init) => {
-    if (init.method === "PUT") saved.push(JSON.parse(String(init.body)));
-    return Response.json({ version: "1", settings: { siteName: [], plugins } });
-  });
-  return { api, saved };
-}
-
 describe("turning an app on or off", () => {
-  it("sends every other app back unchanged, and no other setting", async () => {
-    const { api, saved } = siteWith({ counter: "on", forms: "trial" });
-    await turnApp(api, "notes", true);
-    await turnApp(api, "counter", false);
-    expect(saved).toEqual([
-      { plugins: { counter: "on", forms: "trial", notes: "on" } },
-      { plugins: { counter: "off", forms: "trial" } },
-    ]);
+  it("sends only that app's switch, never the list of all apps", async () => {
+    const calls: unknown[] = [];
+    const api = new Api(async (path, init) => {
+      calls.push([init.method, path, init.body]);
+      return new Response(null, { status: 204 });
+    });
+    await turnApp(api, "notes", false);
+    expect(calls).toEqual([["PUT", "/api/admin/plugins/notes", '{"on":false}']]);
   });
 });

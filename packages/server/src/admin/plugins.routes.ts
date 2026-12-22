@@ -6,6 +6,7 @@ import {
   getSettings,
   recordAudit,
   requirePermission,
+  setPluginOn,
 } from "@pagewell/core";
 import {
   findPlugin,
@@ -17,10 +18,12 @@ import {
   pluginTools,
 } from "@pagewell/core/plugins";
 import type { McpOptions, McpTool } from "@pagewell/mcp";
+import { PluginSwitchSchema } from "@pagewell/schemas";
 import { type Context, Hono } from "hono";
 import type { ServerEnv } from "../env.js";
 import { pluginRoutePath } from "../internal/plugin-path.js";
 import { requireSession } from "../internal/session.js";
+import { validate } from "../internal/validate.js";
 
 const notFound = () => new AppError("not_found", "Not found");
 
@@ -81,7 +84,8 @@ async function formPhoto(c: Context<ServerEnv>, registry: PluginRegistry): Promi
 
 /**
  * `/api/admin/plugins`: the Apps list for any signed-in person, and each plugin's routes at
- * `/<id><path>`. The registry wrapped every route with its guards (plugin on, permission, input parse).
+ * `/<id><path>`. `PUT /<id>` is core's and turns the plugin on or off: a plugin's path is never empty,
+ * so the two cannot meet. The registry wrapped every route with its guards (plugin on, permission, input parse).
  */
 export function pluginAdminRoutes(registry: PluginRegistry): Hono<ServerEnv> {
   return new Hono<ServerEnv>()
@@ -95,6 +99,12 @@ export function pluginAdminRoutes(registry: PluginRegistry): Hono<ServerEnv> {
         manage ? p : { ...p, settings: [] },
       );
       return c.json({ items });
+    })
+    .put("/:id", validate("json", PluginSwitchSchema), async (c) => {
+      const plugin = findPlugin(registry, c.req.param("id"));
+      if (!plugin) throw notFound();
+      await setPluginOn(c.get("deps"), c.get("actor"), plugin.id, c.req.valid("json").on);
+      return c.body(null, 204);
     })
     .get("/:id/forms/:form/photos/:name", (c) => formPhoto(c, registry))
     .all("/:id/*", async (c) => {

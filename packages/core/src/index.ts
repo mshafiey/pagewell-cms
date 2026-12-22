@@ -279,7 +279,12 @@ export {
   onlyAllowedPlugins,
   type SettingsSnapshot,
 } from "./modules/settings/settings.load.js";
-export { getSettings, SETTINGS_CACHE_KEY, updateSettings } from "./modules/settings/settings.service.js";
+export {
+  getSettings,
+  SETTINGS_CACHE_KEY,
+  setPluginOn,
+  updateSettings,
+} from "./modules/settings/settings.service.js";
 export {
   type ContentEvent,
   emitSiteChanged,
