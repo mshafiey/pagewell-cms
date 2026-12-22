@@ -3,6 +3,12 @@ import type { Category, Locale, Post, TermTranslation } from "@pagewell/schemas"
 /** The category and the tags of a post. */
 export type Topics = Pick<Post, "categoryId" | "tagIds">;
 
+/** Puts a tag in or takes it out; the others stay. */
+export const withTag = (topics: Topics, id: string, on: boolean): Topics => ({
+  ...topics,
+  tagIds: [...topics.tagIds.filter((t) => t !== id), ...(on ? [id] : [])],
+});
+
 /** The most tags a post holds (`CreatePostInputSchema`). */
 export const TAGS_MAX = 20;
 

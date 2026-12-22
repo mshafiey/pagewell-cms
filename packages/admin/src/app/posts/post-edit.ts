@@ -19,6 +19,7 @@ import { PostTopics } from "./post-topics";
 import { PostVersions } from "./post-versions";
 import { createPost, movePost, readPost, restoreVersion, savePost, trashPost } from "./posts.api";
 import { PublishLater } from "./publish-later";
+import type { Topics } from "./topic-names";
 
 /**
  * Writes a new post (no `id`) or changes one: its words in every language of the site and its state.
@@ -71,7 +72,7 @@ import { PublishLater } from "./publish-later";
           </details>
         }
         <pw-post-cover [mediaId]="form.cover" (changed)="edit({ cover: $event })" />
-        <pw-post-topics [value]="form.topics" [locale]="form.words[0]!.locale" (changed)="edit({ topics: $event })" />
+        <pw-post-topics [value]="form.topics" [locale]="form.words[0]!.locale" (changed)="editTopics($event)" />
         <div class="row">
           <button type="submit" [disabled]="busy()">{{ saveLabel() }}</button>
           @for (move of moves(); track move.label) {
@@ -136,6 +137,11 @@ export class PostEdit implements HoldsWork {
 
   protected change(index: number, part: Partial<PostWords>): void {
     this.edit({ words: withWords(this.form()?.words ?? [], index, part) });
+  }
+
+  protected editTopics(change: (topics: Topics) => Topics): void {
+    const form = this.form();
+    if (form) this.edit({ topics: change(form.topics) });
   }
 
   protected edit(part: Partial<PostForm>): void {

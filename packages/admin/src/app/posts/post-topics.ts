@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, output, signal } from "@angular/core";
 import type { Category, Locale, Tag } from "@pagewell/schemas";
 import { Api, errorMessage } from "../core/api";
-import { categoryChoices, TAGS_MAX, type Topics, termName } from "./topic-names";
+import { categoryChoices, TAGS_MAX, type Topics, termName, withTag } from "./topic-names";
 
 /** Chooses the category and the tags of a post from the ones the site has. */
 @Component({
@@ -32,7 +32,7 @@ import { categoryChoices, TAGS_MAX, type Topics, termName } from "./topic-names"
             <legend>Tags</legend>
             <div class="row">
               @for (tag of tags(); track tag.id) {
-                <label><input type="checkbox" [checked]="has(tag.id)" [disabled]="!has(tag.id) && full()" (change)="toggle(tag.id)" /> <span dir="auto">{{ tag.name }}</span></label>
+                <label><input type="checkbox" [checked]="has(tag.id)" [disabled]="!has(tag.id) && full()" (change)="setTag(tag.id, $any($event.target).checked)" /> <span dir="auto">{{ tag.name }}</span></label>
               }
             </div>
             @if (full()) { <p class="muted">A post holds up to {{ max }} tags. Take one out to choose another.</p> }
@@ -48,7 +48,11 @@ export class PostTopics {
   readonly value = input.required<Topics>();
   /** The site's main language: names show in it. */
   readonly locale = input.required<Locale>();
-  readonly changed = output<Topics>();
+  /**
+   * One change, to apply to the newest topics: `value` is the one last drawn, and a second quick change
+   * made from it would undo the first.
+   */
+  readonly changed = output<(topics: Topics) => Topics>();
   protected readonly error = signal("");
   private readonly loaded = signal<{ categories: Category[]; tags: Tag[] } | null>(null);
   protected readonly categories = computed(() => {
@@ -67,15 +71,11 @@ export class PostTopics {
   }
 
   protected setCategory(id: string): void {
-    this.changed.emit({ ...this.value(), categoryId: id || null });
+    this.changed.emit((topics) => ({ ...topics, categoryId: id || null }));
   }
 
-  protected toggle(id: string): void {
-    const { tagIds } = this.value();
-    this.changed.emit({
-      ...this.value(),
-      tagIds: this.has(id) ? tagIds.filter((t) => t !== id) : [...tagIds, id],
-    });
+  protected setTag(id: string, on: boolean): void {
+    this.changed.emit((topics) => withTag(topics, id, on));
   }
 
   /** When the lists cannot load, the post keeps the topics it has. */
