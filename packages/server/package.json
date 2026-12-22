@@ -43,6 +43,6 @@
     "hono": "4.13.27"
   },
   "pagewell": {
-    "gzipBudget": 63900
+    "gzipBudget": 64640
   }
 }

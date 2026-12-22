@@ -1,10 +1,9 @@
 import { createLogger } from "@pagewell/core";
 import { coreMigrations, type Db, pendingMigrations } from "@pagewell/core/db";
 import { createPluginRegistry, type PluginDefinition, type PluginRegistry } from "@pagewell/core/plugins";
-import { createServer, type ServerOptions, serveStatic } from "@pagewell/server";
+import { createServer, type ServerOptions, serveStatic, TURNSTILE_ORIGIN } from "@pagewell/server";
 import { bindingAssets } from "./assets.js";
 import type { ExecutionContext, ScheduledController } from "./bindings.js";
-import { TURNSTILE_ORIGIN } from "./captcha.js";
 import type { CloudflareEnv } from "./env.js";
 import { type CloudflarePlatformOptions, createCloudflarePlatform } from "./platform.js";
 

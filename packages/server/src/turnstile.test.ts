@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { turnstileCaptcha } from "./captcha.js";
+import { turnstileCaptcha } from "./turnstile.js";
 
 const keys = { siteKey: "site", secretKey: "secret" };
 const answer = (body: unknown, status = 200) => vi.fn(async () => Response.json(body, { status }));

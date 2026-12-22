@@ -35,7 +35,10 @@ export type NodeOptions = NodePlatformOptions & {
    * `null` turns the admin app off (`/admin` then shows a short note; the admin API still answers).
    */
   adminDir?: string | null;
-  /** Server options: the installed plugins, extra MCP tools and guides. */
+  /**
+   * Server options: the installed plugins, extra MCP tools and guides. The admin page too lets in the
+   * scripts and frames of `public.captchaHosts`, for the bot check on sign-in.
+   */
   server?: ServerOptions;
 };
 
@@ -97,9 +100,10 @@ export async function startNode(config: CoreConfig, options: NodeOptions): Promi
   });
   const adminDir = options.adminDir === undefined ? installedAdminDir() : options.adminDir;
   const admin = adminDir ? diskAssets(adminDir) : null;
+  const captchaHosts = options.server?.public?.captchaHosts ?? [];
   const stopJobs = options.scheduler === "external" ? () => {} : startJobs(server, platform);
   const fetch = async (request: Request, env: HttpBindings | Http2Bindings) =>
-    (await serveStatic(request, platform.assets, admin)) ??
+    (await serveStatic(request, platform.assets, admin, { captchaHosts })) ??
     server.fetch(request, { platform, clientIp: clientIpOf(env.incoming, options.proxyHeader) });
   const http = await new Promise<ReturnType<typeof serve>>((resolve, reject) => {
     const listen = { port: options.port ?? 3000, ...(options.hostname && { hostname: options.hostname }) };
