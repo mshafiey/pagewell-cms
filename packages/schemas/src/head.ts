@@ -1,8 +1,7 @@
 import { z } from "zod";
 
-// Tags a plugin may add to the <head> of live pages (ADR 0038). An allow-list: an external script
-// file, a meta tag with a name, or a preconnect hint. No inline script or style, no `http-equiv`, no
-// event handlers: every value is an attribute value the renderer escapes, and the page CSP still decides.
+// Tags a plugin may add to the <head> of live pages (ADR 0038). An allow-list: a script file,
+// a meta tag with a name, or a preconnect hint. No inline script or style, no `http-equiv`, no event handlers: every value is an attribute value the renderer escapes, and the page CSP still decides.
 
 /** A host name as the CSP lists it: lowercase letters, digits, hyphens and dots, no scheme or port. */
 export const HeadHostSchema = z
@@ -16,6 +15,11 @@ const HttpsUrlSchema = z
   .max(500)
   .regex(/^https:\/\/[a-z0-9.-]+(\/[A-Za-z0-9._~%/+-]*)?(\?[A-Za-z0-9._~%&=+-]*)?$/, "Use an https address");
 
+/** A script file of a plugin that the site serves itself (ADR 0081). */
+const OwnScriptSchema = z
+  .string()
+  .regex(/^\/api\/public\/plugins\/[a-z0-9-]{1,60}\/scripts\/[a-z0-9-]{1,30}\.js$/);
+
 /** Plain one-line text: no control characters. Escaped when it is printed. */
 const AttrValueSchema = z
   .string()
@@ -24,7 +28,7 @@ const AttrValueSchema = z
 
 export const HeadScriptSchema = z.strictObject({
   kind: z.literal("script"),
-  src: HttpsUrlSchema,
+  src: z.union([HttpsUrlSchema, OwnScriptSchema]),
   async: z.boolean().optional(),
   defer: z.boolean().optional(),
   /** `data-*` attributes the script reads, e.g. a site token. */

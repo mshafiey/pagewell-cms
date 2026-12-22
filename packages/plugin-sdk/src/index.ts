@@ -67,6 +67,7 @@ export {
   type PluginTheme,
   type PluginWords,
   type PostStructuredDataCall,
+  pluginScriptPath,
   publishItem,
   purgeFormEntries,
   readPluginSettings,

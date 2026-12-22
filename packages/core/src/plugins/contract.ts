@@ -442,15 +442,21 @@ export type PluginSamplePost = {
 };
 
 /**
- * Tags for the <head> of live pages (`head.add`, ADR 0038), e.g. an analytics counter: only an
- * external script file, a named meta tag or a preconnect hint, each checked on every page. Scripts
- * load only from `scriptHosts`; the page CSP allows these hosts for every installed plugin.
+ * Tags for the <head> of live pages (`head.add`, ADR 0038), e.g. an analytics counter: only a
+ * script file, a named meta tag or a preconnect hint, each checked on every page. Scripts load only
+ * from `scriptHosts`, which the page CSP allows for every installed plugin, or are the plugin's own.
  */
 export type PluginHeadDef = {
-  /** Hosts its script files come from (`static.example.com`): no scheme, no wildcard. */
+  /** Hosts its script files come from (`static.example.com`): no scheme, no wildcard. May be empty with `scripts`. */
   scriptHosts: readonly string[];
   /** Hosts its scripts send to (CSP `connect-src`). */
   connectHosts?: readonly string[];
+  /**
+   * The plugin's own script files, name to JavaScript code, served by the site (ADR 0081). A tag loads one
+   * with `src: pluginScriptPath(<plugin id>, <name>)`. Fixed code that anyone can read: a setting
+   * reaches it only through the tag's `data-*` attributes, which the script must check.
+   */
+  scripts?: Readonly<Record<string, string>>;
   /**
    * The tags for this site, from the plugin's settings (parsed by its `settings` schema; its defaults
    * when unset or invalid). Runs for every page drawn: pure and quick, no I/O.

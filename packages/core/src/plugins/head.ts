@@ -18,6 +18,10 @@ import { isPluginOn } from "./state.js";
 /** One plugin's head part, with its settings schema; `hosts` are what the page CSP allows. */
 export type PluginHeadEntry = PluginHeadDef & { pluginId: string; settings?: Parser };
 
+const SCRIPT_NAME = /^[a-z][a-z0-9-]{0,29}$/;
+const SCRIPTS_MAX = 5;
+const SCRIPT_MAX_CHARS = 20_000;
+
 const entries = new Map<string, PluginHeadEntry>();
 
 /** Keeps a plugin's head part for the process (a second registry with the same plugin replaces it). */
@@ -25,15 +29,31 @@ export function registerPluginHead(plugin: InstalledPlugin): void {
   if (plugin.head) entries.set(plugin.id, plugin.head);
 }
 
+/** The address on the site of a plugin's own script file, for a tag's `src` (ADR 0081). */
+export const pluginScriptPath = (pluginId: string, name: string): string =>
+  `/api/public/plugins/${pluginId}/scripts/${name}.js`;
+
+function checkScripts(pluginId: string, scripts: Readonly<Record<string, string>>): void {
+  const files = Object.entries(scripts);
+  if (files.length === 0 || files.length > SCRIPTS_MAX) fail(pluginId, `head: 1 to ${SCRIPTS_MAX} scripts`);
+  for (const [name, code] of files) {
+    if (!SCRIPT_NAME.test(name)) fail(pluginId, `head: invalid script name ${name}`);
+    if (typeof code !== "string" || code === "" || code.length > SCRIPT_MAX_CHARS)
+      fail(pluginId, `head: script ${name} must be 1 to ${SCRIPT_MAX_CHARS} characters`);
+  }
+}
+
 /**
  * `head.add`: once per plugin. The hosts are checked at start; the CSP of live pages allows only
- * the hosts of installed plugins, so a tag can never load from anywhere else.
+ * the site itself and the hosts of installed plugins, so a tag can never load from anywhere else.
  */
 export function head({ plugin, claim }: Collector): PluginContext["head"] {
   return {
     add(def) {
       const hosts = [...def.scriptHosts, ...(def.connectHosts ?? [])];
-      if (def.scriptHosts.length === 0 || hosts.length > 5) fail(plugin.id, "head: 1 to 5 hosts");
+      if (def.scripts) checkScripts(plugin.id, def.scripts);
+      const noScript = def.scriptHosts.length === 0 && !def.scripts;
+      if (noScript || hosts.length > 5) fail(plugin.id, "head: 1 to 5 hosts");
       if (!hosts.every((h) => HeadHostSchema.safeParse(h).success)) fail(plugin.id, "head: invalid host");
       if (typeof def.tags !== "function") fail(plugin.id, "head: tags must be a function");
       claim("head");
@@ -43,12 +63,16 @@ export function head({ plugin, claim }: Collector): PluginContext["head"] {
   };
 }
 
-/** A tag passes the allow-list, and its address is on a host the plugin declared. */
+/** One of the plugin's own script files, by the address in a tag. */
+const isOwnScript = ({ pluginId, scripts = {} }: PluginHeadEntry, src: string): boolean =>
+  Object.keys(scripts).some((name) => src === pluginScriptPath(pluginId, name));
+
+/** A tag passes the allow-list, and its address is the plugin's own script or on a host it declared. */
 function allowed(entry: PluginHeadEntry, tag: unknown): tag is HeadTag {
   const parsed = HeadTagSchema.safeParse(tag);
   if (!parsed.success) return false;
   const t = parsed.data;
-  if (t.kind === "script") return entry.scriptHosts.includes(headUrlHost(t.src));
+  if (t.kind === "script") return isOwnScript(entry, t.src) || entry.scriptHosts.includes(headUrlHost(t.src));
   if (t.kind === "link")
     return [...entry.scriptHosts, ...(entry.connectHosts ?? [])].includes(headUrlHost(t.href));
   return true;
@@ -92,4 +116,14 @@ export function pluginHeadHosts(registry: PluginRegistry): { script: string[]; c
     script: [...new Set(heads.flatMap((h) => h.scriptHosts))],
     connect: [...new Set(heads.flatMap((h) => [...h.scriptHosts, ...(h.connectHosts ?? [])]))],
   };
+}
+
+/** The code of an installed plugin's own script file at this address, or null. Never holds settings. */
+export function pluginScript(registry: PluginRegistry, path: string): string | null {
+  for (const { id, head: entry } of registry) {
+    for (const [name, code] of Object.entries(entry?.scripts ?? {})) {
+      if (path === pluginScriptPath(id, name)) return code;
+    }
+  }
+  return null;
 }

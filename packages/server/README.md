@@ -66,6 +66,7 @@ await server.runJobs(platform);
 | `/api/public/*`                         | `posts`, `search`, `redirect`; `POST contact`, `newsletter` |
 | `GET /api/public/feed`                  | Published items for other sites and apps (ADR 0062)         |
 | `GET /api/public/plugins/{id}/*`        | A plugin's reads: published items only, 404 while it is off |
+| `GET …/plugins/{id}/scripts/{name}.js`  | A plugin's own page script: fixed code, no query (ADR 0081) |
 
 Every page and feed is kept in the `PageCache` port by site version, so a hit costs one query;
 any published change bumps the version. A test keeps every page under 50 queries on the biggest
