@@ -35,6 +35,7 @@ import { categoryChoices, TAGS_MAX, type Topics, termName } from "./topic-names"
                 <label><input type="checkbox" [checked]="has(tag.id)" [disabled]="!has(tag.id) && full()" (change)="toggle(tag.id)" /> <span dir="auto">{{ tag.name }}</span></label>
               }
             </div>
+            @if (full()) { <p class="muted">A post holds up to {{ max }} tags. Take one out to choose another.</p> }
           </fieldset>
         }
         @if (!all.length && !tags().length) { <p class="muted">This site has no categories or tags yet.</p> }
@@ -57,6 +58,7 @@ export class PostTopics {
   protected readonly tags = computed(() =>
     (this.loaded()?.tags ?? []).map((tag) => ({ id: tag.id, name: termName(tag, this.locale()) })),
   );
+  protected readonly max = TAGS_MAX;
   protected readonly full = computed(() => this.value().tagIds.length >= TAGS_MAX);
   protected readonly has = (id: string) => this.value().tagIds.includes(id);
 
