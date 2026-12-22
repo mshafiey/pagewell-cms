@@ -1,21 +1,24 @@
 import { Location } from "@angular/common";
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal } from "@angular/core";
 import { Router, RouterLink } from "@angular/router";
-import type { Item, Locale, PluginScreen } from "@pagewell/schemas";
+import type { Item, Locale, PluginScreen, PostRevision } from "@pagewell/schemas";
 import { Api, errorMessage } from "../core/api";
 import { localeName } from "../core/locale-name";
 import type { HoldsWork } from "../core/unsaved.guard";
 import type { Data } from "../forms/data-fields";
 import { DataForm } from "../forms/data-form";
 import { PreviewLinks } from "../preview-links/preview-links";
+import { OlderVersions } from "../versions/older-versions";
 import {
   findScreen,
   listScreenItems,
   listScreens,
   publishScreenItem,
   readScreenItem,
+  restoreItemVersion,
   type ScreenList,
   saveScreenItem,
+  screenItemPath,
   trashScreenItem,
   unpublishScreenItem,
 } from "./apps.api";
@@ -32,7 +35,7 @@ type Place = { plugin: string; name: string; id: string };
  */
 @Component({
   selector: "pw-screen-edit",
-  imports: [RouterLink, DataForm, PreviewLinks],
+  imports: [RouterLink, DataForm, PreviewLinks, OlderVersions],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { "(window:beforeunload)": "unsaved() && $event.preventDefault()" },
   template: `
@@ -40,7 +43,7 @@ type Place = { plugin: string; name: string; id: string };
     <h1>{{ item() ? "Edit" : "Add new" }}</h1>
     @if (screen(); as screen) {
       @if (item(); as item) { <p class="muted">{{ status[item.status] }}</p> }
-      <form class="stack" (submit)="$event.preventDefault(); save()">
+      <form class="stack" (submit)="$event.preventDefault(); save()" [attr.inert]="restoring() ? '' : null">
         <label class="field">Language
           <select name="locale" [value]="form().locale" (change)="edit({ locale: value($event) })">
             @for (l of locales(); track l) { <option [value]="l">{{ language(l) }}</option> }
@@ -63,6 +66,7 @@ type Place = { plugin: string; name: string; id: string };
         </div>
       </form>
       @if (item(); as item) {
+        <pw-older-versions [path]="path(item)" [updatedAt]="item.updatedAt" [about]="aboutVersions" [unsaved]="unsaved()" [busy]="busy()" (chosen)="bringBack(item, $event)" />
         @if (item.status === "draft" && shareLocales(item).length) {
           <pw-preview-links [target]="{ kind: 'item', id: item.id }" [locales]="shareLocales(item)" />
         }
@@ -95,6 +99,11 @@ export class ScreenEdit implements HoldsWork {
   /** Something was changed since the last save. */
   readonly unsaved = signal(false);
   protected readonly busy = signal(false);
+  /** An older version is on its way: words typed now would be lost, so the form waits. */
+  protected readonly restoring = signal(false);
+  protected readonly aboutVersions =
+    "Each is the draft as it was before a change. Bringing one back replaces the draft. Visitors see it only after you make it live.";
+  protected readonly path = (item: Item) => screenItemPath(this.plugin(), this.name(), item.id);
   protected readonly notice = signal("");
   protected readonly error = signal("");
   protected readonly language = (locale: string) => localeName(locale);
@@ -148,6 +157,17 @@ export class ScreenEdit implements HoldsWork {
     );
   }
 
+  protected async bringBack(item: Item, version: PostRevision): Promise<void> {
+    this.restoring.set(true);
+    await this.run(async (at) => {
+      const draft = await restoreItemVersion(this.api, at.plugin, at.name, item, version.id);
+      if (at !== this.place()) return;
+      this.show(draft);
+      this.notice.set("The older version is back, as a draft.");
+    }, "Could not bring back the version.");
+    this.restoring.set(false);
+  }
+
   protected async trash(item: Item): Promise<void> {
     if (this.unsaved() && !confirm("Your last changes are not saved. Move it to the trash without them?"))
       return;
@@ -157,6 +177,17 @@ export class ScreenEdit implements HoldsWork {
       this.unsaved.set(false);
       await this.router.navigateByUrl(this.urlOf(at, "trash"));
     }, "Could not move it to the trash.");
+  }
+
+  /** Fills the form with an item as the server has it, or empties it for a new one. */
+  private show(item: Item | null): void {
+    this.item.set(item);
+    this.form.set({
+      locale: item?.locale ?? this.locales()[0] ?? "",
+      slug: item?.slug ?? "",
+      values: item?.data ?? {},
+    });
+    this.unsaved.set(false);
   }
 
   private urlOf(at: Place, last: string) {
@@ -179,13 +210,8 @@ export class ScreenEdit implements HoldsWork {
       const screen = findScreen(links, at.plugin, at.name);
       this.locales.set(list.locales);
       this.page.set(list.page);
-      this.item.set(item);
-      this.form.set({
-        locale: item?.locale ?? list.locales[0] ?? "",
-        slug: item?.slug ?? "",
-        values: item?.data ?? {},
-      });
       this.screen.set(screen);
+      this.show(item);
       if (!screen) this.error.set("This app screen is not available. Is the app on?");
     } catch (err) {
       if (at === this.place()) this.error.set(errorMessage(err, "Could not load this item."));

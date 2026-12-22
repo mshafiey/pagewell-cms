@@ -42,3 +42,9 @@ export function mayChange(post: Pick<Post, "status" | "authorId"> | null, person
   if (!post || mayPublish(person?.role)) return true;
   return post.authorId === person?.userId && (post.status === "draft" || post.status === "in_review");
 }
+
+/** What visitors notice when an older version of a post in this state comes back. */
+export const VERSION_WARNING: Partial<Record<Post["status"], string>> = {
+  published: "Visitors see it at once.",
+  scheduled: "It goes live at the set time.",
+};

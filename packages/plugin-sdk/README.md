@@ -411,7 +411,7 @@ keeps own rows for an item, listen to `item:afterChange` and check `getItem`; th
 Each save that changes an item keeps the draft before it, the last 20 (ADR 0079). `listItemRevisions(deps, actor, type, id)`
 lists them; `restoreItemRevision(deps, actor, type, id, revisionId, baseRevision?)` makes one the draft again. It needs
 the type's `edit` permission and a person, never the AI, and it leaves the live copy as it is. The schema screens
-have routes for both. A version your schema refuses today cannot come back, so let new fields be optional.
+do both ("Older versions" under an item). A version your schema refuses today cannot come back, so let new fields be optional.
 
 Your `serverFields` never come back with a version: the values of now stay, and `serverFieldsOnSave` runs as for any
 save. So a sign-off that ends with new words ends here too.

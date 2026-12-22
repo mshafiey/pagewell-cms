@@ -15,6 +15,9 @@ export type ScreenLink = { plugin: string; screen: PluginScreen };
 export type ScreenList = { items: Item[]; locales: Locale[]; page: { mainLocale: Locale | null } | null };
 
 const enc = encodeURIComponent;
+/** The address of one item in the admin API. */
+export const screenItemPath = (plugin: string, screen: string, id: string) =>
+  `${base(plugin, screen)}/${enc(id)}`;
 const base = (plugin: string, screen: string) => `plugins/${enc(plugin)}/screens/${enc(screen)}/items`;
 
 /** The apps of this site, with the screens and settings form of each app that is on. */
@@ -58,6 +61,12 @@ export const publishScreenItem = (api: Api, plugin: string, screen: string, item
 
 export const unpublishScreenItem = (api: Api, plugin: string, screen: string, item: Item) =>
   api.post<Item>(`${base(plugin, screen)}/${enc(item.id)}/unpublish`);
+
+/** Makes an older version the draft, over the version this person sees; the live copy stays. */
+export const restoreItemVersion = (api: Api, plugin: string, screen: string, item: Item, version: string) =>
+  api.post<Item>(`${screenItemPath(plugin, screen, item.id)}/revisions/${enc(version)}/restore`, {
+    baseRevision: item.updatedAt,
+  });
 
 /** The items in the trash of a screen, the last trashed first. */
 export const listScreenTrash = (api: Api, plugin: string, screen: string) =>
