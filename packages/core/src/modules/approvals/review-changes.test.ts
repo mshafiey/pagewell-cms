@@ -93,6 +93,36 @@ describe("review change summary", () => {
     expect(postOtherChanges(meta(B(1), []), meta(B(1), []))).toEqual([]);
   });
 
+  it("a chart shows each number beside its label, and a changed number before and after", () => {
+    const chart = (series: string, ...points: [string, number[]][]) => ({
+      id: B(1),
+      type: "chart",
+      data: { kind: "bar", series, points: points.map(([label, values]) => ({ label, values })) },
+    });
+    const visits = (may: number) => page("fa", "آمار", [chart("", ["اردیبهشت", [may]], ["خرداد", [7.5]])]);
+    expect(pageChanges(null, visits(12))[0]?.changes[1]?.after).toEqual([
+      "bar",
+      "اردیبهشت: 12",
+      "خرداد: 7.5",
+    ]);
+    expect(pageChanges(visits(12), visits(13))[0]?.changes).toEqual([
+      {
+        label: "Section: chart",
+        kind: "changed",
+        before: ["bar", "اردیبهشت: 12", "خرداد: 7.5"],
+        after: ["bar", "اردیبهشت: 13", "خرداد: 7.5"],
+      },
+    ]);
+    const sales = page("en", "Sales", [chart("Online\nShop", ["May", [12, 5]], ["June", [9, 0]])]);
+    expect(pageChanges(null, sales)[0]?.changes[1]?.after).toEqual([
+      "bar",
+      "Online",
+      "Shop",
+      "May: Online 12, Shop 5",
+      "June: Online 9, Shop 0",
+    ]);
+  });
+
   it("ids inside a block are not shown as text; a new page lists its sections", () => {
     const withPhoto = {
       id: B(1),

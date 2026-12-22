@@ -1,5 +1,5 @@
 import { docToMarkdown } from "@pagewell/render";
-import type { Page, Post, ReviewChange } from "@pagewell/schemas";
+import { type Block, BlockSchema, type Page, type Post, type ReviewChange } from "@pagewell/schemas";
 
 // What a waiting post or page changes against the version that was live (or "new"). Plain text lines only:
 // the reviewer reads them, nothing is rendered as HTML.
@@ -29,6 +29,25 @@ function blockLines(value: unknown): Lines {
 
 type PostText = Post["translations"][number];
 type PageText = Page["translations"][number];
+type PageBlock = PageText["blocks"][number];
+type ChartData = Extract<Block, { type: "chart" }>["data"];
+
+/** One line per point, like "May: 12", or "May: Online 12, Shop 5" with two or more series. */
+function pointLines({ points, series }: ChartData): Lines {
+  const names = lines(series);
+  return points.map(({ label, values }) => {
+    const named = values.map((v, i) => (values.length > 1 && names[i] ? `${names[i]} ${v}` : `${v}`));
+    return `${label}: ${named.join(", ")}`;
+  });
+}
+
+/** What a section says: its texts, and a chart's numbers beside their labels. */
+function sectionLines(block: PageBlock | undefined): Lines {
+  if (!block) return [];
+  const chart = block.type === "chart" ? BlockSchema.safeParse(block).data : undefined;
+  const data = chart?.type === "chart" ? { ...chart.data, points: pointLines(chart.data) } : block.data;
+  return [...blockLines(data), ...(block.hidden ? ["hidden"] : [])];
+}
 
 /** The address and what Google shows: an approve must never change them unseen. */
 function findParts(before: PostText | PageText | undefined, after: PostText | PageText | undefined) {
@@ -51,9 +70,12 @@ function postParts(before: PostText | undefined, after: PostText | undefined): R
 
 export const NO_TEXT_CHANGE = "A photo, the layout or another setting changed.";
 
-/** A block without its texts and `hidden`, which the lines show already. */
-const settings = (block: PageText["blocks"][number]) =>
-  JSON.stringify({ ...block, hidden: 0 }, (key, v) => (typeof v === "string" && !ID_KEY.test(key) ? "" : v));
+/** A block without its texts, `hidden` and a chart's points, which the lines show already. */
+const settings = (block: PageBlock) =>
+  JSON.stringify(
+    { ...block, hidden: 0, ...(block.type === "chart" && { data: { ...block.data, points: 0 } }) },
+    (key, v) => (typeof v === "string" && !ID_KEY.test(key) ? "" : v),
+  );
 
 function pageParts(before: PageText | undefined, after: PageText | undefined): ReviewChange[] {
   const old = new Map((before?.blocks ?? []).map((b) => [b.id, b]));
@@ -68,11 +90,10 @@ function pageParts(before: PageText | undefined, after: PageText | undefined): R
       const was = old.get(id);
       const is = now.get(id);
       const label = `Section: ${(is ?? was)?.type}`;
-      const text = (x: typeof was) => (x ? [...blockLines(x.data), ...(x.hidden ? ["hidden"] : [])] : []);
       // A block without any text (a divider) still counts as added or removed.
-      if (!was) return [{ label, kind: "new" as const, before: [], after: text(is) }];
-      if (!is) return [{ label, kind: "removed" as const, before: text(was), after: [] }];
-      const changed = part(label, text(was), text(is));
+      if (!was) return [{ label, kind: "new" as const, before: [], after: sectionLines(is) }];
+      if (!is) return [{ label, kind: "removed" as const, before: sectionLines(was), after: [] }];
+      const changed = part(label, sectionLines(was), sectionLines(is));
       if (settings(was) !== settings(is))
         changed.push({ label, kind: "changed", before: [], after: [NO_TEXT_CHANGE] });
       return changed;
