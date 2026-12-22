@@ -9,6 +9,7 @@ import {
 } from "@angular/core";
 import type { GuestAnswer, PreviewLink } from "@pagewell/schemas";
 import { Api, errorMessage } from "../core/api";
+import { dateAndTime } from "../core/dates";
 import { localeName } from "../core/locale-name";
 import {
   createPreviewLink,
@@ -127,7 +128,7 @@ export class PreviewLinks implements OnInit {
   protected readonly error = signal("");
 
   protected readonly name = (locale: string) => localeName(locale);
-  protected readonly when = (iso: string) => new Date(iso).toLocaleString(document.documentElement.lang);
+  protected readonly when = dateAndTime;
 
   ngOnInit(): void {
     void this.run(() => this.reload(), "Could not load the preview links.");

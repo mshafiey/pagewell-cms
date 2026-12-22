@@ -10,6 +10,7 @@ import {
 } from "@angular/core";
 import type { PostRevision } from "@pagewell/schemas";
 import { Api, errorMessage } from "../core/api";
+import { dateAndTime } from "../core/dates";
 
 /** The older versions the server kept of a post or an app's item: one can be brought back, and that can be undone the same way. */
 @Component({
@@ -69,7 +70,7 @@ export class OlderVersions {
   protected readonly opened = signal(false);
   protected readonly versions = signal<PostRevision[] | null>(null);
   protected readonly error = signal("");
-  protected readonly when = (iso: string) => new Date(iso).toLocaleString(document.documentElement.lang);
+  protected readonly when = dateAndTime;
 
   constructor() {
     // Every save keeps one more version: an open list follows the entry.

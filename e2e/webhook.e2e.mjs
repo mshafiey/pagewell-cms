@@ -26,6 +26,7 @@ async function takeSecret() {
 test("the owner sets the webhook, sees each secret once, makes a new one and removes the webhook", async () => {
   const { page } = env;
   await page.goto(`${env.origin}/admin/`);
+  await page.getByRole("link", { name: "Settings", exact: true }).click();
   await page.getByRole("link", { name: "Webhook" }).click();
 
   await page.getByLabel("Address").fill("https://10.0.0.8/hook");
@@ -73,11 +74,14 @@ test("a webhook removed in another tab is not shown any more after a failed rota
   await button("Set webhook").waitFor();
 });
 
-test("an editor has no webhook link in the menu", async () => {
+test("an editor has no Settings in the menu, and the address of the webhook leads them away", async () => {
   const { page } = env;
   const me = await env.api("GET", "auth/me");
   await page.route("**/api/admin/auth/me", (route) => route.fulfill({ json: { ...me, role: "editor" } }));
   await page.goto(`${env.origin}/admin/`);
   await page.getByRole("link", { name: "Approvals" }).waitFor();
+  assert.equal(await page.getByRole("link", { name: "Settings", exact: true }).count(), 0);
+  await page.goto(`${env.origin}/admin/webhook`);
+  await page.getByText("An owner or admin changes the settings.").waitFor();
   assert.equal(await page.getByRole("link", { name: "Webhook" }).count(), 0);
 });

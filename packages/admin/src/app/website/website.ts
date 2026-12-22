@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, type OnInit, signal } from "@angular/core";
 import type { Locale, Page } from "@pagewell/schemas";
 import { Api, errorMessage } from "../core/api";
+import { dateAndTime } from "../core/dates";
 import { localeName } from "../core/locale-name";
 import { readLocales } from "../core/site-locales";
 import type { HoldsWork } from "../core/unsaved.guard";
@@ -114,7 +115,7 @@ export class Website implements OnInit, HoldsWork {
     pageChoices(this.pages(), this.draft()?.parts ?? [], this.locale() ?? ""),
   );
   protected readonly name = (locale: string) => localeName(locale);
-  protected readonly when = (iso: string) => new Date(iso).toLocaleString(document.documentElement.lang);
+  protected readonly when = dateAndTime;
 
   async ngOnInit(): Promise<void> {
     try {
