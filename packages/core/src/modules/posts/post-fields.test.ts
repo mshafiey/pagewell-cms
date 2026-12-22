@@ -6,7 +6,7 @@ import type { PluginContext } from "../../plugins/contract.js";
 import { tiny, withSetup } from "../../plugins/plugins.test-utils.js";
 import { createPluginRegistry } from "../../plugins/registry.js";
 import type { TestDeps } from "../../testing/index.js";
-import { aiAs, as, auditRows, contentTestDeps, OTHER } from "../content.test-utils.js";
+import { aiAs, as, auditRows, contentTestDeps, meanwhile, OTHER } from "../content.test-utils.js";
 import { updateSettings } from "../settings/settings.service.js";
 import {
   describedPluginFieldsOf,
@@ -52,16 +52,6 @@ const newPost = (t: TestDeps, role: "author" | "editor" = "editor", userId?: str
       { locale: "en", title: "Storm", slug: `storm-${Math.random().toString(36).slice(2, 7)}`, body: doc },
     ],
   });
-
-/** Runs `change` once, just before the next batch: another request writing between read and write. */
-function meanwhile(t: TestDeps, change: () => Promise<unknown>) {
-  const batch = t.deps.db.batch.bind(t.deps.db);
-  t.deps.db.batch = (async (statements: Parameters<typeof batch>[0]) => {
-    t.deps.db.batch = batch;
-    await change();
-    return batch(statements);
-  }) as unknown as typeof batch;
-}
 
 describe("plugin fields on posts", () => {
   it("saves a person's fields after the plugin's schema checks them, and reads them back", async () => {

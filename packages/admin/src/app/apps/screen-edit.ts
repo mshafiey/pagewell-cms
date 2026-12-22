@@ -8,10 +8,11 @@ import {
   findScreen,
   listScreenItems,
   listScreens,
+  publishScreenItem,
   readScreenItem,
   type ScreenList,
   saveScreenItem,
-  setScreenItemLive,
+  unpublishScreenItem,
 } from "./apps.api";
 import { ScreenFields } from "./screen-fields";
 import { type FormValues, formValues, ITEM_STATUS, itemData, itemShareLocales } from "./screen-form";
@@ -96,9 +97,9 @@ export class ScreenEdit implements OnInit {
 
   protected async save(): Promise<void> {
     const fields = this.screen()?.fields ?? [];
-    const id = this.item()?.id;
+    const before = this.item();
     const draft = {
-      ...(id && { id }),
+      ...(before && { id: before.id, baseRevision: before.updatedAt }),
       locale: this.locale() as Locale,
       slug: this.slug().trim(),
       data: itemData(fields, this.values()),
@@ -106,18 +107,19 @@ export class ScreenEdit implements OnInit {
     await this.run(async () => {
       const saved = await saveScreenItem(this.api, this.plugin(), this.name(), draft);
       this.item.set(saved);
-      if (!id)
+      if (!before)
         await this.router.navigate(["/apps", this.plugin(), this.name(), saved.id], { replaceUrl: true });
       this.notice.set("Saved as a draft. Visitors see it after you make it live.");
     }, "Could not save.");
   }
 
   protected async live(on: boolean): Promise<void> {
-    const id = this.item()?.id;
-    if (!id) return;
+    const item = this.item();
+    if (!item) return;
+    const change = on ? publishScreenItem : unpublishScreenItem;
     await this.run(
       async () => {
-        this.item.set(await setScreenItemLive(this.api, this.plugin(), this.name(), id, on));
+        this.item.set(await change(this.api, this.plugin(), this.name(), item));
         this.notice.set(on ? "It is live." : "It is off the site. The draft stays.");
       },
       on ? "Could not make it live." : "Could not take it off the site.",

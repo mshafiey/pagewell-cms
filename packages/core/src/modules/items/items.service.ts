@@ -1,7 +1,7 @@
 import { type Item, ItemDraftInputSchema, type Locale } from "@pagewell/schemas";
-import { and, desc, eq, ne } from "drizzle-orm";
+import { and, desc, eq, ne, sql } from "drizzle-orm";
 import type { Actor } from "../../actor.js";
-import { runBatch } from "../../db/db.js";
+import { type BatchStatement, batchGuardWith, runGuarded } from "../../db/db.js";
 import { items } from "../../db/schema/index.js";
 import type { SecretFreeDeps } from "../../deps.js";
 import { AppError } from "../../errors.js";
@@ -12,6 +12,7 @@ import { recordAudit } from "../audit/audit.service.js";
 import { assertMayAddContent } from "../content-guard.js";
 import { assertMediaExist, mediaRefs, newRefs } from "../media/media.refs.js";
 import { deleteLinksOf } from "../preview-links/preview-links.repo.js";
+import { assertBaseRevision, assertSeenRevision } from "../revision-check.js";
 import { emitLive, emitSiteChanged } from "../site-changed.js";
 import { indexItem } from "./items.search.js";
 
@@ -30,7 +31,8 @@ type Data = Record<string, unknown>;
 
 const same = (a: Data, b: Data) => JSON.stringify(a) === JSON.stringify(b);
 
-function toItem(row: Row): Item {
+/** Writes answer with the row they wrote, not a new read: its `updatedAt` names the caller's own version. */
+function toItem(row: Omit<Row, "createdBy" | "createdAt" | "updatedBy">): Item {
   const status = row.published === null ? "draft" : same(row.draft, row.published) ? "published" : "changed";
   const { id, type, slug, publishedAt, updatedAt } = row;
   return { id, type, locale: row.locale as Locale, slug, data: row.draft, status, publishedAt, updatedAt };
@@ -66,6 +68,22 @@ async function changed(deps: SecretFreeDeps, actor: Actor, type: ContentType, id
   await deps.hooks.emit("item:afterChange", { type: type.id, id, by: actor.userId });
 }
 
+/** Changes the version of the item the service read (`seen`) only, else a conflict and nothing is written. */
+async function updateSeen(
+  deps: SecretFreeDeps,
+  seen: Row,
+  set: Partial<Row>,
+  also: readonly BatchStatement[] = [],
+) {
+  const version = and(eq(items.id, seen.id), eq(items.updatedAt, seen.updatedAt));
+  const ok = await runGuarded(deps.db, [
+    batchGuardWith(deps.db, sql`EXISTS (SELECT 1 FROM ${items} WHERE ${version})`),
+    deps.db.update(items).set(set).where(eq(items.id, seen.id)),
+    ...also,
+  ]);
+  if (!ok) throw new AppError("conflict", "This item was changed meanwhile, reload and retry");
+}
+
 /** Slug and locale are the live address, not part of the draft: they stay while the item is live. */
 function keepLiveAddress(row: Row, locale: string, slug: string) {
   if (row.published !== null && (row.locale !== locale || row.slug !== slug)) {
@@ -75,7 +93,8 @@ function keepLiveAddress(row: Row, locale: string, slug: string) {
 
 /**
  * Creates an item (no `id`) or saves a new draft of one. Drafts only: the live copy never changes
- * here, so the AI may call it when the type's `edit` permission allows (ADR 0007).
+ * here, so the AI may call it when the type's `edit` permission allows (ADR 0007). `baseRevision` = the
+ * `updatedAt` the caller read: changed since → conflict, nothing saved (ADR 0072).
  */
 export async function saveItemDraft<T>(
   deps: SecretFreeDeps,
@@ -84,28 +103,25 @@ export async function saveItemDraft<T>(
   input: unknown,
 ) {
   requirePermission(actor, type.edit);
-  const { id, locale, slug, data } = parseOrThrow(ItemDraftInputSchema, input, "Invalid item");
+  const { id, locale, slug, data, baseRevision } = parseOrThrow(ItemDraftInputSchema, input, "Invalid item");
   const draft = parseOrThrow(type.fields, data, `Invalid ${type.label} item`) as Data;
   const now = deps.clock.now();
   const by = actor.userId;
   const itemId = id ?? deps.ids.newId();
   const before = id ? await findRow(deps, type, id) : undefined;
-  if (before) keepLiveAddress(before, locale, slug);
-  else await assertMayAddContent(deps);
+  if (before) {
+    assertBaseRevision("item", before.updatedAt, baseRevision);
+    keepLiveAddress(before, locale, slug);
+  } else await assertMayAddContent(deps);
   const photos = newRefs(mediaRefs(draft, "data"), mediaRefs(before?.draft, "data"));
   await assertMediaExist(deps.db, actor, photos);
   await assertSlugFree(deps, type, locale, slug, itemId);
-  if (id) {
-    const set = { locale, slug, draft, updatedBy: by, updatedAt: now };
-    await deps.db.update(items).set(set).where(eq(items.id, id));
-  } else {
-    const row = { id: itemId, type: type.id, locale, slug, draft, published: null, publishedAt: null };
-    await deps.db
-      .insert(items)
-      .values({ ...row, createdBy: by, createdAt: now, updatedBy: by, updatedAt: now });
-  }
+  const set = { locale, slug, draft, updatedBy: by, updatedAt: now };
+  const made = { id: itemId, type: type.id, published: null, publishedAt: null };
+  if (before) await updateSeen(deps, before, set);
+  else await deps.db.insert(items).values({ ...made, ...set, createdBy: by, createdAt: now });
   await changed(deps, actor, type, itemId, id ? "save_draft" : "create");
-  return toItem(await findRow(deps, type, itemId));
+  return toItem({ ...(before ?? made), ...set });
 }
 
 /** People only, with the type's `publish` permission: the AI never makes anything live. */
@@ -114,27 +130,30 @@ function requirePublisher(actor: Actor, type: ContentType) {
   if (actor.type === "ai") throw new AppError("forbidden", "AI clients cannot publish");
 }
 
-/** Copies the draft to the live copy. Its guest preview links end in the same batch, for good. */
+/**
+ * Copies the draft to the live copy. Its guest preview links end in the same batch, for good.
+ * `baseRevision` = the `updatedAt` of the draft the caller checked: changed since → conflict, nothing
+ * goes live (ADR 0072).
+ */
 export async function publishItem(
   deps: SecretFreeDeps,
   actor: Actor,
   type: ContentType,
   id: string,
+  baseRevision?: string,
 ): Promise<Item> {
   requirePublisher(actor, type);
   const row = await findRow(deps, type, id);
+  assertSeenRevision(row.updatedAt, baseRevision);
   const now = deps.clock.now();
   const set = { published: row.draft, publishedAt: now, updatedBy: actor.userId, updatedAt: now };
-  await runBatch(deps.db, [
-    deps.db.update(items).set(set).where(eq(items.id, id)),
-    deleteLinksOf(deps.db, "item", id),
-  ]);
+  await updateSeen(deps, row, set, [deleteLinksOf(deps.db, "item", id)]);
   await indexItem(deps.db, type, row, row.draft);
   await changed(deps, actor, type, id, "publish");
   await emitSiteChanged(deps, "content", actor);
   const change = row.published === null ? "published" : "updated";
   await emitLive(deps, { type: type.id, ids: [id], change, by: actor.userId });
-  return toItem(await findRow(deps, type, id));
+  return toItem({ ...row, ...set });
 }
 
 /** Takes the item off the live site; the draft stays. */
