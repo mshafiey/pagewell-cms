@@ -20,11 +20,10 @@ import {
   findUsable,
   notFound,
   type Row,
-  same,
   toItem,
   updateSeen,
 } from "./items.rows.js";
-import { assertMayGoLive, assertServerFields, draftToSave } from "./items.rules.js";
+import { assertMayGoLive, assertServerFields, draftToSave, sameJson } from "./items.rules.js";
 import { indexItem } from "./items.search.js";
 
 /** The most items one admin list returns. */
@@ -85,11 +84,12 @@ type Next = { locale: string; slug: string; draft: Data };
 
 /**
  * The statements that keep the draft a save replaces as an older version (ADR 0079). None when the save
- * changes nothing: a sync that saves the same data again must not push out the real versions.
+ * changes nothing, server-only fields included: a sync that saves the same data again must not push out
+ * the real versions.
  */
 function keepVersion(deps: SecretFreeDeps, actor: Actor, before: Row, next: Next, createdAt: string) {
   const { locale, slug, draft } = before;
-  if (locale === next.locale && slug === next.slug && same(draft, next.draft)) return [];
+  if (locale === next.locale && slug === next.slug && sameJson(draft, next.draft)) return [];
   const viaAi = actor.type === "ai";
   const version = { id: deps.ids.newId(), authorId: actor.userId, viaAi, createdAt };
   return revisionStatements(deps.db, "item", toItem(before), version);

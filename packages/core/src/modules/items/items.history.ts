@@ -4,10 +4,10 @@ import type { SecretFreeDeps } from "../../deps.js";
 import { AppError } from "../../errors.js";
 import { requirePermission } from "../../permissions/permissions.js";
 import type { ContentType } from "../../plugins/contract.js";
-import { parseOrThrow } from "../../plugins/parse.js";
 import { findRevisionSnapshot, listRevisionRows } from "../posts/revisions.repo.js";
 import { assertBaseRevision, readAgain } from "../revision-check.js";
 import { findUsable } from "./items.rows.js";
+import { draftToSave } from "./items.rules.js";
 import { getItem, writeDraft } from "./items.service.js";
 
 // Older versions of plugin items (ADR 0079): every save keeps the draft before it, the last 20, as for posts.
@@ -25,8 +25,9 @@ export async function listItemRevisions(
 
 /**
  * Makes an older version the draft again; the draft it replaces becomes a version too, and the live copy
- * stays. People with the type's `edit` permission only. The type's schema checks it as any save.
- * `baseRevision` as in `saveItemDraft`.
+ * stays. People with the type's `edit` permission only. The type's schema and rules hold as for any save:
+ * its `serverFields` are the ones stored now, never those of the version, and `serverFieldsOnSave` may drop
+ * them (ADR 0080). `baseRevision` as in `saveItemDraft`.
  */
 export async function restoreItemRevision(
   deps: SecretFreeDeps,
@@ -46,7 +47,7 @@ export async function restoreItemRevision(
   if (!old.success) throw new AppError("internal", "Stored version is not valid");
   const { locale, slug, data } = old.data;
   const message = "This version does not fit the app any more, so it cannot come back";
-  const draft = parseOrThrow(type.fields, data, message) as typeof data;
+  const draft = await draftToSave(type, data, row.draft, undefined, message);
   const audit = { action: "restore_revision", meta: { revisionId } };
   return writeDraft(deps, actor, type, row, { locale, slug, draft }, audit);
 }

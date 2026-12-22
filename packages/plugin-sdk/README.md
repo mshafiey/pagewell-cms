@@ -413,8 +413,8 @@ lists them; `restoreItemRevision(deps, actor, type, id, revisionId, baseRevision
 the type's `edit` permission and a person, never the AI, and it leaves the live copy as it is. The schema screens
 have routes for both. A version your schema refuses today cannot come back, so let new fields be optional.
 
-A version comes back with all its data, also a field only your code sets, like an approval: check such a field
-again before you publish.
+Your `serverFields` never come back with a version: the values of now stay, and `serverFieldsOnSave` runs as for any
+save. So a sign-off that ends with new words ends here too.
 
 ## Schema screens
 
