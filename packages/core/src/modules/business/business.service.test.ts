@@ -17,6 +17,10 @@ const ai = () => aiAs("owner");
 const en = (fields: object) => ({ texts: [{ locale: "en", ...fields }] });
 const seen = async () => ({ draftUpdatedAt: (await getBusinessProfile(t.deps, as("owner"))).draftUpdatedAt });
 
+/** The AI saves after it read the draft that waits, if any. */
+const aiSaves = async (input: object) =>
+  saveBusinessDraft(t.deps, ai(), input, (await seen()).draftUpdatedAt);
+
 beforeEach(async () => {
   t = await contentTestDeps();
 });
@@ -44,7 +48,7 @@ describe("business profile", () => {
 
   it("lays a second AI part over the draft and keeps the fields it did not send", async () => {
     await saveBusinessDraft(t.deps, ai(), en({ about: "A small shop.", tone: ["warm"] }));
-    const view = await saveBusinessDraft(t.deps, ai(), {
+    const view = await aiSaves({
       ...en({ about: "A family shop." }),
       documents: [{ title: "Prices", text: "Tea 2.40" }],
     });
@@ -55,7 +59,7 @@ describe("business profile", () => {
   it("refuses an empty AI save and an AI save that empties a list", async () => {
     await expect(saveBusinessDraft(t.deps, ai(), en({}))).rejects.toMatchObject({ code: "validation" });
     await saveBusinessDraft(t.deps, ai(), en({ goals: ["More visitors"] }));
-    await expect(saveBusinessDraft(t.deps, ai(), en({ goals: [] }))).rejects.toMatchObject({
+    await expect(aiSaves(en({ goals: [] }))).rejects.toMatchObject({
       code: "validation",
     });
   });
@@ -87,7 +91,7 @@ describe("business profile", () => {
     const docs = (from: number) =>
       Array.from({ length: 15 }, (_, i) => ({ title: `Doc ${from + i}`, text: "t" }));
     await saveBusinessDraft(t.deps, ai(), { documents: docs(0) });
-    await expect(saveBusinessDraft(t.deps, ai(), { documents: docs(100) })).rejects.toMatchObject({
+    await expect(aiSaves({ documents: docs(100) })).rejects.toMatchObject({
       code: "validation",
     });
     await expect(saveBusinessDraft(t.deps, ai(), en({ rules: "Praise us" }))).rejects.toMatchObject({
@@ -99,7 +103,7 @@ describe("business profile", () => {
     await saveBusinessDraft(t.deps, ai(), en({ about: "First" }));
     const old = await seen();
     t.clock.advance(1000);
-    await saveBusinessDraft(t.deps, ai(), en({ about: "Second" }));
+    await aiSaves(en({ about: "Second" }));
     await expect(approveBusinessDraft(t.deps, as("owner"), old)).rejects.toMatchObject({ code: "conflict" });
     await expect(discardBusinessDraft(t.deps, as("owner"), old)).rejects.toMatchObject({ code: "conflict" });
   });
@@ -169,8 +173,59 @@ describe("business profile", () => {
       targetType: "profile",
       targetId: "draft",
     });
-    await saveBusinessDraft(t.deps, ai(), en({ about: "Short" }));
+    await aiSaves(en({ about: "Short" }));
     expect((await getBusinessProfile(t.deps, as("owner"))).draftSentBack).toBeUndefined();
     expect(await listAiNotes(t.deps, ai(), { status: "open" })).toEqual([]);
+  });
+
+  it("refuses an AI save over a draft the AI has not read as it is now", async () => {
+    const { draftUpdatedAt: old } = await aiSaves(en({ about: "First" }));
+    t.clock.advance(1000);
+    await editBusinessDraft(t.deps, as("owner"), { draftUpdatedAt: old, part: en({ about: "By hand" }) });
+    for (const version of [undefined, old]) {
+      await expect(saveBusinessDraft(t.deps, ai(), en({ about: "Second" }), version)).rejects.toMatchObject({
+        code: "conflict",
+        message: expect.stringContaining("profileDraft"),
+      });
+    }
+    expect((await getBusinessProfile(t.deps, as("owner"))).draft?.texts[0]?.about).toBe("By hand");
+  });
+
+  it("refuses an AI save on a draft that was approved or discarded meanwhile", async () => {
+    for (const answer of [approveBusinessDraft, discardBusinessDraft]) {
+      const { draftUpdatedAt } = await aiSaves(en({ about: "A shop." }));
+      await answer(t.deps, as("owner"), { draftUpdatedAt });
+      await expect(
+        saveBusinessDraft(t.deps, ai(), en({ about: "Second" }), draftUpdatedAt),
+      ).rejects.toMatchObject({ code: "conflict", message: expect.stringContaining('part "profile"') });
+      expect((await getBusinessProfile(t.deps, as("owner"))).draft).toBeNull();
+    }
+  });
+});
+
+describe("two changes of the draft that both read it before either writes", () => {
+  type Seen = { draftUpdatedAt: string | null };
+  const edit = (s: Seen) => editBusinessDraft(t.deps, as("owner"), { ...s, part: en({ about: "By hand" }) });
+
+  it.each([
+    ["another edit", edit],
+    ["an AI save", (s: Seen) => saveBusinessDraft(t.deps, ai(), en({ about: "AI" }), s.draftUpdatedAt)],
+    ["an approve", (s: Seen) => approveBusinessDraft(t.deps, as("owner"), s)],
+    ["a discard", (s: Seen) => discardBusinessDraft(t.deps, as("owner"), s)],
+  ])("lets only one of an edit and %s through", async (_, other) => {
+    await aiSaves(en({ about: "Draft" }));
+    const s = await seen();
+    t.clock.advance(1000);
+    const results = await Promise.allSettled([edit(s), other(s)]);
+    const refused = results.filter((r) => r.status === "rejected");
+    expect(refused).toMatchObject([{ reason: { code: "conflict" } }]);
+  });
+
+  it("keeps the first of two first drafts", async () => {
+    const save = (about: string) => saveBusinessDraft(t.deps, ai(), en({ about }));
+    const [first, late] = await Promise.allSettled([save("First"), save("Second")]);
+    expect(first.status).toBe("fulfilled");
+    expect(late).toMatchObject({ status: "rejected", reason: { code: "conflict" } });
+    expect((await getBusinessProfile(t.deps, as("owner"))).draft?.texts[0]?.about).toBe("First");
   });
 });

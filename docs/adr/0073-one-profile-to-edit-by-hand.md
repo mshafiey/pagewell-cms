@@ -22,10 +22,15 @@ Option 2, on its own screen, `/admin/business/edit`.
 
 - Before each save the screen reads the profile again. When it is not the one the form was filled from, nothing
   is saved: the form shows the newer words with the parts this person changed on top, and names the parts that
-  both sides changed. The person checks and saves again. The server also refuses an edit of an older draft.
+  both sides changed. Documents are laid on top one by one, by title. The person checks and saves again.
+- A draft that arrives while the live profile is being saved is shown the same way: the live words are saved, and
+  the form holds the draft with those words on top.
 - A saved draft still waits for Approve; saving the live profile is used by the AI at once.
 - `save_business_draft` takes `draftUpdatedAt`. While a draft waits, a call without the current one is refused
-  and the AI reads the draft first, as `change_website` does with `seen`.
+  and the AI reads the draft first, as `change_website` does with `seen`. A version of a draft that no longer
+  waits is refused too: the AI reads the live profile first.
+- The check is in the service (ADR 0007). Every write of the draft (save, edit, approve, discard) names the version
+  it read, in the same statement: when another write came first, nothing is written.
 - The inputs are drawn from a list of fields (`DataForm`), checked against the schemas by a test.
 
 ## Consequences

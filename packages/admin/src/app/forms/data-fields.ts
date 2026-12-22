@@ -43,13 +43,13 @@ export const changedKeys = (before: Data, after: Data): string[] =>
 
 /**
  * Newer data with the parts this person changed on top, so no typed word is lost. `both`: the parts the
- * newer data changed as well; the result holds this person's.
+ * newer data changed in another way; the result holds this person's.
  */
 export function onTopOf(newer: Data, before: Data, mine: Data): { data: Data; both: string[] } {
   const keys = changedKeys(before, mine);
   const theirs = changedKeys(before, newer);
   const data = { ...newer, ...Object.fromEntries(keys.map((key) => [key, mine[key]])) };
-  return { data, both: keys.filter((key) => theirs.includes(key)) };
+  return { data, both: keys.filter((key) => theirs.includes(key) && !same(newer[key], mine[key])) };
 }
 
 /** Where a server problem is, in the words of the form: `offers.1.name` is "Offer 2, Name". */

@@ -1,5 +1,5 @@
 import { type BusinessProfile, EMPTY_BUSINESS_PROFILE } from "@pagewell/schemas";
-import { eq, sql } from "drizzle-orm";
+import { eq, type SQL, sql } from "drizzle-orm";
 import type { Db } from "../../db/db.js";
 import { businessProfile } from "../../db/schema/index.js";
 
@@ -23,11 +23,17 @@ export async function findProfileRow(db: Db) {
   return row ?? null;
 }
 
-async function upsert(db: Db, set: Partial<typeof businessProfile.$inferInsert>) {
-  await db
+const upsert = (db: Db, set: Partial<typeof businessProfile.$inferInsert>, setWhere?: SQL) =>
+  db
     .insert(businessProfile)
     .values({ id: ROW, live: EMPTY_BUSINESS_PROFILE, ...set })
-    .onConflictDoUpdate({ target: businessProfile.id, set });
+    .onConflictDoUpdate({ target: businessProfile.id, set, setWhere })
+    .returning({ id: businessProfile.id });
+
+/** Writes only while the draft is still the one the service read (`seen`, null = none). False: nothing written. */
+async function upsertSeen(db: Db, seen: string | null, set: Partial<typeof businessProfile.$inferInsert>) {
+  const written = await upsert(db, set, sql`${businessProfile.draftUpdatedAt} IS ${seen}`);
+  return written.length > 0;
 }
 
 const NO_DRAFT = { draft: null, draftUpdatedAt: null, draftUpdatedBy: null };
@@ -36,10 +42,10 @@ export const writeLive = (db: Db, live: BusinessProfile, at: string, by: string)
   upsert(db, { live, liveUpdatedAt: at, liveUpdatedBy: by });
 
 /** Approve: the draft becomes live and is cleared, in one statement. */
-export const writeApproved = (db: Db, live: BusinessProfile, at: string, by: string) =>
-  upsert(db, { live, liveUpdatedAt: at, liveUpdatedBy: by, ...NO_DRAFT });
+export const writeApproved = (db: Db, seen: string, live: BusinessProfile, at: string, by: string) =>
+  upsertSeen(db, seen, { live, liveUpdatedAt: at, liveUpdatedBy: by, ...NO_DRAFT });
 
-export const writeDraft = (db: Db, draft: BusinessProfile, at: string, by: string) =>
-  upsert(db, { draft, draftUpdatedAt: at, draftUpdatedBy: by });
+export const writeDraft = (db: Db, seen: string | null, draft: BusinessProfile, at: string, by: string) =>
+  upsertSeen(db, seen, { draft, draftUpdatedAt: at, draftUpdatedBy: by });
 
-export const clearDraft = (db: Db) => upsert(db, NO_DRAFT);
+export const clearDraft = (db: Db, seen: string) => upsertSeen(db, seen, NO_DRAFT);

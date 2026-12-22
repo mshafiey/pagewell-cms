@@ -17,12 +17,13 @@ const draftCard = () => env.page.getByRole("region", { name: "Draft from your AI
 const liveCard = () => env.page.getByRole("region", { name: "Live profile" });
 const readProfile = () => env.api("GET", "business");
 
-/** The owner's AI saves a draft, as `save_business_draft` does. */
-const aiDrafts = (texts) =>
+/** The owner's AI reads the draft that waits, then saves one, as `save_business_draft` does. */
+const aiDrafts = async (texts, documents = []) =>
   saveBusinessDraft(
     createDeps(env.site.platform, "e2e"),
     { type: "ai", userId: owner.userId, role: "owner", clientId: "e2e" },
-    { texts },
+    { texts, documents },
+    (await readProfile()).draftUpdatedAt,
   );
 
 test("the owner opens the AI's draft from Approvals, sends it back, then approves the new one", async () => {
@@ -139,6 +140,45 @@ test("a draft the AI saves while the owner writes is kept, with the owner's word
   assert.equal(draft.texts[0].about, "Words by hand.");
   assert.deepEqual(draft.texts[0].goals, ["Teach"]);
   assert.equal(live.texts[0].about, "A studio by the sea.");
+});
+
+test("a document the AI adds while the owner changes another one stays in the draft", async () => {
+  const { page } = env;
+  await aiDrafts([], [{ title: "Prices", text: "Cup 5" }]);
+  await openEdit();
+  await language("Documents").locator("summary").click();
+  await language("Documents").getByLabel("Text", { exact: true }).fill("Cup 6");
+  await aiDrafts([], [{ title: "Hours", text: "Mon 9" }]);
+  await button("Save the draft").click();
+  await page.getByRole("alert").getByText("Not saved yet").waitFor();
+  await button("Save the draft").click();
+  await page.getByRole("status").getByText("The draft is saved.").waitFor();
+  assert.deepEqual((await readProfile()).draft.documents, [
+    { title: "Prices", text: "Cup 6" },
+    { title: "Hours", text: "Mon 9" },
+  ]);
+});
+
+test("a draft the AI saves during a save of the live profile is shown with the owner's words on top", async () => {
+  const { page } = env;
+  await discard();
+  await openEdit();
+  await language("English").getByLabel("About the business").fill("Live words.");
+  await page.route("**/api/admin/business", async (route) => {
+    if (route.request().method() === "PUT") await aiDrafts([{ locale: "en", goals: ["Teach more"] }]);
+    await route.continue();
+  });
+  await button("Save").click();
+  await page.getByRole("alert").getByText("Saved, and your AI saved a draft at the same moment.").waitFor();
+  await page.unroute("**/api/admin/business");
+  assert.equal(await language("English").getByLabel("About the business").inputValue(), "Live words.");
+  assert.equal(await language("English").getByLabel("Goals").inputValue(), "Teach more");
+  const { live, draft } = await readProfile();
+  assert.equal(live.texts[0].about, "Live words.");
+  assert.notEqual(draft.texts[0].about, "Live words.");
+  await button("Save the draft").click();
+  await page.getByRole("status").getByText("The draft is saved.").waitFor();
+  assert.equal((await readProfile()).draft.texts[0].about, "Live words.");
 });
 
 test("leaving with unsaved words asks first, and words typed during a save stay", async () => {

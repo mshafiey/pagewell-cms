@@ -105,6 +105,48 @@ describe("a profile that changed meanwhile", () => {
     expect(form.en).toEqual({ about: "By hand.", goals: ["Teach"], tone: ["warm"] });
     expect(both).toEqual([{ group: "en", key: "about" }]);
   });
+
+  it("does not name a part that both sides changed to the same words", () => {
+    const newer = profileForm({ ...profile, texts: [{ locale: "en", about: "By hand." }] }, ["en"]);
+    expect(profileOnTopOf(newer, before, withEn({ about: "By hand." })).both).toEqual([]);
+  });
+
+  const merged = (newer: object[], mine: object[], old: object[] = profile.documents) => {
+    const docs = (documents: object[]) => ({ ...before, documents: { documents } });
+    const { form, both } = profileOnTopOf(docs(newer), docs(old), docs(mine));
+    return { form, documents: form.documents?.documents, both };
+  };
+  const prices = { title: "Prices", text: "Cup 5" };
+  const myPrices = { title: "Prices", text: "Cup 6" };
+  const hours = { title: "Hours", text: "Mon 9" };
+
+  it("keeps a document that was added while this person changed another", () => {
+    const { form, documents, both } = merged([prices, hours], [myPrices]);
+    expect(documents).toEqual([myPrices, hours]);
+    expect(both).toEqual([]);
+    const newer = { ...before, documents: { documents: [prices, hours] } };
+    expect(goneDocuments(newer, form)).toEqual([]);
+    expect(draftBody(newer, form).documents).toEqual([myPrices]);
+  });
+
+  it("keeps the documents this person added, renamed or removed that way", () => {
+    expect(merged([prices, hours], [prices, { title: "Team" }]).documents).toEqual([
+      prices,
+      hours,
+      { title: "Team" },
+    ]);
+    const renamed = { ...prices, title: "Price list" };
+    expect(merged([prices, hours], [renamed]).documents).toEqual([hours, renamed]);
+    expect(merged([prices, hours], [])).toMatchObject({ documents: [hours], both: [] });
+  });
+
+  it("names the documents only when both sides changed the same one", () => {
+    const both = [{ group: "documents", key: "documents" }];
+    expect(merged([{ ...prices, text: "Cup 7" }], [myPrices])).toMatchObject({ documents: [myPrices], both });
+    expect(merged([{ ...prices, text: "Cup 7" }], [])).toMatchObject({ documents: [], both });
+    expect(merged([], [myPrices])).toMatchObject({ documents: [myPrices], both });
+    expect(merged([], [prices])).toMatchObject({ documents: [], both: [] });
+  });
 });
 
 describe("the place of a problem", () => {

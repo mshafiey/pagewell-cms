@@ -2,7 +2,6 @@ import {
   AppError,
   can,
   finishAiNote,
-  getBusinessProfile,
   isUnderConstruction,
   listAiNotes,
   listPendingReviews,
@@ -85,23 +84,14 @@ function draftContents(draft: BusinessProfile) {
   };
 }
 
-const DRAFT_NOT_READ =
-  'Not saved: a draft waits, and you have not read it as it is now (the owner may have changed it by hand). Read it (get_site_info part "profileDraft"), keep the owner\'s words, then send its `draftUpdatedAt` with only the parts to change.';
-
 const SaveDraftInputSchema = BusinessAiDraftSchema.extend({
   draftUpdatedAt: DateTimeSchema.optional().describe(
-    "Needed while a draft waits: its `draftUpdatedAt`, from get_site_info part profileDraft or your last save",
+    "Needed while a draft waits: its `draftUpdatedAt`, from get_site_info part profileDraft or your last save. Leave it out when no draft waits",
   ),
 });
 
-/** The owner can edit the waiting draft too (ADR 0073): words the AI has not read are never replaced. */
-async function saveDraft(
-  { draftUpdatedAt, ...part }: ReturnType<typeof SaveDraftInputSchema.parse>,
-  call: McpCall,
-) {
-  const now = await getBusinessProfile(call.deps, call.actor);
-  if (now.draft && now.draftUpdatedAt !== draftUpdatedAt) throw new AppError("conflict", DRAFT_NOT_READ);
-  const view = await saveBusinessDraft(call.deps, call.actor, part);
+async function saveDraft(part: unknown, seen: string | undefined, call: McpCall) {
+  const view = await saveBusinessDraft(call.deps, call.actor, part, seen);
   const shorter = view.shorter.map(
     (l) =>
       `${l.path}: ${l.from} → ${l.to} items. A list you send replaces the whole list; send all items again if you did not mean to remove ${l.from - l.to}.`,
@@ -152,7 +142,7 @@ export const SITE_TOOLS: McpTool[] = [
     description:
       "Save all or part of Business and voice as a DRAFT (after the business interview, or for an update). Send only the parts you have; a list you send replaces that whole list (while a draft waits, read it first with get_site_info part profileDraft and send its `draftUpdatedAt`: the owner may have changed it by hand), a document replaces the one with the same title (only the owner removes documents). The owner approves it in the admin panel: give them the link from the answer.",
     input: SaveDraftInputSchema,
-    handler: saveDraft,
+    handler: ({ draftUpdatedAt, ...part }, call) => saveDraft(part, draftUpdatedAt, call),
   }),
   tool({
     name: "list_ai_notes",

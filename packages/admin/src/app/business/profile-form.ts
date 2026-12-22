@@ -7,6 +7,7 @@ import {
   type DataField,
   onTopOf,
   pathLabel,
+  same,
 } from "../forms/data-fields";
 
 // The profile as a form (ADR 0073): one group of inputs per language, and one for the documents.
@@ -86,12 +87,39 @@ const changedParts = (before: ProfileForm, after: ProfileForm): Part[] =>
 
 export const hasChanges = (before: ProfileForm, after: ProfileForm) => changedParts(before, after).length > 0;
 
-/** `onTopOf` for every group: the newer profile with the parts this person changed on top. */
+const documentsIn = (data: Data = {}) => asList<Data>(data[DOCUMENTS]);
+const titleOf = (doc: Data) => String(doc.title ?? "").trim();
+const byTitle = (docs: Data[], title: string) => docs.find((doc) => titleOf(doc) === title);
+
+/**
+ * `onTopOf` for the documents, one by one (the title names one): the newer ones, without those this
+ * person removed, and with those they added or changed.
+ */
+function documentsOnTopOf(newer: Data[], before: Data[], mine: Data[]): { data: Data; both: string[] } {
+  const typed = mine.filter((doc) => !same(doc, byTitle(before, titleOf(doc))));
+  const gone = before.filter((doc) => !byTitle(mine, titleOf(doc)));
+  const inPlace = newer.flatMap((doc) => {
+    const title = titleOf(doc);
+    if (byTitle(gone, title)) return [];
+    return byTitle(typed, title) ? typed.filter((t) => titleOf(t) === title) : [doc];
+  });
+  const added = typed.filter((doc) => !byTitle(newer, titleOf(doc)));
+  const clash = [...typed, ...gone].map(titleOf).some((title) => {
+    const theirs = byTitle(newer, title);
+    return !same(theirs, byTitle(before, title)) && !same(theirs, byTitle(mine, title));
+  });
+  return { data: { [DOCUMENTS]: [...inPlace, ...added] }, both: clash ? [DOCUMENTS] : [] };
+}
+
+/** The newer profile with the parts, and the documents, this person changed on top. */
 export function profileOnTopOf(newer: ProfileForm, before: ProfileForm, mine: ProfileForm) {
   const form: ProfileForm = {};
   const both: Part[] = [];
   for (const group of groupsOf(newer, before, mine)) {
-    const merged = onTopOf(newer[group] ?? {}, before[group] ?? {}, mine[group] ?? {});
+    const merged =
+      group === DOCUMENTS
+        ? documentsOnTopOf(documentsIn(newer[group]), documentsIn(before[group]), documentsIn(mine[group]))
+        : onTopOf(newer[group] ?? {}, before[group] ?? {}, mine[group] ?? {});
     form[group] = merged.data;
     both.push(...merged.both.map((key) => ({ group, key })));
   }

@@ -28,6 +28,11 @@ import {
   TEXT_FIELDS,
 } from "./profile-form";
 
+const NOT_SAVED =
+  "Not saved yet: the profile changed while you were writing. The form now shows the newest words with yours on top.";
+const DRAFT_CAME =
+  "Saved, and your AI saved a draft at the same moment. The form now shows that draft with your words on top.";
+
 /**
  * A person changes Business and voice by hand: the AI's draft while one waits, else the live profile
  * (ADR 0073). When either changed since the form was filled, nothing is saved: the form shows the newer
@@ -158,7 +163,7 @@ export class BusinessEdit implements OnInit, HoldsWork {
     const body = draftSeen ? draftBody(this.before, sent) : liveBody(sent);
     try {
       const saved = await (draftSeen ? editDraft(this.api, draftSeen, body) : saveLive(this.api, body));
-      this.afterSave(sent, saved);
+      this.afterSave(sent, saved, !draftSeen);
     } catch (err) {
       if (err instanceof ApiError && err.status === 409) return this.takeNewer(await readBusiness(this.api));
       this.problems.set(this.linesOf(err, body));
@@ -166,7 +171,11 @@ export class BusinessEdit implements OnInit, HoldsWork {
     }
   }
 
-  private afterSave(sent: ProfileForm, saved: BusinessProfileView): void {
+  private afterSave(sent: ProfileForm, saved: BusinessProfileView, toLive: boolean): void {
+    if (toLive && saved.draft) {
+      this.takeNewer(saved, DRAFT_CAME);
+      return;
+    }
     this.fill(saved);
     // Words typed while the save ran stay on the screen and still wait to be saved.
     this.form.update((form) =>
@@ -179,14 +188,15 @@ export class BusinessEdit implements OnInit, HoldsWork {
   }
 
   /** The profile changed since the form was filled: its newer words, with this person's on top. */
-  private takeNewer(now: BusinessProfileView): void {
+  private takeNewer(now: BusinessProfileView, what = NOT_SAVED): void {
     const before = this.before;
     this.fill(now);
     const { form, both } = profileOnTopOf(this.before, before, this.form() ?? {});
     this.form.set(form);
+    this.unsaved.set(hasChanges(this.before, form));
     const names = both.map((part) => partName(part, this.name)).join(", ");
     this.error.set(
-      `Not saved yet: the profile changed while you were writing. The form now shows the newest words with yours on top. Check them, then save again.${names ? ` Changed on both sides, yours is in the form: ${names}.` : ""}`,
+      `${what} Check them, then save again.${names ? ` Changed on both sides, yours is in the form: ${names}.` : ""}`,
     );
   }
 
