@@ -20,7 +20,7 @@ describe("build", () => {
     const dir = await cloudflareProject();
     const printed = lines();
     expect(await build(dir, printed.out)).toBe(0);
-    for (const file of ["ui.js", "forms.js", "fonts/inter.woff2"])
+    for (const file of ["ui.js", "forms.js", "favicon.svg", "fonts/inter.woff2"])
       expect(existsSync(join(dir, "public", file)), file).toBe(true);
     const files = readdirSync(join(dir, "migrations")).sort();
     expect(files[0]).toBe("0-core.0000_baseline.sql");

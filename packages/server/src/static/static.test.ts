@@ -2,7 +2,7 @@ import { memoryAssets } from "@pagewell/core/ports";
 import { describe, expect, it } from "vitest";
 import { serveStatic } from "./static.js";
 
-const site = memoryAssets({ "ui.js": "export {};", "fonts/inter.woff2": "font" });
+const site = memoryAssets({ "ui.js": "export {};", "fonts/inter.woff2": "font", "favicon.svg": "<svg/>" });
 const get = (path: string, method = "GET") =>
   serveStatic(new Request(`http://localhost${path}`, { method }), site);
 
@@ -14,6 +14,12 @@ describe("serveStatic", () => {
     const font = await get("/fonts/inter.woff2");
     expect(font?.headers.get("content-type")).toBe("font/woff2");
     expect(font?.headers.get("x-content-type-options")).toBe("nosniff");
+  });
+
+  it("serves the site's icon as an SVG picture", async () => {
+    const icon = await get("/favicon.svg");
+    expect(icon?.headers.get("content-type")).toBe("image/svg+xml");
+    expect(await icon?.text()).toBe("<svg/>");
   });
 
   it("answers 404 for a missing file and leaves other paths to the server", async () => {

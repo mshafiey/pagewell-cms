@@ -24,8 +24,11 @@ import { diskStorage } from "./storage.js";
 export type NodePlatformOptions = {
   /** Folder of the site's data: `pagewell.db` and the `media/` and `backups/` files. Made if missing. */
   dataDir: string;
-  /** Folder of shipped files: `samples/`, `ui.js`, `forms.js`, `fonts/`. Missing: none. */
-  assetsDir?: string;
+  /**
+   * Folder of shipped files: `samples/`, `ui.js`, `forms.js`, `favicon.svg`, `fonts/`. Several folders
+   * are read as one: the first that has the file wins. Missing: none.
+   */
+  assetsDir?: string | readonly string[];
   /** The bot check on sign-in and visitor forms. Required in production; elsewhere every token passes. */
   captcha?: Captcha;
   /** Sends sign-in and reset emails. Missing: no email is sent (setup and recovery work without). */

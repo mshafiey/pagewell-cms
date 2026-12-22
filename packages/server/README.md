@@ -34,7 +34,7 @@ await server.runJobs(platform);
 | `RequestInfo`                          | What each request brings: `platform` and `clientIp`                            |
 | `ServerEnv`                            | Hono's environment of every route (for routes added by plugins)                |
 | `MAX_JSON_BYTES`                       | The largest JSON body the admin API reads                                      |
-| `serveStatic()`                        | The admin app at `/admin`, page scripts and fonts, from `Assets` ports         |
+| `serveStatic()`                        | The admin app at `/admin`, page scripts, icon and fonts, from `Assets` ports   |
 
 ## Admin API
 

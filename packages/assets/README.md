@@ -6,14 +6,16 @@ The files a Pagewell site serves as they are, next to the pages the server rende
 | -------------------- | ----------------------------------------------------------------------------------- |
 | `site/ui.js`         | Small clicks on live pages: copy buttons, click-to-load players (`/ui.js`)          |
 | `site/forms.js`      | The visitor forms: bot check (Cloudflare Turnstile) and the JSON post (`/forms.js`) |
+| `site/favicon.svg`   | A plain grey mark, the site's icon until the project has its own (`/favicon.svg`)   |
 | `site/fonts/*.woff2` | The self-hosted fonts of the site looks (`/fonts/<name>.woff2`)                     |
 
 ```ts
 import { ASSETS_DIR } from "@pagewell/assets"; // absolute path of the `site/` folder
 ```
 
-`pagewell dev` serves this folder unless the project has its own `assets` folder. The Cloudflare
-adapter uploads it as Workers static assets.
+`pagewell dev` serves this folder and `pagewell build` copies it to `public/` for Cloudflare. In both,
+a file in the project's own `assets/` folder wins over the one with the same name here (ADR 0076). So a
+site gets its own icon with `assets/favicon.svg`.
 
 Sample photos are not included, to keep this package small: the sample sites start without pictures.
 A project can add photos under `assets/samples/`, and a plugin's under `assets/samples/<plugin id>/`

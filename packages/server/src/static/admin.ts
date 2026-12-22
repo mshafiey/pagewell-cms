@@ -2,7 +2,7 @@ import type { Assets } from "@pagewell/core/ports";
 
 const ADMIN = /^\/admin(?:\/(.*))?$/;
 // The build's own files: flat, hashed names like `main-AB12.js`. Anything else is an app route.
-const FILE = /^[a-z0-9][a-z0-9_-]*\.(js|css|svg|ico|png|txt)$/i;
+const FILE = /^[a-z0-9][a-z0-9_-]*\.(?:js|css|svg|ico|png|txt)$/i;
 const TYPES: Record<string, string> = {
   js: "text/javascript; charset=utf-8",
   css: "text/css; charset=utf-8",
@@ -10,7 +10,13 @@ const TYPES: Record<string, string> = {
   ico: "image/x-icon",
   png: "image/png",
   txt: "text/plain; charset=utf-8",
+  woff2: "font/woff2",
 };
+
+/** The content type of a shipped file, by the end of its name. */
+export function contentType(file: string): string {
+  return TYPES[file.slice(file.lastIndexOf(".") + 1).toLowerCase()] ?? "application/octet-stream";
+}
 
 const SAFE = {
   "x-content-type-options": "nosniff",
@@ -60,14 +66,15 @@ function placeholder(head: boolean): Response {
 }
 
 async function serveFile(name: string, files: Assets, head: boolean): Promise<Response> {
-  const match = FILE.exec(name);
-  const bytes = match && (await files.read(name));
-  if (!match || !bytes)
-    return new Response("Not found", { status: 404, headers: { "cache-control": "no-store" } });
-  const type = TYPES[(match[1] ?? "").toLowerCase()] ?? "application/octet-stream";
+  const bytes = FILE.test(name) && (await files.read(name));
+  if (!bytes) return new Response("Not found", { status: 404, headers: { "cache-control": "no-store" } });
   // Hashed names change with every build, so the files never need checking again.
   return new Response(head ? null : bytes, {
-    headers: { ...SAFE, "content-type": type, "cache-control": "public, max-age=31536000, immutable" },
+    headers: {
+      ...SAFE,
+      "content-type": contentType(name),
+      "cache-control": "public, max-age=31536000, immutable",
+    },
   });
 }
 

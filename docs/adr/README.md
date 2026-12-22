@@ -76,3 +76,4 @@ Each lasting design choice has one short record here (ADR 0001). Copy
 | [0069](0069-website-preview-frame.md)                       | Website preview in a frame without scripts                    | accepted |
 | [0070](0070-guest-answers-for-plugins.md)                   | Guest answers for plugins                                     | accepted |
 | [0071](0071-samples-package.md)                             | Sample sites in their own package                             | accepted |
+| [0076](0076-site-icon-and-own-files.md)                     | The site's icon and its own files                             | accepted |

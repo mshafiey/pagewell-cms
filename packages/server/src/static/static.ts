@@ -1,29 +1,26 @@
 import type { Assets } from "@pagewell/core/ports";
-import { serveAdmin } from "./admin.js";
+import { contentType, serveAdmin } from "./admin.js";
 
-const FONT = /^\/fonts\/([a-z0-9-]{1,64}\.woff2)$/;
-// Page scripts keep their name across versions, so browsers check again after an hour.
-const SCRIPT_CACHE = "public, max-age=3600";
-const FONT_CACHE = "public, max-age=604800";
+const FILE = /^\/((?:ui|forms)\.js|favicon\.svg|fonts\/[a-z0-9-]{1,64}\.woff2)$/;
 
 const SAFE_FILE = {
   "x-content-type-options": "nosniff",
   "cross-origin-resource-policy": "same-origin",
 };
 
-/** The asset file and its headers for a static path, or null when the path is not one. */
-function staticFile(path: string): { file: string; type: string; cache: string } | null {
-  if (path === "/ui.js" || path === "/forms.js") {
-    return { file: path.slice(1), type: "text/javascript; charset=utf-8", cache: SCRIPT_CACHE };
-  }
-  const font = FONT.exec(path);
-  return font ? { file: `fonts/${font[1]}`, type: "font/woff2", cache: FONT_CACHE } : null;
+/** The asset file of a static path and its cache rule. */
+function staticFile(path: string) {
+  const file = FILE.exec(path)?.[1];
+  if (!file) return null;
+  // Scripts and the icon keep their names, so browsers check again after an hour.
+  const age = file.startsWith("fonts/") ? 604800 : 3600;
+  return { file, cache: `public, max-age=${age}` };
 }
 
 /**
  * What the adapter serves before the Pagewell server: the admin app at `/admin` from `admin` (its
- * built files), the page scripts (`/ui.js`, `/forms.js`) and the self-hosted fonts (`/fonts/*.woff2`)
- * from `assets`. Null for every other request. `captchaHosts` go into the admin page CSP.
+ * built files); the page scripts, the site's icon and the self-hosted fonts from `assets`. Null for
+ * every other request. `captchaHosts` go into the admin page CSP.
  */
 export async function serveStatic(
   request: Request,
@@ -40,6 +37,6 @@ export async function serveStatic(
   const bytes = await assets.read(found.file);
   if (!bytes) return new Response("Not found", { status: 404, headers: { "cache-control": "no-store" } });
   return new Response(request.method === "HEAD" ? null : bytes, {
-    headers: { ...SAFE_FILE, "content-type": found.type, "cache-control": found.cache },
+    headers: { ...SAFE_FILE, "content-type": contentType(found.file), "cache-control": found.cache },
   });
 }

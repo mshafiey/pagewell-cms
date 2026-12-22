@@ -1,4 +1,3 @@
-import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { type NodeSite, startNode } from "@pagewell/adapter-node";
 import { ASSETS_DIR } from "@pagewell/assets";
@@ -13,17 +12,16 @@ export type DevOptions = {
   /** The built admin app's folder; `null` turns it off. Default: the installed `@pagewell/admin`. */
   adminDir?: string | null;
   /**
-   * The site's shipped files (`ui.js`, `forms.js`, `fonts/`, `samples/`); `null` turns them off.
-   * Default: the project's `assets` folder when it exists, else the installed `@pagewell/assets`.
+   * The site's shipped files (`ui.js`, `forms.js`, `favicon.svg`, `fonts/`, `samples/`); `null` turns
+   * them off. Default: the project's `assets` folder over the installed `@pagewell/assets`.
    */
   assetsDir?: string | null;
 };
 
-/** The assets folder to serve, or none. */
-export function assetsDirOf(dir: string, option: string | null | undefined): string | undefined {
+/** The folders to serve files from, or none: the same files as `build` puts together in `public/`. */
+function assetsDirOf(dir: string, option: string | null | undefined) {
   if (option !== undefined) return option ?? undefined;
-  const folder = join(dir, "assets");
-  return existsSync(folder) ? folder : ASSETS_DIR;
+  return [join(dir, "assets"), ASSETS_DIR];
 }
 
 const NO_ASSETS = "Assets are off: page scripts, fonts and sample photos are not served.";
