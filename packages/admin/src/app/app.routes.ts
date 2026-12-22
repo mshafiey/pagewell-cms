@@ -56,6 +56,7 @@ export const routes: Routes = [
       {
         path: "apps/:plugin/:screen/:item",
         loadComponent: () => import("./apps/screen-edit").then((m) => m.ScreenEdit),
+        canDeactivate: [keepsUnsaved],
         title: "Edit item",
       },
       // `editorUrl` of the AI's website tools.
