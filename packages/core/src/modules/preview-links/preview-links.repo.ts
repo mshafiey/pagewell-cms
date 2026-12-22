@@ -168,7 +168,7 @@ export function insertAnswerOnce(
 /** How many answers of one draft the owner and the AI see: the newest. */
 export const ANSWERS_SHOWN = 50;
 
-/** The newest answers of one draft, and whether older ones exist. */
+/** The newest answers of one draft, every column (plugins and the AI see them), and whether older ones exist. */
 export async function listAnswersOf(db: Db, kind: PreviewTargetKind, targetId: string) {
   const rows = await db
     .select()

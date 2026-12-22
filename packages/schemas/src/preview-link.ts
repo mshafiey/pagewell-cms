@@ -100,6 +100,6 @@ export type GuestAnswerList = { answers: GuestAnswer[]; more: boolean };
 
 /**
  * `list_guest_answers`: the answers about one draft post or page. Plugin items are not offered: a plugin
- * hears its items' answers through the `preview_link:answered` hook.
+ * hears its items' answers through the `preview_link:answered` hook and reads them with `itemGuestLinks`.
  */
 export const McpGuestAnswersInputSchema = z.object({ kind: z.enum(["post", "page"]), id: IdSchema }).strict();
