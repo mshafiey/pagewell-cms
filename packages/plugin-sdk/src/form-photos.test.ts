@@ -16,6 +16,7 @@ import { type PluginTest, testPlugin } from "./testing.js";
 const Tip = z.strictObject({ what: plainText(200) });
 const TABLE = `CREATE TABLE cam_tips (id TEXT PRIMARY KEY, data TEXT NOT NULL, ip_hash TEXT NOT NULL,
   created_at TEXT NOT NULL, photos TEXT);
+--> statement-breakpoint
 CREATE INDEX cam_tips_sender ON cam_tips (ip_hash, created_at);`;
 const chunk = (type: string, data: number[]) => [
   0,

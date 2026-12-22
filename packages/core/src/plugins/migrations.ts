@@ -1,5 +1,5 @@
 import type { Db } from "../db/db.js";
-import { type Migration, migrate, splitStatements } from "../db/migrate.js";
+import { BREAKPOINT, type Migration, migrate, splitStatements } from "../db/migrate.js";
 import type { Clock } from "../ports/clock.js";
 import type { PluginRegistry } from "./installed.js";
 
@@ -64,11 +64,21 @@ function checkStatement(id: string, migrationId: string, prefix: string, stateme
   }
 }
 
+/** The body of a trigger is part of its statement; it ends with the first `END` after a semicolon. */
+const TRIGGER = /^\s*CREATE\s+(?:TEMP(?:ORARY)?\s+)?TRIGGER\b[\s\S]*?;\s*END\b/i;
+
+/** More than one statement between two breakpoints? Only the first would run, without an error. */
+export function hasSecondStatement(chunk: string): boolean {
+  const bare = chunk.replace(TOKENS, (t) => (t.startsWith("-") || t.startsWith("/") ? " " : "x"));
+  return /;\s*[^\s;]/.test(bare.replace(TRIGGER, ""));
+}
+
 /**
  * A plugin's migrations may only create, change, write and read its own objects (`<prefix>_*`), so
  * they can never touch a core table or another plugin's. Comments and strings are removed before the
  * scan; PRAGMA, ATTACH and anything but schema changes and writes are refused. A strict scan that may
  * refuse unusual but harmless SQL (name a CTE `<prefix>_…`); plugins still run with full trust.
+ * Two statements without a breakpoint between them are refused too.
  */
 export function checkPluginMigrations(id: string, migrations: readonly Migration[]): void {
   const prefix = `${id.replaceAll("-", "_")}_`;
@@ -78,7 +88,13 @@ export function checkPluginMigrations(id: string, migrations: readonly Migration
       throw new Error(`Plugin ${id}: invalid or repeated migration id ${m.id}`);
     }
     ids.add(m.id);
-    for (const statement of splitStatements(m.sql)) checkStatement(id, m.id, prefix, statement);
+    for (const statement of splitStatements(m.sql)) {
+      checkStatement(id, m.id, prefix, statement);
+      if (hasSecondStatement(statement))
+        throw new Error(
+          `Plugin ${id}: migration ${m.id} has two statements in a row: put a line "${BREAKPOINT}" between them`,
+        );
+    }
   }
 }
 

@@ -8,6 +8,7 @@ import { createPluginRegistry } from "./registry.js";
 
 const TABLE = `CREATE TABLE formy_inbox (id TEXT PRIMARY KEY, data TEXT NOT NULL,
   ip_hash TEXT NOT NULL, created_at TEXT NOT NULL);
+--> statement-breakpoint
 CREATE INDEX formy_inbox_sender ON formy_inbox (ip_hash, created_at);`;
 
 function formPlugin(id: string, form: Partial<PluginPublicForm<unknown>> = {}): PluginDefinition {

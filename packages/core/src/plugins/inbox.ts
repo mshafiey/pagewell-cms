@@ -2,6 +2,7 @@ import { type InboxEntry, type InboxListQuery, type PluginInbox, PluginInboxSche
 import { sql } from "drizzle-orm";
 import type { Actor } from "../actor.js";
 import type { Db } from "../db/db.js";
+import { splitStatements } from "../db/migrate.js";
 import { AppError } from "../errors.js";
 import { recordAudit } from "../modules/audit/audit.service.js";
 import { type Collector, fail } from "./context.js";
@@ -121,7 +122,7 @@ export async function setInboxStatus<I>(
  */
 export const hasColumn = (migrations: readonly { sql: string }[], table: string, column: string) =>
   migrations
-    .flatMap((m) => m.sql.split(";"))
+    .flatMap((m) => splitStatements(m.sql))
     .some((s) => [table, String.raw`${column}\s+TEXT`].every((p) => new RegExp(`\\b${p}\\b`, "i").test(s)));
 
 /** At start: the inbox is valid, its table has the columns it needs, and its post status is one of its own. */

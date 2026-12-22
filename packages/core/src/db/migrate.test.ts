@@ -117,6 +117,14 @@ describe("migrationScript", () => {
     expect(await migrate(db, [first], { scope: "demo" })).toEqual([]);
   });
 
+  it("keeps a comment at the end of a statement away from the next one", async () => {
+    const noted = {
+      id: "0004_noted",
+      sql: `CREATE TABLE demo_z (id TEXT) -- a note${BREAK}SELECT 1; -- end`,
+    };
+    expect(await migrationScript(noted, "demo")).toContain("-- a note\n;\nSELECT 1; -- end\n;\nINSERT");
+  });
+
   it("quotes the values it writes", async () => {
     expect(await migrationScript(first, "o'brien", "now")).toContain("VALUES ('o''brien', '0001_notes'");
   });
