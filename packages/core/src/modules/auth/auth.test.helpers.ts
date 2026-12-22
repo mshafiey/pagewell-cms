@@ -45,3 +45,9 @@ export const freshSession = (deps: Deps) => ({
   email: USER.email,
   createdAt: deps.clock.now(),
 });
+
+/** Any actor's session, signed in just now: for the services that give other people access. */
+export const freshFor = (deps: Deps, actor: { userId: string }) => ({
+  userId: actor.userId,
+  createdAt: deps.clock.now(),
+});

@@ -111,6 +111,9 @@ export async function getSession(deps: Deps, token: string): Promise<CurrentSess
   return { sessionId, userId, username, email, role: role.data, createdAt };
 }
 
+/** What the "signed in just now" check needs of a session. */
+export type FreshSession = Pick<CurrentSession, "userId" | "createdAt">;
+
 /** Signed in at most 15 minutes ago (the id rotates on every login, so `createdAt` is the last one). */
 export function isFreshSession(
   deps: Pick<Deps, "clock">,
@@ -133,12 +136,13 @@ export function requireFreshSession(
 
 /**
  * The person themself, in a recent sign-in: never an AI client, never for someone else's session.
- * For adding a sign-in method or an AI app, and for a new password.
+ * For adding a sign-in method or an AI app, for a new password, and for giving other people access
+ * (ADR 0083).
  */
 export function requireOwnFreshSession(
   deps: Pick<Deps, "clock">,
   actor: Actor,
-  session: Pick<CurrentSession, "userId" | "createdAt">,
+  session: FreshSession,
   message?: string,
 ): void {
   if (actor.type !== "user" || actor.userId !== session.userId) {

@@ -1,12 +1,14 @@
+import type { Role } from "@pagewell/schemas";
 import { eq, sql } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
 import { passkeys, sessions, totpSecrets } from "../../db/schema/index.js";
 import { recordingEmail } from "../../ports/email.js";
-import { addUser, audited, createAuthTestEnv, T0, USER } from "./auth.test.helpers.js";
+import { addUser, audited, createAuthTestEnv, freshFor, PERSON, T0, USER } from "./auth.test.helpers.js";
+import { linkExternalIdentity } from "./external-login.service.js";
 import { createHostResetLink } from "./host-reset.service.js";
 import { issueLink } from "./links.js";
 import {
-  issueInviteLink,
+  issuePasswordLink,
   requestLoginLink,
   sendAccountNotice,
   setPasswordWithLink,
@@ -44,29 +46,82 @@ describe("requestLoginLink", () => {
   });
 });
 
-describe("issueInviteLink", () => {
+describe("issuePasswordLink", () => {
   const admin = { type: "user" as const, userId: "01JC000000000000000000ADM1", role: "admin" as const };
+  const owner = { type: "user" as const, userId: OWNER.id, role: "owner" as const };
+  type Who = Omit<typeof admin, "role"> & { role: Role };
+  const issue = (actor: Who, userId: string) =>
+    issuePasswordLink(env.deps, actor, freshFor(env.deps, actor), email, userId);
+  const forbidden = { code: "forbidden" };
 
-  it("returns the link to pass on, and emails it only when the user has an email", async () => {
+  it("returns an invite to pass on, audits who made it, and emails it only when the user has an email", async () => {
     await addUser(env.deps, { id: "01JC000000000000000000NOML", username: "nomail" });
-    const quiet = await issueInviteLink(env.deps, admin, email, "01JC000000000000000000NOML");
+    const quiet = await issue(admin, "01JC000000000000000000NOML");
     expect(quiet.emailed).toBe(false);
     expect(quiet.url).toContain("/admin/login/set-password#token=");
     expect(email.outbox).toHaveLength(0);
-    const sent = await issueInviteLink(env.deps, admin, email, USER.id);
+    const sent = await issue(admin, USER.id);
     expect(sent.emailed).toBe(true);
     expect(lastToken()).toBe(sent.token);
+    const rows = await audited(env.deps, "user.invite_link");
+    expect(rows.at(-1)).toMatchObject({ actorId: admin.userId, targetId: USER.id });
+    expect(JSON.stringify(rows)).not.toContain(sent.token);
   });
 
-  it("refuses a user at or above the actor's role, and people without user management", async () => {
+  it("refuses a user at or above the actor's role, people without user management, and an old sign-in", async () => {
     await addUser(env.deps, OWNER, "owner");
-    await expect(issueInviteLink(env.deps, admin, email, OWNER.id)).rejects.toMatchObject({
-      code: "forbidden",
+    await expect(issue(admin, OWNER.id)).rejects.toMatchObject(forbidden);
+    await expect(issue({ ...admin, role: "editor" }, USER.id)).rejects.toMatchObject(forbidden);
+    const old = freshFor(env.deps, admin);
+    env.clock.advance(15 * 60 * 1000);
+    await expect(issuePasswordLink(env.deps, admin, old, email, USER.id)).rejects.toMatchObject(forbidden);
+  });
+
+  const waysIn: [string, () => Promise<unknown>][] = [
+    ["signed in with an email link", () => createSession(env.deps, USER.id, { method: "link" })],
+    ["has a password", () => setPassword(env.deps, USER, "the first good password", null)],
+    [
+      "has a passkey",
+      () =>
+        env.deps.db
+          .insert(passkeys)
+          .values({ id: "key-1", userId: USER.id, publicKey: sql`X'01'`, name: "Key", createdAt: T0 }),
+    ],
+    [
+      "has a linked account",
+      () => linkExternalIdentity(env.deps, PERSON, { provider: "example", subject: "writer-1" }),
+    ],
+  ];
+  it.each(waysIn)("an admin gets no link for a person who %s, an owner does", async (_way, signIn) => {
+    const invite = await issue(admin, USER.id);
+    await signIn();
+    await expect(issue(admin, USER.id)).rejects.toMatchObject(forbidden);
+    // The invite the admin kept from before opens nothing either.
+    await expect(
+      setPasswordWithLink(env.deps, invite.token, "a password of the admin"),
+    ).rejects.toMatchObject({
+      code: "unauthenticated",
     });
-    const editor = { ...admin, role: "editor" as const };
-    await expect(issueInviteLink(env.deps, editor, email, USER.id)).rejects.toMatchObject({
-      code: "forbidden",
-    });
+    const link = await issue(owner, USER.id);
+    expect(await setPasswordWithLink(env.deps, link.token, "a long good password")).toBe(USER.id);
+    expect(await audited(env.deps, "user.password_link")).toMatchObject([
+      { actorId: OWNER.id, targetId: USER.id },
+    ]);
+  });
+
+  it("an owner's link lasts a day, ends the sessions, keeps the second factor and is named in the notice", async () => {
+    const live = await createSession(env.deps, USER.id, { method: "link" });
+    const factor = { secretEnc: "v1:a:b", backupCodeHashes: [], confirmedAt: T0, createdAt: T0 };
+    await env.deps.db.insert(totpSecrets).values({ userId: USER.id, ...factor });
+    env.clock.advance(1000);
+    const link = await issue(owner, USER.id);
+    expect(link.expiresAt).toBe("2026-01-02T00:00:01.000Z");
+    await setPasswordWithLink(env.deps, link.token, "a long good password");
+    await expect(getSession(env.deps, live.token)).rejects.toMatchObject({ code: "unauthenticated" });
+    expect(await env.deps.db.select().from(totpSecrets)).toHaveLength(1);
+    env.clock.advance(1000);
+    const next = await createSession(env.deps, USER.id, { method: "totp" });
+    expect(next.notice?.method).toBe("owner_link");
   });
 });
 

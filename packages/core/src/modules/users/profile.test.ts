@@ -3,7 +3,7 @@ import { eq, sql } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
 import type { Actor } from "../../actor.js";
 import { passkeys, totpSecrets, users } from "../../db/schema/index.js";
-import { addUser, audited, createAuthTestEnv, T0 } from "../auth/auth.test.helpers.js";
+import { addUser, audited, createAuthTestEnv, freshFor, T0 } from "../auth/auth.test.helpers.js";
 import { createSession, getSession } from "../auth/sessions.service.js";
 import { authorNames, changeDisplayName, resetTwoFactor } from "./users.service.js";
 
@@ -99,12 +99,18 @@ describe("resetTwoFactor", () => {
   it("lets an owner remove another person's passkeys and authenticator app, audited, ending their sessions", async () => {
     await addFactors(ADMIN_ID);
     const { token } = await createSession(env.deps, ADMIN_ID, { method: "password" });
-    expect(await resetTwoFactor(env.deps, owner, ADMIN_ID)).toEqual({ email: null, changed: true });
+    expect(await resetTwoFactor(env.deps, owner, freshFor(env.deps, owner), ADMIN_ID)).toEqual({
+      email: null,
+      changed: true,
+    });
     expect(await factorsOf(ADMIN_ID)).toBe(0);
     const [row] = await audited(env.deps, "user.two_factor_reset");
     expect(row).toMatchObject({ actorId: OWNER_ID, targetId: ADMIN_ID, meta: { passkeys: 1, totp: true } });
     await expect(getSession(env.deps, token)).rejects.toMatchObject({ code: "unauthenticated" });
-    expect(await resetTwoFactor(env.deps, owner, ADMIN_ID)).toEqual({ email: null, changed: false });
+    expect(await resetTwoFactor(env.deps, owner, freshFor(env.deps, owner), ADMIN_ID)).toEqual({
+      email: null,
+      changed: false,
+    });
   });
 
   it("is for owners only, never on another owner or oneself", async () => {
@@ -117,7 +123,9 @@ describe("resetTwoFactor", () => {
       [owner, OWNER2_ID],
       [owner, OWNER_ID],
     ] as const) {
-      await expect(resetTwoFactor(env.deps, by, target)).rejects.toMatchObject({ code: "forbidden" });
+      await expect(resetTwoFactor(env.deps, by, freshFor(env.deps, by), target)).rejects.toMatchObject({
+        code: "forbidden",
+      });
     }
     expect(await factorsOf(AUTHOR_ID)).toBe(2);
   });

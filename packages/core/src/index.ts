@@ -47,7 +47,7 @@ export { disableOwnTotp, type FactorSession, removeOwnPasskey } from "./modules/
 export { createHostResetLink } from "./modules/auth/host-reset.service.js";
 export type { IssuedLink } from "./modules/auth/links.js";
 export {
-  issueInviteLink,
+  issuePasswordLink,
   requestLoginLink,
   sendAccountNotice,
   sendLoginLink,

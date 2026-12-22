@@ -86,3 +86,4 @@ Each lasting design choice has one short record here (ADR 0001). Copy
 | [0080](0080-rules-of-a-content-type.md)                     | A content type gives its own publish and field rules          | accepted |
 | [0081](0081-visitor-numbers-with-consent.md)                | Visitor numbers as a plugin, with consent for Google          | accepted |
 | [0082](0082-import-a-site-from-an-export-file.md)           | Fill an empty site from an export file                        | accepted |
+| [0083](0083-giving-other-people-access.md)                  | Who gives other people access, and when                       | accepted |

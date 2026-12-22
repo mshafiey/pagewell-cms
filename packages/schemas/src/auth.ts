@@ -114,7 +114,7 @@ export type LoginResult =
   { status: "signed_in"; userId: string } | { status: "two_factor"; ticket: string; methods: SecondFactor[] };
 
 /** How a password was reset without the old one. */
-export type ResetMethod = "email_link" | "recovery_code" | "hosting";
+export type ResetMethod = "email_link" | "recovery_code" | "owner_link" | "hosting";
 /** Shown once at the first sign-in after a reset, so a reset the person did not do is noticed. */
 export type SecurityNotice = { kind: "password_reset"; method: ResetMethod; at: string };
 

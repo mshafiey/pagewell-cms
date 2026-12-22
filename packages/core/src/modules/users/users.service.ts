@@ -2,10 +2,11 @@ import type { CreateUserInput, PaginationQuery, Role, User } from "@pagewell/sch
 import type { Actor } from "../../actor.js";
 import type { Deps } from "../../deps.js";
 import { AppError } from "../../errors.js";
-import { requirePermission } from "../../permissions/permissions.js";
+import { can, requirePermission } from "../../permissions/permissions.js";
 import { roleRank } from "../../permissions/roles.js";
 import { recordAudit } from "../audit/audit.service.js";
-import { revokeAllSessions } from "../auth/sessions.service.js";
+import { endInvites } from "../auth/links.js";
+import { type FreshSession, requireOwnFreshSession, revokeAllSessions } from "../auth/sessions.service.js";
 import { emitSiteChanged } from "../site-changed.js";
 import {
   deleteTwoFactorRows,
@@ -39,6 +40,11 @@ function assertCanGrant(actor: Actor, role: Role) {
   if (roleRank(role) >= roleRank(actor.role)) throw forbidden("You cannot give a role at or above your own");
 }
 
+/** They could make invites, and may still have the links. No row says who made one, so all open ones end. */
+async function endInvitesOf(deps: Deps, was: User) {
+  if (can({ type: "user", userId: was.id, role: was.role }, "users:manage")) await endInvites(deps);
+}
+
 /** The target exists, is not the actor, and ranks below the actor (an admin cannot touch an owner). */
 export async function manageableUser(deps: Deps, actor: Actor, userId: string): Promise<User> {
   if (userId === actor.userId) throw forbidden("You cannot change your own account here");
@@ -59,8 +65,14 @@ export async function listUsers(deps: Deps, actor: Actor, query: PaginationQuery
  * Adds an active user with no password yet. An invite link then lets them set one: shown to the
  * person who invited them, and emailed when the new user has an email.
  */
-export async function inviteUser(deps: Deps, actor: Actor, input: CreateUserInput): Promise<User> {
+export async function inviteUser(
+  deps: Deps,
+  actor: Actor,
+  session: FreshSession,
+  input: CreateUserInput,
+): Promise<User> {
   requirePermission(actor, "users:manage");
+  requireOwnFreshSession(deps, actor, session);
   assertCanGrant(actor, input.role);
   const user = {
     id: deps.ids.newId(),
@@ -83,12 +95,25 @@ export async function inviteUser(deps: Deps, actor: Actor, input: CreateUserInpu
   return { ...user, lastLoginAt: null };
 }
 
-export async function changeUserRole(deps: Deps, actor: Actor, userId: string, role: Role): Promise<void> {
+/**
+ * A higher role needs a recent sign-in; a lower one takes power away, which must stay quick. A higher
+ * role also ends the person's open invite: it was made for less, and its maker may still have it.
+ */
+export async function changeUserRole(
+  deps: Deps,
+  actor: Actor,
+  session: FreshSession,
+  userId: string,
+  role: Role,
+): Promise<void> {
   requirePermission(actor, "users:manage");
   assertCanGrant(actor, role);
   const user = await manageableUser(deps, actor, userId);
   if (user.role === role) return;
+  const higher = roleRank(role) > roleRank(user.role);
+  if (higher) requireOwnFreshSession(deps, actor, session);
   if (!(await updateUserRole(deps.db, userId, user.role, role))) throw changedMeanwhile();
+  await (higher ? endInvites(deps, userId) : endInvitesOf(deps, user));
   await recordAudit(deps, actor, {
     action: "user.change_role",
     targetType: "user",
@@ -138,6 +163,7 @@ export async function deactivateUser(deps: Deps, actor: Actor, userId: string): 
   const user = await manageableUser(deps, actor, userId);
   if (user.status === "disabled") return;
   if (!(await disableUserRow(deps.db, userId, user.role, deps.clock.now()))) throw changedMeanwhile();
+  await endInvitesOf(deps, user);
   await recordAudit(deps, actor, { action: "user.deactivate", targetType: "user", targetId: userId });
   await deps.hooks.emit("user.deactivated", { userId, by: actor.userId });
 }
@@ -146,11 +172,17 @@ export async function deactivateUser(deps: Deps, actor: Actor, userId: string): 
  * The way back from "Deactivate": the person can sign in again, with the role they had. Their old
  * sessions and AI app connections stay ended. Owner only: giving access back is a bigger step than taking it away.
  */
-export async function reactivateUser(deps: Deps, actor: Actor, userId: string): Promise<void> {
+export async function reactivateUser(
+  deps: Deps,
+  actor: Actor,
+  session: FreshSession,
+  userId: string,
+): Promise<void> {
   requirePermission(actor, "users:manage");
   if (actor.type !== "user" || actor.role !== "owner") {
     throw forbidden("Only an owner can turn a person on again");
   }
+  requireOwnFreshSession(deps, actor, session);
   const user = await manageableUser(deps, actor, userId);
   if (user.status !== "disabled") return;
   if (!(await enableUserRow(deps.db, userId, deps.clock.now()))) throw changedMeanwhile();
@@ -167,6 +199,7 @@ export async function reactivateUser(deps: Deps, actor: Actor, userId: string): 
 export async function resetTwoFactor(
   deps: Deps,
   actor: Actor,
+  session: FreshSession,
   userId: string,
 ): Promise<{ email: string | null; changed: boolean }> {
   requirePermission(actor, "users:manage");
@@ -174,6 +207,7 @@ export async function resetTwoFactor(
   if (actor.type !== "user" || actor.role !== "owner") {
     throw forbidden("Only an owner can reset someone's sign-in methods");
   }
+  requireOwnFreshSession(deps, actor, session);
   const user = await manageableUser(deps, actor, userId);
   const removed = await deleteTwoFactorRows(deps.db, userId);
   if (removed.passkeys === 0 && !removed.totp) return { email: user.email, changed: false };
