@@ -1,4 +1,4 @@
-import type { ContentStatus, CreatePostInput, Post } from "@pagewell/schemas";
+import type { ContentStatus, CreatePostInput, Post, PostRevision } from "@pagewell/schemas";
 import type { Api } from "../core/api";
 
 export type PostList = { items: Post[]; nextCursor: string | null };
@@ -35,3 +35,8 @@ export const deletePost = (api: Api, id: string) => api.delete<void>(path(id));
 export async function emptyTrash(api: Api): Promise<void> {
   while ((await api.delete<{ more: boolean }>("posts/trash")).more);
 }
+
+/** The versions the server kept, the newest first. */
+export const listVersions = (api: Api, id: string) => api.get<PostRevision[]>(`${path(id)}/revisions`);
+export const restoreVersion = (api: Api, id: string, version: string) =>
+  api.post<Post>(`${path(id)}/revisions/${encodeURIComponent(version)}/restore`);
