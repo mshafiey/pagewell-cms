@@ -210,10 +210,9 @@ clean-words check passes.
       (`postFields.add`, people save them, `get_post` shows them, ADR 0052; live post pages and the
       structured-data hook get them, ADR 0056; `perLocale: true` keeps one value per
       translation, ADR 0059).
-- [ ] P19C: Trash and older versions for plugin items (left open by ADR 0029).
+- [x] P19C: Trash and older versions for plugin items (left open by ADR 0029).
       Done: the trash, in core and on the app screens of the admin panel (ADR 0077).
-      Older versions: in core and its routes, the last 20 per item (ADR 0079).
-      Not yet: older versions on the app screens of the admin panel.
+      Older versions: the last 20 per item, in core and on the same app screens (ADR 0079).
 - [x] P19D: Rules of a content type — done when: a type can refuse a publish with a reason and name fields that
       only the plugin's code writes, and both hold on every way in, also the generic admin screens (ADR 0080).
 - [x] P20: `create-pagewell` + `@pagewell/cli` (`dev`, `doctor`, `migrate`, owner reset,

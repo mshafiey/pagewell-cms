@@ -11,12 +11,19 @@ import { STATUS_LABEL } from "../core/status";
 import type { HoldsWork } from "../core/unsaved.guard";
 import { PhotoField } from "../media/photo-field";
 import { PreviewLinks } from "../preview-links/preview-links";
+import { OlderVersions } from "../versions/older-versions";
 import { PostFieldsLink } from "./post-fields-link";
 import { type PostForm, type PostWords, postForm, translationsOf, withBodies, withWords } from "./post-form";
 import { PostLanguage } from "./post-language";
-import { type Move, mayChange, mayScheduleOrTrash, movesFor, scheduleAt } from "./post-moves";
+import {
+  type Move,
+  mayChange,
+  mayScheduleOrTrash,
+  movesFor,
+  scheduleAt,
+  VERSION_WARNING,
+} from "./post-moves";
 import { PostTopics } from "./post-topics";
-import { PostVersions } from "./post-versions";
 import { createPost, movePost, readPost, restoreVersion, savePost, trashPost } from "./posts.api";
 import { PublishLater } from "./publish-later";
 import type { Topics } from "./topic-names";
@@ -34,7 +41,7 @@ import type { Topics } from "./topic-names";
     PostTopics,
     PublishLater,
     PostLanguage,
-    PostVersions,
+    OlderVersions,
     PreviewLinks,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -87,7 +94,7 @@ import type { Topics } from "./topic-names";
       @if (notice()) { <p role="status" class="ok">{{ notice() }}</p> }
       @if (post(); as saved) {
         <pw-post-fields-link [postId]="saved.id" />
-        @if (canChange()) { <pw-post-versions [post]="saved" [unsaved]="unsaved()" [busy]="busy()" (chosen)="bringBack($event)" /> }
+        @if (canChange()) { <pw-older-versions [path]="'posts/' + saved.id" [updatedAt]="saved.updatedAt" [about]="aboutVersions" [warning]="versionWarning[saved.status] ?? ''" [unsaved]="unsaved()" [busy]="busy()" (chosen)="bringBack($event)" /> }
         @if (canChange() && (saved.status === "draft" || saved.status === "in_review")) {
           <pw-preview-links [target]="{ kind: 'post', id: saved.id }" [locales]="localesOf(saved)" />
         }
@@ -124,6 +131,9 @@ export class PostEdit implements HoldsWork {
     this.post()?.status === "published" ? "Save and update the website" : "Save",
   );
   private locales: Locale[] = [];
+  protected readonly aboutVersions =
+    "Each is the post as it was before a change. Bringing one back replaces the words, photos, category and tags.";
+  protected readonly versionWarning = VERSION_WARNING;
 
   protected readonly status = STATUS_LABEL;
   protected readonly name = (locale: string) => localeName(locale);
