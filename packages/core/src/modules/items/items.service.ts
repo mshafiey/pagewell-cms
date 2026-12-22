@@ -10,6 +10,7 @@ import type { ContentType } from "../../plugins/contract.js";
 import { parseOrThrow } from "../../plugins/parse.js";
 import { recordAudit } from "../audit/audit.service.js";
 import { assertMayAddContent } from "../content-guard.js";
+import { assertMediaExist, mediaRefs, newRefs } from "../media/media.refs.js";
 import { deleteLinksOf } from "../preview-links/preview-links.repo.js";
 import { emitLive, emitSiteChanged } from "../site-changed.js";
 import { indexItem } from "./items.search.js";
@@ -88,8 +89,11 @@ export async function saveItemDraft<T>(
   const now = deps.clock.now();
   const by = actor.userId;
   const itemId = id ?? deps.ids.newId();
-  if (id) keepLiveAddress(await findRow(deps, type, id), locale, slug);
+  const before = id && (await findRow(deps, type, id));
+  if (before) keepLiveAddress(before, locale, slug);
   else await assertMayAddContent(deps);
+  const photos = newRefs(mediaRefs(draft, "data"), mediaRefs(before && before.draft, "data"));
+  await assertMediaExist(deps.db, actor, photos);
   await assertSlugFree(deps, type, locale, slug, itemId);
   if (id) {
     const set = { locale, slug, draft, updatedBy: by, updatedAt: now };

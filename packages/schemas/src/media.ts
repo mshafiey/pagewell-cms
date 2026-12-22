@@ -124,18 +124,8 @@ export const UpdateMediaInputSchema = MediaSchema.pick({ alt: true }).extend({
 });
 export type UpdateMediaInput = z.infer<typeof UpdateMediaInputSchema>;
 
-/** Where a photo is used, for the delete confirm. At most `MEDIA_USAGE_NAMES + 1` names per list. */
+/** The most names given per photo. */
 export const MEDIA_USAGE_NAMES = 5;
-const UsedInSchema = z.object({ id: IdSchema, title: z.string() });
-export const MediaUsageSchema = z.object({
-  posts: z.array(UsedInSchema),
-  pages: z.array(UsedInSchema),
-  /** Lists of the live website. */
-  lists: z.array(UsedInSchema),
-  /** In the home page design (draft or live). */
-  look: z.boolean(),
-});
-export type MediaUsage = z.infer<typeof MediaUsageSchema>;
 
 /** The photos a picker shows at once: `?ids=<id>,<id>`. */
 export const MEDIA_USES_MAX = 24;

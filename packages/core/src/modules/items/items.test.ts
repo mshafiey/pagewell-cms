@@ -56,6 +56,19 @@ describe("item drafts", () => {
     expect(await itemReader(t.deps.db).items(type, "en")).toEqual([]);
   });
 
+  it("the AI names only library photos; an old missing one never blocks an edit, nor a person's save", async () => {
+    const t = await contentTestDeps();
+    const gone = "01J00000000000000000000000";
+    const withPhoto = (title: string) => ({ ...draft(title), data: { title, photos: [{ mediaId: gone }] } });
+    await expect(saveItemDraft(t.deps, aiAs(), type, withPhoto("Vase"))).rejects.toMatchObject({
+      code: "validation",
+      fields: { "data.photos.0.mediaId": [`No image with id ${gone}`] },
+    });
+    const { id } = await saveItemDraft(t.deps, as("editor"), type, withPhoto("Vase"));
+    const edited = await saveItemDraft(t.deps, aiAs(), type, { id, ...withPhoto("Blue vase") });
+    expect(edited.data.title).toBe("Blue vase");
+  });
+
   it("checks the data with the type's schema and the slug per locale", async () => {
     const t = await contentTestDeps();
     await expect(saveItemDraft(t.deps, as("editor"), type, draft(5 as never))).rejects.toMatchObject({
