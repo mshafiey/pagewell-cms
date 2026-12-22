@@ -183,9 +183,12 @@ clean-words check passes.
       `<prefix>_*` tables; guards wrapped by the registry; `@pagewell/plugin-sdk/testing`.
       `@pagewell/server` mounts them at `/api/admin/plugins/<id>` and `/api/public/plugins/<id>`,
       with plugin MCP tools, guides and hooks; adapter-node applies plugin migrations at start.
-- [ ] P19B: Plugin extension points for business repos — done when: an example plugin uses each
+- [x] P19B: Plugin extension points for business repos — done when: an example plugin uses each
       point, with SDK tests green. In order, one small PR each: public forms (ADR 0030), blocks
       (ADR 0031), themes (ADR 0032), jobs (ADR 0033); then schema screens and samples.
+      The FAQ example plugin (`packages/plugin-sdk/src/faq-example.test-utils.ts`) uses all six:
+      `sdk.test.ts` tests its form, block, theme and job, `screen-fields.test.ts` its screen, and
+      `seo-check.test.ts` loads its samples. The points added later have their own test plugins.
       Done: blocks (`blocks.add`, drawn by the theme while the plugin is on); themes (`themes.add`;
       `POST …/themes/<name>` puts one in the site preview); jobs (`jobs.add`, `run` or `week` tier of
       `runJobs`, only while the plugin is on); public forms (`forms.public`, core guards, entries in
@@ -207,8 +210,8 @@ clean-words check passes.
       (`postFields.add`, people save them, `get_post` shows them, ADR 0052; live post pages and the
       structured-data hook get them, ADR 0056; `perLocale: true` keeps one value per
       translation, ADR 0059).
-      Not yet:
-      item trash and revisions.
+- [ ] P19C: Trash and older versions for plugin items (left open by ADR 0029): today an item can be
+      taken off the site but not deleted. Needs an ADR and a database migration first.
 - [x] P20: `create-pagewell` + `@pagewell/cli` (`dev`, `doctor`, `migrate`, owner reset,
       jobs run) — done when: a generated project starts with `npm run dev`; `doctor` prints
       only "set" or "missing"; first `0.x` release.
