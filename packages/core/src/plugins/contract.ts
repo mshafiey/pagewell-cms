@@ -366,8 +366,15 @@ export type FormStore<I = unknown> = {
   isOpen(settings: unknown): boolean;
   /** With photos: entries keep the names of their photos (`listFormEntries` gives them as `photos`), kept in `folder`. */
   readonly photos?: { readonly max: number; readonly folder: string };
-  /** With an inbox: the statuses (the first is a new entry's) and whether entries keep a post id. */
-  readonly inbox?: { readonly statuses: readonly string[]; readonly post: boolean };
+  /**
+   * With an inbox: the statuses (the first is a new entry's), whether entries keep a post id, and
+   * whether they keep the time of their last status change (a `status_at TEXT` column, ADR 0065).
+   */
+  readonly inbox?: {
+    readonly statuses: readonly string[];
+    readonly post: boolean;
+    readonly statusAt: boolean;
+  };
 };
 
 /**

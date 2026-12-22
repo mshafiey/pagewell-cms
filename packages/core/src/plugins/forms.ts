@@ -18,7 +18,7 @@ import {
   readPhoto,
   storePhotos,
 } from "./form-photos.js";
-import { checkInbox } from "./inbox.js";
+import { checkInbox, hasColumn, needInbox } from "./inbox.js";
 import { inboxRoutes } from "./inbox-routes.js";
 import type { InstalledPublicForm } from "./installed.js";
 import { parseOrThrow } from "./parse.js";
@@ -107,7 +107,20 @@ export async function listFormEntries<I>(
 const DAY_MS = 86_400_000;
 
 /**
- * Removes a form's entries older than `days` (at least 1), for a plugin's weekly job (ADR 0033), and
+ * Which entries a purge takes: all from before `before`, or with `status` only those that have had that
+ * status since then. An entry that got its status before the table kept the time counts from its arrival.
+ */
+function purgedRows(form: FormStore, before: string, status: string | undefined) {
+  if (status === undefined) return sql`created_at < ${before}`;
+  const { statuses, statusAt } = needInbox(form);
+  if (!statuses.includes(status)) throw new Error(`Form ${form.name} has no status ${status}`);
+  if (!statusAt) throw new Error(`Form ${form.name}: a purge by status needs a status_at TEXT column`);
+  return sql`status = ${status} AND coalesce(status_at, created_at) < ${before}`;
+}
+
+/**
+ * Removes a form's entries older than `days` (at least 1), for a plugin's weekly job (ADR 0033). With
+ * `only.status`, removes only entries that have had this inbox status for `days` (ADR 0065). Also removes
  * their photos (ADR 0051; pass the job's deps, which hold `storage`). Returns how many went. One query,
  * two with photos: photos go first, so when storage fails the rows stay and the next run tries again.
  */
@@ -115,23 +128,27 @@ export async function purgeFormEntries(
   deps: { db: Db; clock: { now(): string }; storage?: Storage },
   form: FormStore,
   days: number,
+  only: { status?: string } = {},
 ): Promise<number> {
   const before = new Date(
     Date.parse(deps.clock.now()) - Math.max(1, Math.trunc(days)) * DAY_MS,
   ).toISOString();
+  let purged = purgedRows(form, before, only.status);
   if (form.photos && !deps.storage) throw new Error(`Form ${form.name} has photos: purge it with storage`);
   if (deps.storage && form.photos) {
-    const old = await deps.db.all<{ photos: string | null }>(
-      sql`SELECT photos FROM ${tableOf(form.table)} WHERE created_at < ${before}`,
+    const old = await deps.db.all<{ id: string; photos: string | null }>(
+      sql`SELECT id, photos FROM ${tableOf(form.table)} WHERE ${purged}`,
     );
     await deletePhotos(
       deps.storage,
       form.photos.folder,
       old.flatMap((r) => photoNames(r.photos)),
     );
+    // Exactly these rows: one that a person opens again meanwhile must not stay without its photos.
+    purged = sql`id IN (SELECT value FROM json_each(${JSON.stringify(old.map((r) => r.id))}))`;
   }
   const gone = await deps.db.all<{ id: string }>(
-    sql`DELETE FROM ${tableOf(form.table)} WHERE created_at < ${before} RETURNING id`,
+    sql`DELETE FROM ${tableOf(form.table)} WHERE ${purged} RETURNING id`,
   );
   return gone.length;
 }
@@ -239,7 +256,13 @@ export function forms(c: Collector): PluginContext["forms"] {
         fields: form.fields,
         isOpen,
         ...(photos && { photos: { max: photos.max, folder: photoFolder(plugin.id, form.name) } }),
-        ...(inbox && { inbox: { statuses: inbox.statuses, post: inbox.post } }),
+        ...(inbox && {
+          inbox: {
+            statuses: inbox.statuses,
+            post: inbox.post,
+            statusAt: hasColumn(plugin.migrations, form.table, "status_at"),
+          },
+        }),
       };
       if (inbox) {
         plugin.inboxes.push({ ...inbox, permission: form.inbox?.permission ?? "" });

@@ -5,7 +5,7 @@ import { AppError } from "../errors.js";
 import { recordAudit } from "../modules/audit/audit.service.js";
 import { createPostDraft } from "../modules/posts/posts.drafts.js";
 import type { FormStore, PluginDeps, PluginPublicForm } from "./contract.js";
-import { getInboxEntry, needInbox, setInboxStatus, tableOf } from "./inbox.js";
+import { getInboxEntry, needInbox, setInboxStatus, statusColumns, tableOf } from "./inbox.js";
 
 // Inbox entries and post drafts (ADR 0055): each step is one conditional write, so two calls at once
 // (two clicks, two AI calls) never both win an entry or link two drafts to it.
@@ -31,7 +31,7 @@ export async function claimInboxEntry<I>(
 ) {
   checkStatuses(form, claim.from, claim.to);
   const won = await deps.db.all<{ id: string }>(
-    sql`UPDATE ${tableOf(form)} SET status = ${claim.to} WHERE id = ${id} AND status = ${claim.from} RETURNING id`,
+    sql`UPDATE ${tableOf(form)} SET ${statusColumns(deps, form, claim.to)} WHERE id = ${id} AND status = ${claim.from} RETURNING id`,
   );
   const entry = await getInboxEntry(deps, form, id); // a 404 for an entry that does not exist
   if (won.length === 0) return null;
