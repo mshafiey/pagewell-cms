@@ -1,26 +1,36 @@
+/** The problems the server found per place in what was sent, like `texts.0.about`. */
+export type FieldProblems = Record<string, string[]>;
+
 /** An admin API answer that was not 2xx: the HTTP status and the server's safe code and message. */
 export class ApiError extends Error {
   constructor(
     readonly status: number,
     readonly code: string,
     message: string,
+    readonly fields: FieldProblems = {},
   ) {
     super(message);
   }
 }
 
-type ErrorBody = { error?: { code?: unknown; message?: unknown } };
+type ErrorBody = { error?: { code?: unknown; message?: unknown; fields?: FieldProblems } };
 
 /** The server's message when it sent one, else `fallback`. Network errors and 5xx get the fallback. */
 export function errorMessage(err: unknown, fallback: string): string {
   return err instanceof ApiError && err.status < 500 && err.message ? err.message : fallback;
 }
 
+/** One line per problem of a refused save, `placeOf` naming the place in the words of the screen. */
+export const problemLines = (err: unknown, placeOf: (path: string) => string): string[] =>
+  Object.entries(err instanceof ApiError ? err.fields : {}).map(([path, messages]) =>
+    [placeOf(path), messages[0]].filter(Boolean).join(": "),
+  );
+
 async function toApiError(response: Response): Promise<ApiError> {
   const body = (await response.json().catch(() => ({}))) as ErrorBody;
   const code = typeof body.error?.code === "string" ? body.error.code : "error";
   const message = typeof body.error?.message === "string" ? body.error.message : "";
-  return new ApiError(response.status, code, message);
+  return new ApiError(response.status, code, message, body.error?.fields);
 }
 
 type Fetch = (input: string, init: RequestInit) => Promise<Response>;

@@ -1,4 +1,6 @@
-import type { BusinessProfile, BusinessText } from "@pagewell/schemas";
+import type { BusinessProfile } from "@pagewell/schemas";
+import { asList, type Data, type DataField } from "../forms/data-fields";
+import { TEXT_FIELDS } from "./profile-form";
 
 // How a business profile reads on the screen: plain lines per part, never markup.
 
@@ -10,31 +12,26 @@ export type ProfileGroup = { locale: string | null; parts: ProfilePart[] };
 export type DraftPart = ProfilePart & { state: "same" | "new" | "changed" | "removed"; live: string[] };
 export type DraftGroup = { locale: string | null; parts: DraftPart[] };
 
-const split = (text: string | undefined): string[] => (text ? text.split("\n") : []);
-const joined = (...values: (string | undefined)[]): string => values.filter(Boolean).join(" · ");
+const split = (text: unknown): string[] => (typeof text === "string" && text ? text.split("\n") : []);
 
-/** Every field of the profile words, in the order an owner reads them. A missing one is a type error. */
-const PARTS: {
-  [K in keyof Omit<BusinessText, "locale">]-?: [label: string, lines: (t: BusinessText) => string[]];
-} = {
-  about: ["About the business", (t) => split(t.about)],
-  offers: ["Offers", (t) => (t.offers ?? []).map((o) => joined(o.name, o.price, o.note))],
-  audience: ["Customers", (t) => split(t.audience)],
-  places: ["Places", (t) => (t.places ?? []).flatMap((p) => [joined(p.name, p.address), ...split(p.hours)])],
-  goals: ["Goals", (t) => t.goals ?? []],
-  tone: ["Tone of voice", (t) => t.tone ?? []],
-  say: ["Words to use", (t) => t.say ?? []],
-  neverSay: ["Words to never use", (t) => t.neverSay ?? []],
-  example: ["Example text", (t) => split(t.example)],
-  askFirst: ["The AI asks you first about", (t) => split(t.askFirst)],
-  rules: ["Standing notes for the AI", (t) => split(t.rules)],
-};
+/** An entry as one line of its short texts, like "Course · 20 €", then its longer ones. */
+function entryLines(fields: readonly DataField[], entry: Data): string[] {
+  const short = fields.filter((f) => f.kind === "text").map((f) => entry[f.key]);
+  const long = fields.filter((f) => f.kind === "area").flatMap((f) => split(entry[f.key]));
+  return [short.filter(Boolean).join(" · "), ...long];
+}
+
+function linesOf(field: DataField, value: unknown): string[] {
+  if (field.kind === "lines") return asList(value);
+  if (field.kind !== "entries") return split(value);
+  return asList<Data>(value).flatMap((entry) => entryLines(field.fields, entry));
+}
 
 /** The filled parts of a profile, by language, then the documents. */
 export function profileGroups(profile: BusinessProfile): ProfileGroup[] {
   const groups: ProfileGroup[] = profile.texts.map((text) => ({
     locale: text.locale,
-    parts: Object.values(PARTS).map(([label, lines]) => ({ label, lines: lines(text) })),
+    parts: TEXT_FIELDS.map((f) => ({ label: f.label, lines: linesOf(f, text[f.key]) })),
   }));
   groups.push({
     locale: null,

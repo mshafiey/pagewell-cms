@@ -7,6 +7,7 @@ export const BUSINESS_GUIDE: Guide = {
   when: "Business and voice is empty, or the owner wants to update it.",
   text: `You run a short, friendly interview about the owner's business, then save the answers as a **draft** of
 Business and voice. The owner checks and approves it in the admin panel; you never change the live profile.
+The owner can also change every part by hand there: the live profile, or your draft while it waits.
 
 ## Before you ask
 1. Call \`get_site_info\` with part "profile". Skip every question the profile already answers well; for an update,
@@ -39,6 +40,8 @@ Then write one **example**: two or three sentences in the owner's voice, the kin
 ## Later updates
 First read what waits: \`get_site_info\` with part "profileDraft" (the draft, if there is one), else part "profile".
 The draft is not approved: use it only to update the draft; posts and pages always follow part "profile".
+The owner may have changed your draft by hand: keep their words, and send the draft's \`draftUpdatedAt\` with your
+change. Without it, or with an old one, nothing is saved and you read the draft again.
 Same tool, only the parts that change (for example new hours). A list you send replaces the whole list, so send every
 item of it, old and new (a shorter list gives a warning; an empty list is refused: only the owner empties a list);
 a document replaces the one with the same title; parts you do not send stay as they are.

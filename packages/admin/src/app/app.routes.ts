@@ -104,6 +104,12 @@ export const routes: Routes = [
         title: "Business and voice",
       },
       {
+        path: "business/edit",
+        loadComponent: () => import("./business/business-edit").then((m) => m.BusinessEdit),
+        canDeactivate: [keepsUnsaved],
+        title: "Change Business and voice",
+      },
+      {
         path: "webhook",
         loadComponent: () => import("./webhook/webhook").then((m) => m.Webhook),
         title: "Webhook",

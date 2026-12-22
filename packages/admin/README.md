@@ -19,6 +19,7 @@ cookie. It never imports core (ADR 0028).
 | `/admin/posts/:id`      | The post editor: words, photos, videos, cover, category and tags, preview links, publish now or later, older versions |
 | `/admin/posts/trash`    | Posts in the trash: put back or delete for good                                                                       |
 | `/admin/business`       | Business and voice: the live profile, and the AI's draft to answer                                                    |
+| `/admin/business/edit`  | Change the AI's draft, or without one the live profile, by hand                                                       |
 | `/admin/apps`           | The apps (plugins) of the site: what each is, turn on, turn off (owners and admins)                                   |
 | `/admin/webhook`        | The signed webhook: address, secret shown once, new secret, remove                                                    |
 

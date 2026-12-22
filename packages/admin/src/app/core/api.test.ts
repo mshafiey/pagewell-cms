@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { Api, ApiError, errorMessage } from "./api";
+import { Api, ApiError, errorMessage, problemLines } from "./api";
 
 const json = (status: number, body: unknown) =>
   new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
@@ -26,6 +26,17 @@ describe("Api", () => {
   it("turns an error answer into an ApiError with the server's code and message", async () => {
     const api = new Api(async () => json(409, { error: { code: "conflict", message: "Changed elsewhere" } }));
     await expect(api.get("pages")).rejects.toMatchObject({ status: 409, code: "conflict" });
+  });
+
+  it("keeps the problems per field, and names their places in the screen's words", async () => {
+    const error = {
+      code: "validation",
+      message: "Invalid input",
+      fields: { "a.name": ["Required", "Short"] },
+    };
+    const refused = await new Api(async () => json(400, { error })).post("x").catch((err: unknown) => err);
+    expect(problemLines(refused, () => "Name")).toEqual(["Name: Required"]);
+    expect(problemLines(new TypeError("offline"), () => "Name")).toEqual([]);
   });
 
   it("calls onUnauthorized on a 401", async () => {

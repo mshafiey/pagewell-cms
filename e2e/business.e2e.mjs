@@ -83,6 +83,90 @@ test("words the owner added to the live profile after the draft are marked as no
   await draftCard().getByText("Approve replaces the whole live profile with this draft.").waitFor();
 });
 
+const discard = async () => {
+  const { draftUpdatedAt } = await readProfile();
+  if (draftUpdatedAt) await env.api("POST", "business/draft/discard", { draftUpdatedAt });
+};
+/** The inputs of one language on the screen that changes the profile by hand. */
+const language = (name) =>
+  env.page.locator("details").filter({ has: env.page.locator("summary", { hasText: name }) });
+const openEdit = async () => {
+  await env.page.goto(`${env.origin}/admin/business`);
+  await env.page.getByRole("link", { name: "Change it by hand" }).click();
+  await env.page.getByRole("heading", { name: "Change Business and voice" }).waitFor();
+};
+
+test("the owner changes the live profile by hand, in two languages", async () => {
+  const { page } = env;
+  await discard();
+  await openEdit();
+  await language("English").getByLabel("About the business").fill("A studio by the sea.");
+  await language("English").getByRole("button", { name: "Add Offer" }).click();
+  await language("English").getByLabel("Price", { exact: true }).fill("20");
+  await language("Persian").locator("summary").click();
+  await language("Persian").getByLabel("Tone of voice").fill("گرم\n\nکوتاه\n");
+  await button("Save").click();
+  await page.getByRole("alert").getByText("Offer 1, Name (English)").waitFor();
+
+  await language("English").getByLabel("Name", { exact: true }).fill("Course");
+  await button("Save").click();
+  await page.getByRole("status").getByText("Saved.").waitFor();
+  const { live, draft } = await readProfile();
+  const textIn = (locale) => live.texts.find((t) => t.locale === locale);
+  assert.equal(draft, null);
+  assert.equal(textIn("en").about, "A studio by the sea.");
+  assert.deepEqual(textIn("en").offers, [{ name: "Course", price: "20" }]);
+  assert.deepEqual(textIn("fa").tone, ["گرم", "کوتاه"]);
+});
+
+test("a draft the AI saves while the owner writes is kept, with the owner's words on top", async () => {
+  const { page } = env;
+  await openEdit();
+  await language("English").getByLabel("About the business").fill("Words by hand.");
+  await aiDrafts([{ locale: "en", about: "Words of the AI.", goals: ["Teach"] }]);
+  await button("Save").click();
+  await page
+    .getByRole("alert")
+    .getByText("Changed on both sides, yours is in the form: About the business (English).")
+    .waitFor();
+  assert.equal((await readProfile()).draft.texts[0].about, "Words of the AI.", "nothing is saved unseen");
+  assert.equal(await language("English").getByLabel("Goals").inputValue(), "Teach");
+  assert.equal(await language("English").getByLabel("About the business").inputValue(), "Words by hand.");
+
+  await button("Save the draft").click();
+  await page.getByRole("status").getByText("The draft is saved.").waitFor();
+  const { live, draft } = await readProfile();
+  assert.equal(draft.texts[0].about, "Words by hand.");
+  assert.deepEqual(draft.texts[0].goals, ["Teach"]);
+  assert.equal(live.texts[0].about, "A studio by the sea.");
+});
+
+test("leaving with unsaved words asks first, and words typed during a save stay", async () => {
+  const { page } = env;
+  await openEdit();
+  const about = language("English").getByLabel("About the business");
+  await about.fill("First words.");
+  page.once("dialog", (dialog) => dialog.dismiss());
+  await page.getByRole("link", { name: "← Business and voice" }).click();
+  assert.equal(await about.inputValue(), "First words.");
+
+  await page.route("**/api/admin/business/draft", async (route) => {
+    await about.fill("First words, and more.");
+    await route.continue();
+  });
+  await button("Save the draft").click();
+  await page.getByRole("status").getByText("The draft is saved.").waitFor();
+  await page.unroute("**/api/admin/business/draft");
+  assert.equal(await about.inputValue(), "First words, and more.");
+  assert.equal((await readProfile()).draft.texts[0].about, "First words.");
+  await button("Save the draft").click();
+  await page.waitForFunction(async () => {
+    const { draft } = await (await fetch("/api/admin/business")).json();
+    return draft.texts[0].about === "First words, and more.";
+  });
+  await discard();
+});
+
 test("an editor reads the draft but has no buttons to answer it", async () => {
   const { page } = env;
   await aiDrafts([{ locale: "en", goals: ["More courses"] }]);
@@ -92,4 +176,5 @@ test("an editor reads the draft but has no buttons to answer it", async () => {
   await draftCard().getByText("More courses").waitFor();
   await draftCard().getByText("An owner or admin answers this draft.").waitFor();
   assert.equal(await button("Approve").count(), 0);
+  assert.equal(await page.getByRole("link", { name: "Change it by hand" }).count(), 0);
 });
