@@ -68,3 +68,4 @@ Each lasting design choice has one short record here (ADR 0001). Copy
 | [0061](0061-guest-answer-links.md)                          | Guest answer links                                            | accepted |
 | [0062](0062-published-items-feed.md)                        | Published-items feed                                          | accepted |
 | [0063](0063-signed-webhook.md)                              | Signed webhook for live changes                               | accepted |
+| [0064](0064-links-between-plugin-samples.md)                | Links between plugin samples                                  | accepted |

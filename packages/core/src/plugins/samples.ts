@@ -8,8 +8,9 @@ import type {
   PluginSamplePage,
   PluginSamplePost,
 } from "./contract.js";
-import type { InstalledPlugin, PluginRegistry } from "./installed.js";
+import type { PluginRegistry } from "./installed.js";
 import { addSamplePages, addSamplePosts } from "./sample-content.js";
+import { type SampleItemIds, withItemIds, withPluginRefs } from "./sample-refs.js";
 import { isPluginOn } from "./state.js";
 
 /** The most sample items one content type ships: a sample shows the idea, it is not a data set. */
@@ -32,7 +33,7 @@ export function samples({ plugin, claim }: Collector): PluginContext["samples"] 
       if (!plugin.contentTypes.includes(type)) fail(plugin.id, `${where}: register the content type first`);
       if (list.length === 0 || list.length > PLUGIN_SAMPLE_MAX)
         fail(plugin.id, `${where}: 1 to ${PLUGIN_SAMPLE_MAX} items`);
-      const parsed: PluginSampleItem<Data>[] = list.map(() => ({}) as PluginSampleItem<Data>);
+      const parsed = list.map(({ ref }) => (ref === undefined ? {} : { ref }) as PluginSampleItem<Data>);
       for (const locale of LocaleSchema.options) {
         const slugs = new Set<string>();
         list.forEach((item, i) => {
@@ -70,8 +71,15 @@ export const NO_PLUGIN_SAMPLES: PluginSamples = { items: [], pages: [], posts: [
 
 /** The samples of the plugins that are on, in config order: what the sandbox loads with the site sample. */
 export function pluginSamples(registry: PluginRegistry, state: PluginState): PluginSamples {
-  const on = registry.filter((p) => isPluginOn(state, p.id));
-  const keyed = <T extends { key: string }>(p: InstalledPlugin, list: T[]) =>
+  const on = registry
+    .filter((p) => isPluginOn(state, p.id))
+    .map((p, i) => ({
+      id: p.id,
+      samples: p.samples.map((s) => ({ ...s, items: withPluginRefs(s.items, i) })),
+      samplePages: withPluginRefs(p.samplePages, i),
+      samplePosts: p.samplePosts,
+    }));
+  const keyed = <T extends { key: string }>(p: { id: string }, list: T[]) =>
     list.map((x) => ({ ...x, key: `${p.id}:${x.key}` }));
   return {
     items: on.flatMap((p) => p.samples),
@@ -82,11 +90,15 @@ export function pluginSamples(registry: PluginRegistry, state: PluginState): Plu
 
 type ItemRow = typeof items.$inferInsert;
 
-/** Published item rows for the site's locales, by the sandbox owner at the load time. */
+/**
+ * Published item rows for the site's locales, by the sandbox owner at the load time, and the ids of the
+ * items with a `ref`. An item of every language (`itemLocale: "main"`) is one row, in the main one.
+ */
 export function sampleItemRows(
   sets: readonly PluginSampleSet[],
-  at: { locales: readonly Locale[]; newId: () => string; now: string; userId: string },
-): ItemRow[] {
+  at: { locales: readonly Locale[]; defaultLocale: Locale; newId: () => string; now: string; userId: string },
+): { rows: ItemRow[]; ids: SampleItemIds } {
+  const ids = new Map<string, Partial<Record<Locale, string>>>();
   const stamp = {
     publishedAt: at.now,
     createdBy: at.userId,
@@ -95,12 +107,24 @@ export function sampleItemRows(
     updatedAt: at.now,
   };
   // Lists show the newest first; written last, the first sample item gets the newest id and comes first.
-  return sets.flatMap(({ type, items: list }) =>
-    [...list].reverse().flatMap((item) =>
-      at.locales.map((locale) => {
-        const { slug, data } = item[locale];
-        return { id: at.newId(), type: type.id, locale, slug, draft: data, published: data, ...stamp };
-      }),
-    ),
+  const made = sets.flatMap(({ type, items: list }) =>
+    [...list].reverse().flatMap((item) => {
+      const everyLanguage = type.page?.itemLocale === "main";
+      const rows = (everyLanguage ? [at.defaultLocale] : at.locales).map((locale) => ({
+        id: at.newId(),
+        type: type.id,
+        locale,
+        ...item[locale],
+      }));
+      if (item.ref)
+        ids.set(item.ref, Object.fromEntries(at.locales.map((l, i) => [l, rows[everyLanguage ? 0 : i]?.id])));
+      return rows;
+    }),
   );
+  // Every id is known now, so an item may name one that comes later in the list.
+  const rows = made.map(({ data, ...row }) => {
+    const live = withItemIds(data, ids, row.locale);
+    return { ...row, draft: live, published: live, ...stamp };
+  });
+  return { rows, ids };
 }

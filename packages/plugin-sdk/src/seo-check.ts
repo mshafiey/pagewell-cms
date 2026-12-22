@@ -3,7 +3,7 @@
 // plugin gives: each sample item's view in every language, and its structured data.
 import { getSettings } from "@pagewell/core";
 import { items } from "@pagewell/core/db";
-import { sampleItemRows } from "@pagewell/core/plugins";
+import { type PluginSampleItem, sampleItemRows } from "@pagewell/core/plugins";
 import { type ItemPageEntry, itemPages, itemStructuredData, viewItem } from "@pagewell/core/public";
 import { type Locale, LocaleSchema, type PublishedItem, type Settings } from "@pagewell/schemas";
 import { type PluginTest, TEST_USER } from "./testing.js";
@@ -29,37 +29,38 @@ function viewProblems(at: string, view: { title: string; description?: string } 
   return out;
 }
 
-type Row = ReturnType<typeof sampleItemRows>[number];
+type Row = ReturnType<typeof sampleItemRows>["rows"][number];
 
 /**
  * Every sample of the plugin as a published item in every language, the way the sandbox loads them, so a
  * view that reads related published items finds them. Gives the stored rows.
  */
-async function loadSamples(t: PluginTest): Promise<Row[]> {
+async function loadSamples(t: PluginTest, defaultLocale: Locale): Promise<Row[]> {
   const at = {
     locales: LocaleSchema.options,
+    defaultLocale,
     newId: () => t.deps.ids.newId(),
     now: t.clock.now(),
     userId: TEST_USER,
   };
-  const rows = sampleItemRows(t.plugin.samples, at);
+  const { rows } = sampleItemRows(t.plugin.samples, at);
   for (let i = 0; i < rows.length; i += 10) await t.deps.db.insert(items).values(rows.slice(i, i + 10));
   return rows;
 }
-
-type Sample = Record<string, { slug: string; data: unknown }>;
 
 async function checkSample(
   t: PluginTest,
   settings: Settings,
   entry: ItemPageEntry,
-  sample: Sample,
+  { ref: _, ...sample }: PluginSampleItem,
   rows: Row[],
 ) {
   const out: Problem[] = [];
   const main = settings.defaultLocale;
   const stored = (locale: string) =>
-    rows.find((r) => r.type === entry.type.id && r.locale === locale && r.slug === sample[locale]?.slug);
+    rows.find(
+      (r) => r.type === entry.type.id && r.locale === locale && r.slug === sample[locale as Locale]?.slug,
+    );
   for (const [locale, own] of Object.entries(sample) as [Locale, { slug: string }][]) {
     const row = stored(entry.page.itemLocale === "main" ? main : locale);
     const at = `${entry.page.base}/${own.slug} (${locale})`;
@@ -94,7 +95,7 @@ async function checkSample(
 export async function checkSeo(t: PluginTest): Promise<Problem[]> {
   await t.turnOn();
   const { settings } = await getSettings(t.deps);
-  const rows = await loadSamples(t);
+  const rows = await loadSamples(t, settings.defaultLocale);
   const problems: Problem[] = [];
   for (const entry of itemPages(t.registry).filter((e) => e.pluginId === t.plugin.id)) {
     const samples = t.plugin.samples.find((s) => s.type.id === entry.type.id)?.items ?? [];
