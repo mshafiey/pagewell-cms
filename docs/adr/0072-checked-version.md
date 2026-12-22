@@ -26,6 +26,8 @@ Option 3, with the same name and the same `conflict` everywhere.
 - **Schema screens.** The admin form sends the version it shows, for a save and for "Make live".
 - **Older versions of a post.** `restorePostRevision` takes `baseRevision`, and the editor sends the version
   it has open.
+- **Plugin fields of a post (ADR 0052).** Saving them sets the post's `updatedAt` in the same batch. An
+  approval of the version before is refused, and Approvals shows that the post changed after it was sent.
 
 `baseRevision` stays optional: a caller that has checked nothing has no version to name.
 
@@ -33,7 +35,9 @@ Option 3, with the same name and the same `conflict` everywhere.
 
 - No migration, and callers that send nothing work as before. Of two saves at the same moment the second is
   now refused, where it silently won before.
+- Saving plugin fields moves the post up in lists sorted by change, and a live post tells search engines the
+  new change date. Both are true: these fields are on the live page (ADR 0056).
 - `updatedAt` counts milliseconds on the clock of the machine that answers. Two saves in the same
   millisecond, or on two machines whose clocks differ by just the time between them, share one version. A
-  check made between the two would then not notice the second. We accept that: the read and both saves would
-  have to meet in that one millisecond. A counter (option 1) is the fix if it ever matters.
+  check made between the two would then not notice the second. We accept that: the two times
+  have to be equal to the millisecond. A counter (option 1) is the fix if it ever matters.

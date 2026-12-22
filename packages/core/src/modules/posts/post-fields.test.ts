@@ -6,6 +6,7 @@ import type { PluginContext } from "../../plugins/contract.js";
 import { tiny, withSetup } from "../../plugins/plugins.test-utils.js";
 import { createPluginRegistry } from "../../plugins/registry.js";
 import type { TestDeps } from "../../testing/index.js";
+import { changedAfterSubmit } from "../approvals/approvals.service.js";
 import { aiAs, as, auditRows, contentTestDeps, meanwhile, OTHER } from "../content.test-utils.js";
 import { updateSettings } from "../settings/settings.service.js";
 import {
@@ -13,7 +14,7 @@ import {
   readPostPluginFields,
   savePostPluginFields,
 } from "./post-fields.service.js";
-import { createPost, transitionPost } from "./posts.service.js";
+import { createPost, getPost, transitionPost, updatePost } from "./posts.service.js";
 
 // Plugin fields on core posts: saved by people, checked by the plugin's schema, read by the AI.
 
@@ -103,6 +104,33 @@ describe("plugin fields on posts", () => {
     ).rejects.toMatchObject({
       code: "forbidden",
     });
+  });
+
+  it("a save is a new version of the post: an approval of the version before it is refused", async () => {
+    const t = await site();
+    const post = await newPost(t);
+    const sent = await transitionPost(t.deps, as("editor"), post.id, { to: "in_review", note: "Ready" });
+    t.clock.advance(1000);
+    await savePostPluginFields(t.deps, as("editor"), post.id, "fixes", { note: "Changed after." });
+    const approve = (baseRevision: string) =>
+      transitionPost(t.deps, as("editor"), post.id, { to: "published", baseRevision });
+    await expect(approve(sent.updatedAt)).rejects.toMatchObject({ code: "conflict" });
+    const now = await getPost(t.deps, as("editor"), post.id);
+    expect(changedAfterSubmit(now)).toBe(now.updatedAt);
+    expect(await approve(now.updatedAt)).toMatchObject({ status: "published" });
+  });
+
+  it("writes nothing when the post's words change between the check and the save", async () => {
+    const t = await site();
+    const post = await newPost(t);
+    meanwhile(t, () => {
+      t.clock.advance(1000);
+      return updatePost(t.deps, as("editor"), post.id, { tagIds: [] });
+    });
+    await expect(
+      savePostPluginFields(t.deps, as("editor"), post.id, "fixes", { note: "x" }),
+    ).rejects.toMatchObject({ code: "conflict" });
+    expect(await readPostPluginFields(t.deps, as("editor"), post.id)).toEqual({});
   });
 
   it("writes nothing when the post goes live or to the trash between the check and the save", async () => {
