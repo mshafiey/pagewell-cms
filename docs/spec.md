@@ -211,9 +211,8 @@ clean-words check passes.
       structured-data hook get them, ADR 0056; `perLocale: true` keeps one value per
       translation, ADR 0059).
 - [ ] P19C: Trash and older versions for plugin items (left open by ADR 0029).
-      Done in core and its routes: the trash (ADR 0077).
-      Not yet: the trash on the app screens of the admin panel; older versions of an item (every save
-      replaces the draft, nothing of the one before is kept).
+      Done: the trash, in core and on the app screens of the admin panel (ADR 0077).
+      Not yet: older versions of an item (every save replaces the draft, nothing of the one before is kept).
 - [x] P20: `create-pagewell` + `@pagewell/cli` (`dev`, `doctor`, `migrate`, owner reset,
       jobs run) — done when: a generated project starts with `npm run dev`; `doctor` prints
       only "set" or "missing"; first `0.x` release.

@@ -12,6 +12,7 @@ import {
   readScreenItem,
   type ScreenList,
   saveScreenItem,
+  trashScreenItem,
   unpublishScreenItem,
 } from "./apps.api";
 import { ScreenFields } from "./screen-fields";
@@ -33,12 +34,12 @@ import { type FormValues, formValues, ITEM_STATUS, itemData, itemShareLocales } 
       @if (item(); as item) { <p class="muted">{{ status[item.status] }}</p> }
       <form class="stack" (submit)="$event.preventDefault(); save()">
         <label class="field">Language
-          <select name="locale" [value]="locale()" (change)="locale.set(value($event))">
+          <select name="locale" [value]="locale()" (change)="locale.set(value($event)); unsaved.set(true)">
             @for (l of locales(); track l) { <option [value]="l">{{ language(l) }}</option> }
           </select>
         </label>
         <label class="field">Address
-          <input name="slug" dir="ltr" [value]="slug()" (input)="slug.set(value($event))" />
+          <input name="slug" dir="ltr" [value]="slug()" (input)="slug.set(value($event)); unsaved.set(true)" />
         </label>
         <pw-screen-fields [fields]="screen.fields" [values]="values()" (changed)="set($event.key, $event.value)" />
         <div class="row">
@@ -47,6 +48,8 @@ import { type FormValues, formValues, ITEM_STATUS, itemData, itemShareLocales } 
             <button type="button" class="secondary" [disabled]="busy()" (click)="live(true)">Make live</button>
             @if (item.status !== "draft") {
               <button type="button" class="secondary" [disabled]="busy()" (click)="live(false)">Take off the site</button>
+            } @else {
+              <button type="button" class="secondary" [disabled]="busy()" (click)="trash(item)">Move to trash</button>
             }
           }
         </div>
@@ -79,6 +82,8 @@ export class ScreenEdit implements OnInit {
   protected readonly locale = signal("");
   protected readonly slug = signal("");
   protected readonly values = signal<FormValues>({});
+  /** Something was typed since the last save: the trash keeps the saved draft only. */
+  protected readonly unsaved = signal(false);
   protected readonly busy = signal(false);
   protected readonly notice = signal("");
   protected readonly error = signal("");
@@ -93,20 +98,24 @@ export class ScreenEdit implements OnInit {
 
   protected set(key: string, value: string | boolean): void {
     this.values.update((all) => ({ ...all, [key]: value }));
+    this.unsaved.set(true);
   }
 
   protected async save(): Promise<void> {
     const fields = this.screen()?.fields ?? [];
     const before = this.item();
+    const values = this.values();
     const draft = {
       ...(before && { id: before.id, baseRevision: before.updatedAt }),
       locale: this.locale() as Locale,
       slug: this.slug().trim(),
-      data: itemData(fields, this.values()),
+      data: itemData(fields, values),
     };
     await this.run(async () => {
       const saved = await saveScreenItem(this.api, this.plugin(), this.name(), draft);
       this.item.set(saved);
+      // Words typed while it was being saved are not in it.
+      if (this.values() === values) this.unsaved.set(false);
       if (!before)
         await this.router.navigate(["/apps", this.plugin(), this.name(), saved.id], { replaceUrl: true });
       this.notice.set("Saved as a draft. Visitors see it after you make it live.");
@@ -124,6 +133,15 @@ export class ScreenEdit implements OnInit {
       },
       on ? "Could not make it live." : "Could not take it off the site.",
     );
+  }
+
+  protected async trash(item: Item): Promise<void> {
+    if (this.unsaved() && !confirm("Your last changes are not saved. Move it to the trash without them?"))
+      return;
+    await this.run(async () => {
+      await trashScreenItem(this.api, this.plugin(), this.name(), item.id);
+      await this.router.navigate(["/apps", this.plugin(), this.name(), "trash"]);
+    }, "Could not move it to the trash.");
   }
 
   private async load(): Promise<void> {

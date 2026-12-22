@@ -334,7 +334,7 @@ check. Without `baseRevision` the call takes the draft as it is now. Each save a
 ## Items: the trash
 
 A person with the type's `publish` permission moves an item to the trash, puts it back or deletes it for good
-(ADR 0077); the AI never does. The schema screens' routes do this, and your own routes can call `trashItem`,
+(ADR 0077); the AI never does. The schema screens do this, and your own routes can call `trashItem`,
 `restoreItem`, `deleteItemForever` and `listTrashedItems`. A live item is refused: call `unpublishItem` first.
 
 In the trash an item is out of `listItems`, `getItem` answers `not_found`, a save or publish is a `conflict`,

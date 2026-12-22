@@ -59,6 +59,21 @@ export const publishScreenItem = (api: Api, plugin: string, screen: string, item
 export const unpublishScreenItem = (api: Api, plugin: string, screen: string, item: Item) =>
   api.post<Item>(`${base(plugin, screen)}/${enc(item.id)}/unpublish`);
 
+/** The items in the trash of a screen, the last trashed first. */
+export const listScreenTrash = (api: Api, plugin: string, screen: string) =>
+  api.get<{ items: Item[] }>(`plugins/${enc(plugin)}/screens/${enc(screen)}/trash`);
+
+/** The server refuses a live item. */
+export const trashScreenItem = (api: Api, plugin: string, screen: string, id: string) =>
+  api.post<void>(`${base(plugin, screen)}/${enc(id)}/trash`);
+
+export const restoreScreenItem = (api: Api, plugin: string, screen: string, id: string) =>
+  api.post<void>(`${base(plugin, screen)}/${enc(id)}/restore`);
+
+/** Deletes an item of the trash for good. */
+export const deleteScreenItem = (api: Api, plugin: string, screen: string, id: string) =>
+  api.delete<void>(`${base(plugin, screen)}/${enc(id)}`);
+
 /** A form inbox of an app that is on: one menu entry (`/apps/<plugin>/inbox/<form>`). */
 export type InboxLink = { plugin: string; inbox: PluginInbox };
 

@@ -31,7 +31,10 @@ import { ITEM_STATUS, itemTitle } from "./screen-form";
     } @else if (items() === null) {
       <p class="muted">Loading…</p>
     } @else {
-      <p><a [routerLink]="['/apps', plugin(), name(), 'new']">Add new</a></p>
+      <p class="row">
+        <a [routerLink]="['/apps', plugin(), name(), 'new']">Add new</a>
+        <a [routerLink]="['/apps', plugin(), name(), 'trash']">Trash</a>
+      </p>
       @if (items()?.length === 0) {
         <p class="muted">Nothing here yet.</p>
       } @else {
