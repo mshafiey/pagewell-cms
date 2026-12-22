@@ -15,6 +15,9 @@ const site = await startNode(
 process.on("SIGTERM", () => void site.close());
 ```
 
+`pagewell start` from `@pagewell/cli` does this for a project, with Cloudflare Turnstile as the bot check.
+With your own `captcha`, name the origin of its script in `server.public.captchaHosts`.
+
 ## What it builds
 
 | Port            | On Node                                                                                         |

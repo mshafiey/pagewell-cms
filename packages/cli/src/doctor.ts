@@ -60,7 +60,7 @@ export async function doctor(
   out("Pagewell doctor (platform: node)");
   for (const c of checks) {
     const note = c.required ? c.about : `optional, ${c.about}`;
-    out(`  ${c.state.padEnd(8)} ${c.name.padEnd(18)} ${note}`);
+    out(`  ${c.state.padEnd(8)} ${c.name.padEnd(22)} ${note}`);
   }
   out(
     missing > 0

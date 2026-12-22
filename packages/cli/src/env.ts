@@ -7,13 +7,30 @@ import { CliError } from "./config.js";
 
 export type Env = Readonly<Record<string, string | undefined>>;
 
-/** The settings the site reads from the environment. Names only here; values never leave `Env`. */
-export const ENV_VARS = [
+type Setting = { name: string; required: boolean; startOnly?: true; about: string };
+
+/**
+ * The settings the site reads from the environment. Names only here; values never leave `Env`.
+ * `startOnly`: needed to serve visitors, not by a command that only opens the database.
+ */
+export const ENV_VARS: readonly Setting[] = [
   { name: "PAGEWELL_SECRET", required: true, about: "signs sign-ins; 32+ random bytes" },
   { name: "PUBLIC_URL", required: true, about: "the site's https address" },
+  {
+    name: "TURNSTILE_SITE_KEY",
+    required: true,
+    startOnly: true,
+    about: "Cloudflare Turnstile, the bot check",
+  },
+  { name: "TURNSTILE_SECRET_KEY", required: true, startOnly: true, about: "Turnstile's secret key" },
   { name: "PORT", required: false, about: "default 3000" },
   { name: "PAGEWELL_DATA_DIR", required: false, about: "database and media; default ./data" },
-] as const;
+  {
+    name: "PAGEWELL_PROXY_HEADER",
+    required: false,
+    about: "behind a reverse proxy: the header with the visitor's address",
+  },
+];
 
 /**
  * The process environment over the project's `.env` file (the process wins). The file is read by
@@ -26,6 +43,10 @@ export function readEnv(dir: string, processEnv: Env = process.env): Env {
 }
 
 export const isSet = (env: Env, name: string): boolean => (env[name] ?? "").trim() !== "";
+
+/** The names of the required settings that are not set: all that `start` needs. */
+export const missingSettings = (env: Env, settings = ENV_VARS): string[] =>
+  settings.filter((v) => v.required && !isSet(env, v.name)).map((v) => v.name);
 
 export type SiteSettings = {
   config: CoreConfig;
@@ -45,18 +66,21 @@ function portOf(value: string | undefined): number {
 }
 
 /**
- * The core settings for a command. `NODE_ENV=production` needs `PAGEWELL_SECRET` and `PUBLIC_URL`;
- * otherwise the site is local on `http://localhost:<port>` and a missing secret is made up for this run.
+ * The core settings for a command. Production (`mode`, else `NODE_ENV`) needs `PAGEWELL_SECRET` and
+ * `PUBLIC_URL`; otherwise the site is local on `http://localhost:<port>` and a missing secret is made up for this run.
  */
 export function siteSettings(
   dir: string,
   env: Env,
-  options: { port?: string; local?: boolean } = {},
+  options: { port?: string; mode?: "local" | "production" } = {},
 ): SiteSettings {
-  const production = !options.local && env.NODE_ENV === "production";
+  const production = (options.mode ?? env.NODE_ENV) === "production";
   const port = portOf(options.port ?? env.PORT);
   const dataDir = resolve(dir, env.PAGEWELL_DATA_DIR || "data");
-  const missing = ENV_VARS.filter((v) => v.required && !isSet(env, v.name)).map((v) => v.name);
+  const missing = missingSettings(
+    env,
+    ENV_VARS.filter((v) => !v.startOnly),
+  );
   if (production && missing.length > 0) {
     throw new CliError(1, `Missing ${missing.join(", ")}. Run: npx pagewell doctor`);
   }

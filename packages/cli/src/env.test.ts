@@ -47,7 +47,7 @@ describe("siteSettings", () => {
   });
 
   it("stays local for dev even in production", () => {
-    const s = siteSettings("/site", { NODE_ENV: "production" }, { local: true, port: "3001" });
+    const s = siteSettings("/site", { NODE_ENV: "production" }, { mode: "local", port: "3001" });
     expect(s.config.adminOrigin).toBe("http://localhost:3001");
   });
 

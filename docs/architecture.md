@@ -82,7 +82,7 @@ Core declares the ports as TypeScript types (ADR 0004). Exact shapes are documen
 | `Background`    | Work after the reply                                                  | Promise queue                       | `waitUntil`         |
 | `Scheduler`     | Timed jobs (scheduled publish, cleanup)                               | Timer                               | Cron Triggers       |
 | `RateLimiter`   | Per-key limits                                                        | Memory or SQLite counter            | Rate-limit bindings |
-| `Captcha`       | Bot check on public forms and login                                   | Optional provider or off            | Turnstile           |
+| `Captcha`       | Bot check on public forms and login                                   | Turnstile; off on a local site      | Turnstile           |
 | `EmailSender`   | Sign-in links, invites                                                | SMTP or a provider                  | A provider          |
 | `Assets`        | Sample photos, admin static files                                     | Disk                                | Workers assets      |
 | `OutgoingFetch` | Requests to other servers (a photo from an https address)             | `node:https`, public addresses only | `fetch`             |

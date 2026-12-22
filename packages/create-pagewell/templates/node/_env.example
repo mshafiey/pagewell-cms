@@ -3,7 +3,12 @@
 PAGEWELL_SECRET=
 # Required for a deploy: the site's https address.
 PUBLIC_URL=
+# Required for `pagewell start` on a host: the keys of a Cloudflare Turnstile widget (the bot check).
+TURNSTILE_SITE_KEY=
+TURNSTILE_SECRET_KEY=
 # Optional. Default 3000.
 PORT=
 # Optional. Database, media and backups. Default ./data
 PAGEWELL_DATA_DIR=
+# Optional, on a host behind a reverse proxy: the header it sets to the visitor's address.
+PAGEWELL_PROXY_HEADER=
