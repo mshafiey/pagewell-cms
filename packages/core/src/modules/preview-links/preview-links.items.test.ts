@@ -10,6 +10,7 @@ import { aiAs, as, auditRows, contentTestDeps } from "../content.test-utils.js";
 import { publishItem, saveItemDraft, unpublishItem } from "../items/items.service.js";
 import { loadStoredSettings } from "../settings/settings.load.js";
 import { updateSettings } from "../settings/settings.service.js";
+import { answerPreviewLink, itemGuestLinks } from "./preview-links.answer.js";
 import { viewPreviewItem } from "./preview-links.read.js";
 import {
   createPreviewLink,
@@ -172,5 +173,33 @@ describe("guest preview links of plugin items", () => {
     expect(await view(t, item.id)).not.toBeNull();
     await publishItem(t.deps, owner, book, item.id);
     expect(await view(t, item.id)).toBeNull();
+  });
+});
+
+describe("itemGuestLinks", () => {
+  it("gives the plugin the open links and, by their link, the answers, also after a publish", async () => {
+    const t = await site();
+    const { id } = await draftOf(t);
+    const asked = await share(t, id, { asksAnswer: true });
+    const waiting = await share(t, id, { asksAnswer: true });
+    await answerPreviewLink(t.deps, asked.path.split("/").pop() as string, { decision: "approve" });
+
+    const read = await itemGuestLinks(t.deps, owner, book, id);
+    expect(read.links.map((l) => l.id)).toEqual([waiting.link.id]);
+    expect(read.answers).toMatchObject([{ linkId: asked.link.id, decision: "approve", targetId: id }]);
+
+    await publishItem(t.deps, owner, book, id);
+    const later = await itemGuestLinks(t.deps, owner, book, id);
+    expect(later.links).toEqual([]);
+    expect(later.answers).toHaveLength(1);
+  });
+
+  it("is for people who may edit that type, and for that type's items only", async () => {
+    const t = await site();
+    const { id } = await draftOf(t);
+    for (const actor of [aiAs("owner"), as("author")]) {
+      await expect(itemGuestLinks(t.deps, actor, book, id)).rejects.toMatchObject({ code: "forbidden" });
+    }
+    await expect(itemGuestLinks(t.deps, owner, note, id)).rejects.toMatchObject({ code: "not_found" });
   });
 });

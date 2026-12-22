@@ -413,6 +413,7 @@ key, password or token that grants access. Plugin code gets no server secret eit
 | `definePlugin` and contract types                                       | The plugin definition and what `setup(ctx)` may register |
 | `saveItemDraft`, `publishItem`, `unpublishItem`, `getItem`, `listItems` | Items of the plugin's content types in the core store    |
 | `listFormEntries`                                                       | The newest entries of a visitor form                     |
+| `itemGuestLinks`                                                        | An item's open guest links and the guests' answers       |
 | `createPostDraft`                                                       | A core post draft from the plugin's data (never live)    |
 | `screenFields`                                                          | The form fields of a schema screen, from a Zod object    |
 | `readPluginSettings`                                                    | The plugin's settings, parsed by its schema              |

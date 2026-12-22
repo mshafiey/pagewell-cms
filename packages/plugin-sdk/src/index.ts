@@ -29,6 +29,7 @@ export {
   type ItemStructuredDataCall,
   type ItemView,
   type ItemViewCall,
+  itemGuestLinks,
   type JsonAnswer,
   listFormEntries,
   listInboxEntries,

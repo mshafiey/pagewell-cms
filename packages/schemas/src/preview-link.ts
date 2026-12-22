@@ -82,6 +82,8 @@ export type GuestAnswerInput = z.input<typeof GuestAnswerInputSchema>;
 /** A guest's answer as the owner and the AI read it. It stays after its link has ended. */
 export const GuestAnswerSchema = z.object({
   id: IdSchema,
+  /** The link the guest answered through; it has ended. */
+  linkId: IdSchema,
   kind: PreviewTargetKindSchema,
   targetId: IdSchema,
   locale: LocaleSchema,
@@ -98,6 +100,6 @@ export type GuestAnswerList = { answers: GuestAnswer[]; more: boolean };
 
 /**
  * `list_guest_answers`: the answers about one draft post or page. Plugin items are not offered: a plugin
- * hears its items' answers through the `preview_link:answered` hook.
+ * hears its items' answers through the `preview_link:answered` hook and reads them with `itemGuestLinks`.
  */
 export const McpGuestAnswersInputSchema = z.object({ kind: z.enum(["post", "page"]), id: IdSchema }).strict();

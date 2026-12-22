@@ -74,12 +74,12 @@ export function insertPreviewLink(db: Db, row: Row, seen: SeenDraft, also: reado
   ]);
 }
 
-/** The link with this secret hash while it lasts. One indexed query. */
-export async function findOpenLink(db: Db, tokenHash: string, now: string) {
+/** The link with this secret hash while it lasts, and while `also` holds. One indexed query. */
+export async function findOpenLink(db: Db, tokenHash: string, now: string, ...also: SQL[]) {
   const [row] = await db
     .select({ ...columns, tokenHash: previewLinks.tokenHash })
     .from(previewLinks)
-    .where(and(eq(previewLinks.tokenHash, tokenHash), gt(previewLinks.expiresAt, now)))
+    .where(and(eq(previewLinks.tokenHash, tokenHash), gt(previewLinks.expiresAt, now), ...also))
     .limit(1);
   return row;
 }
@@ -138,28 +138,8 @@ const linkTargetIsDraft = (db: Db): SQL => {
 };
 
 /** An answer link with this secret hash that is open and whose draft is still a draft. One query. */
-export async function findOpenAnswerLink(db: Db, tokenHash: string, now: string) {
-  const [row] = await db
-    .select({
-      id: previewLinks.id,
-      kind: previewLinks.kind,
-      targetId: previewLinks.targetId,
-      locale: previewLinks.locale,
-      createdBy: previewLinks.createdBy,
-      tokenHash: previewLinks.tokenHash,
-    })
-    .from(previewLinks)
-    .where(
-      and(
-        eq(previewLinks.tokenHash, tokenHash),
-        gt(previewLinks.expiresAt, now),
-        eq(previewLinks.asksAnswer, true),
-        linkTargetIsDraft(db),
-      ),
-    )
-    .limit(1);
-  return row;
-}
+export const findOpenAnswerLink = (db: Db, tokenHash: string, now: string) =>
+  findOpenLink(db, tokenHash, now, eq(previewLinks.asksAnswer, true), linkTargetIsDraft(db));
 
 /**
  * The guest's answer, written only while its link is open and its draft still a draft; the link ends in the
@@ -188,19 +168,10 @@ export function insertAnswerOnce(
 /** How many answers of one draft the owner and the AI see: the newest. */
 export const ANSWERS_SHOWN = 50;
 
-/** The newest answers of one draft, and whether older ones exist. */
+/** The newest answers of one draft, every column (plugins and the AI see them), and whether older ones exist. */
 export async function listAnswersOf(db: Db, kind: PreviewTargetKind, targetId: string) {
   const rows = await db
-    .select({
-      id: guestAnswers.id,
-      kind: guestAnswers.kind,
-      targetId: guestAnswers.targetId,
-      locale: guestAnswers.locale,
-      askedBy: guestAnswers.askedBy,
-      decision: guestAnswers.decision,
-      note: guestAnswers.note,
-      answeredAt: guestAnswers.answeredAt,
-    })
+    .select()
     .from(guestAnswers)
     .where(and(eq(guestAnswers.kind, kind), eq(guestAnswers.targetId, targetId)))
     .orderBy(desc(guestAnswers.answeredAt), desc(guestAnswers.id))
