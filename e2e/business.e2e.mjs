@@ -72,6 +72,17 @@ test("a draft the AI changed meanwhile is shown again, not approved unseen; then
   assert.equal(live.texts[0].about, "A small studio in Exampletown.");
 });
 
+test("words the owner added to the live profile after the draft are marked as not in the draft", async () => {
+  const { page } = env;
+  await aiDrafts([{ locale: "en", say: ["handmade"] }]);
+  const { live } = await readProfile();
+  await env.api("PUT", "business", { ...live, texts: [{ ...live.texts[0], goals: ["Sell online"] }] });
+  await page.goto(`${env.origin}/admin/business`);
+  await draftCard().getByText("Not in the draft").waitFor();
+  await draftCard().getByText("Sell online").waitFor();
+  await draftCard().getByText("Approve replaces the whole live profile with this draft.").waitFor();
+});
+
 test("an editor reads the draft but has no buttons to answer it", async () => {
   const { page } = env;
   await aiDrafts([{ locale: "en", goals: ["More courses"] }]);

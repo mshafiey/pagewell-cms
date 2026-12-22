@@ -5,13 +5,12 @@ import { Auth } from "../core/auth";
 import { localeName } from "../core/locale-name";
 import { mayManageSettings } from "../core/roles";
 import { approveDraft, discardDraft, readBusiness, sendBackDraft } from "./business.api";
-import { type DraftPart, draftGroups, profileGroups } from "./profile-parts";
+import { draftGroups, profileGroups } from "./profile-parts";
 
-const STATE: Record<DraftPart["state"], string> = {
-  same: "",
+const STATE = {
   new: "New",
   changed: "Changed",
-  removed: "Removed",
+  removed: "Not in the draft",
 };
 
 /**
@@ -53,7 +52,7 @@ const STATE: Record<DraftPart["state"], string> = {
     @if (notice()) { <p role="status" class="ok">{{ notice() }}</p> }
     @if (error()) { <p role="alert" class="error">{{ error() }}</p> }
     @if (view(); as v) {
-      @if (v.draft) {
+      @if (v.draftUpdatedAt; as seen) {
         <section class="card stack" aria-labelledby="draft-title">
           <h2 id="draft-title">Draft from your AI assistant</h2>
           @if (v.draftSentBack !== undefined) {
@@ -64,7 +63,9 @@ const STATE: Record<DraftPart["state"], string> = {
             <h3>{{ title(group.locale) }}</h3>
             <dl>
               @for (part of group.parts; track part.label) {
-                <dt>{{ part.label }} <span class="mark" [class.removed]="part.state === 'removed'">{{ state[part.state] }}</span></dt>
+                <dt>{{ part.label }}
+                  @if (part.state !== "same") { <span class="mark" [class.removed]="part.state === 'removed'">{{ state[part.state] }}</span> }
+                </dt>
                 @if (part.lines.length) { <dd dir="auto" [attr.lang]="group.locale">{{ part.lines.join("\\n") }}</dd> }
                 @if (part.live.length && part.state !== "same") {
                   <dd class="muted"><span>Live now:</span><br /><span dir="auto" [attr.lang]="group.locale">{{ part.live.join("\\n") }}</span></dd>
@@ -73,19 +74,20 @@ const STATE: Record<DraftPart["state"], string> = {
             </dl>
           }
           @if (mayAnswer()) {
+            <p class="muted">Approve replaces the whole live profile with this draft.</p>
             <label class="field">Note, if you send it back
               <textarea rows="2" maxlength="1000" [value]="note()" (input)="note.set($any($event.target).value)"></textarea>
             </label>
             @if (discarding()) {
               <p>The draft is deleted. The live profile stays as it is.</p>
               <div class="row">
-                <button type="button" [disabled]="busy()" (click)="discard(v)">Yes, discard the draft</button>
+                <button type="button" [disabled]="busy()" (click)="discard(seen)">Yes, discard the draft</button>
                 <button type="button" class="secondary" (click)="discarding.set(false)">Cancel</button>
               </div>
             } @else {
               <div class="row">
-                <button type="button" [disabled]="busy()" (click)="approve(v)">Approve</button>
-                <button type="button" class="secondary" [disabled]="busy()" (click)="sendBack(v)">Send back</button>
+                <button type="button" [disabled]="busy()" (click)="approve(seen)">Approve</button>
+                <button type="button" class="secondary" [disabled]="busy()" (click)="sendBack(seen)">Send back</button>
                 <button type="button" class="secondary" [disabled]="busy()" (click)="discarding.set(true)">Discard</button>
               </div>
             }
@@ -136,15 +138,15 @@ export class Business implements OnInit {
     void this.run(() => readBusiness(this.api), "", "Could not load the profile.");
   }
 
-  protected approve({ draftUpdatedAt }: BusinessProfileView): Promise<void> {
+  protected approve(seen: string): Promise<void> {
     return this.run(
-      () => approveDraft(this.api, draftUpdatedAt ?? ""),
+      () => approveDraft(this.api, seen),
       "Approved. Your AI assistant uses it from now on.",
       "Could not approve the draft.",
     );
   }
 
-  protected async sendBack({ draftUpdatedAt }: BusinessProfileView): Promise<void> {
+  protected async sendBack(seen: string): Promise<void> {
     const note = this.note().trim();
     if (!note) {
       this.notice.set("");
@@ -152,15 +154,15 @@ export class Business implements OnInit {
       return;
     }
     await this.run(
-      () => sendBackDraft(this.api, draftUpdatedAt ?? "", note),
+      () => sendBackDraft(this.api, seen, note),
       "Sent back. The AI sees your note.",
       "Could not send the draft back.",
     );
   }
 
-  protected discard({ draftUpdatedAt }: BusinessProfileView): Promise<void> {
+  protected discard(seen: string): Promise<void> {
     return this.run(
-      () => discardDraft(this.api, draftUpdatedAt ?? ""),
+      () => discardDraft(this.api, seen),
       "The draft is discarded.",
       "Could not discard the draft.",
     );
