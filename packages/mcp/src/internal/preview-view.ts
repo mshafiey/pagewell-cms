@@ -30,24 +30,24 @@ const STYLE =
   "body{margin:0;font:14px system-ui,sans-serif;background:#f4f4f5}.bar{display:flex;gap:.5rem;padding:.5rem}button{font:inherit;padding:.3rem .8rem;border:1px solid #d4d4d8;border-radius:.5rem;background:#fff;cursor:pointer}#page{display:block;margin-inline:auto;inline-size:100%;block-size:640px;border:0;background:#fff}";
 
 /** The base every preview link starts with. */
-export const previewBase = (adminUrl: string) => `${adminUrl}/preview/theme/`;
+export const previewBase = (adminOrigin: string) => `${adminOrigin}/preview/theme/`;
 
-const viewHtml = (adminUrl: string) =>
+const viewHtml = (adminOrigin: string) =>
   `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <style>${STYLE}</style>
 </head><body><div class="bar"><button data-w="390px">Phone</button><button data-w="100%">Computer</button><button id="open">Open the link</button></div>
 <iframe id="page" sandbox="" title="Preview of the website"></iframe>
-<script>const PREVIEW_BASE = ${JSON.stringify(previewBase(adminUrl)).replace(/</g, "\\u003c")};${SCRIPT}</script></body></html>`;
+<script>const PREVIEW_BASE = ${JSON.stringify(previewBase(adminOrigin)).replace(/</g, "\\u003c")};${SCRIPT}</script></body></html>`;
 
 /**
  * The view as `resources/list` and `resources/read` show it. It loads nothing from outside (`csp` empty):
  * the chat shows layout and words, the link shows the whole page with its photos and fonts.
  */
-export function previewView(adminUrl: string) {
+export function previewView(adminOrigin: string) {
   const meta = { ui: { csp: { resourceDomains: [] }, prefersBorder: true } };
   return {
     listed: { uri: PREVIEW_VIEW_URI, name: "Theme preview", mimeType: PREVIEW_VIEW_MIME, _meta: meta },
-    content: { uri: PREVIEW_VIEW_URI, mimeType: PREVIEW_VIEW_MIME, text: viewHtml(adminUrl), _meta: meta },
+    content: { uri: PREVIEW_VIEW_URI, mimeType: PREVIEW_VIEW_MIME, text: viewHtml(adminOrigin), _meta: meta },
   };
 }
 

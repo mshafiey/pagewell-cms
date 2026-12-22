@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ADMIN, fakeRender, testSite } from "../mcp.test-utils.js";
+import { ADMIN_ORIGIN, fakeRender, testSite } from "../mcp.test-utils.js";
 
 const files = {
   "layout.html": "<main>{{>body}}</main>",
@@ -27,7 +27,7 @@ describe("preview_theme", () => {
       _meta: { view: { html: string; previewUrl: string } };
     };
     const forModel = JSON.parse(result.content[0]?.text ?? "{}");
-    expect(forModel.previewUrl.startsWith(`${ADMIN}/preview/theme/`)).toBe(true);
+    expect(forModel.previewUrl.startsWith(`${ADMIN_ORIGIN}/preview/theme/`)).toBe(true);
     expect(forModel).not.toHaveProperty("html");
     expect(result._meta.view.previewUrl).toBe(forModel.previewUrl);
     expect(result._meta.view.html).toContain("content-security-policy");

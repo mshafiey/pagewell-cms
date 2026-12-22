@@ -67,3 +67,11 @@ test("sending a waiting page back needs a reason and returns it to draft", async
   await page.getByText("Sent back: Page prices").waitFor();
   assert.equal((await env.api("GET", `pages/${id}`)).status, "draft");
 });
+
+test("the AI's link to a waiting item opens the approvals", async () => {
+  const { page } = env;
+  await makePage("linked", "in_review", "Please look");
+  await page.goto(`${env.origin}/admin/approvals/review?item=page:any`);
+  await page.getByRole("heading", { name: "Approvals" }).waitFor();
+  await page.getByText("Page linked").waitFor();
+});

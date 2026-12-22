@@ -66,6 +66,8 @@ export const routes: Routes = [
         loadComponent: () => import("./approvals/approvals").then((m) => m.Approvals),
         title: "Approvals",
       },
+      // The AI's link to one waiting item (`?item=post:<id>`): the list shows them all.
+      { path: "approvals/review", redirectTo: "approvals" },
       {
         path: "webhook",
         loadComponent: () => import("./webhook/webhook").then((m) => m.Webhook),

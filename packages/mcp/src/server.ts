@@ -30,8 +30,6 @@ export type McpOptions = {
 export type McpRequest = {
   deps: Deps;
   actor: Actor;
-  /** Base address of the admin app for links; default `deps.config.adminOrigin`. */
-  adminUrl?: string;
   /** The public site's address, or null when it is not known. */
   siteOrigin: string | null;
   /** Tool names and guide ids left out of this request, such as those of a plugin that is off. */
@@ -107,7 +105,7 @@ export function createMcpServer(options: McpOptions = {}): McpServer {
   const callOf = (req: McpRequest): McpCall => ({
     deps: req.deps,
     actor: req.actor,
-    adminUrl: req.adminUrl ?? req.deps.config.adminOrigin,
+    adminUrl: `${req.deps.config.adminOrigin}/admin`,
     siteOrigin: req.siteOrigin,
     toolNames: req.hidden ? toolNames.filter((name) => !req.hidden?.has(name)) : toolNames,
     guides: req.hidden
@@ -229,14 +227,14 @@ const shown = <T extends { name: string }>(list: readonly T[], req: McpRequest):
 
 function resourceList(ctx: Context, req: McpRequest) {
   const call = ctx.callOf(req);
-  const view = ctx.hasView ? [previewView(call.adminUrl).listed] : [];
+  const view = ctx.hasView ? [previewView(call.deps.config.adminOrigin).listed] : [];
   return [...listResources(call), ...view];
 }
 
 async function readOne(ctx: Context, req: McpRequest, id: Id, uri: unknown, stateless: boolean) {
   const call = ctx.callOf(req);
   if (ctx.hasView && uri === PREVIEW_VIEW_URI)
-    return ok(id, { contents: [previewView(call.adminUrl).content] });
+    return ok(id, { contents: [previewView(call.deps.config.adminOrigin).content] });
   const resource = await readResource(call, uri);
   // The stateless revision moved "not found" to Invalid Params.
   return resource ? ok(id, resource) : rpcError(id, stateless ? -32602 : -32002, "Resource not found");

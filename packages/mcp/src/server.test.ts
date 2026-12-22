@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { TOOL_FAILED } from "./call-tool.js";
-import { ADMIN, fakeRender, pageText, person, testSite } from "./mcp.test-utils.js";
+import { ADMIN_ORIGIN, fakeRender, pageText, person, testSite } from "./mcp.test-utils.js";
 import { createMcpServer } from "./server.js";
 import { tool } from "./tool.js";
 import { CORE_TOOLS } from "./tools/index.js";
@@ -216,7 +216,7 @@ describe("prompts and resources", () => {
     const read = await site.rpc("resources/read", { uri });
     const content = (read.result as { contents: { text: string; mimeType: string }[] }).contents[0];
     expect(content?.mimeType).toBe("text/html;profile=mcp-app");
-    expect(content?.text).toContain(`"${ADMIN}/preview/theme/"`);
+    expect(content?.text).toContain(`"${ADMIN_ORIGIN}/preview/theme/"`);
     expect(content?.text).toContain('sandbox=""');
   });
 });

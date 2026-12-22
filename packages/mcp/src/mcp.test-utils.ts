@@ -17,7 +17,9 @@ import type { McpRender } from "./tools/render.js";
 
 export const USER = "01J00000000000000000000001";
 export const SITE = "https://site.example.test";
-export const ADMIN = "https://admin.example.test";
+/** The admin host, and the admin app on it. */
+export const ADMIN_ORIGIN = "https://admin.example.test";
+export const ADMIN = `${ADMIN_ORIGIN}/admin`;
 
 export const person = (role: Role = "owner"): Actor => ({ type: "user", userId: USER, role });
 export const aiOf = (role: Role = "owner"): Actor => ({
@@ -43,7 +45,7 @@ let nextId = 0;
 
 /** A site with one LTR and one RTL language, the owner, and the owner's AI connected. */
 export async function testSite(role: Role = "owner", options: McpOptions = {}): Promise<TestSite> {
-  const t = await createTestDeps({ adminOrigin: ADMIN });
+  const t = await createTestDeps({ adminOrigin: ADMIN_ORIGIN });
   await t.deps.db
     .insert(users)
     .values({ id: USER, username: "owner", displayName: "Site Owner", createdAt: t.clock.now() });

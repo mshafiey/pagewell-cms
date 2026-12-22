@@ -51,14 +51,14 @@ export function renderTools(render: McpRender): McpTool[] {
       description: ABOUT_PREVIEW,
       input: McpPreviewThemeInputSchema,
       ui: PREVIEW_VIEW_URI,
-      handler: async ({ path = "/" }, { deps, actor, adminUrl }): Promise<ViewAnswer> => {
+      handler: async ({ path = "/" }, { deps, actor }): Promise<ViewAnswer> => {
         const { token, expiresAt, theme } = await themePreviewToken(
           deps,
           actor,
           deps.config.authSecret,
           path,
         );
-        const previewUrl = `${previewBase(adminUrl)}${token}`;
+        const previewUrl = `${previewBase(deps.config.adminOrigin)}${token}`;
         // AI apps that show views draw the page in the chat too; the others show the link only. A page the
         // theme cannot draw: the link still comes back (it shows the reason).
         const html = await render.drawThemePage(deps, theme, path).then(forView, () => undefined);
