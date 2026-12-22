@@ -2,6 +2,7 @@ import {
   getBusinessProfile,
   getSeoOverview,
   getSettings,
+  installedApps,
   listMenus,
   loadAiFacts,
   pluginPageBases,
@@ -24,6 +25,9 @@ const FEED_NOTE =
 
 const MENUS_NOTE =
   "One menu per place (key) and language. You cannot change a menu yourself: change it with change_website (part menu:<place>:<language>); the owner applies it.";
+
+const APPS_NOTE =
+  "Only the owner or an admin turns an app on or off and changes its settings, under Apps in the admin panel. A guide of an app is in get_guide while the app is on.";
 
 const SEO_NOTE =
   "Read only. check_seo lists the gaps with their items and what you may do. AI access and ownership codes are the owner's to change in the admin panel.";
@@ -53,6 +57,8 @@ async function summary(call: McpCall, settings: Settings) {
     ...(call.siteOrigin && {
       publishedFeed: { url: new URL("/api/public/feed", call.siteOrigin).href, note: FEED_NOTE },
     }),
+    apps: installedApps(settings.plugins),
+    appsNote: APPS_NOTE,
     // The first address words of the apps' pages: a page or post slug that equals one is refused.
     appAddresses: pluginPageBases().map((p) => ({ address: `/{language}/${p.base}/`, shows: p.label })),
   };

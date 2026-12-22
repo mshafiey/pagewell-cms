@@ -3,6 +3,7 @@ import { registerPluginBlocks } from "../blocks/plugin-blocks.js";
 import { registerPluginPageBases } from "../modules/slugs.js";
 import { registerPermissions } from "../permissions/permissions.js";
 import { CORE_PERMISSIONS } from "../permissions/roles.js";
+import { registerInstalledApp } from "./apps.js";
 import { context, fail, pluginPrefix } from "./context.js";
 import type { PluginDefinition } from "./contract.js";
 import { registerPluginThemes } from "./design.js";
@@ -108,6 +109,7 @@ export function createPluginRegistry(
     registerPluginPostFields(plugin);
     registerPluginWords(plugin);
     registerPluginThemes(plugin);
+    registerInstalledApp(plugin);
     registry.push(plugin);
   }
   return registry;
