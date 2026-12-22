@@ -23,13 +23,15 @@ export const ENV_VARS: readonly Setting[] = [
     about: "Cloudflare Turnstile, the bot check",
   },
   { name: "TURNSTILE_SECRET_KEY", required: true, startOnly: true, about: "Turnstile's secret key" },
-  { name: "PORT", required: false, about: "default 3000" },
-  { name: "PAGEWELL_DATA_DIR", required: false, about: "database and media; default ./data" },
   {
     name: "PAGEWELL_PROXY_HEADER",
-    required: false,
-    about: "behind a reverse proxy: the header with the visitor's address",
+    required: true,
+    startOnly: true,
+    about: "header your reverse proxy sets to the visitor's address, or none without a proxy",
   },
+  { name: "PORT", required: false, about: "default 3000" },
+  { name: "HOST", required: false, about: "address start listens on; default 127.0.0.1" },
+  { name: "PAGEWELL_DATA_DIR", required: false, about: "database and media; default ./data" },
 ];
 
 /**

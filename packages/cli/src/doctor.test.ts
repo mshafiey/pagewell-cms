@@ -16,6 +16,7 @@ const READY = {
   PUBLIC_URL: "https://site.example",
   TURNSTILE_SITE_KEY: "test-site-key",
   TURNSTILE_SECRET_KEY: "test-only-turnstile-secret",
+  PAGEWELL_PROXY_HEADER: "none",
 };
 
 describe("doctor", () => {
@@ -32,7 +33,7 @@ describe("doctor", () => {
     expect(text).toMatch(/set\s+PORT/);
     expect(text).toMatch(/missing\s+PAGEWELL_DATA_DIR\s+optional/);
     expect(text).toMatch(/missing\s+TURNSTILE_SITE_KEY/);
-    expect(text).toMatch(/3 missing/);
+    expect(text).toMatch(/4 missing/);
   });
 
   it("passes when every required setting is set", async () => {

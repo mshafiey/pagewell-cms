@@ -16,6 +16,7 @@ const READY = {
   PUBLIC_URL: ORIGIN,
   TURNSTILE_SITE_KEY: "test-site-key",
   TURNSTILE_SECRET_KEY: TURNSTILE_SECRET,
+  PAGEWELL_PROXY_HEADER: "none",
 };
 const SOLVED = "solved-turnstile-token";
 const OWNER = { username: "owner", displayName: "Owner", password: "a long owner password for tests" };
@@ -47,7 +48,7 @@ async function started(env: Env = {}, dir?: string) {
   const options = { port, adminDir: null };
   const site = await start(dir ?? (await project()), { ...READY, ...env }, printed.out, options);
   cleanup.push(() => site.close());
-  return { site, printed, base: `http://localhost:${port}` };
+  return { site, printed, base: site.url };
 }
 
 /** Cloudflare's answer is faked; every other request goes to the real fetch. */
@@ -61,16 +62,16 @@ function fakeSiteverify(): void {
   });
 }
 
-const post = (base: string, path: string, body: unknown) =>
+const post = (base: string, path: string, body: unknown, headers: Record<string, string> = {}) =>
   fetch(`${base}/api/admin/auth/${path}`, {
     method: "POST",
-    headers: { origin: ORIGIN, "content-type": "application/json" },
+    headers: { origin: ORIGIN, "content-type": "application/json", ...headers },
     body: JSON.stringify(body),
   });
 
-async function makeOwner(site: NodeSite, base: string) {
+async function makeOwner(site: NodeSite, base: string, headers?: Record<string, string>) {
   const link = await createSetupLink(createDeps(site.platform, "test"));
-  expect((await post(base, "setup", { token: link?.token, ...OWNER })).status).toBe(201);
+  expect((await post(base, "setup", { token: link?.token, ...OWNER }, headers)).status).toBe(201);
 }
 
 describe("start", () => {
@@ -81,7 +82,8 @@ describe("start", () => {
     await expect(run).rejects.toMatchObject({
       code: 1,
       message:
-        "Missing PAGEWELL_SECRET, TURNSTILE_SITE_KEY, TURNSTILE_SECRET_KEY. Set them on the host: start does not read .env.",
+        "Missing PAGEWELL_SECRET, TURNSTILE_SITE_KEY, TURNSTILE_SECRET_KEY, PAGEWELL_PROXY_HEADER. Set them on the host: start does not read .env.\n" +
+        "PAGEWELL_PROXY_HEADER is the header your reverse proxy sets to the visitor's address, like x-forwarded-for, or none when visitors connect directly.",
     });
   });
 
@@ -92,6 +94,7 @@ describe("start", () => {
         () => "started",
         (error: Error) => error.message,
       );
+    expect(await refusal({ PAGEWELL_PROXY_HEADER: "x forwarded:for" })).toMatch(/^Not a header name/);
     const weak = await refusal({ PAGEWELL_SECRET: "short-secret" });
     expect(weak).toMatch(/PAGEWELL_SECRET cannot be used/);
     expect(weak).not.toContain("short-secret");
@@ -109,6 +112,7 @@ describe("start", () => {
     const { site, printed } = await started({ NODE_ENV: "development" });
     expect(site.platform.config).toMatchObject({ env: "production", adminOrigin: ORIGIN });
     expect(printed.text()).toContain("run: NODE_ENV=production npx pagewell setup-link");
+    expect(printed.text()).toContain("the same settings as start");
     expect(printed.text()).not.toContain("token=");
     for (const secret of [TEST_SECRET, TURNSTILE_SECRET]) expect(printed.text()).not.toContain(secret);
   });
@@ -124,6 +128,32 @@ describe("start", () => {
     const signedIn = await post(base, "login", { ...login, captchaToken: SOLVED });
     expect(signedIn.status).toBe(200);
     expect(signedIn.headers.get("set-cookie")).toContain("__Host-pw_session=");
+  });
+
+  it("listens on this machine only, or on the address in HOST, and prints it", async () => {
+    const own = await started();
+    expect(own.printed.all[0]).toMatch(/It listens on http:\/\/127\.0\.0\.1:\d+$/);
+    const open = await started({ HOST: "0.0.0.0" });
+    expect(open.printed.all[0]).toMatch(/It listens on http:\/\/0\.0\.0\.0:\d+$/);
+  });
+
+  it("counts sign-ins per address in the proxy's header, so a stranger's wrong ones do not lock the owner out", async () => {
+    fakeSiteverify();
+    const { site, base } = await started({ PAGEWELL_PROXY_HEADER: "X-Real-IP" });
+    await makeOwner(site, base, { "x-real-ip": "192.0.2.1" });
+    const signIn = async (login: string, ip: string) =>
+      (
+        await post(
+          base,
+          "login",
+          { login, password: OWNER.password, captchaToken: SOLVED },
+          { "x-real-ip": ip },
+        )
+      ).status;
+    let status = 0;
+    for (let i = 0; i < 40 && status !== 429; i++) status = await signIn(`nobody-${i}`, "203.0.113.9");
+    expect(status).toBe(429);
+    expect(await signIn(OWNER.username, "192.0.2.1")).toBe(200);
   });
 
   it("applies the pending migrations of the core and the plugins before it listens", async () => {

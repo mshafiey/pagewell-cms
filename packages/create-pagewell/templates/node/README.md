@@ -17,23 +17,34 @@ publish them in the admin.
 `pagewell.config.ts` says where the site runs: `platform: "node"` (any host with Node 22.18+).
 Set these environment variables on the host (never commit them):
 
-| Name                    | Required | What it is                                                                                                                                                                   |
-| ----------------------- | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `NODE_ENV`              | yes      | `production`, so that the other commands use these settings too                                                                                                              |
-| `PAGEWELL_SECRET`       | yes      | 32+ random bytes, e.g. `openssl rand -base64 32`; keep it the same                                                                                                           |
-| `PUBLIC_URL`            | yes      | The site's https address, e.g. `https://example.com`                                                                                                                         |
-| `TURNSTILE_SITE_KEY`    | yes      | The bot check on sign-in and forms: a free Cloudflare Turnstile widget for your host name                                                                                    |
-| `TURNSTILE_SECRET_KEY`  | yes      | The secret key of the same widget                                                                                                                                            |
-| `PORT`                  | no       | Default `3000`                                                                                                                                                               |
-| `PAGEWELL_DATA_DIR`     | no       | Database, media and backups. Default `./data`; back it up                                                                                                                    |
-| `PAGEWELL_PROXY_HEADER` | no       | Behind a reverse proxy: the header it sets to the visitor's address, e.g. `x-forwarded-for`. Without it all visitors share one rate limit. Never set it without such a proxy |
+| Name                    | Required | What it is                                                                                                                    |
+| ----------------------- | -------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| `NODE_ENV`              | yes      | `production`, so that the other commands use these settings too                                                               |
+| `PAGEWELL_SECRET`       | yes      | 32+ random bytes, e.g. `openssl rand -base64 32`; keep it the same                                                            |
+| `PUBLIC_URL`            | yes      | The site's https address, e.g. `https://example.com`                                                                          |
+| `TURNSTILE_SITE_KEY`    | yes      | The bot check on sign-in and forms: a free Cloudflare Turnstile widget for your host name                                     |
+| `TURNSTILE_SECRET_KEY`  | yes      | The secret key of the same widget                                                                                             |
+| `PAGEWELL_PROXY_HEADER` | yes      | The header your reverse proxy sets to the visitor's address, e.g. `x-forwarded-for`, or `none` when visitors connect directly |
+| `HOST`                  | no       | The address it listens on. Default `127.0.0.1`: only this machine                                                             |
+| `PORT`                  | no       | Default `3000`                                                                                                                |
+| `PAGEWELL_DATA_DIR`     | no       | Database, media and backups. Default `./data`; back it up                                                                     |
 
 `npx pagewell doctor` checks them: it prints only `set` or `missing`, never a value.
 
 Then run `npm start` (`pagewell start`). It applies pending database migrations and serves plain http on
 `PORT`, so put a reverse proxy with https in front. It takes its settings from the environment only: your
 local `.env` is not read. The first time, run `npx pagewell setup-link` in a terminal of the host for the
-one-time link to make the owner account.
+one-time link to make the owner account. Give it the same settings as `npm start`: with another data
+folder it makes a second, empty database.
+
+### The reverse proxy
+
+- Use one proxy only. `PAGEWELL_PROXY_HEADER` must hold a bare IP address, without a port; when it holds a
+  list, the last entry counts. Sign-in is refused while the header is missing or holds something else.
+- The proxy must set the header itself, or add to it: a visitor can send one too.
+- With the proxy on the same machine, keep `HOST` as it is. Set `HOST=0.0.0.0` when the proxy is on another
+  machine or the site runs in a container. Then only the proxy may reach the port (a firewall or a private
+  network): whoever reaches it directly can invent an address for each request and pass the limits.
 
 ## Commands
 

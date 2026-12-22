@@ -46,6 +46,6 @@
     "zod": "4.6.7"
   },
   "pagewell": {
-    "gzipBudget": 11264
+    "gzipBudget": 12032
   }
 }

@@ -41,7 +41,7 @@ test("a host without the settings gets their names and exit code 1", async () =>
   assert.deepEqual(await run.exit, [1, null]);
   assert.match(
     run.output,
-    /^Missing PAGEWELL_SECRET, PUBLIC_URL, TURNSTILE_SITE_KEY, TURNSTILE_SECRET_KEY\./,
+    /^Missing PAGEWELL_SECRET, PUBLIC_URL, TURNSTILE_SITE_KEY, TURNSTILE_SECRET_KEY, PAGEWELL_PROXY_HEADER\./,
   );
 });
 
@@ -54,6 +54,7 @@ test("the built site runs in production: sign-in shows the bot check, and SIGTER
     PAGEWELL_SECRET: "e2e-secret-0123456789-abcdefghijkl",
     TURNSTILE_SITE_KEY: "e2e-site-key",
     TURNSTILE_SECRET_KEY: "e2e-turnstile-secret",
+    PAGEWELL_PROXY_HEADER: "none",
   });
   const browser = await chromium.launch();
   try {
