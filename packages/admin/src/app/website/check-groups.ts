@@ -6,6 +6,7 @@ import { pageKey } from "../pages/pages.api";
 export type CheckLine = SiteCheckItem & { fix: string; canShow: boolean };
 export type CheckGroup = { locale: Locale; items: CheckLine[] };
 
+const FIX_HOME = "Ask your AI assistant to write one and to send it to you for approval as the home page.";
 const FIX_LIST = "Ask your AI assistant to fill this list, or to show it in a section.";
 const FIX_MENU = "Ask your AI assistant to add this page to the main or footer menu.";
 const fixLanguage = (language: string) => `Ask your AI assistant to write this page in ${language}.`;
@@ -39,7 +40,8 @@ export function checkGroups(
         const languages = pages.get(item.id);
         const canShow = !!languages?.includes(locale);
         const fixPage = canShow ? FIX_MENU : fixLanguage(localeName(locale, uiLang));
-        return { ...item, canShow, fix: languages ? fixPage : FIX_LIST };
+        const fixOther = item.id === "home" ? FIX_HOME : FIX_LIST;
+        return { ...item, canShow, fix: languages ? fixPage : fixOther };
       }),
     }))
     .filter((group) => group.items.length > 0);

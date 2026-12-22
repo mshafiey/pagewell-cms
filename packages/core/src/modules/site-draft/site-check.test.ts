@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   EMPTY_LIST,
   menuPageIds,
+  NO_HOME,
   NO_MENU_LINK,
   NOT_IN_LANGUAGE,
   siteChecks,
@@ -21,7 +22,7 @@ describe("siteChecks", () => {
     { id: "p2", name: "تماس", isHome: false },
   ];
 
-  it("names empty and unused lists and pages no menu link opens; never the home page", () => {
+  it("names empty and unused lists and pages no menu link opens; the home page needs none", () => {
     const menu = menuPageIds([
       { target: { kind: "url" }, children: [{ target: { kind: "page", id: "p1" } }] },
     ]);
@@ -30,6 +31,16 @@ describe("siteChecks", () => {
       { id: "l2", name: "Team", note: UNUSED_LIST },
       { id: "p2", name: "تماس", note: NO_MENU_LINK },
     ]);
+  });
+
+  it("says that no page is the home page, also on a website without pages", () => {
+    expect(siteChecks([], [], null)).toEqual([NO_HOME]);
+    expect(siteChecks([], pages.slice(1), null)).toEqual([NO_HOME]);
+  });
+
+  it("names a home page that is not in the language yet", () => {
+    const home = { id: "home", name: "Home", isHome: true, missing: true };
+    expect(siteChecks([], [home], new Set())).toEqual([{ id: "home", name: "Home", note: NOT_IN_LANGUAGE }]);
   });
 
   it("says nothing about pages when the menus could not be read", () => {

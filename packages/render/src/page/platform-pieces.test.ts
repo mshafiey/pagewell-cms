@@ -50,4 +50,18 @@ describe("platformPieces", () => {
     expect(form?.formHtml).toContain('name="topic" value="Sales" data-label="What is it about?" checked');
     expect(form?.formHtml).toContain('data-pw-form="request"');
   });
+
+  it.each([
+    ["en", "Preferred time"],
+    ["fa", "زمان دلخواه"],
+  ] as const)("names the time slots neutrally, or as the owner wrote (%s)", (locale, neutral) => {
+    const formWith = (more: object) => {
+      const contact = block("contact", { slots: "Monday 10:00", ...more });
+      return platformPieces([contact], ctx(locale)).get("B-contact")?.formHtml;
+    };
+    expect(formWith({})).toContain(`<legend>${neutral}</legend>`);
+    const own = formWith({ slotsTitle: "Book a tour" });
+    expect(own).toContain("<legend>Book a tour</legend>");
+    expect(own).not.toContain(neutral);
+  });
 });

@@ -22,6 +22,14 @@ describe("checkGroups", () => {
     expect(group?.items[1]?.fix).toContain("list");
   });
 
+  it("asks for a home page when the site has none", () => {
+    const [group] = checkGroups({ en: [item("home")] }, live, [], "en");
+    expect(group?.items[0]).toMatchObject({
+      canShow: false,
+      fix: expect.stringContaining("as the home page"),
+    });
+  });
+
   it("asks for the missing language of a page that is new in the preview", () => {
     expect(fixes({ fa: [item("P2")] }, [changed("P2", "en")])).toEqual([
       "Ask your AI assistant to write this page in Persian.",

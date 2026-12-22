@@ -51,9 +51,11 @@ describe("the website tools", () => {
     expect(await site.refused("undo_my_change", { step })).toBeTruthy();
   });
 
-  it("run the owner's check", async () => {
+  it("run the owner's check, which misses the home page of a new site in every language", async () => {
     const site = await testSite();
-    expect(await site.call("check_website")).toHaveProperty("checks");
+    const { checks } = await site.call("check_website");
+    const noHome = [expect.objectContaining({ id: "home", name: "Home page" })];
+    expect(checks).toEqual({ en: noHome, fa: noHome });
   });
 
   it("refuse a theme with a script, naming the file", async () => {

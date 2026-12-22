@@ -46,9 +46,9 @@ export function recommendForm(button: string | undefined, c: RenderContext): Htm
 }
 
 const TOPIC_WORDS: Record<Locale, { topic: string; time: string; subject: string }> = {
-  en: { topic: "What is it about?", time: "Demo time", subject: "Contact" },
-  fa: { topic: "موضوع چیست؟", time: "زمان دمو", subject: "تماس" },
-  de: { topic: "Worum geht es?", time: "Termin für eine Vorführung", subject: "Kontakt" },
+  en: { topic: "What is it about?", time: "Preferred time", subject: "Contact" },
+  fa: { topic: "موضوع چیست؟", time: "زمان دلخواه", subject: "تماس" },
+  de: { topic: "Worum geht es?", time: "Wunschtermin", subject: "Kontakt" },
 };
 
 /** One group of chips; `first` checks the first chip (topics), slots start with none. */

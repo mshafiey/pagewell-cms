@@ -62,11 +62,16 @@ const plain = (s: string) =>
     .replace(/\s+/g, " ")
     .trim();
 
-/** llms.txt: a short Markdown list of the latest posts for AI tools. */
-export function buildLlms(siteName: string, items: readonly LlmsItem[]) {
+/** llms.txt: the pages and the latest posts as short Markdown lists for AI tools; an empty list is left out. */
+export function buildLlms(
+  siteName: string,
+  lists: { pages: readonly LlmsItem[]; posts: readonly LlmsItem[] },
+) {
   const line = (i: LlmsItem) => {
     const url = i.url.replace(/\(/g, "%28").replace(/\)/g, "%29");
     return `- [${plain(i.title)}](${url})${i.summary ? `: ${plain(i.summary)}` : ""}`;
   };
-  return `# ${plain(siteName)}\n\n## Latest posts\n\n${items.map(line).join("\n")}\n`;
+  const part = (title: string, items: readonly LlmsItem[]) =>
+    items.length ? `\n## ${title}\n\n${items.map(line).join("\n")}\n` : "";
+  return `# ${plain(siteName)}\n${part("Pages", lists.pages)}${part("Latest posts", lists.posts)}`;
 }

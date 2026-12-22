@@ -1,7 +1,7 @@
-import { emitSiteChanged, updatePost } from "@pagewell/core";
+import { createPage, emitSiteChanged, setHomePage, updatePost } from "@pagewell/core";
 import { postPluginFields } from "@pagewell/core/db";
 import { describe, expect, it } from "vitest";
-import { addCategory, addPost, testSite } from "./public.test-utils.js";
+import { addCategory, addPage, addPost, testSite } from "./public.test-utils.js";
 
 describe("public site: feeds", () => {
   it("lists the sitemaps of the site's languages and their published addresses", async () => {
@@ -67,5 +67,25 @@ describe("public site: feeds", () => {
       body: { aiAccess: { search: false, training: false } },
     });
     expect((await site.call("GET", "/llms.txt")).status).toBe(404);
+  });
+
+  it("lists the live pages of every language in llms.txt, the home page at its root", async () => {
+    const site = await testSite(["en", "fa"]);
+    const empty = await (await site.call("GET", "/llms.txt")).text();
+    expect(empty).not.toContain("##"); // no heading over nothing
+    const home = await addPage(site, "en", "welcome");
+    await setHomePage(site.deps, site.owner, home.id);
+    await addPage(site, "fa", "درباره");
+    const draft = { locale: "en" as const, title: "Not yet", slug: "not-yet", blocks: [] };
+    await createPage(site.deps, site.owner, { translations: [draft] });
+    await addPost(site, "en", "hello", { title: "Hello" });
+    const text = await (await site.call("GET", "/llms.txt")).text();
+    const [, pages = "", posts = ""] = text.split("\n## ");
+    const origin = "https://admin.example.test";
+    expect(pages).toMatch(/^Pages\n/);
+    expect(pages).toContain(`[Page welcome](${origin}/en/)`);
+    expect(pages).toContain(`[Page درباره](${new URL("/fa/درباره/", origin).href})`);
+    expect(posts).toContain(`Latest posts\n\n- [Hello](${origin}/en/hello/)`);
+    expect(text).not.toContain("Not yet");
   });
 });

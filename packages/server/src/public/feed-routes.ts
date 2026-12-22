@@ -8,6 +8,7 @@ import {
   listLiveAddresses,
   listLiveCards,
   listLiveItemAddresses,
+  listPublishedPages,
   type PluginRegistry,
 } from "@pagewell/core/public";
 import { href } from "@pagewell/render";
@@ -23,7 +24,8 @@ import { settingsOf } from "./site.js";
 type C = Context<PublicEnv>;
 const SITEMAP_LIMIT = 5000;
 const RSS_ITEMS = 20;
-const LLMS_ITEMS = 50;
+const LLMS_PAGES = 200;
+const LLMS_POSTS = 50;
 
 const ok = (c: C, body: string, type: string) =>
   c.body(body, 200, { "content-type": `${type}; charset=utf-8`, "cache-control": BROWSER_CACHE });
@@ -36,21 +38,26 @@ export async function robotsTxt(c: C) {
   return ok(c, buildRobots(originOf(c), settings.aiAccess ?? DEFAULT_AI_ACCESS), "text/plain");
 }
 
-/** `/llms.txt`: the latest published posts of every language, only while AI search is allowed. */
+/** `/llms.txt`: the published pages and latest posts of every language, only while AI search is allowed. */
 export async function llmsTxt(c: C) {
   const { settings } = await settingsOf(c);
   if (!(settings.aiAccess ?? DEFAULT_AI_ACCESS).search) return c.notFound();
+  const deps = c.get("deps");
+  const url = (locale: Locale, parts: string[]) => new URL(href(locale, parts), originOf(c)).href;
   const lists = await Promise.all(
-    settings.locales.map((locale) => listLiveCards(c.get("deps"), locale, { limit: LLMS_ITEMS })),
+    settings.locales.map(async (locale) => {
+      const [pages, posts] = await Promise.all([
+        listPublishedPages(deps, locale, {}, LLMS_PAGES),
+        listLiveCards(deps, locale, { limit: LLMS_POSTS }),
+      ]);
+      return {
+        pages: pages.map(({ title, summary, path }) => ({ title, summary, url: url(locale, path) })),
+        posts: posts.map(({ title, summary, slug }) => ({ title, summary, url: url(locale, [slug]) })),
+      };
+    }),
   );
-  const items = settings.locales.flatMap((locale, i) =>
-    (lists[i] ?? []).map((r) => ({
-      title: r.title,
-      summary: r.summary,
-      url: new URL(href(locale, [r.slug]), originOf(c)).href,
-    })),
-  );
-  return ok(c, buildLlms(nameIn(settings, settings.defaultLocale), items), "text/plain");
+  const all = { pages: lists.flatMap((l) => l.pages), posts: lists.flatMap((l) => l.posts) };
+  return ok(c, buildLlms(nameIn(settings, settings.defaultLocale), all), "text/plain");
 }
 
 export async function sitemapIndex(c: C) {
