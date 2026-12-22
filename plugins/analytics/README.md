@@ -65,6 +65,9 @@ The steps, in the order you would write your own:
 6. **Tests.** `testPlugin` runs the plugin on a real core with a database in memory:
 
 ```ts
+import { personAs, testPlugin } from "@pagewell/plugin-sdk/testing";
+
+const token = "0123456789abcdef0123456789abcdef";
 const t = await testPlugin(analytics);
 await t.turnOn();
 await t.admin("PUT", "/settings", { actor: personAs("owner"), body: { provider: "cloudflare", token } });

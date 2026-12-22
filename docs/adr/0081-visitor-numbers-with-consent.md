@@ -34,7 +34,7 @@ How the page asks for consent:
   `/api/public/plugins/<id>/scripts/<name>.js`, and a tag names one with `pluginScriptPath`. The CSP stays
   as it is: the file comes from the site itself.
 - A script is fixed code from the installed package. Settings never become part of it: they travel in escaped `data-*`
-  attributes. So the file is the same for everybody and is served without a query, also while the plugin is off.
+  attributes. So the file is the same for everybody and is served without a database query, also while the plugin is off.
 - **Consent:** with GA4 the page loads only our script. It asks in the language of the page (`<html lang>`), with a yes
   and a no that look alike. It loads Google only after a yes, with every advertising signal off. The answer stays in the
   visitor's browser (`localStorage`). A button at the end of the page asks again; a no after a yes stops
