@@ -385,6 +385,9 @@ the one you read in the route, words somebody changed a moment ago would be sign
 - Your schema must take data without them: make them optional. "Missing" must be the safe state, "not signed off". A
   stored value that your schema refuses or changes after an update is dropped at the next save. A schema default for a
   missing one is not stored.
+- They hold plain JSON values: write a date as text, not as a `Date`. Give your schema no rule that compares one with
+  another field: put such a rule in `checkPublish`.
+- When a field becomes server-only in an update, give it a new name: what people typed in the old one would count.
 - Write a value as your schema gives it back (trimmed, with its defaults), or the save throws.
 - Leave them out of a screen's `fields`; the start fails otherwise.
 
