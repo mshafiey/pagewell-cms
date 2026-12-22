@@ -146,6 +146,21 @@ button:disabled {
   color: var(--ok);
 }
 
+/* A card with one entry per line. */
+.card.list {
+  list-style: none;
+  margin-inline: 0;
+  padding-block: 0;
+}
+
+.list > li {
+  padding-block: 0.8rem;
+}
+
+.list > li + li {
+  border-block-start: 1px solid var(--border);
+}
+
 .row {
   display: flex;
   flex-wrap: wrap;

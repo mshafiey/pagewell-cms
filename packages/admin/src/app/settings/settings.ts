@@ -9,17 +9,8 @@ import { settingsLinks } from "./settings-links";
   imports: [RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
-    ul {
-      list-style: none;
-      margin: 0;
-      padding-block: 0;
-    }
-    li + li {
-      border-block-start: 1px solid var(--border);
-    }
     a {
       display: block;
-      padding-block: 0.8rem;
       text-decoration: none;
     }
     strong {
@@ -30,13 +21,13 @@ import { settingsLinks } from "./settings-links";
   template: `
     <h1>Settings</h1>
     @if (links().length) {
-      <ul class="card">
+      <ul class="card list">
         @for (link of links(); track link.path) {
           <li><a [routerLink]="link.path"><strong>{{ link.title }}</strong><span class="muted">{{ link.hint }}</span></a></li>
         }
       </ul>
     } @else {
-      <p>An owner or admin changes the settings.</p>
+      <p>Your role has no settings. Ask an owner or admin.</p>
     }
   `,
 })

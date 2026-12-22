@@ -1,4 +1,4 @@
-import { mayManageSettings } from "../core/roles";
+import { mayManageSettings, mayOrganise } from "../core/roles";
 
 /** One screen under Settings. `may`: whether the role may use it; the server checks every call. */
 export type SettingsLink = {
@@ -14,6 +14,24 @@ const LINKS: readonly SettingsLink[] = [
     title: "Name and languages",
     hint: "The name of your website, its slogan, address and phone, and its languages",
     may: mayManageSettings,
+  },
+  {
+    path: "/settings/menus",
+    title: "Menus",
+    hint: "The links at the top and at the bottom of your website",
+    may: mayOrganise,
+  },
+  {
+    path: "/settings/categories",
+    title: "Categories and tags",
+    hint: "How your posts are grouped",
+    may: mayOrganise,
+  },
+  {
+    path: "/settings/old-addresses",
+    title: "Old addresses",
+    hint: "Send visitors of a page that moved to the right place",
+    may: mayOrganise,
   },
   {
     path: "/settings/search",
