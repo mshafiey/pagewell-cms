@@ -16,6 +16,9 @@ export const createPost = (api: Api, input: CreatePostInput) => api.post<Post>("
 export const savePost = (api: Api, post: Post, input: CreatePostInput) =>
   api.put<Post>(path(post.id), { ...input, baseRevision: post.updatedAt });
 
+/** `publishAt` goes with `scheduled` only: the time the post goes live by itself. */
+export type PostMove = { to: ContentStatus; publishAt?: string };
+
 /** Moves the version this person sees to another state: `published` makes it live. */
-export const movePost = (api: Api, post: Post, to: ContentStatus) =>
-  api.post<Post>(`${path(post.id)}/transition`, { to, baseRevision: post.updatedAt });
+export const movePost = (api: Api, post: Post, { to, publishAt }: PostMove) =>
+  api.post<Post>(`${path(post.id)}/transition`, { to, publishAt, baseRevision: post.updatedAt });

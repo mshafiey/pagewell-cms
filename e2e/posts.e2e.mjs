@@ -285,3 +285,25 @@ test("a person chooses the category and tags of a post, and takes one out again"
   const after = await env.api("GET", `posts/${id}`);
   assert.deepEqual([after.categoryId, after.tagIds], [null, [walks.id]]);
 });
+
+test("a post gets a time to go live by itself, and can go back to draft", async () => {
+  const { page } = env;
+  const { id } = await makePost("tomorrow", [p(text("Soon"))]);
+  await open(id);
+  await page.getByText("Publish later").click();
+  await page.getByLabel("Day and time").fill("2020-01-01T09:00");
+  await page.getByRole("button", { name: "Publish at this time" }).click();
+  await page.getByText("Choose a day and time that has not passed.").waitFor();
+
+  await page.getByLabel("Day and time").fill("2100-05-01T09:30");
+  await page.getByRole("button", { name: "Publish at this time" }).click();
+  await page.getByText("The post goes live by itself at that time.").waitFor();
+  const { status, publishAt } = await env.api("GET", `posts/${id}`);
+  const chosen = await page.evaluate(() => new Date("2100-05-01T09:30").toISOString());
+  assert.deepEqual([status, publishAt], ["scheduled", chosen]);
+  await page.getByText("State: Scheduled, goes live").waitFor();
+
+  await page.getByRole("button", { name: "Back to draft" }).click();
+  await page.getByText("The post is a draft again.").waitFor();
+  assert.equal((await env.api("GET", `posts/${id}`)).publishAt, null);
+});

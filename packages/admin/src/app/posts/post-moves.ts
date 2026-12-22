@@ -1,7 +1,8 @@
 import type { ContentStatus, Post } from "@pagewell/schemas";
 import { mayPublish } from "../core/roles";
+import type { PostMove } from "./posts.api";
 
-export type Move = { to: ContentStatus; label: string; done: string };
+export type Move = PostMove & { label: string; done: string };
 
 const SEND: Move = { to: "in_review", label: "Send for approval", done: "Sent for approval." };
 const PUBLISH: Move = { to: "published", label: "Publish", done: "The post is live." };
@@ -18,6 +19,18 @@ export function movesFor(status: ContentStatus, role: string | undefined): Move[
   if (status === "published") return [OFFLINE];
   return status === "draft" ? [SEND, PUBLISH] : [TO_DRAFT, PUBLISH];
 }
+
+/** Whether to offer a publish time. A scheduled post goes back to draft first, then gets a new time. */
+export const maySchedule = (status: ContentStatus, role: string | undefined): boolean =>
+  mayPublish(role) && (status === "draft" || status === "in_review");
+
+/** Puts a post live by itself at `publishAt` (UTC). */
+export const scheduleAt = (publishAt: string): Move => ({
+  to: "scheduled",
+  publishAt,
+  label: "Publish later",
+  done: "The post goes live by itself at that time.",
+});
 
 type Person = { userId: string; role: string } | null;
 
