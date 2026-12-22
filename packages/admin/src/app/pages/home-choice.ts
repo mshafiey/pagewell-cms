@@ -37,9 +37,6 @@ import { type HomePage, makeHomePage, readHomePage } from "./pages.api";
           <p role="status">This is the home page: visitors see it first.</p>
         } @else {
           <pw-home-note [home]="home()" />
-          @if (waiting()) {
-            <p>Changes of this page are not live yet. {{ canApply() ? "Make them live, or throw them away in “Edit my website”, first." : "An owner or admin can make them live, or you throw them away in “Edit my website”, first." }}</p>
-          }
           <button type="button" class="secondary" [disabled]="busy() || waiting()" (click)="choose()">Make this the home page</button>
         }
         @if (error()) { <p role="alert" class="error">{{ error() }}</p> }
@@ -52,8 +49,6 @@ export class HomeChoice implements OnInit {
   readonly page = input.required<Page>();
   /** Changes of this page are not live yet: the server would refuse them once the live page changes. */
   readonly waiting = input(false);
-  /** Whether this person may make those changes live. */
-  readonly canApply = input(false);
   readonly chosen = output();
   protected readonly mayChoose = mayPublish(inject(Auth).user()?.role);
   protected readonly isHome = linkedSignal(() => this.page().isHome);

@@ -28,6 +28,12 @@ export const routes: Routes = [
         title: "Pages",
       },
       {
+        path: "pages/trash",
+        loadComponent: () => import("./content/content-trash").then((m) => m.ContentTrash),
+        data: { kind: "pages" },
+        title: "Trash",
+      },
+      {
         path: "pages/:id",
         loadComponent: () => import("./pages/page-edit").then((m) => m.PageEdit),
         title: "Edit page",
@@ -84,7 +90,8 @@ export const routes: Routes = [
       },
       {
         path: "posts/trash",
-        loadComponent: () => import("./posts/posts-trash").then((m) => m.PostsTrash),
+        loadComponent: () => import("./content/content-trash").then((m) => m.ContentTrash),
+        data: { kind: "posts" },
         title: "Trash",
       },
       {

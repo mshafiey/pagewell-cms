@@ -2,7 +2,9 @@ import { ChangeDetectionStrategy, Component, inject, signal } from "@angular/cor
 import { RouterLink } from "@angular/router";
 import type { Page } from "@pagewell/schemas";
 import { Api, errorMessage } from "../core/api";
+import { Auth } from "../core/auth";
 import { localeName } from "../core/locale-name";
+import { mayPublish } from "../core/roles";
 import { STATUS_LABEL } from "../core/status";
 import { listPages } from "./pages.api";
 
@@ -26,6 +28,7 @@ import { listPages } from "./pages.api";
   `,
   template: `
     <h1>Pages</h1>
+    @if (mayPublish) { <p><a routerLink="/pages/trash">Trash</a></p> }
     @if (error()) {
       <p role="alert" class="error">{{ error() }}</p>
     } @else if (pages() === null) {
@@ -51,6 +54,7 @@ import { listPages } from "./pages.api";
 })
 export class PagesList {
   private readonly api = inject(Api);
+  protected readonly mayPublish = mayPublish(inject(Auth).user()?.role);
   protected readonly status = STATUS_LABEL;
   protected readonly pages = signal<Page[] | null>(null);
   protected readonly next = signal<string | null>(null);

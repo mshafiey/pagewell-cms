@@ -16,7 +16,8 @@ cookie. It never imports core (ADR 0028).
 | `/admin/`               | Home; on an empty site the owner starts, changes or stops a sample site here                                          |
 | `/admin/edit`           | Edit my website: what changed, what is missing, the preview, change the sections by hand, Apply, undo, go back        |
 | `/admin/pages`          | Every page with its state; the home page is marked                                                                    |
-| `/admin/pages/:id`      | Title, address and search summary of a page; "Make this the home page"                                                |
+| `/admin/pages/:id`      | Title, address and search summary of a page; publish, take offline, "Make this the home page"                         |
+| `/admin/pages/trash`    | Pages in the trash: put back or delete for good                                                                       |
 | `/admin/approvals`      | What waits for a person: read the changes, see the page, tick the home page, approve or send back                     |
 | `/admin/posts`          | Every post with its state; "Write a new post"                                                                         |
 | `/admin/posts/:id`      | The post editor: words, photos, videos, cover, category and tags, preview links, publish now or later, older versions |

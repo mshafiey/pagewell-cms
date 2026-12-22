@@ -76,7 +76,7 @@ test("a new post is written, saved and published from the editor", async () => {
   await page.getByRole("button", { name: "Heading", exact: true }).click();
   await page.keyboard.type("Today");
   await page.getByRole("button", { name: "Publish" }).click();
-  await page.getByText("The post is live.").waitFor();
+  await page.getByText("It is live.").waitFor();
 
   const id = new URL(page.url()).pathname.split("/").at(-1);
   const post = await env.api("GET", `posts/${id}`);
@@ -246,7 +246,7 @@ test("a visitor plays a video in a post; nothing is asked of the other site befo
   const { id } = await makePost("film", [p(text("Watch:")), film]);
   await open(id);
   await page.getByRole("button", { name: "Publish" }).click();
-  await page.getByText("The post is live.").waitFor();
+  await page.getByText("It is live.").waitFor();
   const asked = [];
   await page.route("https://www.youtube-nocookie.com/**", (route) => {
     asked.push(route.request().url());
@@ -331,7 +331,7 @@ test("a post gets a time to go live by itself, and can go back to draft", async 
   await page.getByText("State: Scheduled, goes live").waitFor();
 
   await page.getByRole("button", { name: "Back to draft" }).click();
-  await page.getByText("The post is a draft again.").waitFor();
+  await page.getByText("It is a draft again.").waitFor();
   assert.equal((await env.api("GET", `posts/${id}`)).publishAt, null);
 });
 
@@ -343,7 +343,7 @@ test("a post goes to the trash and comes back with its last words", async () => 
   await page.getByRole("button", { name: "Move to trash" }).click();
   const row = page.getByRole("listitem", { name: "Last title" });
   await row.getByRole("button", { name: "Put back" }).click();
-  await page.getByText("Back in your posts: Last title").waitFor();
+  await page.getByText("Put back: Last title").waitFor();
   assert.equal(await row.count(), 0);
   assert.equal((await env.api("GET", `posts/${id}`)).trashedAt, null);
 });
@@ -392,7 +392,7 @@ test("a trash longer than one screen is not called empty too early", async () =>
   });
   await page.goto(`${env.origin}/admin/posts/trash`);
   await page.getByRole("button", { name: "Put back: Post only" }).click();
-  await page.getByText("More posts wait in the trash.").waitFor();
+  await page.getByText("There is more in the trash. Press “Show more”.").waitFor();
   await page.unroute("**/posts?limit=50&trashed=true");
 });
 
