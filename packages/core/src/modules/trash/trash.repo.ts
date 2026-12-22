@@ -24,7 +24,7 @@ export async function trashedIds(db: Db, kind: Kind, limit: number, before?: str
 }
 
 /**
- * Deletes the rows for good, with their revisions (items have none), guest links and guests' answers, in one
+ * Deletes the rows for good, with their revisions, guest links and guests' answers, in one
  * batch. Translations and tag links go with the row (`ON DELETE CASCADE`). Every statement checks "is in the
  * trash", so a live row, or one restored a moment ago, loses nothing. Returns the ids that went.
  */
@@ -33,12 +33,8 @@ export async function deleteTrashed(db: Db, kind: Kind, ids: readonly string[]):
   const t = TABLES[kind];
   const gone = inTrash(kind, inArray(t.id, [...ids]));
   const which = db.select({ id: t.id }).from(t).where(gone);
-  const history =
-    kind === "item"
-      ? []
-      : [db.delete(revisions).where(and(eq(revisions.entityType, kind), inArray(revisions.entityId, which)))];
   const results = await runBatch(db, [
-    ...history,
+    db.delete(revisions).where(and(eq(revisions.entityType, kind), inArray(revisions.entityId, which))),
     ...deleteGuestDataOf(db, kind, which),
     db.delete(t).where(gone).returning({ id: t.id }),
   ]);

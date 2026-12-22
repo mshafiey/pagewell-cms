@@ -406,6 +406,16 @@ In the trash an item is out of `listItems`, `getItem` answers `not_found`, a sav
 its guest links have ended and its slug stays taken. The weekly job deletes it after 30 days. If your plugin
 keeps own rows for an item, listen to `item:afterChange` and check `getItem`; the weekly job sends no hook.
 
+## Items: older versions
+
+Each save of an item keeps the draft before it, the last 20 (ADR 0079). `listItemRevisions(deps, actor, type, id)`
+lists them; `restoreItemRevision(deps, actor, type, id, revisionId, baseRevision?)` makes one the draft again. It needs
+the type's `edit` permission and a person, never the AI, and it leaves the live copy as it is. The schema screens
+have routes for both. A version your schema refuses today cannot come back, so let new fields be optional.
+
+A version comes back with all its data, also a field only your code sets, like an approval: check such a field
+again before you publish.
+
 ## Schema screens
 
 `ctx.screens.add({ name, label, type, fields: screenFields(MyFields) })` gives one of your content
@@ -533,6 +543,7 @@ key, password or token that grants access. Plugin code gets no server secret eit
 | `definePlugin` and contract types                                       | The plugin definition and what `setup(ctx)` may register |
 | `saveItemDraft`, `publishItem`, `unpublishItem`, `getItem`, `listItems` | Items of the plugin's content types in the core store    |
 | `trashItem`, `restoreItem`, `deleteItemForever`, `listTrashedItems`     | Their trash, for people with the `publish` permission    |
+| `listItemRevisions`, `restoreItemRevision`                              | The older versions of an item                            |
 | `listFormEntries`                                                       | The newest entries of a visitor form                     |
 | `itemGuestLinks`                                                        | An item's open guest links and the guests' answers       |
 | `createPostDraft`                                                       | A core post draft from the plugin's data (never live)    |

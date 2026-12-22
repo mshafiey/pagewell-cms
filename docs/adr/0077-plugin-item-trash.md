@@ -43,4 +43,4 @@ Option 3. Where posts have a rule, items have the same one:
   without it after putting it back.
 - Four addresses under a plugin's `screens/<name>/` now belong to core; a plugin that made one of them itself
   fails at start.
-- An item keeps no older versions; that is a later step.
+- An item keeps no older versions; that is a later step. Update 2026-12-22: ADR 0079.

@@ -5,7 +5,7 @@ import { revisions } from "../../db/schema/index.js";
 
 const MAX_REVISIONS = 20;
 
-export type RevisionType = "post" | "page";
+export type RevisionType = "post" | "page" | "item";
 /** `authorId` null = the product itself did it. */
 type NewRevision = { id: string; authorId: string | null; viaAi: boolean; createdAt: string };
 

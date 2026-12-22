@@ -6,6 +6,7 @@ import {
   PluginScreenSchema,
 } from "@pagewell/schemas";
 import type { Actor } from "../actor.js";
+import { listItemRevisions, restoreItemRevision } from "../modules/items/items.history.js";
 import {
   getItem,
   listItems,
@@ -62,7 +63,31 @@ function trashRoutes(name: string, type: ContentType): ScreenRoute[] {
   ];
 }
 
-/** The routes of one screen: list, read, save a draft, publish, take off the site, then the trash. */
+/** The older versions of an item (ADR 0079), with the type's `edit` permission: bringing one back is a draft. */
+function versionRoutes(name: string, type: ContentType): ScreenRoute[] {
+  const path = `/screens/${name}/items/:id/revisions`;
+  const permission = type.edit;
+  return [
+    {
+      method: "GET",
+      path,
+      permission,
+      run: ({ deps, actor, params }) => listItemRevisions(deps, actor, type, params.id ?? ""),
+    },
+    {
+      method: "POST",
+      path: `${path}/:revisionId/restore`,
+      permission,
+      run: ({ deps, actor, params, body }) => {
+        const { baseRevision } = parseOrThrow(BaseRevisionSchema, body ?? {}, "Invalid version");
+        const { id = "", revisionId = "" } = params;
+        return restoreItemRevision(deps, actor, type, id, revisionId, baseRevision);
+      },
+    },
+  ];
+}
+
+/** The routes of one screen: list, read, save a draft, publish, take off the site, older versions, trash. */
 function screenRoutes(name: string, type: ContentType): ScreenRoute[] {
   const base = `/screens/${name}/items`;
   const id = (call: Call) => call.params.id ?? "";
@@ -96,6 +121,7 @@ function screenRoutes(name: string, type: ContentType): ScreenRoute[] {
       permission: type.publish,
       run: (c) => unpublishItem(c.deps, c.actor, type, id(c)),
     },
+    ...versionRoutes(name, type),
     ...trashRoutes(name, type),
   ];
 }
