@@ -88,20 +88,20 @@ const sampleSource = (c: Context<ServerEnv>): SampleSource => ({
   files: c.env.platform.assets,
 });
 
-// The first setup and the sandbox: the owner only, never the AI.
-export const siteSetupRoutes: Hono<ServerEnv> = new Hono<ServerEnv>()
-  .use(requireSession)
-  .post("/", validate("json", SiteSetupInputSchema), async (c) => {
-    const starter = sampleStarter(sampleSource(c));
-    await setupSite(c.get("deps"), c.get("actor"), c.req.valid("json"), starter);
-    return c.body(null, 204);
-  });
-
 /** The sample items, pages and posts of the plugins that are on, loaded with the sample site. */
 async function samplesOf(registry: PluginRegistry, c: Context<ServerEnv>) {
   if (registry.length === 0) return NO_PLUGIN_SAMPLES;
   return pluginSamples(registry, (await getSettings(c.get("deps"))).settings.plugins);
 }
+
+// The first setup and the sandbox: the owner only, never the AI.
+export const siteSetupRoutes = (registry: PluginRegistry): Hono<ServerEnv> =>
+  new Hono<ServerEnv>().use(requireSession).post("/", validate("json", SiteSetupInputSchema), async (c) => {
+    const input = c.req.valid("json");
+    const plugins = input.samples ? await samplesOf(registry, c) : NO_PLUGIN_SAMPLES;
+    await setupSite(c.get("deps"), c.get("actor"), input, sampleStarter(sampleSource(c), plugins));
+    return c.body(null, 204);
+  });
 
 export const sandboxRoutes = (registry: PluginRegistry): Hono<ServerEnv> =>
   new Hono<ServerEnv>()

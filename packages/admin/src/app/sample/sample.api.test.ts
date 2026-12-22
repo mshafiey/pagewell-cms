@@ -13,14 +13,10 @@ function fakeApi() {
 }
 
 describe("the sample site calls of the admin", () => {
-  it("start a sample on an empty site and switch it while one is on", async () => {
+  it("load another sample in place of the one that is on", async () => {
     const { api, calls } = fakeApi();
-    await loadSample(api, "personal", false);
-    await loadSample(api, "company", true);
-    expect(calls).toEqual([
-      { path: "/api/admin/sandbox/start", body: '{"preset":"personal"}' },
-      { path: "/api/admin/sandbox/switch", body: '{"preset":"company"}' },
-    ]);
+    await loadSample(api, "company");
+    expect(calls).toEqual([{ path: "/api/admin/sandbox/switch", body: '{"preset":"company"}' }]);
   });
 
   it("stop the sample on its own route", async () => {
@@ -39,7 +35,7 @@ describe("the sample site calls of the admin", () => {
           )
         : Response.json(now),
     );
-    const answer = await changeSample(api, () => loadSample(api, "personal", false));
+    const answer = await changeSample(api, () => loadSample(api, "personal"));
     expect(answer.view).toEqual(now);
     expect(answer.error).toEqual(new ApiError(409, "conflict", "A sample site is already on"));
   });

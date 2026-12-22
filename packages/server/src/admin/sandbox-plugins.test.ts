@@ -62,6 +62,18 @@ describe("the sandbox with plugins", () => {
     expect(await titles()).toEqual([]);
   });
 
+  it("loads the same samples when the first setup starts with a sample", async () => {
+    const platform = await createTestPlatform();
+    platform.assets = memoryAssets(Object.fromEntries(photos));
+    const call = clientFor(server, platform);
+    const { cookie } = await setUpOwner(call, platform);
+    await call("PUT", "/api/admin/settings", { cookie, body: { plugins: { notes: "on" } } });
+    const body = { name: "Example", locales: ["en"], type: "blog", samples: true };
+    expect((await call("POST", "/api/admin/site-setup", { cookie, body })).status).toBe(204);
+    const notesOf = await call("GET", "/api/public/plugins/notes/notes", { origin: null });
+    expect(await notesOf.json()).toMatchObject({ items: [{ data: { title: "Welcome" } }] });
+  });
+
   it("does not start with a plugin whose sample post takes a slug of a sample site", () => {
     const slug = SAMPLES.company.posts[0]?.t.en.slug ?? "";
     const body = { type: "doc" as const, content: [{ type: "paragraph" as const }] };

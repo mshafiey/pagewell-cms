@@ -39,13 +39,14 @@ test("the owner turns an app on and off, and the menu follows at once", async ()
   assert.equal(await appState(), "off");
 });
 
-test("the owner starts a sample site on Home, loads the other one and stops it", async () => {
+test("the owner sets up an empty site with a sample on Home, loads the other one and stops it", async () => {
   const { page } = env;
   await page.goto(`${env.origin}/admin/`);
-  await button("Load “Personal blog”").click();
-  await page.getByText("A website design you made before is deleted when you stop the sample.").waitFor();
-  assert.equal((await env.api("GET", "sandbox")).active, false, "not started before the confirmation");
-  await button("Yes, load the sample").click();
+  await page.getByLabel("Name of your website").fill("Sample first");
+  await page.getByLabel("Personal site or blog").check();
+  await page.getByLabel("A sample website to look around").check();
+  await button("Set up my website").click();
+  await status("The sample is loaded.");
   await page.getByText("Visitors see the sample “Personal blog”.").waitFor();
   assert.notEqual((await env.api("GET", "posts")).items.length, 0);
 
@@ -62,7 +63,8 @@ test("the owner starts a sample site on Home, loads the other one and stops it",
   await button("Yes, stop the sample").click();
   await status("The sample is gone and the site is empty.");
   assert.equal((await env.api("GET", "posts")).items.length, 0);
-  await button("Load “Company”").waitFor();
+  await button("Set up my website").waitFor();
+  assert.equal(await page.getByLabel("Name of your website").inputValue(), "Sample first", "the name stays");
 });
 
 test("a sample stopped in another tab: the refusal shows, and so does the site as it is now", async () => {
@@ -73,25 +75,25 @@ test("a sample stopped in another tab: the refusal shows, and so does the site a
   await env.api("POST", "sandbox/stop");
   await button("Yes, stop the sample").click();
   await page.getByRole("alert").getByText("No sample site is on").waitFor();
-  await page.getByText("Try a sample site").waitFor();
+  await button("Set up my website").waitFor();
 });
 
-test("an editor sees neither the Apps link nor the sample site", async () => {
+test("an editor sees neither the Apps link nor the setup", async () => {
   const { page } = env;
   const me = await env.api("GET", "auth/me");
   await page.route("**/api/admin/auth/me", (route) => route.fulfill({ json: { ...me, role: "editor" } }));
   await page.goto(`${env.origin}/admin/`);
   await link("Approvals").waitFor();
   assert.equal(await link("Apps").count(), 0);
-  assert.equal(await page.getByText("Try a sample site").count(), 0);
+  assert.equal(await page.getByText("Set up your website").count(), 0);
 });
 
-test("a site with its own content shows no sample site", async () => {
+test("a site with its own content is not offered the setup", async () => {
   const { page } = env;
   await page.unrouteAll();
   await env.api("POST", "site-setup", { name: "E2E site", locales: ["en"], type: "blog", samples: false });
   const loaded = page.waitForResponse("**/api/admin/sandbox");
   await page.goto(`${env.origin}/admin/`);
   assert.equal((await (await loaded).json()).canStart, false);
-  assert.equal(await page.getByText("Try a sample site").count(), 0);
+  assert.equal(await page.getByText("Set up your website").count(), 0);
 });
