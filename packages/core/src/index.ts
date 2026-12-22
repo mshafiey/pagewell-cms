@@ -384,6 +384,7 @@ export {
   requirePermission,
 } from "./permissions/permissions.js";
 export { BUILTIN_ROLES, CORE_PERMISSIONS, type CorePermission, roleRank } from "./permissions/roles.js";
+export { type InstalledApp, installedApps } from "./plugins/apps.js";
 export { type PluginDesign, readPluginDesign } from "./plugins/design.js";
 export { isPluginOn, mayHavePlugin } from "./plugins/state.js";
 export { ipRateKey } from "./rate-key.js";

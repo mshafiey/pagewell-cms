@@ -54,4 +54,11 @@ describe("app addresses", () => {
     const summary = await site.call("get_site_info", { part: "summary" });
     expect(summary.appAddresses).toEqual([{ address: "/{language}/shells/", shows: "Shells" }]);
   });
+
+  it("lists an installed app that is off, so the AI can tell the owner about it", async () => {
+    const site = await testSite();
+    const summary = await site.call("get_site_info", { part: "summary" });
+    expect(summary.apps).toEqual([{ name: "Beach", what: "Shells.", adds: "a shell list.", on: false }]);
+    expect(summary.appsNote).toContain("Only the owner or an admin");
+  });
 });

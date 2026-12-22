@@ -119,7 +119,7 @@ export const SITE_TOOLS: McpTool[] = [
     name: "get_site_info",
     readOnly: true,
     description:
-      'Facts about this site. part "summary" (default: languages, the public address and how page, post and category addresses are built; `appAddresses`: the words apps use, never a page or post slug), "profile" (Business and voice: read before you write), "brand" (tone, say / never say, example), "profileDraft" (the profile draft that waits for the owner: read it before you update it), "menus" (the live site menus with their links; change them with change_website) or "seo" (the "get found" score, AI access, which ownership codes are set; check_seo lists the gaps).',
+      'Facts about this site. part "summary" (default: languages, the public address and how page, post and category addresses are built; `apps`: the extra features installed on this site and which are on; `appAddresses`: the words apps use, never a page or post slug), "profile" (Business and voice: read before you write), "brand" (tone, say / never say, example), "profileDraft" (the profile draft that waits for the owner: read it before you update it), "menus" (the live site menus with their links; change them with change_website) or "seo" (the "get found" score, AI access, which ownership codes are set; check_seo lists the gaps).',
     input: McpSiteInfoInputSchema.strict(),
     handler: ({ part }, call) => siteInfo(call, part),
   }),
