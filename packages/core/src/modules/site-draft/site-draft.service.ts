@@ -139,7 +139,7 @@ export async function changeParts(
   for (const [i, change] of changes.entries()) {
     const key = partKeyOf(change);
     const part = parts.get(key) as LoadedPart;
-    const edited = editPart(parts, change, i);
+    const edited = editPart(parts, change, i, settings.defaultLocale);
     if (i === 0) subject = edited.subject;
     parts.set(key, { ...part, data: edited.data, rev: part.rev || "new" });
   }

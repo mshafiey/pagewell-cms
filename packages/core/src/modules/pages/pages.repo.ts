@@ -1,14 +1,29 @@
 import type { ContentStatus, Page, PageListQuery, PostCounts, ReviewNote } from "@pagewell/schemas";
-import { and, desc, eq, exists, inArray, isNotNull, isNull, lt, ne, or, type SQL, sql } from "drizzle-orm";
+import {
+  and,
+  desc,
+  eq,
+  exists,
+  getTableColumns,
+  inArray,
+  isNotNull,
+  isNull,
+  lt,
+  ne,
+  or,
+  type SQL,
+  sql,
+} from "drizzle-orm";
 import type { BatchItem } from "drizzle-orm/batch";
 import { type Db, guardedUpdatedAt, runBatch, runGuarded } from "../../db/db.js";
 import { pages, pageTranslations } from "../../db/schema/index.js";
 import { aiTouched, countEntries } from "../entry-queries.js";
+import { mainFirst, mainLocale } from "../main-first.js";
 import { deleteLinksOf } from "../preview-links/preview-links.repo.js";
 
-type TranslationRow = typeof pageTranslations.$inferSelect;
+type TranslationRow = typeof pageTranslations.$inferSelect & { main: string | null };
 
-function toTranslation({ pageId: _pageId, ...t }: TranslationRow) {
+function toTranslation({ pageId: _pageId, main: _main, ...t }: TranslationRow) {
   return { ...t, seoTitle: t.seoTitle ?? undefined, seoDescription: t.seoDescription ?? undefined };
 }
 
@@ -17,16 +32,17 @@ export async function loadPages(db: Db, ids: string[]): Promise<Page[]> {
   if (ids.length === 0) return [];
   const [rows, trs] = await Promise.all([
     db.select().from(pages).where(inArray(pages.id, ids)),
-    db.select().from(pageTranslations).where(inArray(pageTranslations.pageId, ids)),
+    db
+      .select({ ...getTableColumns(pageTranslations), main: mainLocale })
+      .from(pageTranslations)
+      .where(inArray(pageTranslations.pageId, ids)),
   ]);
   const byId = new Map(rows.map((r) => [r.id, r]));
   return ids.flatMap((id) => {
     const row = byId.get(id);
     if (!row) return [];
-    const translations = trs
-      .filter((t) => t.pageId === id)
-      .map(toTranslation)
-      .sort((a, b) => a.locale.localeCompare(b.locale)) as Page["translations"];
+    const own = trs.filter((t) => t.pageId === id);
+    const translations = mainFirst(own.map(toTranslation), own[0]?.main) as Page["translations"];
     return [{ ...row, translations }];
   });
 }
