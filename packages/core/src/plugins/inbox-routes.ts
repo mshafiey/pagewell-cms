@@ -1,11 +1,11 @@
-import { type InboxEntry, InboxStatusInputSchema } from "@pagewell/schemas";
+import { type InboxEntry, InboxListQuerySchema, InboxStatusInputSchema } from "@pagewell/schemas";
 import { sql } from "drizzle-orm";
 import type { Actor } from "../actor.js";
 import { can, noPermission, requirePermission } from "../permissions/permissions.js";
 import { type Collector, pluginDeps } from "./context.js";
 import type { FormStore, PluginDeps, PluginPublicForm } from "./contract.js";
 import { photoNames } from "./form-photos.js";
-import { getInboxEntry, listInboxEntries, setInboxStatus, tableOf } from "./inbox.js";
+import { getInboxEntry, listInboxPage, setInboxStatus, tableOf } from "./inbox.js";
 import { entryToPost } from "./inbox-posts.js";
 import type { InstalledAdminRoute } from "./installed.js";
 import { parseOrThrow } from "./parse.js";
@@ -13,7 +13,13 @@ import { offPluginRoute, pluginIsOn } from "./state-check.js";
 
 // The admin routes of a form inbox (ADR 0050): people with the inbox's permission, never the AI.
 
-type Call = { body: unknown; params: Record<string, string>; deps: PluginDeps; actor: Actor };
+type Call = {
+  body: unknown;
+  params: Record<string, string>;
+  query?: URLSearchParams;
+  deps: PluginDeps;
+  actor: Actor;
+};
 type Route = { method: InstalledAdminRoute["method"]; path: string; run(call: Call): Promise<unknown> };
 
 /**
@@ -45,7 +51,11 @@ function routesOf<I>(form: FormStore<I>, def: PluginPublicForm<I>): Route[] {
     {
       method: "GET",
       path: base,
-      run: async (c) => ({ items: await withPhotos(c, form, seer, await listInboxEntries(c.deps, form)) }),
+      run: async (c) => {
+        const query = parseOrThrow(InboxListQuerySchema, Object.fromEntries(c.query ?? []), "Invalid query");
+        const page = await listInboxPage(c.deps, form, query);
+        return { ...page, items: await withPhotos(c, form, seer, page.items) };
+      },
     },
     { method: "GET", path: `${base}/:id`, run: (c) => one(c, getInboxEntry(c.deps, form, id(c))) },
     {

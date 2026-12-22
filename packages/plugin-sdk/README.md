@@ -251,9 +251,10 @@ ctx.forms.public({
 
 The table needs `status TEXT NOT NULL` (and `post_id TEXT` with `post`). People with the permission list
 entries, change their status and, with `post`, make one post draft per entry; the AI never reaches the
-inbox routes. With `photos` on the form, the inbox shows an entry's photos to people who also have
+inbox routes. `GET /inbox/<form>/entries` takes `status`, `limit` (1 to 50, default 20) and `cursor` (the
+`nextCursor` of the page before). With `photos` on the form, the inbox shows an entry's photos to people who also have
 the form's photo permission (names in `photos`, files from the photo route; ADR 0051); never the AI. In plugin code, `listInboxEntries(deps, form, { status })`, `getInboxEntry` and
-`setInboxStatus` read and change entries without SQL. The AI sees entries only through an MCP tool the
+`setInboxStatus` read and change entries without SQL (the list: the newest 100 at most). The AI sees entries only through an MCP tool the
 plugin writes, with the fields it may see.
 
 To keep entries for a time after they are done, add a `status_at TEXT` column (ADR 0065): core writes the

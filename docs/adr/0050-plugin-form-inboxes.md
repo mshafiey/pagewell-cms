@@ -41,3 +41,6 @@ Option 3: `inbox` on `forms.public`.
 - A tips inbox or an enquiries inbox needs no plugin SQL and no admin code.
 - Statuses live in the plugin's table, so the plugin's purge job and its own queries keep working.
 - No paging past the newest 100 entries yet; a filter by status in the route is a later step.
+  Update 2026-12-22: the route pages like the other admin lists (`status`, `limit` up to 50, `cursor`), and
+  the screen loads one status at a time with "Show more". The tabs lost their numbers: they counted only the
+  loaded entries, and a list never sends a total count.

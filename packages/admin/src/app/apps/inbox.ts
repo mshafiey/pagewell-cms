@@ -62,13 +62,11 @@ import { entryRows, entryTitle, statusLabel } from "./inbox-view";
     @if (error()) {
       <p role="alert" class="error">{{ error() }}</p>
     }
-    @if (entries() === null) {
-      <p class="muted">Loading…</p>
-    } @else if (inbox(); as box) {
+    @if (inbox(); as box) {
       <div class="tabs" role="group" aria-label="Show">
         @for (s of box.statuses; track s) {
-          <button type="button" class="secondary" [attr.aria-pressed]="shown() === s" (click)="shown.set(s)">
-            {{ label(s) }} ({{ count(s) }})
+          <button type="button" class="secondary" [attr.aria-pressed]="shown() === s" (click)="show(s)">
+            {{ label(s) }}
           </button>
         }
       </div>
@@ -109,9 +107,7 @@ import { entryRows, entryTitle, statusLabel } from "./inbox-view";
           }
         </section>
       }
-      @if (list().length === 0) {
-        <p class="muted">Nothing here.</p>
-      } @else {
+      @if (list().length > 0) {
         <table class="card">
           <thead><tr><th>Entry</th><th>Received</th></tr></thead>
           <tbody>
@@ -124,6 +120,15 @@ import { entryRows, entryTitle, statusLabel } from "./inbox-view";
           </tbody>
         </table>
       }
+      @if (loading()) {
+        <p class="muted">Loading…</p>
+      } @else if (next()) {
+        <button type="button" class="secondary" (click)="load()">Show more</button>
+      } @else if (list().length === 0 && !error()) {
+        <p class="muted">Nothing here.</p>
+      }
+    } @else if (!error()) {
+      <p class="muted">Loading…</p>
     }
   `,
 })
@@ -133,25 +138,26 @@ export class Inbox {
   /** The route's `:form`, the form's name. */
   readonly form = input.required<string>();
   protected readonly inbox = signal<PluginInbox | null>(null);
-  protected readonly entries = signal<InboxEntry[] | null>(null);
+  /** The loaded entries of the shown status; one that got another status since stays out of the list. */
+  protected readonly entries = signal<InboxEntry[]>([]);
   protected readonly shown = signal("");
+  protected readonly next = signal<string | null>(null);
+  protected readonly loading = signal(false);
   protected readonly openId = signal<string | null>(null);
   protected readonly busy = signal(false);
   protected readonly error = signal("");
   protected readonly label = statusLabel;
-  protected readonly list = computed(() => (this.entries() ?? []).filter((e) => e.status === this.shown()));
-  protected readonly open = computed(() => this.entries()?.find((e) => e.id === this.openId()) ?? null);
+  protected readonly list = computed(() => this.entries().filter((e) => e.status === this.shown()));
+  protected readonly open = computed(() => this.entries().find((e) => e.id === this.openId()) ?? null);
+  /** Counts the lists shown: an answer for a list no longer shown is dropped. */
+  private turn = 0;
 
   constructor() {
-    effect(() => void this.load(this.plugin(), this.form()));
+    effect(() => void this.start(this.plugin(), this.form()));
   }
 
   protected photoUrl(name: string): string {
     return inboxPhotoUrl(this.plugin(), this.form(), name);
-  }
-
-  protected count(status: string): number {
-    return (this.entries() ?? []).filter((e) => e.status === status).length;
   }
 
   protected title(entry: InboxEntry): string {
@@ -175,7 +181,7 @@ export class Inbox {
     this.error.set("");
     try {
       const saved = await send();
-      this.entries.update((list) => (list ?? []).map((e) => (e.id === saved.id ? saved : e)));
+      this.entries.update((list) => list.map((e) => (e.id === saved.id ? saved : e)));
     } catch (err) {
       this.error.set(errorMessage(err, "Could not save this change."));
     } finally {
@@ -183,19 +189,45 @@ export class Inbox {
     }
   }
 
-  private async load(plugin: string, form: string): Promise<void> {
-    this.entries.set(null);
-    this.openId.set(null);
+  private async start(plugin: string, form: string): Promise<void> {
+    this.inbox.set(null);
     this.error.set("");
     try {
-      const [apps, answer] = await Promise.all([listApps(this.api), listInbox(this.api, plugin, form)]);
-      const box = inboxLinks(apps).find((l) => l.plugin === plugin && l.inbox.name === form)?.inbox ?? null;
+      const links = inboxLinks(await listApps(this.api));
+      // The person went on to another inbox while this answer was on its way.
+      if (plugin !== this.plugin() || form !== this.form()) return;
+      const box = links.find((l) => l.plugin === plugin && l.inbox.name === form)?.inbox;
+      if (!box) return this.error.set("This inbox is not on this site.");
       this.inbox.set(box);
-      this.shown.set(box?.statuses[0] ?? "");
-      this.entries.set(answer.items);
+      this.show(box.statuses[0] ?? "");
     } catch (err) {
-      this.entries.set([]);
       this.error.set(errorMessage(err, "Could not load this inbox."));
+    }
+  }
+
+  /** The newest entries with this status. */
+  protected show(status: string): void {
+    this.turn++;
+    this.shown.set(status);
+    this.openId.set(null);
+    this.entries.set([]);
+    this.next.set(null);
+    void this.load();
+  }
+
+  protected async load(): Promise<void> {
+    const turn = this.turn;
+    this.loading.set(true);
+    this.error.set("");
+    try {
+      const page = await listInbox(this.api, this.plugin(), this.form(), this.shown(), this.next());
+      if (turn !== this.turn) return;
+      this.entries.update((old) => [...old, ...page.items]);
+      this.next.set(page.nextCursor);
+    } catch (err) {
+      if (turn === this.turn) this.error.set(errorMessage(err, "Could not load this inbox."));
+    } finally {
+      if (turn === this.turn) this.loading.set(false);
     }
   }
 }

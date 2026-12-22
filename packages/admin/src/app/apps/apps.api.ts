@@ -67,8 +67,13 @@ export const inboxLinks = (apps: PluginInfo[]): InboxLink[] =>
 
 const inboxBase = (plugin: string, form: string) => `plugins/${enc(plugin)}/inbox/${enc(form)}/entries`;
 
-export const listInbox = (api: Api, plugin: string, form: string) =>
-  api.get<{ items: InboxEntry[] }>(inboxBase(plugin, form));
+export type InboxPage = { items: InboxEntry[]; nextCursor: string | null };
+
+/** One page of the entries with this status, newest first. */
+export const listInbox = (api: Api, plugin: string, form: string, status: string, cursor: string | null) =>
+  api.get<InboxPage>(
+    `${inboxBase(plugin, form)}?limit=50&status=${enc(status)}${cursor ? `&cursor=${enc(cursor)}` : ""}`,
+  );
 
 export const setInboxStatus = (api: Api, plugin: string, form: string, id: string, status: string) =>
   api.put<InboxEntry>(`${inboxBase(plugin, form)}/${enc(id)}`, { status });

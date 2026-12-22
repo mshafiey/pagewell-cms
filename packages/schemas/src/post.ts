@@ -11,7 +11,7 @@ import {
   translations,
   uniqueIds,
 } from "./common.js";
-import { PaginationQuerySchema } from "./pagination.js";
+import { CursorSchema, PaginationQuerySchema } from "./pagination.js";
 import { ReviewNoteSchema } from "./review-note.js";
 import { RichTextDocSchema } from "./rich-text.js";
 
@@ -86,10 +86,7 @@ export const UpdatePostBodySchema = UpdatePostInputSchema.extend({ baseRevision:
 
 /** Filters for the admin list. The cursor is `<updatedAt>|<id>`, made by the list API. */
 export const PostListQuerySchema = PaginationQuerySchema.extend({
-  cursor: z
-    .string()
-    .regex(/^[0-9T:.-]+Z\|[0-9A-HJKMNP-TV-Z]{26}$/, "Invalid cursor")
-    .optional(),
+  cursor: CursorSchema.optional(),
   status: ContentStatusSchema.optional(),
   locale: LocaleSchema.optional(),
   categoryId: IdSchema.optional(),

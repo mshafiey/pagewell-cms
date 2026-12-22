@@ -114,7 +114,9 @@ export function pluginAdminRoutes(registry: PluginRegistry): Hono<ServerEnv> {
       if (!plugin || !found) throw notFound();
       const deps = c.get("deps");
       const actor = c.get("actor");
-      const run = async () => found.route.run({ body: await bodyOf(c), params: found.params, deps, actor });
+      const query = new URL(c.req.url).searchParams;
+      const run = async () =>
+        found.route.run({ body: await bodyOf(c), params: found.params, query, deps, actor });
       const meta = { plugin: plugin.id, method: c.req.method, route: found.route.path };
       const answer = c.req.method === "GET" ? await run() : await audited(deps, actor, meta, run);
       return c.json(answer ?? null);
