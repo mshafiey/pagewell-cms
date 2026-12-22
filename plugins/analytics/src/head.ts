@@ -1,26 +1,23 @@
-import type { HeadTag } from "@pagewell/plugin-sdk";
+import { type HeadTag, pluginScriptPath } from "@pagewell/plugin-sdk";
+import { CLOUDFLARE } from "./hosts.js";
 import type { AnalyticsSettings } from "./settings.js";
 
-/** Where the Cloudflare counter script comes from, and where it sends its numbers. */
-export const CLOUDFLARE_HOSTS = {
-  script: "static.cloudflareinsights.com",
-  connect: "cloudflareinsights.com",
-};
+/** The app's id, and the name of the script file that asks for consent. */
+export const APP_ID = "analytics";
+export const CONSENT_FILE = "consent";
 
 /**
- * The counter tag for live pages. Cloudflare's is one script file that reads the site token from a
- * `data-` attribute. GA4 needs an inline setup script, which the page CSP does not allow, so it adds
- * nothing yet.
+ * The tag for live pages. Cloudflare's counter is one script file that reads the site token from a
+ * `data-` attribute. For Google the page loads only our own script; that one asks the visitor first.
  */
-export function counterTags(settings: AnalyticsSettings | undefined): HeadTag[] {
-  if (settings?.provider !== "cloudflare" || !settings.token) return [];
-  const src = `https://${CLOUDFLARE_HOSTS.script}/beacon.min.js`;
-  return [
-    {
-      kind: "script",
-      src,
-      defer: true,
-      data: { "data-cf-beacon": JSON.stringify({ token: settings.token }) },
-    },
-  ];
+export function counterTags({ provider, token, measurementId }: AnalyticsSettings): HeadTag[] {
+  if (provider === "cloudflare" && token) {
+    const data = { "data-cf-beacon": JSON.stringify({ token }) };
+    return [{ kind: "script", src: `https://${CLOUDFLARE.script}/beacon.min.js`, defer: true, data }];
+  }
+  if (provider === "ga4" && measurementId) {
+    const data = { "data-measurement-id": measurementId };
+    return [{ kind: "script", src: pluginScriptPath(APP_ID, CONSENT_FILE), defer: true, data }];
+  }
+  return [];
 }

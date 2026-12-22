@@ -84,3 +84,4 @@ Each lasting design choice has one short record here (ADR 0001). Copy
 | [0078](0078-start-on-a-node-host.md)                        | Run a site on a Node host with `pagewell start`               | accepted |
 | [0079](0079-plugin-item-versions.md)                        | Older versions of plugin items                                | accepted |
 | [0080](0080-rules-of-a-content-type.md)                     | A content type gives its own publish and field rules          | accepted |
+| [0081](0081-visitor-numbers-with-consent.md)                | Visitor numbers as a plugin, with consent for Google          | accepted |

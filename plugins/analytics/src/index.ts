@@ -1,16 +1,18 @@
 import { definePlugin, screenFields } from "@pagewell/plugin-sdk";
-import { CLOUDFLARE_HOSTS, counterTags } from "./head.js";
+import { CONSENT_SCRIPT } from "./consent-script.js";
+import { ANALYTICS_GUIDE } from "./guide.js";
+import { APP_ID, CONSENT_FILE, counterTags } from "./head.js";
+import { CLOUDFLARE, GOOGLE } from "./hosts.js";
 import { type AnalyticsSettings, AnalyticsSettingsSchema } from "./settings.js";
 
 export { type AnalyticsSettings, AnalyticsSettingsSchema } from "./settings.js";
 
 /**
- * Visitor numbers from Cloudflare Web Analytics or GA4. Core keeps its settings (the admin form and
- * `GET`/`PUT /settings`, owners and admins only), and while it is on, live pages get the Cloudflare
- * counter script (`head.add`).
+ * Visitor numbers from Cloudflare Web Analytics or Google Analytics 4. Core keeps the settings and draws
+ * their form; while the app is on, live pages get the chosen counter. Google waits for the visitor's yes.
  */
 export const analytics = definePlugin({
-  id: "analytics",
+  id: APP_ID,
   version: "0.1.0",
   requires: "^0.1.0",
   plan: "free",
@@ -29,9 +31,11 @@ export const analytics = definePlugin({
   }),
   setup(ctx) {
     ctx.head.add({
-      scriptHosts: [CLOUDFLARE_HOSTS.script],
-      connectHosts: [CLOUDFLARE_HOSTS.connect],
-      tags: (settings) => counterTags(settings as AnalyticsSettings | undefined),
+      scriptHosts: [CLOUDFLARE.script, GOOGLE.script],
+      connectHosts: [...CLOUDFLARE.connect, ...GOOGLE.connect],
+      scripts: { [CONSENT_FILE]: CONSENT_SCRIPT },
+      tags: (settings) => counterTags(settings as AnalyticsSettings),
     });
+    ctx.guides.add(ANALYTICS_GUIDE);
   },
 });

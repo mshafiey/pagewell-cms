@@ -1,6 +1,6 @@
 # 0038 Plugin page-head tags
 
-- Status: proposed
+- Status: proposed (its last consequence, no GA4, is replaced by [0081](0081-visitor-numbers-with-consent.md))
 - Date: 2026-12-20
 
 ## Context

@@ -1,7 +1,7 @@
 {
   "name": "@pagewell/plugin-analytics",
   "version": "0.0.0",
-  "description": "Pagewell plugin: visitor numbers from Cloudflare Web Analytics or Google Analytics 4 (settings and admin routes).",
+  "description": "Pagewell plugin: visitor numbers from Cloudflare Web Analytics or, with the visitor's consent, Google Analytics 4.",
   "license": "AGPL-3.0-only",
   "type": "module",
   "exports": {
