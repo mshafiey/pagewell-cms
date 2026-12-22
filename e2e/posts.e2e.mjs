@@ -292,7 +292,7 @@ test("a post gets a time to go live by itself, and can go back to draft", async 
   await open(id);
   await page.getByText("Publish later").click();
   await page.getByLabel("Day and time").fill("2020-01-01T09:00");
-  await page.getByRole("button", { name: "Publish at this time" }).click();
+  await page.getByLabel("Day and time").press("Enter");
   await page.getByText("Choose a day and time that has not passed.").waitFor();
 
   await page.getByLabel("Day and time").fill("2100-05-01T09:30");
