@@ -1,7 +1,7 @@
 {
   "name": "@pagewell/assets",
   "version": "0.0.0",
-  "description": "The files a Pagewell site serves as they are: the page scripts (ui.js, forms.js) and the self-hosted fonts.",
+  "description": "The files a Pagewell site serves as they are: the page scripts (ui.js, forms.js), a default icon and the self-hosted fonts.",
   "license": "AGPL-3.0-only",
   "type": "module",
   "exports": {

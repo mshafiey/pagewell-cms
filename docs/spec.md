@@ -212,8 +212,9 @@ clean-words check passes.
 - [x] P20: `create-pagewell` + `@pagewell/cli` (`dev`, `doctor`, `migrate`, owner reset,
       jobs run) — done when: a generated project starts with `npm run dev`; `doctor` prints
       only "set" or "missing"; first `0.x` release.
-      `@pagewell/assets` ships the page scripts (`ui.js`, `forms.js`) and the OFL fonts; `pagewell dev`
-      serves it by default. It ships no sample photos: a site or a plugin brings its own (ADR 0066).
+      `@pagewell/assets` ships the page scripts (`ui.js`, `forms.js`), a default icon and the OFL fonts;
+      `pagewell dev` and `build` put the project's `assets/` over it (ADR 0076). It ships no
+      sample photos: a site or a plugin brings its own (ADR 0066).
 - [x] P21: `@pagewell/adapter-cloudflare` + budget check — done when: the contract suite
       passes on local D1 and the budget check is green.
       ADR 0035: one Worker (0.48 MB gzip with a plugin); migrations as files for

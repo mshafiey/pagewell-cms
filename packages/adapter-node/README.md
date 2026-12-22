@@ -26,7 +26,7 @@ process.on("SIGTERM", () => void site.close());
 | `Background`    | Promise set, drained by `close()`                                                               |
 | `RateLimiter`   | Core's `memoryRateLimiter` (one process)                                                        |
 | `OutgoingFetch` | `guardedFetch()`: https only, public addresses only after DNS, never follows a redirect         |
-| `Assets`        | `diskAssets(assetsDir)`: `samples/`, `ui.js`, `forms.js`, `fonts/`                              |
+| `Assets`        | `diskAssets(assetsDir)`: `samples/`, `ui.js`, `forms.js`, `favicon.svg`, `fonts/`               |
 | `Captcha`       | Given in options; required in `production`, off elsewhere                                       |
 | `EmailSender`   | Given in options; none by default (setup and recovery need no email)                            |
 

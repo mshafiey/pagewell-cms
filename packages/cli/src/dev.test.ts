@@ -48,7 +48,7 @@ describe("dev", () => {
       adminDir: null,
     });
     cleanup.push(() => site.close());
-    for (const path of ["/ui.js", "/forms.js", "/fonts/inter.woff2"]) {
+    for (const path of ["/ui.js", "/forms.js", "/favicon.svg", "/fonts/inter.woff2"]) {
       expect((await fetch(`http://localhost:${port}${path}`)).status, path).toBe(200);
     }
   });
@@ -67,7 +67,7 @@ describe("dev", () => {
     expect(printed.text()).toContain("Assets are off");
   });
 
-  it("serves the project's assets folder: page scripts and sample photos", async () => {
+  it("serves the project's assets folder over the shipped files, like build", async () => {
     const { dir, remove } = await tempProject();
     cleanup.push(remove);
     await mkdir(join(dir, "assets"));
@@ -81,8 +81,8 @@ describe("dev", () => {
     cleanup.push(() => site.close());
     expect(printed.text()).not.toContain("Assets are off");
     const res = await fetch(`http://localhost:${port}/ui.js`);
-    expect(res.status).toBe(200);
     expect(await res.text()).toBe("export {};\n");
+    expect((await fetch(`http://localhost:${port}/fonts/inter.woff2`)).status).toBe(200);
   });
 
   it("says which port to try when the port is taken", async () => {

@@ -13,6 +13,13 @@ describe("the assets folder", () => {
     expect(read("fonts/OFL.txt")).toContain("SIL OPEN FONT LICENSE");
   });
 
+  it("holds a small icon that loads and runs nothing", () => {
+    const icon = read("favicon.svg");
+    expect(icon.length).toBeLessThan(512);
+    expect(icon).toMatch(/^<svg xmlns="http:\/\/www\.w3\.org\/2000\/svg"/);
+    expect(icon).not.toMatch(/<script|href|\son\w+=/);
+  });
+
   it("keeps the two page scripts small", () => {
     const size = gzipSync(read("ui.js")).length + gzipSync(read("forms.js")).length;
     expect(size).toBeLessThan(4096);
