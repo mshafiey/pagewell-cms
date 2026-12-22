@@ -47,5 +47,6 @@ export async function restoreItemRevision(
   const { locale, slug, data } = old.data;
   const message = "This version does not fit the app any more, so it cannot come back";
   const draft = parseOrThrow(type.fields, data, message) as typeof data;
-  return writeDraft(deps, actor, type, row, { locale, slug, draft }, "restore_revision");
+  const audit = { action: "restore_revision", meta: { revisionId } };
+  return writeDraft(deps, actor, type, row, { locale, slug, draft }, audit);
 }

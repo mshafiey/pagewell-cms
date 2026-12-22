@@ -20,6 +20,7 @@ import {
   findUsable,
   notFound,
   type Row,
+  same,
   toItem,
   updateSeen,
 } from "./items.rows.js";
@@ -56,10 +57,11 @@ function keepLiveAddress(row: Row, locale: string, slug: string) {
 }
 
 /**
- * Creates an item (no `id`) or saves a new draft of one, keeping the draft before as a version. Drafts only: the live copy never changes
- * here, so the AI may call it when the type's `edit` permission allows (ADR 0007). `baseRevision` = the
- * `updatedAt` the caller read: changed since → conflict, nothing saved (ADR 0072). The type's `serverFields`
- * in `input` are ignored; plugin code writes them with `server`, never for the AI (ADR 0080).
+ * Creates an item (no `id`) or saves a new draft of one, keeping the draft before as a version. Drafts
+ * only: the live copy never changes here, so the AI may call it when the type's `edit` permission allows
+ * (ADR 0007). `baseRevision` = the `updatedAt` the caller read: changed since → conflict, nothing saved
+ * (ADR 0072). The type's `serverFields` in `input` are ignored; plugin code writes them with `server`,
+ * never for the AI (ADR 0080).
  */
 export async function saveItemDraft<T>(
   deps: SecretFreeDeps,
@@ -75,11 +77,19 @@ export async function saveItemDraft<T>(
   if (before) assertBaseRevision(before.updatedAt, baseRevision, readAgain("item"));
   else await assertMayAddContent(deps);
   const draft = await draftToSave(type, data, before?.draft, server);
-  return writeDraft(deps, actor, type, before, { locale, slug, draft }, before ? "save_draft" : "create");
+  const action = before ? "save_draft" : "create";
+  return writeDraft(deps, actor, type, before, { locale, slug, draft }, { action });
 }
 
-/** The statements that keep the draft a save replaces as an older version, as for posts (ADR 0079). */
-function keepVersion(deps: SecretFreeDeps, actor: Actor, before: Row, createdAt: string) {
+type Next = { locale: string; slug: string; draft: Data };
+
+/**
+ * The statements that keep the draft a save replaces as an older version (ADR 0079). None when the save
+ * changes nothing: a sync that saves the same data again must not push out the real versions.
+ */
+function keepVersion(deps: SecretFreeDeps, actor: Actor, before: Row, next: Next, createdAt: string) {
+  const { locale, slug, draft } = before;
+  if (locale === next.locale && slug === next.slug && same(draft, next.draft)) return [];
   const viaAi = actor.type === "ai";
   const version = { id: deps.ids.newId(), authorId: actor.userId, viaAi, createdAt };
   return revisionStatements(deps.db, "item", toItem(before), version);
@@ -91,8 +101,8 @@ export async function writeDraft(
   actor: Actor,
   type: ContentType,
   before: Row | undefined,
-  next: { locale: string; slug: string; draft: Data },
-  action: string,
+  next: Next,
+  audit: { action: string; meta?: Data },
 ): Promise<Item> {
   const { locale, slug, draft } = next;
   const now = deps.clock.now();
@@ -102,11 +112,11 @@ export async function writeDraft(
   const photos = newRefs(mediaRefs(draft, "data"), mediaRefs(before?.draft, "data"));
   await assertMediaExist(deps.db, actor, photos);
   await assertSlugFree(deps, type, locale, slug, id);
-  const set = { ...next, updatedBy: by, updatedAt: now };
+  const set = { locale, slug, draft, updatedBy: by, updatedAt: now };
   const made = { id, type: type.id, published: null, publishedAt: null };
-  if (before) await updateSeen(deps, before, set, keepVersion(deps, actor, before, now));
+  if (before) await updateSeen(deps, before, set, keepVersion(deps, actor, before, next, now));
   else await deps.db.insert(items).values({ ...made, ...set, createdBy: by, createdAt: now });
-  await changed(deps, actor, type, id, action);
+  await changed(deps, actor, type, id, audit.action, audit.meta);
   return toItem({ ...(before ?? made), ...set });
 }
 

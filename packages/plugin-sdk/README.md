@@ -408,7 +408,7 @@ keeps own rows for an item, listen to `item:afterChange` and check `getItem`; th
 
 ## Items: older versions
 
-Each save of an item keeps the draft before it, the last 20 (ADR 0079). `listItemRevisions(deps, actor, type, id)`
+Each save that changes an item keeps the draft before it, the last 20 (ADR 0079). `listItemRevisions(deps, actor, type, id)`
 lists them; `restoreItemRevision(deps, actor, type, id, revisionId, baseRevision?)` makes one the draft again. It needs
 the type's `edit` permission and a person, never the AI, and it leaves the live copy as it is. The schema screens
 have routes for both. A version your schema refuses today cannot come back, so let new fields be optional.

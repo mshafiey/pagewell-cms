@@ -1,19 +1,22 @@
 import type { PostRevision } from "@pagewell/schemas";
 import { and, desc, eq, sql } from "drizzle-orm";
 import type { Db } from "../../db/db.js";
-import { revisions } from "../../db/schema/index.js";
+import { revisions, users } from "../../db/schema/index.js";
 
 const MAX_REVISIONS = 20;
 
 export type RevisionType = "post" | "page" | "item";
-/** `authorId` null = the product itself did it. */
+/** `authorId` null, or no user of the site (a plugin job) = the product itself did it. */
 type NewRevision = { id: string; authorId: string | null; viaAi: boolean; createdAt: string };
 
 /** Statements for the save batch: snapshot of the entry before the change, then keep the last 20. */
 export function revisionStatements(db: Db, type: RevisionType, before: { id: string }, rev: NewRevision) {
   const keep = sql`SELECT id FROM revisions WHERE entity_type = ${type} AND entity_id = ${before.id} ORDER BY created_at DESC, id DESC LIMIT ${MAX_REVISIONS}`;
+  const authorId = sql`(SELECT id FROM ${users} WHERE id = ${rev.authorId})`;
   return [
-    db.insert(revisions).values({ ...rev, entityType: type, entityId: before.id, snapshot: before }),
+    db
+      .insert(revisions)
+      .values({ ...rev, authorId, entityType: type, entityId: before.id, snapshot: before }),
     db
       .delete(revisions)
       .where(

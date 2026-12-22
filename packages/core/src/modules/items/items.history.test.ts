@@ -74,15 +74,37 @@ describe("older versions of plugin items", () => {
     expect(await stored()).toHaveLength(20);
   });
 
+  it("keeps nothing for a save that changes nothing, so a sync does not push out the real versions", async () => {
+    await save({ title: "Two" });
+    for (let n = 0; n < 21; n++) await save({ title: "Two" });
+    expect(await versions()).toHaveLength(1);
+    await save({ title: "Two" }, "second");
+    expect(await versions()).toHaveLength(2);
+    expect((await bringBack((await versions())[1]?.id ?? "")).data).toEqual({ title: "One" });
+  });
+
+  it("a plugin job without a user of the site saves again, and the version names nobody", async () => {
+    const job = as("editor", "01J0000000000000000000NONE");
+    await save({ title: "Two" }, "first", job);
+    await save({ title: "Three" }, "first", job);
+    expect(await versions()).toMatchObject([{ authorId: null }, { authorId: null }]);
+    expect((await bringBack(await newest())).data).toEqual({ title: "Two" });
+    expect(await versions()).toMatchObject([{ authorId: author.userId }, {}, {}]);
+  });
+
   it("brings one back as the draft, and the draft it replaced can come back too", async () => {
     await save({ title: "Two" }, "second");
     const seen: string[] = [];
     t.deps.hooks.on("item:afterChange", (e) => void seen.push(e.id));
     t.clock.advance(1000);
-    expect(await bringBack(await newest())).toMatchObject({ slug: "first", data: { title: "One" } });
+    const revisionId = await newest();
+    expect(await bringBack(revisionId)).toMatchObject({ slug: "first", data: { title: "One" } });
     t.clock.advance(1000);
     expect(await bringBack(await newest())).toMatchObject({ slug: "second", data: { title: "Two" } });
-    expect(await auditRows(t, "item.restore_revision")).toMatchObject([{ targetId: id }, { targetId: id }]);
+    expect(await auditRows(t, "item.restore_revision")).toMatchObject([
+      { targetId: id, meta: { revisionId } },
+      { targetId: id },
+    ]);
     expect(seen).toEqual([id, id]);
   });
 
@@ -118,7 +140,7 @@ describe("older versions of plugin items", () => {
     expect((await read()).data).toEqual({ title: "Two" });
   });
 
-  it("never replaces a save the caller did not see, also one of the same moment", async () => {
+  it("never replaces a save the caller did not see, made before the call or while it runs", async () => {
     const { updatedAt } = await save({ title: "Two" });
     const version = await newest();
     meanwhile(t, () => save({ title: "Theirs" }));

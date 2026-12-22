@@ -1,8 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { users } from "../db/schema/index.js";
 import { createTestDeps } from "../testing/index.js";
 import type { PluginContext, PluginDefinition } from "./contract.js";
-import { ai, author, editor, tiny, titled, turnOn, USER } from "./plugins.test-utils.js";
+import { ai, author, editor, tiny, titled, turnOn } from "./plugins.test-utils.js";
 import { createPluginRegistry } from "./registry.js";
 import { listPlugins } from "./runtime.js";
 
@@ -27,16 +26,6 @@ const [screeny] = createPluginRegistry([
     ctx.screens.add({ name: "things", label: "Things", type: thing(ctx, "screeny"), fields: FIELDS }),
   ),
 ]);
-
-/** A site with the plugin on and the person of the tests, whom an older version names as its author. */
-async function siteWithPerson() {
-  const t = await createTestDeps();
-  await t.deps.db
-    .insert(users)
-    .values({ id: USER, username: "one", displayName: "One", createdAt: t.clock.now() });
-  await turnOn(t, "screeny");
-  return t;
-}
 
 const call = async (method: string, path: string, actor = editor, body?: unknown) => {
   const route = screeny?.adminRoutes.find((r) => r.method === method && r.path === path);
@@ -115,7 +104,8 @@ describe("plugin schema screens", () => {
   });
 
   it("list the older versions and bring one back over the draft the person saw", async () => {
-    const t = await siteWithPerson();
+    const t = await createTestDeps();
+    await turnOn(t, "screeny");
     const run = async (method: string, path: string, params = {}, body?: unknown) =>
       (await call(method, `/screens/things/items${path}`, editor, body)).run(t.deps, params);
     const body = { locale: "en", slug: "one", data: { title: "One" } };
@@ -130,7 +120,8 @@ describe("plugin schema screens", () => {
   });
 
   it("publish only the version the person saw", async () => {
-    const t = await siteWithPerson();
+    const t = await createTestDeps();
+    await turnOn(t, "screeny");
     const body = { locale: "en", slug: "one", data: { title: "One" } };
     const made = (await (await call("POST", "/screens/things/items", editor, body)).run(t.deps)) as {
       id: string;

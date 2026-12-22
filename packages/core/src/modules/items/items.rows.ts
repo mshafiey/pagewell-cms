@@ -25,7 +25,7 @@ export type Data = Record<string, unknown>;
 
 export const notFound = (type: ContentType) => new AppError("not_found", `${type.label}: item not found`);
 
-const same = (a: Data, b: Data) => JSON.stringify(a) === JSON.stringify(b);
+export const same = (a: Data, b: Data) => JSON.stringify(a) === JSON.stringify(b);
 
 /** Writes answer with the row they wrote, not a new read: its `updatedAt` names the caller's own version. */
 export function toItem(row: Omit<Row, "createdBy" | "createdAt" | "updatedBy" | "trashedAt">): Item {
@@ -60,8 +60,9 @@ export async function changed(
   type: ContentType,
   id: string,
   action: string,
+  meta?: Record<string, unknown>,
 ) {
-  await recordAudit(deps, actor, { action: `item.${action}`, targetType: type.id, targetId: id });
+  await recordAudit(deps, actor, { action: `item.${action}`, targetType: type.id, targetId: id, meta });
   await deps.hooks.emit("item:afterChange", { type: type.id, id, by: actor.userId });
 }
 

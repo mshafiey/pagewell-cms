@@ -20,12 +20,14 @@ and it may hold a mark that only the plugin's own code sets, for example an appr
 
 Option 2, without a new migration:
 
-- **Kept.** Every save of an existing item keeps the draft before it, in the batch of the save: the last 20 per
+- **Kept.** Every save that changes an existing item keeps the draft before it, in the batch of the save: the last 20 per
   item. Publish, unpublish and the trash keep none, as they do not change the draft. The versions go when the
   item is deleted for good.
+- **A save that changes nothing keeps none**, so a sync that saves the same data again does not push out the real
+  versions. Posts and pages keep one for every save, as before.
 - **Bringing one back is a save.** `restoreItemRevision` makes the version the draft, and the draft it replaces
   becomes a version, so it can be undone. The live copy never changes, so the type's `edit` permission is
-  enough. It is for people only. `baseRevision` works as in `saveItemDraft` (ADR 0072).
+  enough. It is for people only. `baseRevision` works as in `saveItemDraft` (ADR 0072). The audit row names the version.
 - **The address belongs to the version**, as for posts. While the item is live its address cannot change, and a slug
   may be taken: both are refused with the message a save gives.
 - **The schema of now decides.** A version it refuses does not come back: a `validation` error says so and names
@@ -41,5 +43,5 @@ Option 2, without a new migration:
   words must check that itself before the item goes live.
 - Each save of an item runs two statements more.
 - Photos used only by an older version count as unused, as for posts.
-- A version names its user, so a second save by a user id the site does not have fails.
+- A version saved by a user id the site does not have (a plugin job) names nobody.
 - Two more addresses under a plugin's `screens/<name>/` belong to core.
