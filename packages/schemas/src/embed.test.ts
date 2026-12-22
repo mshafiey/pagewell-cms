@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { EMBED_FRAME_HOSTS, EMBED_REFUSED, EmbedLinkSchema, embedFromLink, embedPlayer } from "./embed.js";
+import { EmbedLinkSchema } from "./block.js";
+import { EMBED_FRAME_HOSTS, EMBED_REFUSED, embedFromLink, embedPlayer } from "./embed.js";
 import { RichTextDocSchema } from "./rich-text.js";
 
 const src = (link: string) => {

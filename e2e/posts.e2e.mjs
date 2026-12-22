@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
-import { startSite } from "./site.mjs";
+import { browserJpeg, startSite } from "./site.mjs";
 
 let env;
 before(async () => {
@@ -164,4 +164,57 @@ test("a save over somebody else's newer version is refused, and leaving asks fir
   await page.getByRole("link", { name: "← Posts" }).click();
   await asked;
   await page.getByRole("link", { name: "Theirs" }).waitFor();
+});
+
+test("several photos and a video go into the text, and a photo becomes the cover", async () => {
+  const { page } = env;
+  const { id } = await makePost("media", [p(text("Look:"))]);
+  const area = await open(id);
+  await area.click();
+  await page.getByRole("button", { name: "Photos", exact: true }).click();
+  const buffer = await browserJpeg(page);
+  const file = (name) => ({ name, mimeType: "image/jpeg", buffer });
+  await page.getByLabel("Upload from this device").setInputFiles([file("one.jpg"), file("two.jpg")]);
+  await page.getByRole("button", { name: "two.jpg", pressed: true }).waitFor();
+  await page.getByRole("button", { name: "Use chosen photos" }).click();
+  await page.keyboard.type("And a film:");
+  await page.getByRole("button", { name: "Video or audio" }).click();
+  await page.getByLabel("Address of the video or audio").fill("https://example.com/film");
+  await page.getByRole("button", { name: "Add player" }).click();
+  await page.getByRole("alert").getByText("YouTube").waitFor();
+  await page.getByLabel("Address of the video or audio").fill("https://youtu.be/dQw4w9WgXcQ");
+  await page.getByRole("button", { name: "Add player" }).click();
+  await area.locator("[data-part]").first().click();
+  await page.getByLabel("Describe this photo").fill("A red square");
+  await page.getByRole("button", { name: "Choose cover photo" }).click();
+  await page.getByRole("button", { name: "two.jpg" }).click();
+  await page.getByRole("button", { name: "Use chosen photos" }).click();
+  await save();
+
+  const { items } = await env.api("GET", "media");
+  const idOf = (name) => items.find((m) => m.filename === name).id;
+  const film = { type: "embed", attrs: { provider: "youtube", embedId: "dQw4w9WgXcQ" } };
+  const photo = (name, attrs) => ({ type: "image", attrs: { mediaId: idOf(name), ...attrs } });
+  assert.deepEqual(await saved(id), [
+    p(text("Look:")),
+    photo("one.jpg", { alt: "A red square" }),
+    photo("two.jpg"),
+    p(text("And a film:")),
+    film,
+  ]);
+  assert.equal((await env.api("GET", `posts/${id}`)).coverMediaId, idOf("two.jpg"));
+
+  // Opened again: the photos show their pictures, and one can be taken out.
+  await open(id);
+  await area.locator("[data-part] img").nth(1).click();
+  await page.getByRole("button", { name: "Remove this part" }).click();
+  await page.getByRole("button", { name: "Remove cover photo" }).click();
+  await save();
+  assert.deepEqual(await saved(id), [
+    p(text("Look:")),
+    photo("one.jpg", { alt: "A red square" }),
+    p(text("And a film:")),
+    film,
+  ]);
+  assert.equal((await env.api("GET", `posts/${id}`)).coverMediaId, null);
 });

@@ -10,6 +10,7 @@ import { localeName } from "../core/locale-name";
 import { STATUS_LABEL } from "../core/status";
 import type { HoldsWork } from "../core/unsaved.guard";
 import { PreviewLinks } from "../preview-links/preview-links";
+import { PostCover } from "./post-cover";
 import { postFieldsApps } from "./post-fields.api";
 import { type PostWords, postWords, suggestedSlug, translationsOf } from "./post-form";
 import { type Move, mayChange, movesFor } from "./post-moves";
@@ -24,7 +25,7 @@ type Field = "title" | "slug" | "summary" | "seoTitle" | "seoDescription";
  */
 @Component({
   selector: "pw-post-edit",
-  imports: [RouterLink, RichTextEditor, PreviewLinks],
+  imports: [RouterLink, PostCover, RichTextEditor, PreviewLinks],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { "(window:beforeunload)": "unsaved() && $event.preventDefault()" },
   styles: `
@@ -75,6 +76,7 @@ type Field = "title" | "slug" | "summary" | "seoTitle" | "seoDescription";
             </div>
           </details>
         }
+        <pw-post-cover [mediaId]="cover()" (changed)="setCover($event)" />
         <div class="row">
           <button type="submit" [disabled]="busy()">{{ saveLabel() }}</button>
           @for (move of moves(); track move.label) {
@@ -103,6 +105,7 @@ export class PostEdit implements HoldsWork {
   /** The post as the server has it; null until a new one is saved. */
   protected readonly post = signal<Post | null>(null);
   protected readonly words = signal<PostWords[] | null>(null);
+  protected readonly cover = signal<string | null>(null);
   /** Some app that is on adds fields to posts. */
   protected readonly postFields = signal(false);
   protected readonly busy = signal(false);
@@ -137,6 +140,12 @@ export class PostEdit implements HoldsWork {
 
   protected setBody(index: number, body: RichTextDoc): void {
     this.change(index, { body });
+  }
+
+  protected setCover(mediaId: string | null): void {
+    this.cover.set(mediaId);
+    this.unsaved.set(true);
+    this.notice.set("");
   }
 
   protected async save(): Promise<void> {
@@ -177,14 +186,13 @@ export class PostEdit implements HoldsWork {
       this.error.set(`Write a title${where} first, with at least one letter or number.`);
       return false;
     }
-    const saved = await (before
-      ? savePost(this.api, before, { translations })
-      : createPost(this.api, { translations }));
+    const input = { translations, coverMediaId: this.cover() };
+    const saved = await (before ? savePost(this.api, before, input) : createPost(this.api, input));
     this.post.set(saved);
     // The address now names the post, so a reload opens it; the screen itself stays.
     if (!before) this.location.replaceState(`/posts/${saved.id}`);
     // Words typed while the save ran stay on the screen and still wait to be saved.
-    if (this.words() === sent) {
+    if (this.words() === sent && this.cover() === input.coverMediaId) {
       this.show(saved);
       this.keepBodies(sent);
     }
@@ -193,6 +201,7 @@ export class PostEdit implements HoldsWork {
 
   private show(post: Post | null): void {
     this.words.set(postWords(post, this.locales));
+    this.cover.set(post?.coverMediaId ?? null);
     this.unsaved.set(false);
   }
 

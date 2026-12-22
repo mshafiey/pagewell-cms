@@ -34,9 +34,20 @@ const isBlock = (node: Node): boolean =>
 
 export function nodesToDoc(nodes: Iterable<Node>): RichTextDoc {
   const content = blocks(nodes);
-  // Only an empty line: nothing was written.
-  const empty = content.length === 1 && content[0]?.type === "paragraph" && !content[0].content?.length;
-  return { type: "doc", content: empty ? [] : content };
+  const last = content.at(-1);
+  // An empty last line is only the place to write on.
+  if (last?.type === "paragraph" && !last.content?.length) content.pop();
+  return { type: "doc", content };
+}
+
+/** What was pasted: its HTML when it has some, else one paragraph per line of the plain text. */
+export function pastedDoc(html: string, plain: string): RichTextDoc {
+  if (html) return nodesToDoc(new DOMParser().parseFromString(html, "text/html").body.childNodes);
+  const lines = plain.split(/\r?\n/).filter((line) => line.trim());
+  return {
+    type: "doc",
+    content: lines.map((text) => ({ type: "paragraph", content: [{ type: "text", text }] })),
+  };
 }
 
 /** Block elements one by one; the loose text and inline elements between them become paragraphs. */

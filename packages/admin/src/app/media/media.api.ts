@@ -8,6 +8,8 @@ export type MediaPage = { items: Media[]; nextCursor: string | null };
 export const listMedia = (api: Api, cursor?: string | null) =>
   api.get<MediaPage>(`media?limit=48${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ""}`);
 
+export const readMedia = (api: Api, id: string) => api.get<Media>(`media/${encodeURIComponent(id)}`);
+
 /**
  * A file name the server takes: letters, digits, spaces and `._()-` only, no leading dot. A phone
  * names photos with `:` or `#` at times; those become `-` instead of a refused upload.
@@ -22,7 +24,7 @@ export function cleanFilename(name: string): string {
 
 /** Where the admin shows a photo small: its 480 px copy when it has one, else the file itself. */
 export const thumbnailUrl = (media: Media) =>
-  `/media/${media.variants.includes(480) ? variantKey(media.key, 480) : media.key}`;
+  `/${media.variants.includes(480) ? variantKey(media.key, 480) : media.key}`;
 
 type PixelSize = { width: number | null; height: number | null };
 

@@ -4,9 +4,16 @@ import { LIST_BLOCKS } from "./block-lists.js";
 import { block, card, emailText, items, LinkSchema, lines } from "./block-parts.js";
 import { PERSONAL_BLOCKS } from "./block-personal.js";
 import { HrefSchema, IdSchema, multilineText, optionalText, requiredText } from "./common.js";
-import { EmbedLinkSchema } from "./embed.js";
+import { EMBED_LINK_MAX, EMBED_REFUSED, embedFromLink } from "./embed.js";
 import type { ListType } from "./list.js";
 import { RichTextDocSchema } from "./rich-text.js";
+
+/** A link in an `embed` block: kept as pasted, shown through `embedFromLink`. */
+export const EmbedLinkSchema = z
+  .string()
+  .trim()
+  .max(EMBED_LINK_MAX)
+  .refine((link) => embedFromLink(link) !== null, { message: EMBED_REFUSED });
 
 export const CHART_KINDS = ["bar", "line", "area", "pie"] as const;
 export type ChartKind = (typeof CHART_KINDS)[number];

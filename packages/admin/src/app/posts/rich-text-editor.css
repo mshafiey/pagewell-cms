@@ -1,0 +1,48 @@
+pw-rich-text-editor {
+  display: block;
+}
+
+pw-rich-text-editor .text {
+  margin-block-start: 0.5rem;
+  min-block-size: 12rem;
+  padding: 0.8rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+pw-rich-text-editor .text blockquote {
+  margin-inline: 0;
+  padding-inline-start: 1rem;
+  border-inline-start: 3px solid var(--border);
+}
+
+pw-rich-text-editor .text pre {
+  white-space: pre-wrap;
+}
+
+pw-rich-text-editor [data-part] {
+  margin-block: 0.8rem;
+  padding: 0.8rem;
+  border: 1px dashed var(--border);
+  border-radius: var(--radius);
+  color: var(--muted);
+}
+
+pw-rich-text-editor .row button {
+  padding-inline: 0.7rem;
+  font-size: 0.85rem;
+}
+
+pw-rich-text-editor [data-part]:focus {
+  outline: 3px solid var(--primary);
+}
+
+pw-rich-text-editor [data-part] img {
+  display: block;
+  max-inline-size: 12rem;
+  max-block-size: 12rem;
+  margin-block-end: 0.4rem;
+}

@@ -77,3 +77,23 @@ export async function startSite() {
     },
   };
 }
+
+/** A 1000 × 600 JPEG drawn by the browser itself: a real photo file, wide enough for two copies. */
+export async function browserJpeg(page) {
+  const bytes = await page.evaluate(async () => {
+    const canvas = new OffscreenCanvas(1000, 600);
+    const ctx = canvas.getContext("2d");
+    const fill = ctx.createLinearGradient(0, 0, 1000, 600);
+    fill.addColorStop(0, "#c33");
+    fill.addColorStop(1, "#36c");
+    ctx.fillStyle = fill;
+    ctx.fillRect(0, 0, 1000, 600);
+    for (let i = 0; i < 400; i++) {
+      ctx.fillStyle = `hsl(${i * 37} 60% 50%)`;
+      ctx.fillRect((i * 97) % 1000, (i * 53) % 600, 30, 20);
+    }
+    const blob = await canvas.convertToBlob({ type: "image/jpeg", quality: 0.95 });
+    return [...new Uint8Array(await blob.arrayBuffer())];
+  });
+  return Buffer.from(bytes);
+}

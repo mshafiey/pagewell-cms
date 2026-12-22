@@ -1,5 +1,4 @@
-import { z } from "zod";
-
+// No Zod in this file: the admin uses it in the browser.
 // The one list of services whose player may be shown on a site. A new service = one new entry here,
 // no other code. Each entry follows the service's own embed documentation (iframe only, no script of theirs):
 // YouTube developers.google.com/youtube/player_parameters, Vimeo help "Embedding videos", Spotify
@@ -168,10 +167,3 @@ export function embedPlayer(provider: unknown, embedId: unknown): EmbedPlayer | 
   const src = service.player(embedId);
   return src ? { name: service.name, shape: service.shape, src, link: service.link(embedId) } : null;
 }
-
-/** A link in an `embed` block: kept as pasted, shown through `embedFromLink`. */
-export const EmbedLinkSchema = z
-  .string()
-  .trim()
-  .max(EMBED_LINK_MAX)
-  .refine((link) => embedFromLink(link) !== null, { message: EMBED_REFUSED });
