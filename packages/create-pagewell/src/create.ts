@@ -100,7 +100,12 @@ function copyTemplate(from: string, to: string, vars: Record<string, string>): n
 }
 
 const SCRIPTS: Record<Platform, Record<string, string>> = {
-  node: { dev: "pagewell dev", doctor: "pagewell doctor", migrate: "pagewell migrate" },
+  node: {
+    dev: "pagewell dev",
+    start: "pagewell start",
+    doctor: "pagewell doctor",
+    migrate: "pagewell migrate",
+  },
   cloudflare: {
     build: "pagewell build",
     dev: "pagewell build && wrangler d1 migrations apply DB --local && wrangler dev",

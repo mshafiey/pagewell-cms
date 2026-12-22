@@ -42,7 +42,11 @@ describe("writeProject", () => {
     }
     expect(files).toBe(9);
     const pkg = JSON.parse(read(folder, "package.json"));
-    expect(pkg).toMatchObject({ name: "my-site", private: true, scripts: { dev: "pagewell dev" } });
+    expect(pkg).toMatchObject({
+      name: "my-site",
+      private: true,
+      scripts: { dev: "pagewell dev", start: "pagewell start" },
+    });
     expect(pkg.dependencies).toEqual({ "@pagewell/cli": "^0.3.1", "@pagewell/adapter-node": "^0.3.1" });
     expect(read(folder, "pagewell.config.ts")).toContain('platform: "node"');
     expect(read(folder, "README.md")).toMatch(/^# my-site/);

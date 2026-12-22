@@ -1,6 +1,6 @@
 import { createDeps, createSetupLink } from "@pagewell/core";
+import { TURNSTILE_ORIGIN } from "@pagewell/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { TURNSTILE_ORIGIN } from "./captcha.js";
 import { applyCoreMigrations, type LocalSite, localSite } from "./local.test-utils.js";
 import { createCloudflarePlatform } from "./platform.js";
 import { createWorker } from "./worker.js";

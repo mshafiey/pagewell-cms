@@ -35,5 +35,5 @@ project must say where it runs, and a deploy needs a few secrets that must never
 ## Consequences
 
 - No dependency besides `zod`, already used by the schemas.
-- A production start command on Node waits for a real bot check on sign-in.
+- A production start command on Node waits for a real bot check on sign-in (done in ADR 0078).
 - The Cloudflare adapter adds a platform value, its files and a question in `create-pagewell`.

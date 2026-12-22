@@ -11,9 +11,12 @@ const site = await startNode(
   { env: "production", adminOrigin: "https://example.com", authSecret: process.env.AUTH_SECRET! },
   { dataDir: "./data", assetsDir: "./assets", port: 3000, captcha },
 );
-// On shutdown: stops the jobs timer and the server, waits for background work, closes the database.
+// On shutdown: stops the jobs timer and the server (open requests get 5 seconds), waits for background work, closes the database.
 process.on("SIGTERM", () => void site.close());
 ```
+
+`pagewell start` from `@pagewell/cli` does this for a project, with Cloudflare Turnstile as the bot check.
+With your own `captcha`, name the origin of its script in `server.public.captchaHosts`.
 
 ## What it builds
 

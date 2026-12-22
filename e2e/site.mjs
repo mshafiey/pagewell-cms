@@ -9,7 +9,7 @@ import { startNode } from "../packages/adapter-node/dist/index.js";
 import { settings } from "../packages/core/dist/db/index.js";
 import { createDeps, createSetupLink } from "../packages/core/dist/index.js";
 
-const { chromium } = createRequire(import.meta.url)("playwright");
+export const { chromium } = createRequire(import.meta.url)("playwright");
 
 export const OWNER = {
   username: "owner",
@@ -18,7 +18,7 @@ export const OWNER = {
 };
 
 /** A free local port: the admin origin must be known before the site starts. */
-function freePort() {
+export function freePort() {
   return new Promise((resolve, reject) => {
     const probe = createServer().listen(0, "127.0.0.1", () => {
       const { port } = probe.address();

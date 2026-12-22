@@ -143,6 +143,14 @@ describe("public site: live pages", () => {
     expect(away.headers.get("location")).toBe("/fa/");
   });
 
+  it("marks the language cookie Secure on an https site, also behind a proxy that speaks http to it", async () => {
+    const site = await testSite();
+    const proxied = await site.call("GET", `${ADMIN_ORIGIN.replace("https:", "http:")}/lang/fa`);
+    expect(proxied.headers.get("set-cookie")).toMatch(/; Secure/);
+    const local = await testSite(["en", "fa"], { admin: { siteOrigin: "http://localhost:3000" } });
+    expect((await local.call("GET", "/lang/fa")).headers.get("set-cookie")).not.toMatch(/Secure/);
+  });
+
   it("serves a stored media file with its own headers and no query", async () => {
     const site = await testSite();
     const key = "media/2026/01/01j00000000000000000000001.png";

@@ -14,6 +14,7 @@ These rules are strict. When a task needs something they forbid, stop and ask th
 | `npx pagewell doctor --json` | Says which settings are `set` or `missing` (no values) | Yes                    |
 | `npx pagewell migrate`       | Applies pending database migrations                    | Yes, locally only      |
 | `npx pagewell setup-link`    | Prints a one-time link to make the owner account       | Only when asked        |
+| `npm start`                  | Runs the site on a host, in production mode            | No: the person runs it |
 | `npx pagewell reset-owner`   | A link to set a new owner password                     | No: the person runs it |
 | `npm install <package>`      | Adds a dependency                                      | Ask the person first   |
 | Any deploy                   | Puts the site online                                   | Ask the person first   |

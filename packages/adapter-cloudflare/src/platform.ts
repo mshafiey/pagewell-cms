@@ -11,9 +11,9 @@ import {
   type Platform,
   systemClock,
 } from "@pagewell/core/ports";
+import { turnstileCaptcha } from "@pagewell/server";
 import { bindingAssets } from "./assets.js";
 import type { EdgeCache, ExecutionContext } from "./bindings.js";
-import { turnstileCaptcha } from "./captcha.js";
 import { d1Db } from "./d1.js";
 import { type CloudflareEnv, coreConfigOf, turnstileKeysOf } from "./env.js";
 import { workerFetch } from "./fetch.js";

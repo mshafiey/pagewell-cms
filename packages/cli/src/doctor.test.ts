@@ -11,7 +11,13 @@ async function project(config?: string | null) {
   return p.dir;
 }
 
-const READY = { PAGEWELL_SECRET: TEST_SECRET, PUBLIC_URL: "https://site.example" };
+const READY = {
+  PAGEWELL_SECRET: TEST_SECRET,
+  PUBLIC_URL: "https://site.example",
+  TURNSTILE_SITE_KEY: "test-site-key",
+  TURNSTILE_SECRET_KEY: "test-only-turnstile-secret",
+  PAGEWELL_PROXY_HEADER: "none",
+};
 
 describe("doctor", () => {
   it("prints set or missing for each setting and never a value", async () => {
@@ -26,7 +32,8 @@ describe("doctor", () => {
     expect(text).toMatch(/missing\s+PUBLIC_URL/);
     expect(text).toMatch(/set\s+PORT/);
     expect(text).toMatch(/missing\s+PAGEWELL_DATA_DIR\s+optional/);
-    expect(text).toMatch(/1 missing/);
+    expect(text).toMatch(/missing\s+TURNSTILE_SITE_KEY/);
+    expect(text).toMatch(/4 missing/);
   });
 
   it("passes when every required setting is set", async () => {

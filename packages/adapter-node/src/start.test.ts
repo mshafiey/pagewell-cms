@@ -1,9 +1,10 @@
 import { mkdtemp, rm } from "node:fs/promises";
 import type { IncomingMessage } from "node:http";
+import { connect } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createDeps, createSetupLink } from "@pagewell/core";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { clientIpOf, type NodeSite, startNode } from "./start.js";
 
 // The browser's origin; the test connects to the free port directly.
@@ -82,6 +83,40 @@ describe("startNode smoke run", () => {
   it("serves the admin placeholder and answers health", async () => {
     expect((await fetch(new URL("/admin", site.url))).status).toBe(200);
     expect((await fetch(new URL("/api/admin/health", site.url))).status).toBe(200);
+  });
+});
+
+describe("close", () => {
+  it("cuts off a request that is still open after 5 seconds, then closes the database", async () => {
+    const held = await mkdtemp(join(tmpdir(), "pw-node-held-"));
+    const slow = await startNode(
+      { env: "local", adminOrigin: ADMIN_ORIGIN, authSecret: "smoke-test-secret-0123456789-abcdefgh" },
+      { dataDir: held, port: 0, hostname: "127.0.0.1", adminDir: null, log: () => {} },
+    );
+    const socket = connect(Number(new URL(slow.url).port), "127.0.0.1");
+    socket.on("error", () => {});
+    const cut = new Promise((resolve) => socket.once("close", resolve));
+    // The server answers "100 Continue" when it has begun the request; the body never comes.
+    socket.write(
+      `POST /api/admin/auth/login HTTP/1.1\r\nhost: x\r\norigin: ${ADMIN_ORIGIN}\r\n` +
+        "content-type: application/json\r\ncontent-length: 9\r\nexpect: 100-continue\r\n\r\n",
+    );
+    await new Promise((resolve) => socket.once("data", resolve));
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    try {
+      let closed = false;
+      const closing = slow.close().then(() => {
+        closed = true;
+      });
+      await vi.advanceTimersByTimeAsync(4900);
+      expect(closed).toBe(false);
+      await vi.advanceTimersByTimeAsync(100);
+      await Promise.all([closing, cut]);
+    } finally {
+      vi.useRealTimers();
+    }
+    await expect(slow.platform.db.all("SELECT 1")).rejects.toThrow();
+    await rm(held, { recursive: true, force: true });
   });
 });
 

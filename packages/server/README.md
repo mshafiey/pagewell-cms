@@ -34,6 +34,7 @@ await server.runJobs(platform);
 | `RequestInfo`                          | What each request brings: `platform` and `clientIp`                            |
 | `ServerEnv`                            | Hono's environment of every route (for routes added by plugins)                |
 | `MAX_JSON_BYTES`                       | The largest JSON body the admin API reads                                      |
+| `turnstileCaptcha()`                   | Cloudflare Turnstile as the `Captcha` port; `TURNSTILE_ORIGIN` for the CSP     |
 | `serveStatic()`                        | The admin app at `/admin`, page scripts, icon and fonts, from `Assets` ports   |
 
 ## Admin API

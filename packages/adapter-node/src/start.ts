@@ -1,7 +1,7 @@
 import type { IncomingHttpHeaders } from "node:http";
 import type { AddressInfo } from "node:net";
 import { isIP } from "node:net";
-import { type Http2Bindings, type HttpBindings, serve } from "@hono/node-server";
+import { type Http2Bindings, type HttpBindings, type ServerType, serve } from "@hono/node-server";
 import { createLogger } from "@pagewell/core";
 import { migratePlugins } from "@pagewell/core/plugins";
 import type { CoreConfig } from "@pagewell/core/ports";
@@ -35,7 +35,10 @@ export type NodeOptions = NodePlatformOptions & {
    * `null` turns the admin app off (`/admin` then shows a short note; the admin API still answers).
    */
   adminDir?: string | null;
-  /** Server options: the installed plugins, extra MCP tools and guides. */
+  /**
+   * Server options: the installed plugins, extra MCP tools and guides. The admin page too lets in the
+   * scripts and frames of `public.captchaHosts`, for the bot check on sign-in.
+   */
   server?: ServerOptions;
 };
 
@@ -44,7 +47,10 @@ export type NodeSite = {
   url: string;
   platform: NodePlatform;
   server: PagewellServer;
-  /** Stops the timer and the HTTP server, waits for background work, closes the database. */
+  /**
+   * Stops the timer and the HTTP server, waits for background work, closes the database. A connection
+   * still open after 5 seconds is cut off, so one slow client cannot keep the site from stopping.
+   */
   close(): Promise<void>;
 };
 
@@ -82,6 +88,22 @@ function startJobs(server: PagewellServer, platform: NodePlatform): () => void {
   return () => clearInterval(timer);
 }
 
+/** How long a request may still run after `close()` was called. */
+const CLOSE_GRACE_MS = 5000;
+
+function closeHttp(http: ServerType): Promise<void> {
+  return new Promise((resolve) => {
+    const force = setTimeout(
+      () => "closeAllConnections" in http && http.closeAllConnections(),
+      CLOSE_GRACE_MS,
+    );
+    http.close(() => {
+      clearTimeout(force);
+      resolve();
+    });
+  });
+}
+
 /**
  * Runs a Pagewell site on Node: opens `<dataDir>/pagewell.db`, applies pending migrations, builds the
  * ports, starts the jobs timer and serves the site, `/admin`, the admin API and MCP on one port.
@@ -97,9 +119,10 @@ export async function startNode(config: CoreConfig, options: NodeOptions): Promi
   });
   const adminDir = options.adminDir === undefined ? installedAdminDir() : options.adminDir;
   const admin = adminDir ? diskAssets(adminDir) : null;
+  const captchaHosts = options.server?.public?.captchaHosts ?? [];
   const stopJobs = options.scheduler === "external" ? () => {} : startJobs(server, platform);
   const fetch = async (request: Request, env: HttpBindings | Http2Bindings) =>
-    (await serveStatic(request, platform.assets, admin)) ??
+    (await serveStatic(request, platform.assets, admin, { captchaHosts })) ??
     server.fetch(request, { platform, clientIp: clientIpOf(env.incoming, options.proxyHeader) });
   const http = await new Promise<ReturnType<typeof serve>>((resolve, reject) => {
     const listen = { port: options.port ?? 3000, ...(options.hostname && { hostname: options.hostname }) };
@@ -118,7 +141,7 @@ export async function startNode(config: CoreConfig, options: NodeOptions): Promi
     server,
     async close() {
       stopJobs();
-      await new Promise<void>((resolve) => http.close(() => resolve()));
+      await closeHttp(http);
       await platform.background.drain();
       platform.close();
     },
