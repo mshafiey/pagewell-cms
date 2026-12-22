@@ -1,5 +1,5 @@
 import { randomBytes } from "node:crypto";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { parseEnv } from "node:util";
 import type { CoreConfig } from "@pagewell/core/ports";
@@ -54,7 +54,7 @@ export type SiteSettings = {
   config: CoreConfig;
   dataDir: string;
   port: number;
-  /** Lines to show the person, like a secret made up for this run. */
+  /** Lines to show the person, like where the secret of a local site is. */
   notes: string[];
 };
 
@@ -67,9 +67,24 @@ function portOf(value: string | undefined): number {
   return port;
 }
 
+const LOCAL_SECRET = "local-secret.key";
+
+/**
+ * The secret of a local site that has none in its settings: made once and kept beside the database,
+ * because the stored passwords only work with it. Only the person who runs the site can read the file.
+ */
+function localSecret(dataDir: string): string {
+  const file = join(dataDir, LOCAL_SECRET);
+  if (!existsSync(file)) {
+    mkdirSync(dataDir, { recursive: true });
+    writeFileSync(file, randomBytes(32).toString("base64url"), { mode: 0o600, flag: "wx" });
+  }
+  return readFileSync(file, "utf8").trim();
+}
+
 /**
  * The core settings for a command. Production (`mode`, else `NODE_ENV`) needs `PAGEWELL_SECRET` and
- * `PUBLIC_URL`; otherwise the site is local on `http://localhost:<port>` and a missing secret is made up for this run.
+ * `PUBLIC_URL`; otherwise the site is local on `http://localhost:<port>` and may use `localSecret`.
  */
 export function siteSettings(
   dir: string,
@@ -89,8 +104,10 @@ export function siteSettings(
   const notes: string[] = [];
   let authSecret = env.PAGEWELL_SECRET?.trim() ?? "";
   if (!authSecret) {
-    authSecret = randomBytes(32).toString("base64url");
-    notes.push("PAGEWELL_SECRET is not set: using a random one, so sign-ins end when this stops.");
+    authSecret = localSecret(dataDir);
+    notes.push(
+      `PAGEWELL_SECRET is not set: using ${join(dataDir, LOCAL_SECRET)}. Keep that file: passwords stop working without it.`,
+    );
   }
   const adminOrigin = production
     ? (env.PUBLIC_URL as string).trim().replace(/\/$/, "")

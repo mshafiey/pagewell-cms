@@ -110,6 +110,8 @@ export type SiteOptions = {
   pick?: boolean;
   /** The public key of the captcha, for the visitor forms. */
   captchaSiteKey?: string;
+  /** A local site without that key: its visitor forms send with no bot check. */
+  captchaOff?: true;
 };
 
 /**
@@ -121,7 +123,7 @@ export async function buildSiteView(
   deps: ReadDeps,
   asked: Locale | undefined,
   rows: SiteRows,
-  { origin, extraMedia = [], pick = false, captchaSiteKey }: SiteOptions,
+  { origin, extraMedia = [], pick = false, captchaSiteKey, captchaOff }: SiteOptions,
 ): Promise<{ site: SiteView; localeOk: boolean }> {
   const { settings, brand } = rows;
   const m: Mark = pick ? mark : (text) => text;
@@ -148,6 +150,7 @@ export async function buildSiteView(
         verification: settings.verification,
       }),
     ...(captchaSiteKey && { captchaSiteKey }),
+    ...(captchaOff && { captchaOff }),
     ...(pick && { pick }),
   };
   return { site: { settings, brand, ctx, categories }, localeOk };

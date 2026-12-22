@@ -44,6 +44,9 @@
     };
   }
 
+  /** A site on the developer's own computer has no bot check. Any other site refuses this stand-in token. */
+  const NO_CHECK = { token: () => "none", reset() {} };
+
   /**
    * A site with no bot check key cannot send. The form stays, so a visitor is told why, and never
    * falls back to the browser's own sending (which would put the name and message in the address).
@@ -84,8 +87,9 @@
       msg.hidden = false;
       msg.dataset.bad = bad ? "1" : "";
     };
-    if (!key) return notSetUp(form, say);
-    const ts = challenge(form, key);
+    const off = form.getAttribute("data-no-check") === "1";
+    if (!key && !off) return notSetUp(form, say);
+    const ts = off ? NO_CHECK : challenge(form, key);
     form.addEventListener("submit", (e) => {
       e.preventDefault();
       if (!ts.token()) return say(form.getAttribute("data-error"), true);

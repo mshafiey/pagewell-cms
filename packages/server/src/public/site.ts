@@ -34,11 +34,12 @@ export async function loadSite(
     findLiveTheme(deps),
   ]);
   const rows = liveSiteRows(deps, settings);
-  const captchaSiteKey = c.env.platform.captcha.siteKey;
+  const { captcha, config } = c.env.platform;
   const { site, localeOk } = await buildSiteView(deps, locale, rows, {
     origin: c.get("siteOrigin"),
     extraMedia,
-    ...(captchaSiteKey && { captchaSiteKey }),
+    ...(captcha.siteKey && { captchaSiteKey: captcha.siteKey }),
+    ...(!captcha.siteKey && config.env === "local" && { captchaOff: true }),
   });
   const theme = themeRow && { files: themeRow.files, updatedAt: themeRow.updatedAt };
   return { site, theme, rows, localeOk } satisfies LiveSite;
