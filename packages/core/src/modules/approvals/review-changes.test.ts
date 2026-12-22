@@ -67,6 +67,16 @@ describe("review change summary", () => {
     expect(pageChanges(before, before)).toEqual([]);
   });
 
+  it("sections in another order, and a photo changed together with the text, are not silent", () => {
+    const before = page("en", "About", [hero(1, "One"), hero(2, "Two")]);
+    const photo = { ...hero(1, "First"), data: { heading: "First", mediaId: B(9) } };
+    expect(pageChanges(before, page("en", "About", [hero(2, "Two"), photo]))[0]?.changes).toEqual([
+      { label: "Section: hero", kind: "changed", before: ["One"], after: ["First"] },
+      { label: "Section: hero", kind: "changed", before: [], after: [NO_TEXT_CHANGE] },
+      { label: "Order of the sections", kind: "changed", before: ["1", "2"], after: ["2", "1"] },
+    ]);
+  });
+
   it("a change that is not text is never silent: photo, slug, Google fields, cover and tags", () => {
     const photo = (mediaId: string) => ({ id: B(1), type: "text-image", data: { heading: "Us", mediaId } });
     const before = page("en", "About", [photo(B(8))]);
