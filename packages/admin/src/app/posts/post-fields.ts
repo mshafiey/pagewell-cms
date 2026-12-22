@@ -3,9 +3,10 @@ import { RouterLink } from "@angular/router";
 import { dirOf, isLocale } from "@pagewell/i18n";
 import type { Post } from "@pagewell/schemas";
 import { listApps } from "../apps/apps.api";
-import { ScreenFields } from "../apps/screen-fields";
 import { Api, errorMessage } from "../core/api";
 import { localeName } from "../core/locale-name";
+import type { Data } from "../forms/data-fields";
+import { DataForm } from "../forms/data-form";
 import {
   ALL_LANGUAGES,
   type FieldParts,
@@ -25,7 +26,7 @@ import {
  */
 @Component({
   selector: "pw-post-fields",
-  imports: [RouterLink, ScreenFields],
+  imports: [RouterLink, DataForm],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
     form, fieldset {
@@ -47,11 +48,11 @@ import {
         <h2>{{ app.label }}</h2>
         @for (part of parts(app); track part) {
           @if (part === all) {
-            <pw-screen-fields [fields]="app.fields" [values]="values()[app.plugin]?.[part] ?? {}" (changed)="set(app.plugin, part, $event.key, $event.value)" />
+            <pw-data-form [fields]="app.inputs" [value]="values()[app.plugin]?.[part] ?? {}" (changed)="set(app.plugin, part, $event)" />
           } @else {
             <fieldset class="stack" [attr.lang]="part" [attr.dir]="dir(part)">
               <legend>{{ language(part) }}</legend>
-              <pw-screen-fields [fields]="app.fields" [values]="values()[app.plugin]?.[part] ?? {}" (changed)="set(app.plugin, part, $event.key, $event.value)" />
+              <pw-data-form [fields]="app.inputs" [value]="values()[app.plugin]?.[part] ?? {}" (changed)="set(app.plugin, part, $event)" />
             </fieldset>
           }
         }
@@ -85,11 +86,8 @@ export class PostFields {
     effect(() => void this.load(this.id()));
   }
 
-  protected set(plugin: string, part: string, key: string, value: string | boolean): void {
-    this.values.update((all) => {
-      const parts = all[plugin] ?? {};
-      return { ...all, [plugin]: { ...parts, [part]: { ...parts[part], [key]: value } } };
-    });
+  protected set(plugin: string, part: string, data: Data): void {
+    this.values.update((all) => ({ ...all, [plugin]: { ...all[plugin], [part]: data } }));
   }
 
   protected async save(app: PostFieldsApp): Promise<void> {

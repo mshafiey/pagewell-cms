@@ -1,5 +1,6 @@
 import type { PluginInfo, Post } from "@pagewell/schemas";
 import { describe, expect, it } from "vitest";
+import { dataFields } from "../apps/screen-form";
 import { Api } from "../core/api";
 import {
   ALL_LANGUAGES,
@@ -29,13 +30,19 @@ const fields = [
   { key: "major", label: "Major", kind: "checkbox" as const },
 ];
 
-const perLocale: PostFieldsApp = { plugin: "fixes", label: "Corrections", fields, perLocale: true };
+const perLocale: PostFieldsApp = {
+  plugin: "fixes",
+  label: "Corrections",
+  fields,
+  inputs: dataFields(fields),
+  perLocale: true,
+};
 
 describe("apps that add fields to posts", () => {
   it("lists only the apps that send a post form", () => {
     const form = { label: "Corrections", fields, perLocale: false };
     expect(postFieldsApps([app("off", null), app("fixes", form)])).toEqual([
-      { plugin: "fixes", label: "Corrections", fields, perLocale: false },
+      { plugin: "fixes", label: "Corrections", fields, inputs: dataFields(fields), perLocale: false },
     ]);
   });
 
@@ -43,7 +50,7 @@ describe("apps that add fields to posts", () => {
     const saved = { en: { note: "Date fixed.", major: true } };
     expect(fieldParts(perLocale, saved, ["en", "fa"])).toEqual({
       en: { note: "Date fixed.", major: true },
-      fa: { note: "", major: false },
+      fa: {},
     });
   });
 
@@ -55,7 +62,7 @@ describe("apps that add fields to posts", () => {
   it("keeps one part and one value for fields that are not per language", () => {
     const plain = { ...perLocale, perLocale: false };
     const parts = fieldParts(plain, { note: "Date fixed." }, ["en", "fa"]);
-    expect(parts).toEqual({ [ALL_LANGUAGES]: { note: "Date fixed.", major: false } });
+    expect(parts).toEqual({ [ALL_LANGUAGES]: { note: "Date fixed." } });
     expect(fieldsBody(plain, parts)).toEqual({ note: "Date fixed.", major: false });
   });
 });

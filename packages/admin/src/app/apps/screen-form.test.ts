@@ -1,6 +1,6 @@
 import type { Item, PluginScreenField } from "@pagewell/schemas";
 import { describe, expect, it } from "vitest";
-import { formValues, itemData, itemShareLocales, itemTitle, listEntries, settingsBody } from "./screen-form";
+import { dataFields, itemData, itemShareLocales, itemTitle, settingsBody } from "./screen-form";
 
 const fields: PluginScreenField[] = [
   { key: "question", label: "Question", kind: "text" },
@@ -20,18 +20,17 @@ const item: Item = {
 };
 
 describe("schema screen form", () => {
-  it("fills the inputs from an item and leaves the rest empty", () => {
-    expect(formValues(fields, item.data)).toEqual({
-      question: "Do you deliver?",
-      order: "2",
-      featured: true,
-      topic: "",
-    });
-    expect(formValues(fields)).toEqual({ question: "", order: "", featured: false, topic: "" });
+  it("draws each field with an input of its kind", () => {
+    expect(dataFields(fields)).toEqual([
+      { key: "question", label: "Question", kind: "text" },
+      { key: "order", label: "Order", kind: "number" },
+      { key: "featured", label: "Featured", kind: "check" },
+      { key: "topic", label: "Topic", kind: "choice", choices: ["Delivery", "Other"] },
+    ]);
   });
 
-  it("saves numbers as numbers and leaves empty optional inputs out", () => {
-    const values = { question: "Open?", order: "3", featured: false, topic: "  " };
+  it("leaves empty optional inputs out, and saves a box nobody ticked as no", () => {
+    const values = { question: "Open?", order: 3, topic: "  ", unknown: "x" };
     expect(itemData(fields, values)).toEqual({ question: "Open?", order: 3, featured: false });
   });
 
@@ -42,7 +41,7 @@ describe("schema screen form", () => {
 
   it("keeps settings the form does not show, and leaves an emptied one to its default", () => {
     const stored = { question: "Old", order: 1, extra: { nested: "x" } };
-    const values = { question: "", order: "4", featured: true, topic: "Other" };
+    const values = { ...stored, question: "", order: 4, featured: true, topic: "Other" };
     expect(settingsBody(fields, stored, values)).toEqual({
       extra: { nested: "x" },
       order: 4,
@@ -67,40 +66,33 @@ describe("list and group inputs", () => {
     },
   ];
 
-  it("shows a list one entry per line and a group as its own inputs", () => {
-    const data = { currencies: ["EUR", "USD"], sizes: [10], account: { holder: "Studio", shared: true } };
-    expect(formValues(nested, data)).toEqual({
-      currencies: "EUR\nUSD",
-      sizes: "10",
-      "account.holder": "Studio",
-      "account.shared": true,
-    });
-    expect(formValues(nested)).toEqual({
-      currencies: "",
-      sizes: "",
-      "account.holder": "",
-      "account.shared": false,
-    });
+  it("draws a list as lines, or as ticks when it has choices, and a group with its own inputs", () => {
+    const days = { key: "days", label: "Days", kind: "list", item: "choice", choices: ["Monday"] } as const;
+    expect(dataFields([...nested, { ...days, choices: ["Monday"] }])).toMatchObject([
+      { key: "currencies", kind: "lines" },
+      { key: "sizes", kind: "lines" },
+      { key: "account", kind: "group", fields: [{ kind: "text" }, { kind: "check" }] },
+      { key: "days", kind: "ticks", choices: ["Monday"] },
+    ]);
   });
 
   it("saves lists without empty lines, numbers as numbers and a filled group as an object", () => {
-    const values = {
-      currencies: " EUR\n\nUSD ",
-      sizes: "10\n12",
-      "account.holder": "Studio",
-      "account.shared": false,
+    const typed = {
+      currencies: [" EUR", "", "USD "],
+      sizes: ["10", "12", "x"],
+      account: { holder: "Studio" },
     };
-    expect(itemData(nested, values)).toEqual({
+    expect(itemData(nested, typed)).toEqual({
       currencies: ["EUR", "USD"],
-      sizes: [10, 12],
+      // The app's own schema refuses the text, with a message.
+      sizes: [10, 12, "x"],
       account: { holder: "Studio", shared: false },
     });
   });
 
   it("leaves an empty list and an empty group out, so the default or nothing is saved", () => {
-    const values = { currencies: "\n ", sizes: "", "account.holder": " ", "account.shared": false };
-    expect(itemData(nested, values)).toEqual({});
-    expect(listEntries(" a \n\n b")).toEqual(["a", "b"]);
+    const typed = { currencies: ["", " "], sizes: [""], account: { holder: " ", shared: false } };
+    expect(itemData(nested, typed)).toEqual({});
   });
 });
 

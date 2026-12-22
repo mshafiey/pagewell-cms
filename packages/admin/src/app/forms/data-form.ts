@@ -63,6 +63,14 @@ const NO_TEXT: RichTextDoc = { type: "doc", content: [] };
             </select>
           </label>
         }
+        @case ("ticks") {
+          <fieldset class="stack">
+            <legend lang="en">{{ f.label }}</legend>
+            @for (c of f.choices; track c) {
+              <label class="field"><input type="checkbox" [checked]="picked(f.key).includes(c)" (change)="pick(f.key, f.choices, c)" /> <span lang="en">{{ c }}</span></label>
+            }
+          </fieldset>
+        }
         @case ("photo") {
           <pw-photo-field [label]="f.label" [mediaId]="text(f.key) || null" (changed)="set(f.key, $event ?? undefined)" />
         }
@@ -70,6 +78,7 @@ const NO_TEXT: RichTextDoc = { type: "doc", content: [] };
           <fieldset>
             <legend lang="en">{{ f.label }}</legend>
             <pw-data-form [fields]="f.fields" [value]="group(f.key)" (changed)="set(f.key, $event)" />
+            <p class="muted" lang="en">Leave every box empty to remove it.</p>
           </fieldset>
         }
         @case ("entries") {
@@ -102,6 +111,10 @@ export class DataForm {
     return asList<string>(this.value()[key]).join("\n");
   }
 
+  protected picked(key: string): string[] {
+    return asList<string>(this.value()[key]);
+  }
+
   protected entries(key: string): Data[] {
     return asList<Data>(this.value()[key]);
   }
@@ -130,6 +143,15 @@ export class DataForm {
   /** Empty lines stay while the person types; `clean` drops them on save. */
   protected typedLines(key: string, event: Event): void {
     this.set(key, (event.target as HTMLTextAreaElement).value.split("\n"));
+  }
+
+  /** Ticks or unticks one; the list keeps the order of the choices, not of the clicks. */
+  protected pick(key: string, choices: readonly string[], choice: string): void {
+    const now = this.picked(key);
+    this.set(
+      key,
+      choices.filter((c) => now.includes(c) !== (c === choice)),
+    );
   }
 
   protected setEntry(key: string, index: number, entry: Data): void {

@@ -26,6 +26,7 @@ Option 3: `section-fields.gen.ts`, drawn by `DataForm` (ADR 0073).
 - Words, links and entries of a list change in the language on show only. A photo, number, switch or choice of the
   section itself also changes in each other language that had the same value.
 - While a section holds unsaved words the rest of the screen waits (`inert`), so no reload covers them.
+- The forms of apps are drawn by `DataForm` too: `dataFields` turns the fields an app declares into its inputs.
 
 ## Consequences
 

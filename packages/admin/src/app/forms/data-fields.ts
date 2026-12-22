@@ -1,13 +1,14 @@
 /**
  * One input of a form made from data: `text` (one line), `area` (several lines; `rows`: one item per line),
  * `rich` (rich text), `number`, `check`, `choice`, `photo` (its id), `lines` (a list of short texts, one per
- * line), `group` (an object) or `entries` (a list of objects; `one` names one). The last two have `fields`.
+ * line), `ticks` (any of `choices`), `group` (an object) or `entries` (a list of objects; `one` names one).
+ * The last two have `fields`.
  */
 export type DataField = { key: string; label: string } & (
-  | { kind: "text"; max: number }
-  | { kind: "area"; max: number; rows?: boolean }
+  | { kind: "text"; max?: number | undefined }
+  | { kind: "area"; max?: number | undefined; rows?: boolean }
   | { kind: "rich" | "number" | "check" | "photo" | "lines" }
-  | { kind: "choice"; choices: readonly string[] }
+  | { kind: "choice" | "ticks"; choices: readonly string[] }
   | { kind: "group"; fields: readonly DataField[] }
   | { kind: "entries"; one: string; fields: readonly DataField[] }
 );
