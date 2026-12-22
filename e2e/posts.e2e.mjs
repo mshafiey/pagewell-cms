@@ -286,6 +286,33 @@ test("a person chooses the category and tags of a post, and takes one out again"
   assert.deepEqual([after.categoryId, after.tagIds], [null, [walks.id]]);
 });
 
+test("two quick changes of the topics of a post both count", async () => {
+  const { page } = env;
+  const category = { translations: [{ locale: "en", name: "Quick", slug: "quick" }] };
+  const { id: categoryId } = await env.api("POST", "categories", category);
+  const names = ["Red", "Blue"];
+  const tags = [];
+  for (const name of names)
+    tags.push(
+      await env.api("POST", "tags", { translations: [{ locale: "en", name, slug: name.toLowerCase() }] }),
+    );
+  const { id } = await makePost("quick-topics", [p(text("Quick"))]);
+  await open(id);
+  await page.getByLabel("Blue").waitFor();
+  // In one task, so the screen is not drawn again in between: as on a slow computer.
+  await page.getByRole("region", { name: "Category and tags" }).evaluate((section, value) => {
+    const select = section.querySelector("select");
+    select.value = value;
+    select.dispatchEvent(new Event("change"));
+    for (const label of section.querySelectorAll("fieldset label"))
+      if (/Red|Blue/.test(label.textContent)) label.click();
+  }, categoryId);
+  await save();
+  const post = await env.api("GET", `posts/${id}`);
+  assert.equal(post.categoryId, categoryId);
+  assert.deepEqual(new Set(post.tagIds), new Set(tags.map((tag) => tag.id)));
+});
+
 test("a post gets a time to go live by itself, and can go back to draft", async () => {
   const { page } = env;
   const { id } = await makePost("tomorrow", [p(text("Soon"))]);
