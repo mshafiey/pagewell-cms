@@ -78,3 +78,37 @@ test("a save over somebody else's newer fields is refused and replaces nothing",
   await field("Corrections note").waitFor();
   assert.equal(await field("Corrections note").inputValue(), "Theirs");
 });
+
+test("a slow save of one post does not turn the next save to it", async () => {
+  const second = await openFields("next-post");
+  const first = await openFields("slow-post");
+  let release;
+  const held = new Promise((resolve) => {
+    release = resolve;
+  });
+  await env.page.route(`**/${first}/*`, async (route) => {
+    await held;
+    await route.continue();
+  });
+  await field("Corrections note").fill("For the first");
+  const slow = env.page.waitForResponse((res) => res.request().method() === "PUT");
+  await env.page.getByRole("button", { name: "Save Corrections", exact: true }).click();
+
+  // As the browser's Back button does: another post in the same screen.
+  const loaded = env.page.waitForResponse((res) => res.url().endsWith(second));
+  await env.page.evaluate(
+    (url) => {
+      history.pushState(null, "", url);
+      dispatchEvent(new PopStateEvent("popstate"));
+    },
+    `/admin/${second.replace("plugin-fields", "fields")}`,
+  );
+  await loaded;
+  release();
+  await slow;
+
+  await field("Corrections note").fill("For the second");
+  assert.equal(await save("Corrections"), 200);
+  assert.deepEqual(await env.api("GET", first), { fixes: { note: "For the first" } });
+  assert.deepEqual(await env.api("GET", second), { fixes: { note: "For the second" } });
+});

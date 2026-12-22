@@ -101,6 +101,8 @@ export class PostFields {
     try {
       const body = fieldsBody(app, this.values()[app.plugin] ?? {});
       const { data, updatedAt } = await savePostFields(this.api, post, app.plugin, body);
+      // The screen went on to another post while this one was saved.
+      if (post.id !== this.id()) return;
       this.post.set({ ...post, updatedAt });
       const shown = fieldParts(app, data, this.locales());
       this.values.update((all) => ({ ...all, [app.plugin]: shown }));
