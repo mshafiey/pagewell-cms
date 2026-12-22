@@ -75,3 +75,17 @@ test("the AI's link to a waiting item opens the approvals", async () => {
   await page.getByRole("heading", { name: "Approvals" }).waitFor();
   await page.getByText("Page linked").waitFor();
 });
+
+test("words saved after the list was opened are not approved unseen", async () => {
+  const { page } = env;
+  const translations = [{ locale: "en", title: "Offer", slug: "offer", body: { type: "doc", content: [] } }];
+  const { id } = await env.api("POST", "posts", { translations });
+  await env.api("POST", `posts/${id}/transition`, { to: "in_review", note: "Please look" });
+  await page.goto(`${env.origin}/admin/approvals`);
+  await page.getByRole("listitem", { name: "Offer" }).waitFor();
+  await env.api("PUT", `posts/${id}`, { translations: [{ ...translations[0], title: "Other offer" }] });
+  await page.getByRole("listitem", { name: "Offer" }).getByRole("button", { name: "Approve" }).click();
+  await page.getByRole("listitem", { name: "Other offer" }).waitFor();
+  await page.getByRole("alert").waitFor();
+  assert.equal((await env.api("GET", `posts/${id}`)).status, "in_review");
+});

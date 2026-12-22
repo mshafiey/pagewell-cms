@@ -3,12 +3,16 @@ import { describe, expect, it } from "vitest";
 import { approveRequest, canAnswer, sendBackRequest } from "./approvals.api";
 
 const ID = "01JC8X2ZQ3V5W7Y9A1B3C5D7E9";
+const SEEN = "2026-12-20T11:00:00.000Z";
 const AT = "2026-12-20T10:00:00.000Z";
-const page: ApprovalItem = { type: "page", id: ID, title: "About", note: null, at: AT };
+const page: ApprovalItem = { type: "page", id: ID, title: "About", note: null, at: AT, updatedAt: SEEN };
 
 describe("approval requests", () => {
-  it("approves a page by making it live and sends it back to draft with the reason", () => {
-    expect(approveRequest(page)).toEqual({ path: `pages/${ID}/transition`, body: { to: "published" } });
+  it("approves the version of a page the person saw, and sends it back to draft with the reason", () => {
+    expect(approveRequest(page)).toEqual({
+      path: `pages/${ID}/transition`,
+      body: { to: "published", baseRevision: SEEN },
+    });
     expect(sendBackRequest(page, "Shorter, please")).toEqual({
       path: `pages/${ID}/transition`,
       body: { to: "draft", note: "Shorter, please" },

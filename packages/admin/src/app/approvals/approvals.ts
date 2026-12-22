@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, inject, signal } from "@angular/cor
 import { RouterLink } from "@angular/router";
 import type { ApprovalItem } from "@pagewell/schemas";
 import { listApps } from "../apps/apps.api";
-import { Api, errorMessage } from "../core/api";
+import { Api, ApiError, errorMessage } from "../core/api";
 import { postFieldsApps } from "../posts/post-fields.api";
 import { approveRequest, canAnswer, listApprovals, sendBackRequest } from "./approvals.api";
 
@@ -108,6 +108,8 @@ export class Approvals {
       this.notice.set(done);
     } catch (err) {
       this.error.set(errorMessage(err, "Could not save your answer."));
+      // Changed or answered meanwhile: show how it waits now.
+      if (err instanceof ApiError && err.status === 409) await this.load();
     } finally {
       this.busy.set(false);
     }
