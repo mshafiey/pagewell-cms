@@ -105,15 +105,16 @@ type Workflow = {
   reviewNote: ReviewNote | null;
 };
 
-/** Changes status only if it is still `from`. False = changed meanwhile. */
-export async function updateWorkflow(db: Db, id: string, from: ContentStatus, to: Workflow) {
+/** Changes the status of the version the service read (`seen`) only. False = changed meanwhile, words too. */
+export async function updateWorkflow(db: Db, seen: Pick<Page, "id" | "status" | "updatedAt">, to: Workflow) {
   const rows = await db
     .update(pages)
     .set(to)
     .where(
       and(
-        eq(pages.id, id),
-        eq(pages.status, from),
+        eq(pages.id, seen.id),
+        eq(pages.status, seen.status),
+        eq(pages.updatedAt, seen.updatedAt),
         isNull(pages.trashedAt),
         // Leaving published while a concurrent set-home wins would leave a draft home page.
         to.status === "published" ? undefined : eq(pages.isHome, false),

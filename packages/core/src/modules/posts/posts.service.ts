@@ -168,7 +168,7 @@ export async function transitionPost(deps: Deps, actor: Actor, id: string, input
     reviewNote: nextReviewNote(actor, post.status, to, input.note, now),
   };
   if (input.makeHome) throw new AppError("validation", "Only a page can be the home page");
-  if (!(await updateWorkflow(deps.db, id, post.status, next))) throw changedMeanwhile();
+  if (!(await updateWorkflow(deps.db, post, next))) throw changedMeanwhile();
   await syncNotes(deps, actor, { type: "post", id }, to, next.reviewNote);
   await recordAudit(deps, actor, {
     action: "post.transition",
