@@ -85,9 +85,10 @@ export async function drawThemePage(deps: Deps, theme: Theme, path: string): Pro
   if (post)
     return drawWith(live, { site, data: postRouteData(site, post, { tags: [], cards: [] }) }, seo, "post");
   if (slug && !own) return drawWith(live, { site, data: { ...siteBase(site), path } }, seo, "not-found");
-  const url = href(locale, slug ? [own?.slug ?? slug] : []);
-  const page = { id: own?.id ?? "front", title: own?.title ?? "", url, isHome: !slug, blocks };
-  return drawWith(live, await livePageData(deps, site, rows, page), seo, slug ? "page" : "home");
+  const isHome = !slug || own?.isHome === true;
+  const url = href(locale, isHome ? [] : [own?.slug ?? slug]);
+  const page = { id: own?.id ?? "front", title: own?.title ?? "", url, isHome, blocks };
+  return drawWith(live, await livePageData(deps, site, rows, page), seo, isHome ? "home" : "page");
 }
 
 /** One page of the admin's site preview: every word and section carries its address, and no script runs. */

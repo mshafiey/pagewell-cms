@@ -1,4 +1,4 @@
-import { changeSite, getSitePart, themePreviewToken } from "@pagewell/core";
+import { changeSite, getSitePart, setHomePage, themePreviewToken } from "@pagewell/core";
 import { describe, expect, it } from "vitest";
 import { addPage, addPost, type TestSite, testSite } from "../public/public.test-utils.js";
 import { connectAiApp } from "../server.test-utils.js";
@@ -14,10 +14,10 @@ const files = {
 };
 
 /** A theme draft in the site preview (not live). */
-async function draftTheme({ deps, owner }: TestSite) {
+async function draftTheme({ deps, owner }: TestSite, more: Record<string, string> = {}) {
   const rev = (await getSitePart(deps, owner, "theme").catch(() => null))?.rev ?? "";
   await changeSite(deps, owner, {
-    changes: [{ op: "set_theme", theme: { name: "Draft", files } }],
+    changes: [{ op: "set_theme", theme: { name: "Draft", files: { ...files, ...more } } }],
     seen: { theme: rev },
   });
 }
@@ -51,6 +51,18 @@ describe("theme preview link", () => {
     const wrong = await site.call("GET", `/preview/theme/${token}x`);
     expect(wrong.status).toBe(404);
     expect(wrong.headers.get("content-type")).toContain("text/html");
+  });
+
+  it("draws the home page the same at the language root and at its own slug", async () => {
+    const site = await testSite(["en"]);
+    const home = await addPage(site, "en", "welcome");
+    await setHomePage(site.deps, site.owner, home.id);
+    await draftTheme(site, { "home.html": "<h1>Front: {{page.url}}</h1>" });
+    const { token } = await themePreviewToken(site.deps, site.owner, site.platform.config.authSecret, "/en/");
+    for (const path of ["/en/", "/en/welcome/"]) {
+      const res = await site.call("GET", `/preview/theme/${token}?path=${path}`);
+      expect(await res.text()).toContain("<h1>Front: /en/</h1>");
+    }
   });
 });
 

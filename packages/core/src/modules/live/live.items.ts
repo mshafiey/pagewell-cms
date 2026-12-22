@@ -78,10 +78,10 @@ const pageColumns = {
   seoDescription: pageTranslations.seoDescription,
 };
 
-/** A live page by its slug in one locale. */
+/** A live page by its slug in one locale. The home page is found too: its public address is the language root. */
 export async function findLivePage(deps: ReadDeps, locale: Locale, slug: string) {
   const [row] = await deps.db
-    .select(pageColumns)
+    .select({ ...pageColumns, isHome: pages.isHome })
     .from(pages)
     .innerJoin(pageTranslations, eq(pageTranslations.pageId, pages.id))
     .where(and(livePage, eq(pageTranslations.locale, locale), eq(pageTranslations.slug, slug)));

@@ -98,6 +98,8 @@ export type RawHit = {
   slug: string | null;
   /** The content type of an item hit (`<plugin id>:<name>`), else null. */
   item_type: string | null;
+  /** 1 for the home page. */
+  is_home: number | null;
   title: string;
   snippet: string;
   /** The first 200 characters of the body: shown when the snippet window held only hidden words. */
@@ -132,7 +134,7 @@ export function searchRows(
     : sql`AND s.entity_type <> 'item'`;
   return db.all<RawHit>(sql`
     SELECT s.rowid, s.entity_type, s.entity_id, s.locale,
-      COALESCE(pt.slug, gt.slug, i.slug) AS slug, i.type AS item_type,
+      COALESCE(pt.slug, gt.slug, i.slug) AS slug, i.type AS item_type, g.is_home,
       highlight(search_index, 3, ${MARK_START}, ${MARK_END}) AS title,
       snippet(search_index, 4, ${MARK_START}, ${MARK_END}, '…', 24) AS snippet,
       substr(s.body, 1, 200) AS head

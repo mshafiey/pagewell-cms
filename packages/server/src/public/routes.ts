@@ -12,7 +12,7 @@ import { type Context, Hono, type Next } from "hono";
 import { getCookie, setCookie } from "hono/cookie";
 import type { PublicEnv } from "../env.js";
 import { clientIp } from "../internal/rate-limit.js";
-import { BROWSER_CACHE, pageCache } from "./cache.js";
+import { BROWSER_CACHE, MOVED_CACHE, pageCache } from "./cache.js";
 import { onError, withDeps } from "./context.js";
 import { llmsTxt, localeFeed, robotsTxt, sitemapIndex } from "./feed-routes.js";
 import { pageHeaders } from "./headers.js";
@@ -60,7 +60,7 @@ async function missing(c: C) {
   const found = await lookupRedirect(c.get("deps"), c.req.path);
   if (found) return c.redirect(found.to, found.status as 301 | 302);
   const slash = slashTarget(c);
-  if (slash) return c.body(null, 301, { location: slash, "cache-control": "public, max-age=300" });
+  if (slash) return c.body(null, 301, { location: slash, "cache-control": MOVED_CACHE });
   const locale = LOCALE_PATH.exec(c.req.path)?.[1] as Locale | undefined;
   return c.html(await notFoundPage(c, locale), 404, { "cache-control": BROWSER_CACHE });
 }
@@ -107,8 +107,11 @@ async function langSwitch(c: C) {
   return c.redirect(safeNext(c.req.query("next"), here.origin, href(asked)), 302);
 }
 
-const page = (c: C, html: string | null) =>
-  html === null ? c.notFound() : c.html(html, 200, { "cache-control": BROWSER_CACHE });
+/** The drawn page, the 404 page for `null`, or a ready answer (a redirect) as it is. */
+const page = (c: C, made: string | Response | null) => {
+  if (made === null) return c.notFound();
+  return typeof made === "string" ? c.html(made, 200, { "cache-control": BROWSER_CACHE }) : made;
+};
 const localeOf = (c: C) => c.req.param("locale") as Locale;
 /** Page n (2 and up) of an item list; the core bound (`ITEM_LIST_MAX_PAGE`) is checked with the number. */
 const PAGE_N = /^[1-9][0-9]{0,5}$/;

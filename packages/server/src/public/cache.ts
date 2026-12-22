@@ -4,6 +4,8 @@ import type { PublicEnv } from "../env.js";
 
 /** Browsers ask again every time (the version read makes that cheap); only the page cache keeps a copy. */
 export const BROWSER_CACHE = "public, max-age=0, must-revalidate";
+/** A permanent redirect inside the site: browsers keep it for minutes only, as the owner can undo it. */
+export const MOVED_CACHE = "public, max-age=300";
 /** Old versions are never asked for again, so a day is only a size limit. */
 const STORED_TTL = "public, max-age=86400";
 

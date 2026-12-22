@@ -22,6 +22,7 @@ export async function targetHrefs(
   ];
   const rows = await listContentSlugs(deps, locale, { posts: ids("post"), pages: ids("page") });
   const slugs = new Map(rows.map((r) => [r.id, r.slug]));
+  const homeId = rows.find((r) => r.isHome)?.id;
   for (const [id, slug] of pageSlugs ?? []) {
     if (slug) slugs.set(id, slug);
     else slugs.delete(id);
@@ -29,7 +30,9 @@ export async function targetHrefs(
   return (target: MenuTarget): string | undefined => {
     if (target.kind === "url") return target.href;
     const slug = target.kind === "category" ? categories.get(target.id)?.slug : slugs.get(target.id);
-    return slug && href(locale, target.kind === "category" ? ["category", slug] : [slug]);
+    if (!slug) return undefined;
+    if (target.kind === "category") return href(locale, ["category", slug]);
+    return href(locale, target.id === homeId ? [] : [slug]);
   };
 }
 
