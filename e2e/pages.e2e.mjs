@@ -85,6 +85,23 @@ test("the owner sees a waiting page as visitors will, and never a version other 
   assert.equal(await card.locator("iframe").count(), 0);
 });
 
+test("a waiting page with a chart shows each number beside its label", async () => {
+  const { page } = env;
+  const points = [
+    { label: "May", values: [12] },
+    { label: "June", values: [7.5] },
+  ];
+  const chart = { id: "01JC00000000000000000000C1", type: "chart", data: { heading: "Visits", points } };
+  const translations = [{ ...blank("en", "Page numbers", "numbers"), blocks: [chart] }];
+  const { id } = await env.api("POST", "pages", { translations });
+  await env.api("POST", `pages/${id}/transition`, { to: "in_review", note: "Please check the numbers" });
+  await page.goto(`${env.origin}/admin/approvals`);
+  const card = page.getByRole("listitem", { name: "Page numbers" });
+  await card.getByRole("button", { name: "See what changes" }).click();
+  await card.getByText("May: 12", { exact: true }).waitFor();
+  await card.getByText("June: 7.5", { exact: true }).waitFor();
+});
+
 test("sending a waiting page back needs a reason and returns it to draft", async () => {
   const { page } = env;
   const id = await makePage("prices", "in_review");
