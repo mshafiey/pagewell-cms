@@ -7,7 +7,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { startNode } from "../packages/adapter-node/dist/index.js";
 import { settings } from "../packages/core/dist/db/index.js";
-import { createDeps, createSetupLink } from "../packages/core/dist/index.js";
+import { createDeps, createSetupLink, requestLoginLink } from "../packages/core/dist/index.js";
 
 export const { chromium } = createRequire(import.meta.url)("playwright");
 
@@ -64,6 +64,18 @@ export async function startSite(server = {}) {
     api,
     /** The one-time setup link, as the command-line tool would print it. */
     setupLink: async () => (await setupLink()).url,
+    /** The one-time sign-in link the site emails to this address. */
+    async emailedLink(address) {
+      let text = "";
+      const outbox = {
+        async send(message) {
+          text = message.text;
+          return true;
+        },
+      };
+      await requestLoginLink(createDeps(site.platform, "e2e"), outbox, address, "login");
+      return text.match(/https?:\S+/)[0];
+    },
     /** The owner, signed in in the browser; the site is still empty. */
     signedInOwner,
     /** The owner, signed in in the browser, and a site with two languages, one of them right-to-left. */

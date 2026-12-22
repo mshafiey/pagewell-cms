@@ -11,6 +11,8 @@ import { settingsLinks } from "../settings/settings-links";
 @Component({
   selector: "pw-shell",
   imports: [RouterOutlet, RouterLink, RouterLinkActive],
+  // Somebody else may have signed in from another tab: all tabs share one session.
+  host: { "(window:focus)": "auth.check().catch(ignore)" },
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
     header {
@@ -79,7 +81,7 @@ import { settingsLinks } from "../settings/settings-links";
           <a routerLink="/settings" routerLinkActive="active">Settings</a>
         }
       </nav>
-      <span class="muted">{{ auth.user()?.username }}</span>
+      <a routerLink="/account" [title]="auth.user()?.username">My account</a>
       <button type="button" class="secondary" (click)="signOut()">Sign out</button>
     </header>
     <main><router-outlet /></main>
@@ -87,6 +89,7 @@ import { settingsLinks } from "../settings/settings-links";
 })
 export class Shell {
   protected readonly auth = inject(Auth);
+  protected readonly ignore = () => false;
   protected readonly mayManageSettings = mayManageSettings;
   protected readonly mayReadMessages = mayReadMessages;
   protected readonly newMessages = inject(NewMessages);

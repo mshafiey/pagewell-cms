@@ -40,6 +40,12 @@ const LINKS: readonly SettingsLink[] = [
     may: mayManageSettings,
   },
   {
+    path: "/settings/people",
+    title: "People",
+    hint: "Who can sign in here, and what each person may do",
+    may: mayManageSettings,
+  },
+  {
     path: "/settings/copy",
     title: "Download a copy",
     hint: "Everything you wrote, in one file to keep",

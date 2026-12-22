@@ -7,7 +7,7 @@ import { ChangeDetectionStrategy, Component, input, output } from "@angular/core
   styles: `
     ol {
       font-family: ui-monospace, monospace;
-      padding-inline-start: 1.5rem;
+      padding-inline-start: 2.2rem;
     }
   `,
   template: `

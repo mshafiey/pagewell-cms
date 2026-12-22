@@ -1,5 +1,5 @@
 import type { Routes } from "@angular/router";
-import { onlyFor, signedIn } from "./core/auth.guard";
+import { knowsWho, onlyFor, signedIn } from "./core/auth.guard";
 import { mayManageSettings, mayOrganise } from "./core/roles";
 import { keepsUnsaved } from "./core/unsaved.guard";
 
@@ -9,6 +9,19 @@ export const routes: Routes = [
     path: "login/recovery",
     loadComponent: () => import("./sign-in/recovery").then((m) => m.Recovery),
     title: "Use a recovery code",
+  },
+  // The pages of the links the server makes (`links.ts` in core).
+  {
+    path: "login/link",
+    canActivate: [knowsWho],
+    loadComponent: () => import("./sign-in/sign-in-link").then((m) => m.SignInLink),
+    title: "Sign in with your link",
+  },
+  {
+    path: "login/set-password",
+    canActivate: [knowsWho],
+    loadComponent: () => import("./sign-in/set-password").then((m) => m.SetPassword),
+    title: "Choose your password",
   },
   {
     path: "oauth/authorize",
@@ -168,6 +181,20 @@ export const routes: Routes = [
         loadComponent: () => import("./settings/search-and-ai").then((m) => m.SearchAndAi),
         canDeactivate: [keepsUnsaved],
         title: "Search engines and AI",
+      },
+      {
+        path: "settings/people",
+        canActivate: [onlyFor(mayManageSettings)],
+        loadComponent: () => import("./people/people").then((m) => m.People),
+        canDeactivate: [keepsUnsaved],
+        title: "People",
+      },
+      // The security emails link here.
+      {
+        path: "account",
+        loadComponent: () => import("./account/account").then((m) => m.MyAccount),
+        canDeactivate: [keepsUnsaved],
+        title: "My account",
       },
       {
         path: "settings/copy",

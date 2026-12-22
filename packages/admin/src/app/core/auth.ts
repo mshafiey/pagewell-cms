@@ -1,10 +1,12 @@
 import { Injectable, inject, signal } from "@angular/core";
 import { Router } from "@angular/router";
+import type { SecondFactor } from "@pagewell/schemas";
 import { Api, ApiError } from "./api";
 
 export type CurrentUser = { userId: string; username: string; email: string | null; role: string };
 
-type LoginResult = { status: "signed_in"; userId: string } | { status: "two_factor"; ticket: string };
+type LoginResult =
+  { status: "signed_in"; userId: string } | { status: "two_factor"; ticket: string; methods: SecondFactor[] };
 
 export type SetupInput = { token: string; username: string; displayName: string; password: string };
 
@@ -16,10 +18,14 @@ export class Auth {
   readonly user = signal<CurrentUser | null>(null);
   /** Set after the password when the account has a second factor: the signed ticket. */
   readonly ticket = signal<string | null>(null);
+  /** The second factors this account has, set with the ticket. */
+  readonly methods = signal<SecondFactor[]>([]);
+
+  private rechecking = false;
 
   constructor() {
     this.api.onUnauthorized = () => {
-      if (this.user()) this.expire();
+      if (this.user() && !this.rechecking) void this.recheck();
     };
   }
 
@@ -36,16 +42,17 @@ export class Auth {
 
   /** True = signed in. False = the second factor is needed (`ticket` is set). `captchaToken`: from `pw-captcha`. */
   async login(login: string, password: string, captchaToken: string): Promise<boolean> {
-    const result = await this.api.post<LoginResult>("auth/login", { login, password, captchaToken });
-    if (result.status === "two_factor") {
-      this.ticket.set(result.ticket);
-      return false;
-    }
-    return this.confirmed();
+    return this.passed(await this.api.post<LoginResult>("auth/login", { login, password, captchaToken }));
   }
 
-  async loginWithCode(code: string): Promise<boolean> {
-    await this.api.post("auth/totp/login", { code, ticket: this.ticket() });
+  /** A link's token as the first factor, sent to the address of its kind. False = the second factor is needed. */
+  async useLink(path: string, proof: { token: string; password?: string }): Promise<boolean> {
+    return this.passed(await this.api.post<LoginResult>(path, proof));
+  }
+
+  /** The second factor, sent with the ticket to the sign-in address of its kind. */
+  async secondFactor(path: string, proof: object): Promise<boolean> {
+    await this.api.post(path, { ...proof, ticket: this.ticket() });
     this.ticket.set(null);
     return this.confirmed();
   }
@@ -66,12 +73,7 @@ export class Auth {
   ): Promise<number | false> {
     const body = { login, code, password, captchaToken };
     const result = await this.api.post<LoginResult & { codesLeft: number }>("auth/recovery", body);
-    if (result.status === "two_factor") {
-      this.ticket.set(result.ticket);
-      return false;
-    }
-    await this.confirmed();
-    return result.codesLeft;
+    return (await this.passed(result)) && result.codesLeft;
   }
 
   async signOut(): Promise<void> {
@@ -84,6 +86,25 @@ export class Auth {
     this.user.set(null);
     this.ticket.set(null);
     void this.router.navigateByUrl("/login");
+  }
+
+  /** A wrong code is refused with a 401 too: only a session that is really gone ends the visit. */
+  private async recheck(): Promise<void> {
+    this.rechecking = true;
+    const gone = await this.check().then(
+      (signedIn) => !signedIn,
+      () => false,
+    );
+    this.rechecking = false;
+    if (gone && this.user()) this.expire();
+  }
+
+  /** The first factor passed: signed in, or the ticket for the second one is kept. */
+  private async passed(result: LoginResult): Promise<boolean> {
+    if (result.status === "signed_in") return this.confirmed();
+    this.methods.set(result.methods);
+    this.ticket.set(result.ticket);
+    return false;
   }
 
   /** After a sign-in step the session must really exist. */
