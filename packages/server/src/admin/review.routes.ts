@@ -2,6 +2,7 @@ import {
   addAiNote,
   approveBusinessDraft,
   approveProposal,
+  countNewMessages,
   deleteMessage,
   discardBusinessDraft,
   editBusinessDraft,
@@ -116,6 +117,7 @@ export const messagesRoutes: Hono<ServerEnv> = new Hono<ServerEnv>()
   .get("/", validate("query", MessageListQuerySchema), async (c) =>
     c.json({ items: await listMessages(c.get("deps"), c.get("actor"), c.req.valid("query")) }),
   )
+  .get("/counts", async (c) => c.json(await countNewMessages(c.get("deps"), c.get("actor"))))
   .put("/:id", id, validate("json", MessageUpdateSchema), async (c) => {
     await updateMessageStatus(
       c.get("deps"),

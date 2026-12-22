@@ -113,6 +113,11 @@ export const routes: Routes = [
       // The AI's link to one waiting item (`?item=post:<id>`): the list shows them all.
       { path: "approvals/review", redirectTo: "approvals" },
       {
+        path: "messages",
+        loadComponent: () => import("./messages/messages").then((m) => m.Messages),
+        title: "Messages",
+      },
+      {
         path: "business",
         loadComponent: () => import("./business/business").then((m) => m.Business),
         title: "Business and voice",

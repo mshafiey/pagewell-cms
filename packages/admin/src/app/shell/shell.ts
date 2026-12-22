@@ -3,7 +3,8 @@ import { RouterLink, RouterLinkActive, RouterOutlet } from "@angular/router";
 import { inboxLinks, screenLinks, settingsApps } from "../apps/apps.api";
 import { InstalledApps } from "../apps/installed-apps";
 import { Auth } from "../core/auth";
-import { mayManageSettings } from "../core/roles";
+import { mayManageSettings, mayReadMessages } from "../core/roles";
+import { NewMessages } from "../messages/new-messages";
 
 /** The signed-in frame: the top bar with the menu (with the apps' screens and settings) and sign out, and the current screen. */
 @Component({
@@ -46,6 +47,9 @@ import { mayManageSettings } from "../core/roles";
         <a routerLink="/posts" routerLinkActive="active">Posts</a>
         <a routerLink="/photos" routerLinkActive="active">Photos</a>
         <a routerLink="/approvals" routerLinkActive="active">Approvals</a>
+        @if (mayReadMessages(auth.user()?.role)) {
+          <a routerLink="/messages" routerLinkActive="active">Messages{{ newMessages.total() ? " (" + newMessages.total() + ")" : "" }}</a>
+        }
         <a routerLink="/business" routerLinkActive="active">Business and voice</a>
         @for (link of screens(); track link.plugin + "/" + link.screen.name) {
           <a [routerLink]="['/apps', link.plugin, link.screen.name]" routerLinkActive="active">{{ link.screen.label }}</a>
@@ -70,6 +74,8 @@ import { mayManageSettings } from "../core/roles";
 export class Shell {
   protected readonly auth = inject(Auth);
   protected readonly mayManageSettings = mayManageSettings;
+  protected readonly mayReadMessages = mayReadMessages;
+  protected readonly newMessages = inject(NewMessages);
   private readonly apps = inject(InstalledApps);
   /** The screens, inboxes and settings of the apps that are on. */
   protected readonly screens = computed(() => screenLinks(this.apps.list()));
@@ -79,6 +85,8 @@ export class Shell {
   constructor() {
     // The menu works without the apps' links if they cannot load.
     this.apps.load().catch(() => {});
+    // Nor does it need the number of new messages.
+    if (mayReadMessages(this.auth.user()?.role)) this.newMessages.load().catch(() => {});
   }
 
   protected signOut(): void {

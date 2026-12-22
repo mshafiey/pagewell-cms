@@ -1,5 +1,11 @@
-import { MESSAGE_LIST_MAX, type MessageListQuery, type MessageStatus } from "@pagewell/schemas";
-import { and, count, desc, eq, gte, or, type SQL, sql } from "drizzle-orm";
+import {
+  MESSAGE_LIST_MAX,
+  MessageKindSchema,
+  type MessageListQuery,
+  type MessageStatus,
+  type NewMessageCounts,
+} from "@pagewell/schemas";
+import { and, count, desc, eq, gte, inArray, or, type SQL, sql } from "drizzle-orm";
 import { batchGuardWith, type Db } from "../../db/db.js";
 import { formMessages } from "../../db/schema/index.js";
 
@@ -43,6 +49,17 @@ export async function listMessageRows(db: Db, query: MessageListQuery): Promise<
     .where(where)
     .orderBy(desc(formMessages.createdAt))
     .limit(MESSAGE_LIST_MAX);
+}
+
+/** How many messages of each kind are new. One indexed query, without the visitors' words. */
+export async function countNewMessageRows(db: Db): Promise<NewMessageCounts> {
+  const rows = await db
+    .select({ kind: formMessages.kind, n: count() })
+    .from(formMessages)
+    .where(and(inArray(formMessages.kind, MessageKindSchema.options), eq(formMessages.status, "new")))
+    .groupBy(formMessages.kind);
+  const of = (kind: MessageRow["kind"]) => rows.find((r) => r.kind === kind)?.n ?? 0;
+  return { contact: of("contact"), newsletter: of("newsletter") };
 }
 
 export async function findMessageKind(db: Db, id: string) {
