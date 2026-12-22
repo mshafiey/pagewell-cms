@@ -9,6 +9,7 @@ import {
   SAMPLE_AUTHOR_DOMAIN,
 } from "@pagewell/schemas";
 import { parseBlocks } from "../../blocks/registry.js";
+import { type SampleItemIds, withItemIds } from "../../plugins/sample-refs.js";
 import { translationRows } from "../search/search.index.js";
 import type { IndexEntry } from "../search/search.repo.js";
 import type { Sample, SampleList, SampleMenuItem } from "./sample.js";
@@ -26,6 +27,8 @@ export type SampleContext = {
   authorId: string;
   /** Sample photo `ref` → its media id (sandbox.photos.ts). */
   mediaIds: ReadonlyMap<string, string>;
+  /** Plugin sample items by `ref`, for the blocks of plugin pages (ADR 0064). */
+  itemIds: SampleItemIds;
 };
 type Kind = "category" | "tag" | "post" | "page" | "user" | "list";
 type Helpers = {
@@ -139,7 +142,7 @@ function pageRows(sample: Sample, h: Helpers, lists: ListRow[]) {
     each(p.t).map(({ blocks, ...t }) => ({
       pageId: idOf("page", p.key),
       ...t,
-      blocks: loadBlocks(blocks, sample, h),
+      blocks: loadBlocks(blocks, t.locale, sample, h),
     })),
   );
   const shown = { byId: new Map(lists.map((l) => [l.id, l.data])), main: ctx.defaultLocale };
@@ -154,9 +157,9 @@ function pageRows(sample: Sample, h: Helpers, lists: ListRow[]) {
   return { pages, pageTranslations, index };
 }
 
-/** Fresh block ids and real photo, category and list ids, checked like any saved page. */
-function loadBlocks(blocks: readonly object[], sample: Sample, h: Helpers): BlockEnvelope[] {
-  const withIds = blocks.map((b) =>
+/** Fresh block ids and real photo, category, list and item ids, checked like any saved page. */
+function loadBlocks(blocks: readonly object[], locale: Locale, sample: Sample, h: Helpers): BlockEnvelope[] {
+  const withIds = withItemIds(blocks, h.ctx.itemIds, locale).map((b) =>
     BlockEnvelopeSchema.parse({ ...withRealIds(b, sample, h), id: h.ctx.newId() }),
   );
   const parsed = parseBlocks(withIds);

@@ -143,14 +143,15 @@ async function prepare(
   const base = { locales: settings.locales, newId: () => deps.ids.newId(), now };
   const photos = await samplePhotos(files, sample.photos, { ...base, userId: actor.userId });
   const context = { ...base, defaultLocale: settings.defaultLocale, authorId: actor.userId };
-  const rows = sampleRows(sample, { ...context, mediaIds: photos.ids });
+  const at = { ...base, defaultLocale: settings.defaultLocale, userId: actor.userId };
+  const { rows: items, ids: itemIds } = sampleItemRows(plugins.items, at);
+  const rows = sampleRows(sample, { ...context, mediaIds: photos.ids, itemIds });
   const business = SAMPLE_BUSINESS[preset];
   const profile = BusinessProfileSchema.parse({
     texts: settings.locales.map((locale) => ({ locale, ...business[locale] })),
   });
   const state = { preset, startedAt: now, media: [...photos.ids.values()] };
   const brand = BrandSchema.parse(sample.brand);
-  const items = sampleItemRows(plugins.items, { ...base, userId: actor.userId });
   const itemIndex = liveItemEntries(
     plugins.items.map((set) => set.type),
     items,

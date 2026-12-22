@@ -327,6 +327,17 @@ reads them as `appWords.<plugin id>.<key>` (a dash in the id becomes `_`), e.g.
 `slug` and `data` in every locale Pagewell supports. When the owner tries the sandbox while your
 plugin is on, they load published with the sample site and leave with it (ADR 0037).
 
+Items that point at each other use a placeholder id (ADR 0064): the item gets `ref: sampleItemRef(1)`,
+and `sampleItemRef(1)` stands wherever other sample items, or blocks of your sample pages, hold its
+id. The sandbox swaps it for the real one. An item of every language (`itemLocale: "main"`) loads once,
+with its main-language data.
+
+```ts
+ctx.samples.add(artist, [{ ref: sampleItemRef(1), en: ada, fa: adaFa, de: adaDe }]);
+const bowl = { slug: "bowl", data: { title: "Bowl", artistId: sampleItemRef(1) } };
+ctx.samples.add(artwork, [{ en: bowl, fa: bowl, de: bowl }]);
+```
+
 `ctx.samples.pages([...])` and `ctx.samples.posts([...])` ship core pages and posts for the sample
 site, so a sandbox of your business shows your blocks (ADR 0054). Each has a `key` and, in every
 locale, a `title` and `slug`; a page has `blocks` (core blocks and plugin blocks as `{ type, data }`),

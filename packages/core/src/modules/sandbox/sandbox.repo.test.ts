@@ -15,7 +15,12 @@ describe("loadStatements", () => {
     const db = await createTestDb();
     const now = "2026-11-23T10:00:00.000Z";
     const ctx = { locales: ["en", "fa", "de"] as const, defaultLocale: "en" as const, newId, now };
-    const rows = sampleRows(sample, { ...ctx, authorId: newId(), mediaIds: photoIds(sample, newId) });
+    const rows = sampleRows(sample, {
+      ...ctx,
+      authorId: newId(),
+      mediaIds: photoIds(sample, newId),
+      itemIds: new Map(),
+    });
     const load = {
       rows,
       photos: { media: [], mediaTranslations: [] },

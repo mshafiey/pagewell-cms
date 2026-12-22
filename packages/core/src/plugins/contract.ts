@@ -384,7 +384,10 @@ export type PluginScreenDef = {
 };
 
 /** One sample item for the sandbox: its address and data in every locale Pagewell supports. */
-export type PluginSampleItem<T = unknown> = Record<Locale, { slug: string; data: T }>;
+export type PluginSampleItem<T = unknown> = Record<Locale, { slug: string; data: T }> & {
+  /** From `sampleItemRef`: other sample items and sample pages name this item by it (ADR 0064). */
+  ref?: string;
+};
 
 /** One block of a sample page: a core block or a plugin block (`<plugin id>-<name>`) with its data. */
 export type PluginSampleBlock = { type: string; data: Record<string, unknown> };

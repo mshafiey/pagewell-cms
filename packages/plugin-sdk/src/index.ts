@@ -65,6 +65,7 @@ export {
   purgeFormEntries,
   readPluginSettings,
   type StructuredDataMaker,
+  sampleItemRef,
   saveItemDraft,
   setInboxStatus,
   unpublishItem,
