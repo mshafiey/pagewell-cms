@@ -138,7 +138,10 @@ describe("plugin schema screens", () => {
 
   it("refuse at start a field only the plugin's code writes", () => {
     const setup = (ctx: PluginContext) => {
-      const type = { ...{ name: "thing", label: "Things", fields: titled }, serverFields: ["title"] };
+      const type = {
+        ...{ name: "thing", label: "Things", fields: titled },
+        serverFields: ["title" as const],
+      };
       const rights = { edit: "locked:edit_draft", publish: "locked:publish" } as const;
       const registered = ctx.contentTypes.register({ ...type, ...rights });
       ctx.screens.add({ name: "things", label: "Things", type: registered, fields: FIELDS });

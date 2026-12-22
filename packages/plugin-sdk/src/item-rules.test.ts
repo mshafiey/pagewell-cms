@@ -1,13 +1,12 @@
-import { type ContentType, definePlugin, getItem, saveItemDraft, screenFields } from "@pagewell/plugin-sdk";
-import { type PluginTest, personAs, testPlugin } from "@pagewell/plugin-sdk/testing";
-import { beforeEach, describe, expect, it } from "vitest";
+import { definePlugin, getItem, saveItemDraft, screenFields } from "@pagewell/plugin-sdk";
+import { personAs, testPlugin } from "@pagewell/plugin-sdk/testing";
+import { expect, it } from "vitest";
 import { z } from "zod";
 
-// The README's example of a content type with its own publish rule and a server-only field (ADR 0080), through the
-// routes of its schema screen.
+// The README's example of a content type with its own rules (ADR 0080). What the rules do is tested in core.
 
-const Words = z.strictObject({ title: z.string().min(1).max(100) });
-const Recipe = Words.extend({ tastedBy: z.string().max(64).optional() });
+const RecipeWords = z.strictObject({ title: z.string().min(1).max(100) });
+const RecipeFields = RecipeWords.extend({ tastedBy: z.string().max(64).optional() });
 
 const recipes = definePlugin({
   id: "recipes",
@@ -23,60 +22,49 @@ const recipes = definePlugin({
     const recipe = ctx.contentTypes.register({
       name: "recipe",
       label: "Recipes",
-      fields: Recipe,
+      fields: RecipeFields,
       edit: "recipes:edit_draft",
       publish: "recipes:publish",
       serverFields: ["tastedBy"],
-      serverFieldsOnSave: (stored, draft) => (draft.title.endsWith("?") ? {} : stored),
+      serverFieldsOnSave: () => [],
       checkPublish: ({ item }) => (item.data.tastedBy ? [] : ["nobody tasted this recipe"]),
     });
-    ctx.screens.add({ name: "recipes", label: "Recipes", type: recipe, fields: screenFields(Words) });
+    ctx.screens.add({ name: "recipes", label: "Recipes", type: recipe, fields: screenFields(RecipeWords) });
     ctx.routes.admin({
       method: "POST",
       path: "/recipes/:id/taste",
       permission: "recipes:publish",
-      async handler({ params, deps, actor }) {
-        const { id, locale, slug, data, updatedAt } = await getItem(deps, actor, recipe, params.id ?? "");
-        const input = { id, locale, slug, data, baseRevision: updatedAt };
-        return saveItemDraft(deps, actor, recipe, input, { tastedBy: actor.userId });
+      input: z.strictObject({ baseRevision: z.iso.datetime() }),
+      async handler({ input, params, deps, actor }) {
+        const { id, locale, slug, data } = await getItem(deps, actor, recipe, params.id ?? "");
+        const draft = { id, locale, slug, data, baseRevision: input.baseRevision };
+        return saveItemDraft(deps, actor, recipe, draft, { tastedBy: actor.userId });
       },
     });
   },
 });
 
-const editor = personAs("editor");
-const ITEMS = "/screens/recipes/items";
+it("a sign-off counts only for the version the person saw, and ends with the next save", async () => {
+  const t = await testPlugin(recipes);
+  await t.turnOn();
+  const actor = personAs("editor");
+  const items = "/screens/recipes/items";
+  type Saved = { id: string; updatedAt: string };
+  const save = (title: string, id?: string) => {
+    t.clock.advance(1000);
+    const body = { id, locale: "en", slug: "soup", data: { title } };
+    return t.admin("POST", items, { actor, body }) as Promise<Saved>;
+  };
+  const taste = ({ id, updatedAt }: Saved) =>
+    t.admin("POST", `/recipes/${id}/taste`, { actor, body: { baseRevision: updatedAt } });
 
-describe("the rules of a content type on its schema screen", () => {
-  let t: PluginTest;
-  let id: string;
-  const save = (data: Record<string, unknown>, item?: string) =>
-    t.admin("POST", ITEMS, {
-      actor: editor,
-      body: { id: item, locale: "en", slug: "soup", data },
-    }) as Promise<{
-      id: string;
-      data: unknown;
-    }>;
-  const publish = () => t.admin("POST", `${ITEMS}/${id}/publish`, { actor: editor });
-
-  beforeEach(async () => {
-    t = await testPlugin(recipes);
-    await t.turnOn();
-    ({ id } = await save({ title: "Soup", tastedBy: "forged" }));
-  });
-
-  it("a publish is refused with the plugin's reason until its own code wrote the field", async () => {
-    await expect(publish()).rejects.toMatchObject({ code: "conflict", message: /nobody tasted this recipe/ });
-    await t.admin("POST", `/recipes/${id}/taste`, { actor: editor });
-    expect(await publish()).toMatchObject({ status: "published" });
-  });
-
-  it("a save keeps the stored field, or what the plugin makes of it", async () => {
-    await t.admin("POST", `/recipes/${id}/taste`, { actor: editor });
-    expect((await save({ title: "Stew" }, id)).data).toEqual({ title: "Stew", tastedBy: editor.userId });
-    expect((await save({ title: "Stew?" }, id)).data).toEqual({ title: "Stew?" });
-    const type = t.plugin.contentTypes[0] as ContentType;
-    expect((await getItem(t.deps, editor, type, id)).data).toEqual({ title: "Stew?" });
-  });
+  const seen = await save("Soup");
+  const newer = await save("Stew", seen.id);
+  await expect(taste(seen)).rejects.toMatchObject({ code: "conflict" });
+  await taste(newer);
+  await save("Stew", seen.id);
+  const publish = () => t.admin("POST", `${items}/${seen.id}/publish`, { actor });
+  await expect(publish()).rejects.toMatchObject({ message: /nobody tasted this recipe/ });
+  await taste(await save("Stew", seen.id));
+  expect(await publish()).toMatchObject({ status: "published" });
 });

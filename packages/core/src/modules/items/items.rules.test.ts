@@ -36,10 +36,11 @@ const [plugin] = createPluginRegistry([
       ctx.contentTypes.register<Recipe>({
         ...{ name: "recipe", label: "Recipes", fields, ...rights },
         serverFields: ["tastedBy", "tastedTitle"],
-        serverFieldsOnSave: (stored, draft) => (stored.tastedTitle === draft.title ? stored : {}),
+        serverFieldsOnSave: (stored, draft) =>
+          stored.tastedTitle === draft.title ? ["tastedBy", "tastedTitle"] : [],
         async checkPublish(call) {
           await inCheck?.(call);
-          const { tastedBy, title } = call.item.data;
+          const { tastedBy, title = "" } = call.item.data;
           return [
             ...(tastedBy ? [] : ["nobody tasted it"]),
             ...(title.length < 3 ? ["the title is short"] : []),
@@ -113,7 +114,116 @@ describe("the server-only fields of a type", () => {
   });
 });
 
+describe("server-only fields and the schema", () => {
+  /** The plain type with another schema: as after an update of the plugin. */
+  const withSchema = (parse: (data: Record<string, unknown>) => unknown, more = {}): ContentType => ({
+    ...plain,
+    ...more,
+    fields: {
+      safeParse: (v) => {
+        const data = parse(v as Record<string, unknown>);
+        if (data) return { success: true, data };
+        return { success: false, error: { issues: [{ path: ["tastedBy"], message: "Not a known cook" }] } };
+      },
+    },
+  });
+  const knownCooks = withSchema((data) =>
+    ["Chef", undefined].includes(data.tastedBy as string) ? data : null,
+  );
+
+  async function stored() {
+    const t = await contentTestDeps();
+    const { id } = await saveItemDraft(t.deps, as("editor"), plain, body({ title: "Soup" }), {
+      tastedBy: "Cook",
+    });
+    return { t, id };
+  }
+
+  it("a stored value today's schema refuses is dropped, so the item can be saved", async () => {
+    const { t, id } = await stored();
+    const saved = await saveItemDraft(t.deps, as("editor"), knownCooks, body({ title: "Stew" }, id));
+    expect(saved.data).toEqual({ title: "Stew" });
+  });
+
+  it("plugin code can write over a stored value today's schema refuses, and its own must fit", async () => {
+    const { t, id } = await stored();
+    const write = (tastedBy: string) =>
+      saveItemDraft(t.deps, as("editor"), knownCooks, body({ title: "Stew" }, id), { tastedBy });
+    await expect(write("Waiter")).rejects.toMatchObject({ code: "validation" });
+    expect((await write("Chef")).data).toEqual({ title: "Stew", tastedBy: "Chef" });
+  });
+
+  it("a wrong field of the caller is a validation error, whatever is stored", async () => {
+    const { t, id } = await stored();
+    await expect(saveItemDraft(t.deps, as("editor"), plain, body({}, id))).rejects.toMatchObject({
+      code: "validation",
+      fields: { title: ["Required"] },
+    });
+  });
+
+  it("a schema that fills one in from other data signs nothing off", async () => {
+    const { t, id } = await stored();
+    const filling = withSchema(({ by, ...data }) => (by ? { ...data, tastedBy: by } : data));
+    const forged = { title: "Soup", by: "Me" };
+    const made = await saveItemDraft(t.deps, aiAs(), filling, { ...body(forged), slug: "new" });
+    expect(made.data).toEqual({ title: "Soup" });
+    expect((await saveItemDraft(t.deps, aiAs(), filling, body(forged, id))).data).toEqual({ title: "Soup" });
+    await expect(
+      saveItemDraft(t.deps, as("editor"), filling, body(forged, id), { tastedBy: "Cook" }),
+    ).rejects.toThrow(/changes the server-only field tastedBy/);
+  });
+
+  it("a default of the schema is allowed and is not stored as if somebody wrote it", async () => {
+    const t = await contentTestDeps();
+    const byDefault = withSchema((data) => ({ tastedBy: "nobody", ...data }));
+    const saved = await saveItemDraft(t.deps, as("editor"), byDefault, body({ title: "Soup" }));
+    expect(saved.data).toEqual({ title: "Soup" });
+  });
+
+  it("the rule on a save keeps or drops: it cannot bring in a value, and any other answer is an error", async () => {
+    const { t, id } = await stored();
+    const save = (serverFieldsOnSave: unknown) =>
+      saveItemDraft(
+        t.deps,
+        aiAs(),
+        withSchema((d) => d, { serverFieldsOnSave }),
+        body({ title: "Soup" }, id),
+      );
+    const change = (stored: Recipe) => {
+      stored.tastedBy = "Me";
+      return ["tastedBy"];
+    };
+    expect((await save(change)).data).toEqual({ title: "Soup", tastedBy: "Cook" });
+    for (const answer of [{ tastedBy: "Me" }, "tastedBy", undefined])
+      await expect(save(() => answer)).rejects.toThrow(/must answer a list of texts/);
+    await expect(save(() => ["title"])).rejects.toThrow(/title is not in serverFields/);
+  });
+});
+
 describe("the publish check of a type", () => {
+  it("lets nothing go live when it answers anything but a list of texts", async () => {
+    const { t, id } = await tasted();
+    const wrong = [
+      false,
+      true,
+      null,
+      undefined,
+      "",
+      {},
+      new Set(["no"]),
+      [false],
+      [undefined],
+      { length: 0 },
+    ];
+    for (const answer of wrong) {
+      const broken = { ...type, checkPublish: () => answer } as unknown as ContentType;
+      await expect(publishItem(t.deps, as("editor"), broken, id)).rejects.toThrow(
+        /must answer a list of texts/,
+      );
+    }
+    expect(await itemReader(t.deps.db).byIds(type, [id])).toEqual([]);
+  });
+
   it("refuses with every reason and changes nothing", async () => {
     const t = await contentTestDeps();
     const { id } = await saveItemDraft(t.deps, as("editor"), type, body({ title: "So" }));

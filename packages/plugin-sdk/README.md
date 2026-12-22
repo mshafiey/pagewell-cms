@@ -337,29 +337,61 @@ A content type can refuse a publish and keep fields that only your code writes. 
 publish: the schema screens, your routes, your tools (ADR 0080).
 
 ```ts
+const RecipeWords = z.strictObject({ title: z.string().min(1).max(100) });
+const RecipeFields = RecipeWords.extend({ tastedBy: z.string().max(64).optional() });
+
+// in setup(ctx)
 const recipe = ctx.contentTypes.register({
-  ...{
-    name: "recipe",
-    label: "Recipes",
-    fields: Recipe,
-    edit: "recipes:edit_draft",
-    publish: "recipes:publish",
-  },
+  name: "recipe",
+  label: "Recipes",
+  fields: RecipeFields,
+  edit: "recipes:edit_draft",
+  publish: "recipes:publish",
   serverFields: ["tastedBy"],
+  serverFieldsOnSave: () => [], // a new draft must be tasted again
   checkPublish: ({ item }) => (item.data.tastedBy ? [] : ["nobody tasted this recipe"]),
+});
+ctx.screens.add({ name: "recipes", label: "Recipes", type: recipe, fields: screenFields(RecipeWords) });
+ctx.routes.admin({
+  method: "POST",
+  path: "/recipes/:id/taste",
+  permission: "recipes:publish",
+  input: z.strictObject({ baseRevision: z.iso.datetime() }),
+  async handler({ input, params, deps, actor }) {
+    const { id, locale, slug, data } = await getItem(deps, actor, recipe, params.id ?? "");
+    const draft = { id, locale, slug, data, baseRevision: input.baseRevision };
+    return saveItemDraft(deps, actor, recipe, draft, { tastedBy: actor.userId });
+  },
 });
 ```
 
-- `checkPublish({ deps, actor, item })` answers short reasons; the person reads them and nothing goes live. An empty
-  list lets the item go live. `item` is the version that would go live, as it is stored: a save meanwhile is a
-  `conflict`. The check only reads. When it throws, nothing goes live.
-- `serverFields` names top-level fields. A value for one in the input of `saveItemDraft` is ignored and the stored one
-  stays. Your code writes them with the last argument: `saveItemDraft(deps, actor, recipe, input, { tastedBy })`
-  (`undefined` clears one). That is refused for the AI. Never pass on a value from a request unchecked. Make these
-  fields optional or give them a default, and leave them out of a screen's `fields` (the start fails otherwise).
-- `serverFieldsOnSave(stored, draft)` answers which of them a new draft keeps. Use it for a sign-off that was about
-  other words: return `{}` when `draft` differs. Without it they all stay.
+**A sign-off takes `baseRevision` from the request:** the `updatedAt` of the version the person had on the screen. With
+the one you read in the route, words somebody changed a moment ago would be signed off unseen.
+
+`checkPublish({ deps, actor, item })`
+
+- It answers a list of short reasons; the person reads them and nothing goes live. An empty list lets the item go live.
+  Any other answer is an error, and nothing goes live then or when it throws. It only reads.
+- `item` is the version that would go live, as it is stored; a save meanwhile is a `conflict`. Your schema of today did
+  not check `item.data`, so any field may be missing.
+- A person can still change the address and language of a draft. If they matter for your sign-off, store them with it
+  and compare `item.slug` and `item.locale` here.
 - The samples of `ctx.samples` go live in the sandbox without this check.
+
+`serverFields` (top-level fields)
+
+- A value for one in the input of `saveItemDraft` is ignored and the stored one stays. Your code writes them with the
+  last argument (`undefined` clears one). That is refused for the AI. Never pass on a value from a request unchecked.
+- Your schema must take data without them: make them optional. "Missing" must be the safe state, "not signed off". A
+  stored value that your schema refuses or changes after an update is dropped at the next save. A schema default for a
+  missing one is not stored.
+- Write a value as your schema gives it back (trimmed, with its defaults), or the save throws.
+- Leave them out of a screen's `fields`; the start fails otherwise.
+
+`serverFieldsOnSave(stored, draft)`
+
+- It answers the names of the stored fields a new draft keeps; without it they all stay. It can keep or drop a field,
+  not change it. `draft` is the new data without these fields. It runs for the AI's saves too.
 
 ## Items: the trash
 

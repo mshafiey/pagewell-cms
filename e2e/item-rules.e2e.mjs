@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
 import { createPluginRegistry, definePlugin } from "../packages/core/dist/plugins/index.js";
 import { getItem, saveItemDraft } from "../packages/plugin-sdk/dist/index.js";
+import { BaseRevisionSchema } from "../packages/schemas/dist/index.js";
 import { startSite } from "./site.mjs";
 
 // The rules an app gives its content type hold on the generic screens too (ADR 0080).
@@ -30,10 +31,11 @@ const recipes = definePlugin({
       method: "POST",
       path: "/recipes/:id/taste",
       permission,
-      async handler({ params, deps, actor }) {
-        const { id, locale, slug, data, updatedAt } = await getItem(deps, actor, type, params.id);
-        const input = { id, locale, slug, data, baseRevision: updatedAt };
-        return saveItemDraft(deps, actor, type, input, { tastedBy: "Cook" });
+      input: BaseRevisionSchema.required(),
+      async handler({ input, params, deps, actor }) {
+        const { id, locale, slug, data } = await getItem(deps, actor, type, params.id);
+        const draft = { id, locale, slug, data, baseRevision: input.baseRevision };
+        return saveItemDraft(deps, actor, type, draft, { tastedBy: "Cook" });
       },
     });
   },
@@ -52,14 +54,14 @@ test("the admin shows why an item cannot go live, and a save keeps what only the
   const { page } = env;
   const button = (name) => page.getByRole("button", { name, exact: true });
   const data = { title: "Soup", tastedBy: "Forged" };
-  const { id } = await env.api("POST", ITEMS, { locale: "en", slug: "soup", data });
+  const { id, updatedAt } = await env.api("POST", ITEMS, { locale: "en", slug: "soup", data });
   const open = () => page.goto(`${env.origin}/admin/apps/recipes/recipes/${id}`);
   await open();
   await button("Make live").click();
   await page.getByRole("alert").getByText("nobody tasted this recipe").waitFor();
   assert.equal((await env.api("GET", `${ITEMS}/${id}`)).status, "draft");
 
-  await env.api("POST", `plugins/recipes/recipes/${id}/taste`);
+  await env.api("POST", `plugins/recipes/recipes/${id}/taste`, { baseRevision: updatedAt });
   await open();
   await page.getByLabel("Title").fill("Tomato soup");
   await button("Save draft").click();
