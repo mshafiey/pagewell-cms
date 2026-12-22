@@ -1,12 +1,20 @@
 import { createPost } from "@pagewell/core";
 import type { OutgoingFetch } from "@pagewell/core/ports";
 import { describe, expect, it } from "vitest";
-import { doc, testSite } from "../public/public.test-utils.js";
+import { doc, type TestSite, testSite } from "../public/public.test-utils.js";
 import { createServer } from "../server.js";
 
 // The signed webhook's admin routes and its delivery by the jobs runner (ADR 0063).
 
 const HOOK = "https://receiver.example.com/hooks/pagewell";
+
+/** A post published through the admin API, so the change is queued as in a real site. */
+async function publishKettle({ call, cookie, deps, owner }: TestSite) {
+  const { id } = await createPost(deps, owner, {
+    translations: [{ locale: "en", title: "Kettle", slug: "kettle", body: doc("x") }],
+  });
+  return call("POST", `/api/admin/posts/${id}/transition`, { cookie, body: { to: "published" } });
+}
 
 describe("admin: webhook", () => {
   it("shows the secret only in the answer of a set or a rotation", async () => {
@@ -39,7 +47,8 @@ describe("admin: webhook", () => {
   });
 
   it("publishes without waiting for the receiver; the next jobs run sends the change with public links", async () => {
-    const { call, cookie, platform, deps, owner } = await testSite(["en"]);
+    const site = await testSite(["en"]);
+    const { call, cookie, platform } = site;
     const calls: string[] = [];
     const bodies: string[] = [];
     const fetch: OutgoingFetch = async (url, init) => {
@@ -49,19 +58,28 @@ describe("admin: webhook", () => {
     };
     platform.fetch = fetch;
     await call("PUT", "/api/admin/webhook", { cookie, body: { url: HOOK } });
-    const post = await createPost(deps, owner, {
-      translations: [{ locale: "en", title: "Kettle", slug: "kettle", body: doc("x") }],
-    });
-    const published = await call("POST", `/api/admin/posts/${post.id}/transition`, {
-      cookie,
-      body: { to: "published" },
-    });
+    const published = await publishKettle(site);
     expect(published.status).toBe(200);
     expect(calls).toEqual([]);
-    const site = "https://www.example.test";
-    const report = await createServer({ public: { siteOrigin: site } }).runJobs(platform);
+    const siteOrigin = "https://www.example.test";
+    const report = await createServer({ public: { siteOrigin } }).runJobs(platform);
     expect(report.failed).toEqual([]);
     expect(calls).toEqual([HOOK]);
-    expect(JSON.parse(bodies[0] ?? "").links).toEqual([{ locale: "en", url: `${site}/en/kettle/` }]);
+    expect(JSON.parse(bodies[0] ?? "").links).toEqual([{ locale: "en", url: `${siteOrigin}/en/kettle/` }]);
+  });
+
+  it("uses the admin's host in the links when the site has no address of its own", async () => {
+    const site = await testSite(["en"]);
+    const { call, cookie, platform } = site;
+    const bodies: string[] = [];
+    platform.fetch = async (_url, init) => {
+      bodies.push(init.body ?? "");
+      return new Response(null, { status: 204 });
+    };
+    await call("PUT", "/api/admin/webhook", { cookie, body: { url: HOOK } });
+    await publishKettle(site);
+    await createServer().runJobs(platform);
+    const url = `${platform.config.adminOrigin}/en/kettle/`;
+    expect(JSON.parse(bodies[0] ?? "").links).toEqual([{ locale: "en", url }]);
   });
 });

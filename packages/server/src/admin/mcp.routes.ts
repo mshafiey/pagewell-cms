@@ -79,7 +79,7 @@ function headerMismatch(c: Context<ServerEnv>, body: Body): string | null {
  */
 export function mcpRoutes(
   mcp: McpServer,
-  siteOrigin: string | null,
+  siteOrigin: string | null | undefined,
   hiddenOf: (deps: Deps) => Promise<ReadonlySet<string>> = async () => new Set(),
 ): Hono<ServerEnv> {
   return new Hono<ServerEnv>()
@@ -91,7 +91,12 @@ export function mcpRoutes(
         return c.json(rpcError(body.id, -32600, `The ${wrong} header does not match the request`), 400);
       const deps = c.get("deps");
       const hidden = await hiddenOf(deps);
-      const reply = await mcp.handle(body, { deps, actor: c.get("actor"), siteOrigin, hidden });
+      const reply = await mcp.handle(body, {
+        deps,
+        actor: c.get("actor"),
+        siteOrigin: siteOrigin === undefined ? deps.config.adminOrigin : siteOrigin,
+        hidden,
+      });
       if (!reply) return c.body(null, 202);
       return c.json(reply, reply.error?.code === UNSUPPORTED_PROTOCOL_VERSION ? 400 : 200);
     })

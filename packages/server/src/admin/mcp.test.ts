@@ -145,6 +145,20 @@ describe("MCP over HTTP", () => {
     expect(header.status).toBe(400);
   });
 
+  it("gives the admin's host as the site address when no other one is set", async () => {
+    const { rpc } = await connected();
+    const res = await rpc(
+      stateless("tools/call", { name: "get_site_info", arguments: { part: "summary" } }),
+      headersFor("tools/call", "get_site_info"),
+    );
+    const { result } = (await res.json()) as { result: { content: { text: string }[] } };
+    const summary = JSON.parse(result.content[0]?.text ?? "");
+    expect(summary).toMatchObject({
+      siteUrl: ADMIN_ORIGIN,
+      publishedFeed: { url: `${ADMIN_ORIGIN}/api/public/feed` },
+    });
+  });
+
   it("writes a draft through a tool and never publishes", async () => {
     const { rpc, call, owner } = await connected();
     const args = {

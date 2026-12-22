@@ -41,8 +41,8 @@ Option 3.
   `{ "event", "type", "id", "at", "links": [{ "locale", "url" }] }`: one message per change.
   `links` holds the item's public address in each language only while it is live when sent: none
   for `unpublished`, none once it left the live site, so a draft's address never leaves the site.
-  Addresses use the public site's origin; when the server does not know it, `links` is empty and
-  the run logs a warning (an address on the admin host would be wrong).
+  Addresses use the public site's origin (the admin's on a one-host site); when a caller of
+  `runJobs` does not know it, `links` is empty and the run logs a warning.
 - **Signature:** `Pagewell-Signature: t=<unix seconds>,v1=<hex HMAC-SHA256 of "<t>.<body>">`, the
   secret's text as the key. The receiver refuses a `t` more than 5 minutes away and compares in
   constant time (example below).

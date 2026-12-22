@@ -40,6 +40,8 @@ export function createServer(options: ServerOptions = {}): PagewellServer {
       const app = ADMIN_PATH.test(new URL(request.url).pathname) ? admin : site;
       return app.fetch(request, info);
     },
-    runJobs: (platform) => runJobs(platform, plugins, options.public?.siteOrigin ?? siteOrigin ?? null),
+    // Like the public app: without a site address of its own, the site is on the admin's host.
+    runJobs: (platform) =>
+      runJobs(platform, plugins, options.public?.siteOrigin ?? siteOrigin ?? platform.config.adminOrigin),
   };
 }
