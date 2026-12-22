@@ -10,6 +10,7 @@ import { MCP_SCOPE } from "@pagewell/schemas";
 import { type Context, Hono } from "hono";
 import { createMiddleware } from "hono/factory";
 import type { ServerEnv } from "../env.js";
+import { siteOriginOf } from "../public/context.js";
 
 const VERSION_KEY = "io.modelcontextprotocol/protocolVersion";
 /** The `params` field each method's `Mcp-Name` header repeats. */
@@ -79,7 +80,7 @@ function headerMismatch(c: Context<ServerEnv>, body: Body): string | null {
  */
 export function mcpRoutes(
   mcp: McpServer,
-  siteOrigin: string | null,
+  siteOrigin: string | undefined,
   hiddenOf: (deps: Deps) => Promise<ReadonlySet<string>> = async () => new Set(),
 ): Hono<ServerEnv> {
   return new Hono<ServerEnv>()
@@ -91,7 +92,12 @@ export function mcpRoutes(
         return c.json(rpcError(body.id, -32600, `The ${wrong} header does not match the request`), 400);
       const deps = c.get("deps");
       const hidden = await hiddenOf(deps);
-      const reply = await mcp.handle(body, { deps, actor: c.get("actor"), siteOrigin, hidden });
+      const reply = await mcp.handle(body, {
+        deps,
+        actor: c.get("actor"),
+        siteOrigin: siteOriginOf(siteOrigin, deps.config),
+        hidden,
+      });
       if (!reply) return c.body(null, 202);
       return c.json(reply, reply.error?.code === UNSUPPORTED_PROTOCOL_VERSION ? 400 : 200);
     })

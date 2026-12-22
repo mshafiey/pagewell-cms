@@ -58,8 +58,8 @@ const isUpload = (c: Context<ServerEnv>) => c.req.method !== "GET" && UPLOAD_PAT
 export type AdminOptions = {
   /** The MCP server's tools and guides (plugins add theirs here); the page renderer defaults to the site's. */
   mcp?: McpOptions;
-  /** The public site's address for links the AI gives, or null when it is not known. */
-  siteOrigin?: string | null;
+  /** The public site's address, for links the AI gives. Left out: the admin's host (one host). */
+  siteOrigin?: string;
   /** The installed plugins (`createPluginRegistry`, once at start). Each stays off until an owner turns it on. */
   plugins?: PluginRegistry;
 };
@@ -169,7 +169,7 @@ export function createAdminApp(options: AdminOptions = {}) {
   app.use("/mcp", noForeignOrigin, mcpToken, mcpLimit, jsonLimit);
   app.route(
     "/mcp",
-    mcpRoutes(mcp, options.siteOrigin ?? null, (deps) => offPluginNames(plugins, deps)),
+    mcpRoutes(mcp, options.siteOrigin, (deps) => offPluginNames(plugins, deps)),
   );
 
   app.notFound(notFound);

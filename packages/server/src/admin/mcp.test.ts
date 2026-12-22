@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { createServer } from "../server.js";
 import {
   ADMIN_ORIGIN,
   clientFor,
@@ -12,9 +13,9 @@ import { createAdminApp } from "./app.js";
 const app = createAdminApp();
 const V = "io.modelcontextprotocol/protocolVersion";
 
-async function connected() {
+async function connected(server: Parameters<typeof clientFor>[0] = app) {
   const platform = await createTestPlatform();
-  const call = clientFor(app, platform);
+  const call = clientFor(server, platform);
   const owner = await setUpOwner(call, platform);
   const token = await connectAiApp(call, owner.cookie);
   const rpc = (message: object, headers: Record<string, string> = {}) =>
@@ -37,6 +38,16 @@ const headersFor = (method: string, name?: string) => ({
   "mcp-method": method,
   ...(name && { "mcp-name": name }),
 });
+
+/** What the AI reads first about the site. */
+async function siteSummary(rpc: Awaited<ReturnType<typeof connected>>["rpc"]) {
+  const res = await rpc(
+    stateless("tools/call", { name: "get_site_info", arguments: { part: "summary" } }),
+    headersFor("tools/call", "get_site_info"),
+  );
+  const { result } = (await res.json()) as { result: { content: { text: string }[] } };
+  return JSON.parse(result.content[0]?.text ?? "") as Record<string, unknown>;
+}
 
 describe("MCP over HTTP", () => {
   it("answers without a token with 401 and the resource metadata challenge", async () => {
@@ -143,6 +154,20 @@ describe("MCP over HTTP", () => {
       { "mcp-protocol-version": "1999-01-01" },
     );
     expect(header.status).toBe(400);
+  });
+
+  it("gives the admin's host as the site address when no other one is set", async () => {
+    const { rpc } = await connected();
+    expect(await siteSummary(rpc)).toMatchObject({
+      siteUrl: ADMIN_ORIGIN,
+      publishedFeed: { url: `${ADMIN_ORIGIN}/api/public/feed` },
+    });
+  });
+
+  it("gives the public site's address when only the public options name it", async () => {
+    const siteOrigin = "https://www.example.test";
+    const { rpc } = await connected(createServer({ public: { siteOrigin } }));
+    expect(await siteSummary(rpc)).toMatchObject({ siteUrl: siteOrigin });
   });
 
   it("writes a draft through a tool and never publishes", async () => {

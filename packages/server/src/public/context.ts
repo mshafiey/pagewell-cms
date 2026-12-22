@@ -15,16 +15,20 @@ export const apiHeaders = secureHeaders({
   xFrameOptions: "DENY",
 });
 
+/** The public site's origin: `siteOrigin` if given, else the admin's (one host). */
+export const siteOriginOf = (siteOrigin: string | undefined, config: { adminOrigin: string }): string =>
+  new URL(siteOrigin ?? config.adminOrigin).origin;
+
 /**
- * Per request: a fresh id, the public services (no hooks, no admin services) and the site's origin:
- * `siteOrigin` if given, else the admin's (one host). A forged `Host` header changes nothing.
+ * Per request: a fresh id, the public services (no hooks, no admin services) and the site's origin
+ * from the options (`siteOriginOf`). A forged `Host` header changes nothing.
  */
 export const withDeps = (siteOrigin?: string) =>
   createMiddleware<PublicEnv>(async (c, next) => {
     const requestId = crypto.randomUUID();
     c.set("requestId", requestId);
     c.set("deps", createPublicDeps(c.env.platform, requestId));
-    c.set("siteOrigin", new URL(siteOrigin ?? c.env.platform.config.adminOrigin).origin);
+    c.set("siteOrigin", siteOriginOf(siteOrigin, c.env.platform.config));
     await next();
   });
 
