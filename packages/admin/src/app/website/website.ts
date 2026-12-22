@@ -4,6 +4,7 @@ import { Api, errorMessage } from "../core/api";
 import { localeName } from "../core/locale-name";
 import { readLocales } from "../core/site-locales";
 import { applyPreview, newestStep, readSiteDraft, type SiteDraft } from "../pages/pages.api";
+import { PageSections, type PreviewChange } from "./page-sections";
 import { PreviewFrame } from "./preview-frame";
 import { type PageInLanguage, SiteCheck } from "./site-check";
 import { nextRedo, pageChoices, pageOf, partLabel, stepLabel } from "./site-parts";
@@ -17,7 +18,7 @@ const STATE = { new: "New", changed: "Changed", removed: "Removed" };
  */
 @Component({
   selector: "pw-website",
-  imports: [PreviewFrame, SiteCheck],
+  imports: [PageSections, PreviewFrame, SiteCheck],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
     section {
@@ -108,6 +109,10 @@ const STATE = { new: "New", changed: "Changed", removed: "Removed" };
         <pw-preview-frame [html]="html()" [phone]="phone()" />
       </section>
 
+      @if (shown(); as id) {
+        <pw-page-sections [page]="id" [locale]="locale()!" [draft]="d" [busy]="busy()" (changed)="change($event)" />
+      }
+
       @if (d.canApply && d.applied.length) {
         <section class="card stack" aria-labelledby="back-title">
           <h2 id="back-title">Go back</h2>
@@ -133,6 +138,8 @@ export class Website implements OnInit {
   protected readonly locales = signal<Locale[]>([]);
   protected readonly locale = signal<Locale | null>(null);
   protected readonly page = signal("front");
+  /** The page the preview drew; null for a front page that is not a page of its own. */
+  protected readonly shown = signal<string | null>(null);
   protected readonly phone = signal(false);
   protected readonly html = signal("");
   protected readonly busy = signal(false);
@@ -178,6 +185,10 @@ export class Website implements OnInit {
   protected showPage({ page, locale }: PageInLanguage): void {
     this.page.set(page);
     this.showIn(locale);
+  }
+
+  protected change({ call, done }: PreviewChange): Promise<void> {
+    return this.run(call, done, "Could not change the section.");
   }
 
   protected undo(step: string): Promise<void> {
@@ -251,8 +262,9 @@ export class Website implements OnInit {
     this.asked += 1;
     const mine = this.asked;
     try {
-      const { html } = await readPreview(this.api, this.page(), locale);
+      const { html, page } = await readPreview(this.api, this.page(), locale);
       if (mine !== this.asked) return;
+      this.shown.set(page === "front" ? null : page);
       this.html.set(html);
       this.previewError.set("");
     } catch (err) {

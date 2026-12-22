@@ -159,3 +159,52 @@ test("the Check offers no preview of a page that is not in that language yet", a
   assert.equal(await lineIn("Persian").getByRole("button").count(), 0);
   assert.equal(await lineIn("English").getByRole("button", { name: "Show Page half in English" }).count(), 1);
 });
+
+const words = (text) => ({
+  type: "doc",
+  content: [{ type: "paragraph", content: [{ type: "text", text }] }],
+});
+const sectionId = (n) => `01S${String(n).padStart(23, "0")}`;
+const section = (name) =>
+  env.page.getByRole("region", { name: "Sections of this page" }).getByRole("listitem", { name });
+
+/** A waiting page with two sections in both languages; answers how the preview has it now. */
+async function pageWithSections(slug) {
+  made += 1;
+  const id = `01J${String(made).padStart(23, "0")}`;
+  const translations = ["en", "fa"].map((locale) => ({
+    locale,
+    title: `Page ${slug}`,
+    slug,
+    blocks: [
+      { id: sectionId(1), type: "hero", data: { heading: `Hero ${locale}` } },
+      {
+        id: sectionId(2),
+        type: "text-image",
+        data: { heading: `Story ${locale}`, body: words(`Old ${locale}`) },
+      },
+    ],
+  }));
+  await env.api("POST", "site-draft/changes", { changes: [{ op: "add_page", id, translations }], seen: {} });
+  await open();
+  await change(`Page: Page ${slug}`).getByRole("button", { name: "Show" }).click();
+  await section("Hero: Hero en").waitFor();
+  const read = () => env.api("GET", `site-draft/part?key=page:${id}`);
+  return { id, read, blocks: async (n) => (await read()).data.translations[n].blocks };
+}
+
+test("a person hides, moves and removes a section", async () => {
+  const page = await pageWithSections("order");
+  await section("Hero: Hero en").getByRole("button", { name: "Hide" }).click();
+  await section("Hero: Hero en").getByText("Hidden").waitFor();
+  assert.equal((await page.blocks(1))[0].hidden, true);
+  await section("Text image: Story en").getByRole("button", { name: "Move up" }).click();
+  await env.page.getByText("The section is moved.").waitFor();
+  assert.deepEqual(
+    (await page.blocks(1)).map((b) => b.type),
+    ["text-image", "hero"],
+  );
+  await section("Hero: Hero en").getByRole("button", { name: "Remove" }).click();
+  await env.page.getByText("Removed. Undo brings it back.").waitFor();
+  assert.equal((await page.blocks(0)).length, 1);
+});
