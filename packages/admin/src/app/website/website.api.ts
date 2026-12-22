@@ -2,6 +2,9 @@ import type { Locale, Page, SiteCheckAnswer, SitePreviewHtml } from "@pagewell/s
 import type { Api } from "../core/api";
 import { listPages } from "../pages/pages.api";
 
+/** A change of the preview for the screen to run, what to say after it, and what to say when it fails. */
+export type PreviewChange = { call: () => Promise<unknown>; done: string; failure: string };
+
 /** One page of the site preview, drawn. `page` is an id, or "front" for the front page. */
 export const readPreview = (api: Api, page: string, locale: Locale) =>
   api.get<SitePreviewHtml>(`site-draft/preview?${new URLSearchParams({ page, locale })}`);

@@ -1,6 +1,6 @@
-import type { BlockEnvelope } from "@pagewell/schemas";
+import type { BlockEnvelope, PageTranslation } from "@pagewell/schemas";
 import { describe, expect, it } from "vitest";
-import { hideChange, moveChange, sectionName } from "./sections";
+import { hideChange, languagesWith, moveChange, sectionName } from "./sections";
 
 const hero = (data: object) => ({ id: "S1", type: "hero", data }) as BlockEnvelope;
 const at = { page: "P", section: "S1" };
@@ -23,5 +23,21 @@ describe("moving and hiding a section", () => {
   it("takes the mark away to show it again", () => {
     expect(hideChange(at, true)).toMatchObject({ path: "hidden", value: true });
     expect(hideChange(at, false)).not.toHaveProperty("value");
+  });
+});
+
+describe("the languages a change reaches", () => {
+  const page = [
+    { locale: "en", blocks: list },
+    { locale: "fa", blocks: list.slice(0, 2) },
+  ] as PageTranslation[];
+
+  it("are those that have the section", () => {
+    expect(languagesWith(page, ["A"])).toEqual(["en", "fa"]);
+    expect(languagesWith(page, ["C"])).toEqual(["en"]);
+  });
+
+  it("are those that have both sections of a move", () => {
+    expect(languagesWith(page, ["A", "C"])).toEqual(["en"]);
   });
 });
