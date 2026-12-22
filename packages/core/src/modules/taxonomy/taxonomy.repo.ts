@@ -1,21 +1,28 @@
 import type { Category, Tag, TermTranslation } from "@pagewell/schemas";
-import { and, asc, eq, ne, or } from "drizzle-orm";
+import { and, asc, eq, getTableColumns, ne, or } from "drizzle-orm";
 import type { AnySQLiteColumn } from "drizzle-orm/sqlite-core";
 import { type BatchStatement, type Db, runBatch } from "../../db/db.js";
 import { categories, categoryTranslations, posts, tags, tagTranslations } from "../../db/schema/index.js";
+import { mainFirst, mainLocale } from "../main-first.js";
 
-type Row = { locale: string; name: string; slug: string; description: string | null };
+type Row = { locale: string; name: string; slug: string; description: string | null; main: string | null };
 
 const toTranslations = (rows: Row[]) =>
-  rows
-    .map((t) => ({ locale: t.locale, name: t.name, slug: t.slug, description: t.description ?? undefined }))
-    .sort((a, b) => a.locale.localeCompare(b.locale)) as TermTranslation[];
+  mainFirst(
+    rows.map(({ locale, name, slug, description }) => ({
+      locale,
+      name,
+      slug,
+      description: description ?? undefined,
+    })),
+    rows[0]?.main,
+  ) as TermTranslation[];
 
 /** All categories (2 queries). A site has tens, not thousands, so no paging. */
 export async function listCategories(db: Db): Promise<Category[]> {
   const [rows, trs] = await Promise.all([
     db.select().from(categories).orderBy(asc(categories.id)),
-    db.select().from(categoryTranslations),
+    db.select({ ...getTableColumns(categoryTranslations), main: mainLocale }).from(categoryTranslations),
   ]);
   return rows.map((r) => ({
     ...r,
@@ -26,7 +33,7 @@ export async function listCategories(db: Db): Promise<Category[]> {
 export async function listTags(db: Db): Promise<Tag[]> {
   const [rows, trs] = await Promise.all([
     db.select().from(tags).orderBy(asc(tags.id)),
-    db.select().from(tagTranslations),
+    db.select({ ...getTableColumns(tagTranslations), main: mainLocale }).from(tagTranslations),
   ]);
   return rows.map((r) => ({
     ...r,
@@ -37,7 +44,10 @@ export async function listTags(db: Db): Promise<Tag[]> {
 export async function findTag(db: Db, id: string): Promise<Tag | undefined> {
   const [row] = await db.select().from(tags).where(eq(tags.id, id));
   if (!row) return undefined;
-  const trs = await db.select().from(tagTranslations).where(eq(tagTranslations.tagId, id));
+  const trs = await db
+    .select({ ...getTableColumns(tagTranslations), main: mainLocale })
+    .from(tagTranslations)
+    .where(eq(tagTranslations.tagId, id));
   return { id, translations: toTranslations(trs) };
 }
 

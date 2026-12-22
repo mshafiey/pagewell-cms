@@ -1,4 +1,5 @@
 import {
+  type Locale,
   type LookPart,
   type Menu,
   SITE_CHANGE_PARTS_MAX,
@@ -7,6 +8,7 @@ import {
   type Theme,
 } from "@pagewell/schemas";
 import type { Ids } from "../../ports/ids.js";
+import { mainFirst } from "../main-first.js";
 import { refuse } from "./edit.js";
 import { editList, type ListDraft } from "./edit-list.js";
 import { editMenu } from "./edit-menu.js";
@@ -122,19 +124,20 @@ function setThemeFiles(
   return { name: change.name ?? theme.name, files: Object.fromEntries(files) };
 }
 
-const titleOf = (page: PartData["page"]) => page.translations[0]?.title ?? null;
+const titleOf = (page: PartData["page"], main: Locale) =>
+  mainFirst(page.translations, main)[0]?.title ?? null;
 
 type Result = { data: unknown; subject: string | null };
 
-function editPage(part: LoadedPart, change: ReadyChange, i: number): Result {
+function editPage(part: LoadedPart, change: ReadyChange, i: number, main: Locale): Result {
   if (change.op === "add_page") {
     if (part.data !== null || part.rev !== "") return refuse(i, "A page with this id exists already");
     const page = { translations: change.translations };
-    return { data: page, subject: titleOf(page) };
+    return { data: page, subject: titleOf(page, main) };
   }
   if (part.data === null) return refuse(i, "There is no such page on the website");
   const page = part.data as PartData["page"];
-  const subject = titleOf(page);
+  const subject = titleOf(page, main);
   if (change.op === "remove_page") {
     if (part.isHome)
       return refuse(i, "This is the front page. Choose another front page before you remove it");
@@ -157,8 +160,13 @@ function editPage(part: LoadedPart, change: ReadyChange, i: number): Result {
   return refuse(i, "This change does not fit a page");
 }
 
-/** One change made to its part of `parts`. Nothing is checked against the schemas yet (`checkPart`). */
-export function editPart(parts: Map<string, LoadedPart>, change: ReadyChange, i: number): Result {
+/** One change made to its part of `parts`; `main`: the site's main language. Nothing is checked against the schemas yet (`checkPart`). */
+export function editPart(
+  parts: Map<string, LoadedPart>,
+  change: ReadyChange,
+  i: number,
+  main: Locale,
+): Result {
   const part = parts.get(partKeyOf(change)) as LoadedPart;
   if ("list" in change || change.op === "add_list") {
     const source = "list" in change ? (parts.get(`list:${change.list}`)?.data as ListDraft | null) : null;
@@ -183,6 +191,6 @@ export function editPart(parts: Map<string, LoadedPart>, change: ReadyChange, i:
       return { data: menu, subject };
     }
     default:
-      return editPage(part, change, i);
+      return editPage(part, change, i, main);
   }
 }

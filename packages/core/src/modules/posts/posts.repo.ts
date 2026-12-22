@@ -1,9 +1,23 @@
 import type { ContentStatus, Post, PostCounts, PostListQuery, ReviewNote } from "@pagewell/schemas";
-import { and, desc, eq, exists, inArray, isNotNull, isNull, lt, or, type SQL, sql } from "drizzle-orm";
+import {
+  and,
+  desc,
+  eq,
+  exists,
+  getTableColumns,
+  inArray,
+  isNotNull,
+  isNull,
+  lt,
+  or,
+  type SQL,
+  sql,
+} from "drizzle-orm";
 import type { BatchItem } from "drizzle-orm/batch";
 import { type Db, guardedUpdatedAt, runBatch, runGuarded } from "../../db/db.js";
 import { posts, postTags, postTranslations } from "../../db/schema/index.js";
 import { aiTouched, countEntries } from "../entry-queries.js";
+import { mainFirst, mainLocale } from "../main-first.js";
 import { deleteLinksOf } from "../preview-links/preview-links.repo.js";
 
 type PostRow = typeof posts.$inferSelect;
@@ -13,9 +27,9 @@ function toPost(row: PostRow, translations: Post["translations"], tagIds: string
   return { ...rest, tagIds, translations };
 }
 
-type TranslationRow = typeof postTranslations.$inferSelect;
+type TranslationRow = typeof postTranslations.$inferSelect & { main: string | null };
 
-function toTranslation({ postId: _postId, ...t }: TranslationRow) {
+function toTranslation({ postId: _postId, main: _main, ...t }: TranslationRow) {
   return {
     ...t,
     summary: t.summary ?? undefined,
@@ -32,17 +46,18 @@ export async function loadPosts(db: Db, ids: string[]): Promise<Post[]> {
       .select()
       .from(posts)
       .where(and(inArray(posts.id, ids), eq(posts.type, "post"))),
-    db.select().from(postTranslations).where(inArray(postTranslations.postId, ids)),
+    db
+      .select({ ...getTableColumns(postTranslations), main: mainLocale })
+      .from(postTranslations)
+      .where(inArray(postTranslations.postId, ids)),
     db.select().from(postTags).where(inArray(postTags.postId, ids)),
   ]);
   const byId = new Map(rows.map((r) => [r.id, r]));
   return ids.flatMap((id) => {
     const row = byId.get(id);
     if (!row) return [];
-    const translations = trs
-      .filter((t) => t.postId === id)
-      .map(toTranslation)
-      .sort((a, b) => a.locale.localeCompare(b.locale)) as Post["translations"];
+    const own = trs.filter((t) => t.postId === id);
+    const translations = mainFirst(own.map(toTranslation), own[0]?.main) as Post["translations"];
     const tagIds = tags
       .filter((t) => t.postId === id)
       .map((t) => t.tagId)

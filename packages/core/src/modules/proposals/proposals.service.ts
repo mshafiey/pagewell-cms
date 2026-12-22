@@ -16,6 +16,7 @@ import type { CorePermission } from "../../permissions/roles.js";
 import { recordAudit } from "../audit/audit.service.js";
 import { withOpenNotes } from "../business/ai-notes.repo.js";
 import { closeNotesFor, noteSentBack } from "../business/ai-notes.service.js";
+import { mainFirst } from "../main-first.js";
 import { requireHumanPermission } from "../site-changed.js";
 import { type ListedProposal, withOld } from "./proposals.old.js";
 import {
@@ -125,8 +126,8 @@ export async function propose(
 ): Promise<Proposal> {
   requirePermission(actor, "posts:create");
   const data = PROPOSAL_DATA[input.kind].parse(input.data);
-  await checkLanguages(deps, data);
-  return saveProposal(deps, actor, input.kind, data, input);
+  const translations = mainFirst(data.translations, await checkLanguages(deps, data));
+  return saveProposal(deps, actor, input.kind, { ...data, translations }, input);
 }
 
 /** For the approvals list: the waiting proposals this person may approve (none for the AI). */

@@ -1,4 +1,5 @@
 import {
+  type Locale,
   MenuProposalDataSchema,
   PageChangeDataSchema,
   PostChangeDataSchema,
@@ -15,12 +16,12 @@ import { getSettings } from "../settings/settings.service.js";
 import { createCategory, createTag } from "../taxonomy/taxonomy.service.js";
 import { OLD_CHANGE, OLD_MENU, oldOnes } from "./proposals.old.js";
 
-/** A proposal names the new thing in every language of the site, so the owner approves it whole. */
+/** A proposal names the new thing in every language of the site, so the owner approves it whole. Gives the main one. */
 export async function checkLanguages(
   deps: Deps,
   data: { translations: { locale: string }[] },
-): Promise<void> {
-  const { locales } = (await getSettings(deps)).settings;
+): Promise<Locale> {
+  const { locales, defaultLocale } = (await getSettings(deps)).settings;
   const sent = new Set(data.translations.map((t) => t.locale));
   const missing = locales.filter((l) => !sent.has(l));
   if (missing.length > 0) {
@@ -29,6 +30,7 @@ export async function checkLanguages(
       `Send a translation for every site language. Missing: ${missing.join(", ")}`,
     );
   }
+  return defaultLocale;
 }
 
 /** Does what was proposed, with the approving person's rights (each service checks them). The new or changed id. */
