@@ -1,0 +1,88 @@
+import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from "@angular/core";
+import type { ApprovalItem } from "@pagewell/schemas";
+import { Api, errorMessage } from "../core/api";
+import { type Changes, changesPath, listedChanges } from "./approvals.api";
+
+/** What one waiting item changes, before and after. `version` is set once the person can read it. */
+@Component({
+  selector: "pw-approval-changes",
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  styles: `
+    h3,
+    h4 {
+      font-size: 1rem;
+      margin-block: 0.4rem 0;
+    }
+    del,
+    ins {
+      display: block;
+      overflow-wrap: anywhere;
+      text-decoration: none;
+    }
+    del::before {
+      content: "Before: ";
+    }
+    ins::before {
+      content: "After: ";
+    }
+    del {
+      opacity: 0.7;
+    }
+  `,
+  template: `
+    @if (changes(); as all) {
+      @if (all.changedAt) { <p>This was changed after it was sent for approval.</p> }
+      @for (language of all.languages; track language.locale) {
+        @if (language.changes.length) {
+          <h3>{{ language.locale }}</h3>
+          <div dir="auto">
+            @for (change of language.changes; track $index) {
+              <h4 dir="ltr">{{ change.label }}</h4>
+              @if (change.before.length) {
+                <del>@for (line of change.before; track $index) { <div dir="auto">{{ line }}</div> }</del>
+              }
+              @if (change.after.length) {
+                <ins>@for (line of change.after; track $index) { <div dir="auto">{{ line }}</div> }</ins>
+              }
+              @if (change.kind === "removed") { <p>Removed.</p> }
+            }
+          </div>
+        }
+      }
+      @if (all.other.length) { <p>Also changed: {{ all.other.join(", ") }}</p> }
+      @if (all.old) { <p>The live version was changed since. This cannot be approved, only sent back.</p> }
+    } @else {
+      <button type="button" class="secondary" [disabled]="busy()" (click)="load()">See what changes</button>
+    }
+    @if (error()) { <p role="alert" class="error">{{ error() }}</p> }
+  `,
+})
+export class ApprovalChanges {
+  private readonly api = inject(Api);
+  readonly item = input.required<ApprovalItem>();
+  private readonly loaded = signal<Changes | null>(null);
+  protected readonly changes = computed(() =>
+    changesPath(this.item()) ? this.loaded() : listedChanges(this.item()),
+  );
+  /** The version on the screen; null while nothing is shown, or when it cannot be approved. */
+  readonly version = computed(() => {
+    const shown = this.changes();
+    return shown && !shown.old ? shown.updatedAt : null;
+  });
+  protected readonly busy = signal(false);
+  protected readonly error = signal("");
+
+  protected async load(): Promise<void> {
+    const path = changesPath(this.item());
+    if (!path) return;
+    this.busy.set(true);
+    this.error.set("");
+    try {
+      this.loaded.set(await this.api.get<Changes>(path));
+    } catch (err) {
+      this.error.set(errorMessage(err, "Could not load what changes."));
+    } finally {
+      this.busy.set(false);
+    }
+  }
+}

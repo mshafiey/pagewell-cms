@@ -1,7 +1,5 @@
 ---
 "@pagewell/admin": patch
-"@pagewell/core": patch
-"@pagewell/schemas": patch
 ---
 
-"Approve" in Approvals makes only the version of the list live. When the words changed since, it is refused and the list shows the item as it is now.
+Approvals shows what each item changes, before and after. "Approve" appears once the changes are on the screen, and makes only that version live.

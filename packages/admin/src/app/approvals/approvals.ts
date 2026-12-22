@@ -4,6 +4,7 @@ import type { ApprovalItem } from "@pagewell/schemas";
 import { listApps } from "../apps/apps.api";
 import { Api, ApiError, errorMessage } from "../core/api";
 import { postFieldsApps } from "../posts/post-fields.api";
+import { ApprovalChanges } from "./approval-changes";
 import { approveRequest, canAnswer, listApprovals, sendBackRequest } from "./approvals.api";
 
 const KIND: Record<ApprovalItem["type"], string> = {
@@ -16,7 +17,7 @@ const KIND: Record<ApprovalItem["type"], string> = {
 /** Everything that waits for this person: approve makes it live, send back returns it with a reason. */
 @Component({
   selector: "pw-approvals",
-  imports: [RouterLink],
+  imports: [ApprovalChanges, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
     ul {
@@ -44,11 +45,14 @@ const KIND: Record<ApprovalItem["type"], string> = {
           @if (item.type === "post") { <p><a [routerLink]="['/posts', item.id]">Open the post</a></p> }
           @if (item.type === "post" && postFields()) { <p><a [routerLink]="['/posts', item.id, 'fields']">Fields from apps</a></p> }
           @if (canAnswer(item)) {
+            <pw-approval-changes #changes [item]="item" />
             <label class="field">Reason, if you send it back
               <input name="note" (input)="notes.set(item.id, value($event))" />
             </label>
             <div class="row">
-              <button type="button" [disabled]="busy()" (click)="approve(item)">Approve</button>
+              @if (changes.version(); as version) {
+                <button type="button" [disabled]="busy()" (click)="approve(item, version)">Approve</button>
+              }
               <button type="button" class="secondary" [disabled]="busy()" (click)="sendBack(item)">Send back</button>
             </div>
           } @else {
@@ -85,8 +89,8 @@ export class Approvals {
     return (event.target as HTMLInputElement).value;
   }
 
-  protected approve(item: ApprovalItem): Promise<void> {
-    return this.answer(item, approveRequest(item), `Approved: ${item.title}`);
+  protected approve(item: ApprovalItem, version: string): Promise<void> {
+    return this.answer(item, approveRequest(item, version), `Approved: ${item.title}`);
   }
 
   protected sendBack(item: ApprovalItem): Promise<void> {
@@ -109,10 +113,17 @@ export class Approvals {
     } catch (err) {
       this.error.set(errorMessage(err, "Could not save your answer."));
       // Changed or answered meanwhile: show how it waits now.
-      if (err instanceof ApiError && err.status === 409) await this.load();
+      if (err instanceof ApiError && err.status === 409) await this.reload();
     } finally {
       this.busy.set(false);
     }
+  }
+
+  /** New cards, so what changed must be read again before Approve. */
+  private reload(): Promise<void> {
+    this.items.set(null);
+    this.notes.clear();
+    return this.load();
   }
 
   private async load(): Promise<void> {

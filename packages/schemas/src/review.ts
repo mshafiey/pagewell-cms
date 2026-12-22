@@ -11,8 +11,6 @@ export const ApprovalItemSchema = z.object({
   /** What the sender asked for (often the AI's note); `null` when there is none. */
   note: z.string().nullable(),
   at: DateTimeSchema,
-  /** The version of a post or page in the list; Approve sends it, so a later change is refused. */
-  updatedAt: DateTimeSchema.optional(),
   /** The sender asked to make this page the home page (the screen shows the tick, on). */
   makeHome: z.boolean().optional(),
   /** An AI client sent it. */

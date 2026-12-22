@@ -41,7 +41,6 @@ const item = (type: "post" | "page", entry: Post | Page): ApprovalItem => {
     title: entry.translations[0]?.title ?? "",
     note: note?.text ?? null,
     at: note?.at ?? entry.updatedAt,
-    updatedAt: entry.updatedAt,
     ...(type === "page" && note?.makeHome && { makeHome: true }),
     ...(note?.byAi && { byAi: true }),
   };
