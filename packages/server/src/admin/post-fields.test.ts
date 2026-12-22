@@ -38,8 +38,11 @@ async function site() {
   const { cookie } = await setUpOwner(call, platform);
   await call("PUT", "/api/admin/settings", { cookie, body: { plugins: { fixesapi: "on" } } });
   const body = { translations: [{ locale: "en", title: "Storm", slug: "storm", body: doc }] };
-  const post = (await (await call("POST", "/api/admin/posts", { cookie, body })).json()) as { id: string };
-  return { call, cookie, path: `/api/admin/posts/${post.id}/plugin-fields` };
+  const post = (await (await call("POST", "/api/admin/posts", { cookie, body })).json()) as {
+    id: string;
+    updatedAt: string;
+  };
+  return { call, cookie, post, path: `/api/admin/posts/${post.id}/plugin-fields` };
 }
 
 describe("admin API: plugin fields on posts", () => {
@@ -52,6 +55,18 @@ describe("admin API: plugin fields on posts", () => {
     const saved = await call("PUT", `${path}/fixesapi`, { cookie, body: { note: "Date fixed." } });
     expect(saved.status).toBe(200);
     expect(await (await call("GET", path, { cookie })).json()).toEqual({ fixesapi: { note: "Date fixed." } });
+  });
+
+  it("refuses a save over another version than the one named in the address", async () => {
+    const { call, cookie, path, post } = await site();
+    const save = (note: string, version: string) =>
+      call("PUT", `${path}/fixesapi?baseRevision=${encodeURIComponent(version)}`, { cookie, body: { note } });
+    expect((await save("Old.", "2020-01-01T00:00:00.000Z")).status).toBe(409);
+    expect((await save("Bad.", "yesterday")).status).toBe(400);
+    const saved = await save("Mine.", post.updatedAt);
+    expect(saved.status).toBe(200);
+    expect(await saved.json()).toMatchObject({ data: { note: "Mine." }, updatedAt: expect.any(String) });
+    expect(await (await call("GET", path, { cookie })).json()).toEqual({ fixesapi: { note: "Mine." } });
   });
 
   it("refuses a body the plugin's schema refuses, an unknown plugin and a visitor without a session", async () => {

@@ -101,11 +101,15 @@ export const postsRoutes: Hono<ServerEnv> = new Hono<ServerEnv>()
   .put(
     "/:id/plugin-fields/:plugin",
     pluginFields,
+    validate("query", BaseRevisionSchema),
     validate("json", PostPluginFieldsBodySchema),
     async (c) => {
       const { id, plugin } = c.req.valid("param");
-      const data = await savePostPluginFields(c.get("deps"), c.get("actor"), id, plugin, c.req.valid("json"));
-      return c.json({ data });
+      const { baseRevision } = c.req.valid("query");
+      const body = c.req.valid("json");
+      return c.json(
+        await savePostPluginFields(c.get("deps"), c.get("actor"), id, plugin, body, baseRevision),
+      );
     },
   );
 

@@ -13,6 +13,7 @@ import {
 } from "../../plugins/post-fields.js";
 import { isPluginOn } from "../../plugins/state.js";
 import { recordAudit } from "../audit/audit.service.js";
+import { assertBaseRevision, readAgain } from "../revision-check.js";
 import { getSettings } from "../settings/settings.service.js";
 import { emitSiteChanged } from "../site-changed.js";
 import { changedMeanwhile } from "./posts.save.js";
@@ -98,6 +99,7 @@ const stillAs = (seen: Post) =>
  * post (a live post needs publish rights). The plugin's schema checks the body (per-locale fields:
  * each translation's entry). The save is a new version of the post, so whoever has it open for approval
  * must look again (ADR 0072). A post changed, moved or trashed meanwhile is a conflict: nothing is written.
+ * `baseRevision` = the post's `updatedAt` the caller read, as in `updatePost`; the answer has the new one.
  */
 export async function savePostPluginFields(
   deps: Deps,
@@ -105,11 +107,13 @@ export async function savePostPluginFields(
   postId: string,
   pluginId: string,
   body: unknown,
-): Promise<Record<string, unknown>> {
+  baseRevision?: string,
+): Promise<{ data: Record<string, unknown>; updatedAt: string }> {
   if (actor.type === "ai") throw new AppError("forbidden", "Only a person changes these fields");
   const entry = pluginPostFields(pluginId);
   if (!entry || !(await fieldsOn(deps)).includes(entry)) throw new AppError("not_found", "Not found");
   const seen = await getWritablePost(deps, actor, postId);
+  assertBaseRevision(seen.updatedAt, baseRevision, readAgain("post"));
   const data = checkedFields(
     entry,
     body,
@@ -132,5 +136,5 @@ export async function savePostPluginFields(
   await recordAudit(deps, actor, { action: "post.update", targetType: "post", targetId: postId });
   // A live post shows these fields on its page (ADR 0056): cached pages must be drawn again.
   if (seen.status === "published") await emitSiteChanged(deps, "content", actor);
-  return data;
+  return { data, updatedAt };
 }

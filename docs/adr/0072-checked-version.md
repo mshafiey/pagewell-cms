@@ -28,6 +28,8 @@ Option 3, with the same name and the same `conflict` everywhere.
   it in the address, as a restore has no body. The post editor sends the version it has open.
 - **Plugin fields of a post (ADR 0052).** Saving them sets the post's `updatedAt` in the same batch. An
   approval of the version before is refused, and Approvals shows that the post changed after it was sent.
+  `savePostPluginFields` takes `baseRevision` too, in the address as the body is the plugin's own data. It
+  answers the new `updatedAt`, so the form can save again, also another app's box on the same screen.
 
 `baseRevision` stays optional: a caller that has checked nothing has no version to name.
 

@@ -1,6 +1,7 @@
 import type { PluginInfo, PluginScreenField, Post } from "@pagewell/schemas";
 import { type FormValues, formValues, itemData } from "../apps/screen-form";
 import type { Api } from "../core/api";
+import { readPost } from "./posts.api";
 
 /**
  * One app's extra fields on posts: its id, the box's name and its form. `perLocale`: one box per
@@ -20,18 +21,26 @@ export const postFieldsApps = (apps: readonly PluginInfo[]): PostFieldsApp[] =>
   apps.flatMap((p) => (p.postFields ? [{ plugin: p.id, ...p.postFields }] : []));
 
 /** App id → that app's saved fields of one post. */
-export const readPostFields = (api: Api, postId: string) =>
-  api.get<Record<string, Record<string, unknown>>>(`posts/${enc(postId)}/plugin-fields`);
+export type SavedFields = Record<string, Record<string, unknown>>;
 
 /**
- * The languages the post has a translation in: one part each for per-locale fields. This screen is
- * opened by its own address (from Approvals), so it reads the post itself.
+ * The post and its fields. The post comes first: fields saved between the two reads are then newer than
+ * the version this person has, and the server refuses to replace them unseen.
  */
-export const readPostLocales = async (api: Api, postId: string): Promise<string[]> =>
-  (await api.get<Post>(`posts/${enc(postId)}`)).translations.map((t) => t.locale);
+export async function readPostFields(api: Api, postId: string): Promise<{ post: Post; saved: SavedFields }> {
+  const post = await readPost(api, postId);
+  return { post, saved: await api.get<SavedFields>(`posts/${enc(postId)}/plugin-fields`) };
+}
 
-export const savePostFields = (api: Api, postId: string, plugin: string, data: Record<string, unknown>) =>
-  api.put<{ data: Record<string, unknown> }>(`posts/${enc(postId)}/plugin-fields/${enc(plugin)}`, data);
+/**
+ * Saves over the version of the post this person opened; the server refuses when somebody changed it
+ * since. The answer has the post's new `updatedAt`.
+ */
+export const savePostFields = (api: Api, post: Post, plugin: string, data: Record<string, unknown>) =>
+  api.put<{ data: Record<string, unknown>; updatedAt: string }>(
+    `posts/${enc(post.id)}/plugin-fields/${enc(plugin)}?baseRevision=${enc(post.updatedAt)}`,
+    data,
+  );
 
 /** The one part of an app whose fields hold one value for every translation. */
 export const ALL_LANGUAGES = "";
