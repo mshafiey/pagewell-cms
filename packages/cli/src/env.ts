@@ -72,10 +72,17 @@ const LOCAL_SECRET = "local-secret.key";
 /**
  * The secret of a local site that has none in its settings: made once and kept beside the database,
  * because the stored passwords only work with it. Only the person who runs the site can read the file.
+ * Without `create` (every command but `dev`) nothing is written: it may be the shell of a real host.
  */
-function localSecret(dataDir: string): string {
+function localSecret(dataDir: string, create: boolean): string {
   const file = join(dataDir, LOCAL_SECRET);
   if (!existsSync(file)) {
+    if (!create) {
+      throw new CliError(
+        1,
+        "PAGEWELL_SECRET is not set. Set it, or run `pagewell dev` once to make a local one.",
+      );
+    }
     mkdirSync(dataDir, { recursive: true });
     writeFileSync(file, randomBytes(32).toString("base64url"), { mode: 0o600, flag: "wx" });
   }
@@ -104,7 +111,7 @@ export function siteSettings(
   const notes: string[] = [];
   let authSecret = env.PAGEWELL_SECRET?.trim() ?? "";
   if (!authSecret) {
-    authSecret = localSecret(dataDir);
+    authSecret = localSecret(dataDir, options.mode === "local");
     notes.push(
       `PAGEWELL_SECRET is not set: using ${join(dataDir, LOCAL_SECRET)}. Keep that file: passwords stop working without it.`,
     );

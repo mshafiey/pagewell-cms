@@ -23,7 +23,7 @@ describe("readEnv", () => {
 describe("siteSettings", () => {
   it("runs locally on localhost with a made-up secret that stays the same", async () => {
     const dir = await mkdtemp(join(tmpdir(), "pw-env-"));
-    const s = siteSettings(dir, { PORT: "3100" });
+    const s = siteSettings(dir, { PORT: "3100" }, { mode: "local" });
     const { authSecret } = s.config;
     expect(s.config).toMatchObject({ env: "local", adminOrigin: "http://localhost:3100" });
     expect(authSecret.length).toBeGreaterThanOrEqual(32);
@@ -38,6 +38,13 @@ describe("siteSettings", () => {
     expect(siteSettings(dir, { PAGEWELL_SECRET: TEST_SECRET }).config.authSecret).toBe(TEST_SECRET);
     const production = { NODE_ENV: "production", PUBLIC_URL: "https://site.example" };
     expect(() => siteSettings(dir, production)).toThrow("Missing PAGEWELL_SECRET.");
+    await rm(dir, { recursive: true });
+  });
+
+  it("makes a secret for `dev` only, and refuses another command without one", async () => {
+    const dir = await mkdtemp(join(tmpdir(), "pw-env-"));
+    expect(() => siteSettings(dir, {})).toThrow("PAGEWELL_SECRET is not set.");
+    await expect(stat(join(dir, "data"))).rejects.toThrow("ENOENT");
     await rm(dir, { recursive: true });
   });
 

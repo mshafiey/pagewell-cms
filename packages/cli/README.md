@@ -56,8 +56,8 @@ listed; `npx pagewell import --media <folder>` adds them later. Links (symlinks)
 With `NODE_ENV=production`, commands use `PUBLIC_URL` for links and refuse to run while a required
 setting is missing. `dev` always runs locally and `start` always in production.
 
-Without `PAGEWELL_SECRET` a local site makes one and keeps it in `local-secret.key` in the data folder. Keep
-that file out of git, like the database: the owner's password works only with the same secret. Production never
+Without `PAGEWELL_SECRET`, `dev` makes one and keeps it in `local-secret.key` in the data folder. The other
+commands use that file, and refuse to run when there is none. Keep that file out of git, like the database: the owner's password works only with the same secret. Production never
 reads it.
 
 A local site without Turnstile keys sends the visitor forms with no bot check, so you can try them.
