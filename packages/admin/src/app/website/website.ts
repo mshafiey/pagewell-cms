@@ -1,15 +1,15 @@
 import { ChangeDetectionStrategy, Component, computed, inject, type OnInit, signal } from "@angular/core";
-import type { Locale, Page, SiteDraftPart } from "@pagewell/schemas";
+import type { Locale, Page } from "@pagewell/schemas";
 import { Api, errorMessage } from "../core/api";
 import { localeName } from "../core/locale-name";
 import { readLocales } from "../core/site-locales";
-import { applyPreview, newestStep, readSiteDraft, type SiteDraft } from "../pages/pages.api";
+import { readSiteDraft, type SiteDraft } from "../pages/pages.api";
+import { PageSections } from "./page-sections";
 import { PreviewFrame } from "./preview-frame";
+import { SiteChanges } from "./site-changes";
 import { type PageInLanguage, SiteCheck } from "./site-check";
-import { nextRedo, pageChoices, pageOf, partLabel, stepLabel } from "./site-parts";
-import { goBack, keepMine, readLivePages, readPreview, redoStep, throwAway, undoStep } from "./website.api";
-
-const STATE = { new: "New", changed: "Changed", removed: "Removed" };
+import { pageChoices } from "./site-parts";
+import { goBack, type PreviewChange, readLivePages, readPreview } from "./website.api";
 
 /**
  * "Edit my website": the site as it will look, and every change that waits. The AI (and the page screen)
@@ -17,7 +17,7 @@ const STATE = { new: "New", changed: "Changed", removed: "Removed" };
  */
 @Component({
   selector: "pw-website",
-  imports: [PreviewFrame, SiteCheck],
+  imports: [PageSections, PreviewFrame, SiteChanges, SiteCheck],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
     section {
@@ -35,9 +35,6 @@ const STATE = { new: "New", changed: "Changed", removed: "Removed" };
       padding-block: 0.5rem;
       border-block-end: 1px solid var(--border);
     }
-    .state {
-      margin-inline-start: 0.5rem;
-    }
   `,
   template: `
     <h1>Edit my website</h1>
@@ -45,47 +42,7 @@ const STATE = { new: "New", changed: "Changed", removed: "Removed" };
     @if (notice()) { <p role="status" class="ok">{{ notice() }}</p> }
     @if (error()) { <p role="alert" class="error">{{ error() }}</p> }
     @if (draft(); as d) {
-      <section class="card stack" aria-labelledby="changes-title">
-        <h2 id="changes-title">What changed</h2>
-        <ul>
-          @for (part of d.parts; track part.key) {
-            <li [attr.aria-label]="label(part)">
-              <span dir="auto">{{ label(part) }}</span> <span class="muted state">{{ state[part.state] }}</span>
-              @if (part.liveChanged) {
-                <p class="error">Somebody changed this on the live website after your change began. Keep your change, or throw it away.</p>
-              }
-              <div class="row">
-                @if (pageOf(part); as id) {
-                  <button type="button" class="secondary" (click)="show(id)">Show</button>
-                }
-                @if (part.liveChanged && d.canApply) {
-                  <button type="button" class="secondary" [disabled]="busy()" (click)="keep(part.key)">Keep my change</button>
-                }
-                <button type="button" class="secondary" [disabled]="busy()" (click)="drop(part.key)">Throw away</button>
-              </div>
-            </li>
-          } @empty {
-            <li class="muted">Nothing. The preview shows your live website.</li>
-          }
-        </ul>
-        <div class="row">
-          @if (undoable(); as step) {
-            <button type="button" class="secondary" [disabled]="busy()" (click)="undo(step.id)">Undo</button>
-          }
-          @if (redoable(); as step) {
-            <button type="button" class="secondary" [disabled]="busy()" (click)="redo(step.id)">Redo</button>
-          }
-          @if (d.parts.length > 1) {
-            <button type="button" class="secondary" [disabled]="busy()" (click)="drop()">Throw away all</button>
-          }
-          @if (d.parts.length && d.canApply && undoable(); as step) {
-            <button type="button" [disabled]="busy()" (click)="apply(step.id)">Apply</button>
-          }
-        </div>
-        @if (undoable(); as step) { <p class="muted">Last change: <span dir="auto">{{ stepLabel(step) }}</span></p> }
-        @if (d.parts.length && !d.canApply) { <p class="muted">An owner or admin applies the changes.</p> }
-      </section>
-
+      <pw-site-changes [draft]="d" [locale]="locale() ?? ''" [busy]="busy()" (changed)="run($event)" (show)="show($event)" />
       <pw-site-check [draft]="d" [pages]="pages()" (show)="showPage($event)" />
 
       <section class="stack" aria-label="Preview">
@@ -108,6 +65,10 @@ const STATE = { new: "New", changed: "Changed", removed: "Removed" };
         <pw-preview-frame [html]="html()" [phone]="phone()" />
       </section>
 
+      @if (shown(); as id) {
+        <pw-page-sections [page]="id" [locale]="locale()!" [draft]="d" [busy]="busy()" (changed)="run($event)" />
+      }
+
       @if (d.canApply && d.applied.length) {
         <section class="card stack" aria-labelledby="back-title">
           <h2 id="back-title">Go back</h2>
@@ -128,11 +89,12 @@ const STATE = { new: "New", changed: "Changed", removed: "Removed" };
 })
 export class Website implements OnInit {
   private readonly api = inject(Api);
-  protected readonly state = STATE;
   protected readonly draft = signal<SiteDraft | null>(null);
   protected readonly locales = signal<Locale[]>([]);
   protected readonly locale = signal<Locale | null>(null);
   protected readonly page = signal("front");
+  /** The page the preview drew; null while another one loads, and for a front page that is not a page of its own. */
+  protected readonly shown = signal<string | null>(null);
   protected readonly phone = signal(false);
   protected readonly html = signal("");
   protected readonly busy = signal(false);
@@ -143,14 +105,9 @@ export class Website implements OnInit {
   /** Counts the previews asked for, so a slow old answer never covers a newer one. */
   private asked = 0;
 
-  protected readonly undoable = computed(() => newestStep(this.draft() ?? { steps: [] }));
-  protected readonly redoable = computed(() => nextRedo(this.draft()?.steps ?? []));
   protected readonly choices = computed(() =>
     pageChoices(this.pages(), this.draft()?.parts ?? [], this.locale() ?? ""),
   );
-  protected readonly label = (part: SiteDraftPart) => partLabel(part, this.locale() ?? "");
-  protected readonly pageOf = pageOf;
-  protected readonly stepLabel = stepLabel;
   protected readonly name = (locale: string) => localeName(locale);
   protected readonly when = (iso: string) => new Date(iso).toLocaleString(document.documentElement.lang);
 
@@ -166,7 +123,7 @@ export class Website implements OnInit {
   }
 
   protected show(page: string): void {
-    this.page.set(page);
+    this.choose(page);
     void this.draw();
   }
 
@@ -176,48 +133,26 @@ export class Website implements OnInit {
   }
 
   protected showPage({ page, locale }: PageInLanguage): void {
-    this.page.set(page);
+    this.choose(page);
     this.showIn(locale);
   }
 
-  protected undo(step: string): Promise<void> {
-    return this.run(() => undoStep(this.api, step), "Taken back.", "Could not undo.");
-  }
-
-  protected redo(step: string): Promise<void> {
-    return this.run(() => redoStep(this.api, step), "Done again.", "Could not redo.");
-  }
-
-  protected drop(key?: string): Promise<void> {
-    return this.run(
-      () => throwAway(this.api, key),
-      "Thrown away. Undo brings it back.",
-      "Could not throw it away.",
-    );
-  }
-
-  protected keep(key: string): Promise<void> {
-    return this.run(() => keepMine(this.api, key), "Your change is kept.", "Could not keep the change.");
-  }
-
-  protected apply(step: string): Promise<void> {
-    return this.run(
-      () => applyPreview(this.api, step),
-      "The changes are live.",
-      "Could not apply the changes.",
-    );
+  /** The sections of the page before it go at once, so no button changes a page that is not on show. */
+  private choose(page: string): void {
+    if (page !== this.page()) this.shown.set(null);
+    this.page.set(page);
   }
 
   protected back(applied: string): Promise<void> {
-    return this.run(
-      () => goBack(this.api, applied),
-      "The older website is in the preview. Look at it, then apply it.",
-      "Could not go back.",
-    );
+    return this.run({
+      call: () => goBack(this.api, applied),
+      done: "The older website is in the preview. Look at it, then apply it.",
+      failure: "Could not go back.",
+    });
   }
 
   /** After every answer, a refusal too, the screen shows what the server holds now. */
-  private async run(call: () => Promise<unknown>, done: string, failure: string): Promise<void> {
+  protected async run({ call, done, failure }: PreviewChange): Promise<void> {
     this.busy.set(true);
     this.notice.set("");
     this.error.set("");
@@ -241,7 +176,7 @@ export class Website implements OnInit {
     this.draft.set(draft);
     this.pages.set(pages);
     // The page on show may be gone now: a new one thrown away, or one the change removes.
-    if (!this.choices().some((c) => c.id === this.page())) this.page.set("front");
+    if (!this.choices().some((c) => c.id === this.page())) this.choose("front");
     await this.draw();
   }
 
@@ -251,14 +186,16 @@ export class Website implements OnInit {
     this.asked += 1;
     const mine = this.asked;
     try {
-      const { html } = await readPreview(this.api, this.page(), locale);
+      const { html, page } = await readPreview(this.api, this.page(), locale);
       if (mine !== this.asked) return;
+      this.shown.set(page === "front" ? null : page);
       this.html.set(html);
       this.previewError.set("");
     } catch (err) {
       if (mine !== this.asked) return;
-      // Never the old picture next to the new list of changes.
+      // Never the old picture or its sections next to the new list of changes.
       this.html.set("");
+      this.shown.set(null);
       this.previewError.set(errorMessage(err, "Could not draw this page."));
     }
   }
