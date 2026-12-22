@@ -19,8 +19,11 @@ import type { ItemFilter, ItemReader } from "../modules/items/items.public.js";
 import type { BlockLoadCall } from "../modules/live/block-data.js";
 import type { PluginPermission } from "../permissions/permissions.js";
 import type { PublicDeps } from "../public/public-deps.js";
+import type { FieldName, ItemRules } from "./item-rules.js";
 import type { PluginPostFieldsDef } from "./post-fields.js";
 import type { PluginWords } from "./words.js";
+
+export type { ItemPublishCall } from "./item-rules.js";
 
 // The plugin contract, version 2 (ADR 0029). Types and `definePlugin` only; the registry enforces the rules.
 
@@ -218,7 +221,7 @@ export type PostStructuredDataCall = {
 };
 
 /** A content type kept in the core item store: one draft → publish workflow for every type. */
-export type PluginContentTypeDef<T> = {
+export type PluginContentTypeDef<T> = ItemRules<T, FieldName<T>> & {
   /** `[a-z][a-z0-9-]*`; the type id is `<plugin id>:<name>`. */
   name: string;
   label: string;
@@ -233,7 +236,7 @@ export type PluginContentTypeDef<T> = {
 };
 
 /** What `contentTypes.register` returns: pass it to the item services and the reader. */
-export type ContentType<T = unknown> = {
+export type ContentType<T = unknown> = Readonly<ItemRules<T>> & {
   readonly id: string;
   readonly label: string;
   readonly fields: Parser<T>;

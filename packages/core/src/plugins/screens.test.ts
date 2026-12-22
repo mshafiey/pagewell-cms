@@ -136,6 +136,19 @@ describe("plugin schema screens", () => {
     await expect(publish.run(t.deps, { id: made.id })).rejects.toMatchObject({ code: "forbidden" });
   });
 
+  it("refuse at start a field only the plugin's code writes", () => {
+    const setup = (ctx: PluginContext) => {
+      const type = {
+        ...{ name: "thing", label: "Things", fields: titled },
+        serverFields: ["title" as const],
+      };
+      const rights = { edit: "locked:edit_draft", publish: "locked:publish" } as const;
+      const registered = ctx.contentTypes.register({ ...type, ...rights });
+      ctx.screens.add({ name: "things", label: "Things", type: registered, fields: FIELDS });
+    };
+    expect(() => createPluginRegistry([withScreen("locked", setup)])).toThrow(/title is a server-only field/);
+  });
+
   it("refuse at start a bad screen, another plugin's type, repeated keys and parts of the wrong kind", () => {
     const make = (screen: (ctx: PluginContext, id: string) => void) => {
       const id = `bad${Math.random().toString(36).slice(2, 8)}`;

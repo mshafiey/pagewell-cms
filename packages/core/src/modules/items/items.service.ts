@@ -14,6 +14,7 @@ import { assertMediaExist, mediaRefs, newRefs } from "../media/media.refs.js";
 import { deleteLinksOf } from "../preview-links/preview-links.repo.js";
 import { assertBaseRevision, LOOK_AGAIN, readAgain } from "../revision-check.js";
 import { emitLive, emitSiteChanged } from "../site-changed.js";
+import { assertMayGoLive, assertServerFields, draftToSave } from "./items.rules.js";
 import { indexItem } from "./items.search.js";
 
 declare module "../../hooks.js" {
@@ -125,17 +126,19 @@ function keepLiveAddress(row: Row, locale: string, slug: string) {
 /**
  * Creates an item (no `id`) or saves a new draft of one. Drafts only: the live copy never changes
  * here, so the AI may call it when the type's `edit` permission allows (ADR 0007). `baseRevision` = the
- * `updatedAt` the caller read: changed since → conflict, nothing saved (ADR 0072).
+ * `updatedAt` the caller read: changed since → conflict, nothing saved (ADR 0072). The type's `serverFields`
+ * in `input` are ignored; plugin code writes them with `server`, never for the AI (ADR 0080).
  */
 export async function saveItemDraft<T>(
   deps: SecretFreeDeps,
   actor: Actor,
   type: ContentType<T>,
   input: unknown,
+  server?: Partial<T>,
 ) {
   requirePermission(actor, type.edit);
+  if (server) assertServerFields(actor, type, server);
   const { id, locale, slug, data, baseRevision } = parseOrThrow(ItemDraftInputSchema, input, "Invalid item");
-  const draft = parseOrThrow(type.fields, data, `Invalid ${type.label} item`) as Data;
   const now = deps.clock.now();
   const by = actor.userId;
   const itemId = id ?? deps.ids.newId();
@@ -144,6 +147,7 @@ export async function saveItemDraft<T>(
     assertBaseRevision(before.updatedAt, baseRevision, readAgain("item"));
     keepLiveAddress(before, locale, slug);
   } else await assertMayAddContent(deps);
+  const draft = await draftToSave(type, data, before?.draft, server);
   const photos = newRefs(mediaRefs(draft, "data"), mediaRefs(before?.draft, "data"));
   await assertMediaExist(deps.db, actor, photos);
   await assertSlugFree(deps, type, locale, slug, itemId);
@@ -164,7 +168,7 @@ export function requirePublisher(actor: Actor, type: ContentType) {
 /**
  * Copies the draft to the live copy. Its guest preview links end in the same batch, for good.
  * `baseRevision` = the `updatedAt` of the draft the caller checked: changed since → conflict, nothing
- * goes live (ADR 0072).
+ * goes live (ADR 0072). The type's `checkPublish` may refuse exactly the draft that would go live (ADR 0080).
  */
 export async function publishItem(
   deps: SecretFreeDeps,
@@ -176,6 +180,7 @@ export async function publishItem(
   requirePublisher(actor, type);
   const row = await findUsable(deps, type, id);
   assertBaseRevision(row.updatedAt, baseRevision, LOOK_AGAIN);
+  await assertMayGoLive(deps, actor, type, toItem(row));
   const now = deps.clock.now();
   const set = { published: row.draft, publishedAt: now, updatedBy: actor.userId, updatedAt: now };
   await updateSeen(deps, row, set, [deleteLinksOf(deps.db, "item", id)]);

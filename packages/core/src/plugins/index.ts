@@ -41,6 +41,7 @@ export {
   type FormStore,
   type ItemFeedEntry,
   type ItemFilterCall,
+  type ItemPublishCall,
   type ItemStructuredDataCall,
   type ItemView,
   type ItemViewCall,

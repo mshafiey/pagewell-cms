@@ -134,6 +134,8 @@ export function screens({ plugin, claim }: Collector): PluginContext["screens"] 
       if (screen.name === "settings" || screen.name === "inbox")
         fail(plugin.id, `the screen name ${screen.name} is taken`);
       checkScreenFields(plugin.id, `screen ${screen.name}`, screen.fields);
+      const hidden = screen.fields.find((f) => type.serverFields?.includes(f.key));
+      if (hidden) fail(plugin.id, `screen ${screen.name}: ${hidden.key} is a server-only field`);
       claim(`screen ${screen.name}`);
       plugin.screens.push(screen);
       for (const route of screenRoutes(screen.name, type)) {
