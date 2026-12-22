@@ -102,7 +102,7 @@ export {
   pluginGuides,
   pluginTools,
 } from "./runtime.js";
-export { PLUGIN_SAMPLE_CONTENT_MAX } from "./sample-content.js";
+export { checkSampleSlugs, PLUGIN_SAMPLE_CONTENT_MAX } from "./sample-content.js";
 export { PLUGIN_SAMPLE_PHOTOS_MAX } from "./sample-photos.js";
 export { sampleItemRef, samplePhotoRef } from "./sample-refs.js";
 export {

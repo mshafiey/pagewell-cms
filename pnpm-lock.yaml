@@ -300,6 +300,9 @@ importers:
       '@pagewell/core':
         specifier: workspace:*
         version: link:../core
+      '@pagewell/samples':
+        specifier: workspace:*
+        version: link:../samples
       '@pagewell/server':
         specifier: workspace:*
         version: link:../server
@@ -362,6 +365,9 @@ importers:
       '@pagewell/core':
         specifier: workspace:*
         version: link:../core
+      '@pagewell/samples':
+        specifier: workspace:*
+        version: link:../samples
       '@pagewell/schemas':
         specifier: workspace:*
         version: link:../schemas
@@ -378,6 +384,19 @@ importers:
       '@pagewell/schemas':
         specifier: workspace:*
         version: link:../schemas
+
+  packages/samples:
+    dependencies:
+      '@pagewell/core':
+        specifier: workspace:*
+        version: link:../core
+      '@pagewell/schemas':
+        specifier: workspace:*
+        version: link:../schemas
+    devDependencies:
+      '@pagewell/render':
+        specifier: workspace:*
+        version: link:../render
 
   packages/schemas:
     dependencies:
@@ -400,6 +419,9 @@ importers:
       '@pagewell/render':
         specifier: workspace:*
         version: link:../render
+      '@pagewell/samples':
+        specifier: workspace:*
+        version: link:../samples
       '@pagewell/schemas':
         specifier: workspace:*
         version: link:../schemas

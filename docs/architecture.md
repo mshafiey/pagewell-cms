@@ -21,6 +21,7 @@ From the inside out. A layer may depend only on layers above it in this list.
 | 2   | Language            | `@pagewell/i18n`                                         | Locale helpers, text normalization, slugify, Jalali and Gregorian dates                               | Hard-coded language rules (ADR 0010)           |
 | 3   | Rendering (pure)    | `@pagewell/render`                                       | Rich-text renderer, markdown in/out, theme engine, page renderer to HTML                              | Database, HTTP, Node or Worker APIs            |
 | 4   | Domain and services | `@pagewell/core`                                         | Services (rules, permissions, hooks), repos (Drizzle SQLite queries), plugin registry, **port types** | Drivers, env parsing, HTTP                     |
+| 4b  | Sample sites        | `@pagewell/samples`                                      | The sandbox's sample sites as plain data; the server passes them to core (ADR 0071)                   | Rules, one kind of business                    |
 | 5   | AI surface          | `@pagewell/knowledge`, `@pagewell/mcp`                   | MCP texts and guides; MCP tools and the stateless JSON-RPC handler                                    | HTTP framework, platform code                  |
 | 6   | Apps                | `@pagewell/server`                                       | Hono apps: admin API, `/mcp` route, OAuth, public site                                                | Platform bindings (they come as ports)         |
 | 7   | Adapters            | `@pagewell/adapter-node`, `@pagewell/adapter-cloudflare` | Port implementations, env parsing, server entry, scheduler                                            | Business rules                                 |
@@ -32,6 +33,7 @@ Rules that keep the layers honest:
 - `schemas` and `i18n` have no `@pagewell/*` dependency.
 - `render` depends only on `schemas` and `i18n`, so the admin preview and the server use the
   same renderer.
+- `core` never imports `@pagewell/samples`: the sandbox gets its content passed in (ADR 0071).
 - `core` never imports an adapter, `hono`, `node:*` or a Worker type. A lint rule checks this.
 - The public part of `server` imports only `@pagewell/core/public` (read services for
   published rows). A lint rule checks this (ADR 0008).

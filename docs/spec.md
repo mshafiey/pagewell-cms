@@ -78,7 +78,7 @@ is ported piece by piece, cleaned and reviewed. Design: `docs/architecture.md`.
 # Plan
 
 - Parts: layers from the inside out (ADR 0006): `schemas`, `i18n` → `render` → `core`
-  (services, repos, ports, plugin registry) → `knowledge`, `mcp` → `server` (Hono) →
+  (services, repos, ports, plugin registry) → `samples`, `knowledge`, `mcp` → `server` (Hono) →
   `adapter-node`, `adapter-cloudflare`. Plus `admin` (static Angular SPA), `cli`,
   `create-pagewell`, `plugin-sdk`. Ports (ADR 0004): `Db`, `Storage`, `Kv`, `PageCache`,
   `Background`, `Scheduler`, `RateLimiter`, `Captcha`, `EmailSender`, `Assets`, `Clock`,
@@ -141,8 +141,8 @@ clean-words check passes.
       (ADR 0021), `proposals`, `approvals`, site setup (name, languages, starting pages; samples
       through a given starter) and `backup`.
       Part B done: pages guide (regenerated from the cleaned block list), page outline, site
-      texts, sandbox with the personal and company samples in list form (ADR 0022). Samples
-      checked file by file: a personal name, an email, a business name and a street address
+      texts, sandbox with the personal and company samples in list form (ADR 0022; since ADR 0071
+      in `@pagewell/samples`). Samples checked file by file: a personal name, an email, a business name and a street address
       were replaced with made-up ones; photos are Pexels stock with no names.
 - [x] P13: `@pagewell/knowledge` — done when: tests green; texts generic; plugin texts
       come from plugins.

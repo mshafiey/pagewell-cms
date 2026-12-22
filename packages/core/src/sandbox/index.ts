@@ -1,8 +1,7 @@
-// `@pagewell/core/sandbox`: the sample sites as plain data, for renderers and previews. Loading one
-// into a site is `startSandbox` in the main entry.
+// `@pagewell/core/sandbox`: what a package with sample sites needs: the types, the placeholder ids and the
+// rows a sample becomes (to test it). Loading one into a site is `startSandbox` in the main entry.
 export {
   categoryRef,
-  doc,
   listRef,
   photoRef,
   type Sample,
@@ -15,7 +14,7 @@ export {
   type SamplePage,
   type SamplePhoto,
   type SamplePost,
+  type SampleSites,
   type SampleTag,
 } from "../modules/sandbox/sample.js";
-export { SAMPLE_BUSINESS } from "../modules/sandbox/samples/business.js";
-export { SAMPLES } from "../modules/sandbox/samples/index.js";
+export { sampleRows } from "../modules/sandbox/sandbox.rows.js";

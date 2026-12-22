@@ -248,6 +248,7 @@ export { submitForReview, withdrawSubmission } from "./modules/review/review.ser
 export { assertNoSandbox } from "./modules/sandbox/sandbox.guard.js";
 export {
   getSandbox,
+  type SampleSource,
   sampleStarter,
   startSandbox,
   stopSandbox,

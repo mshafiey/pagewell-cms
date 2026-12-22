@@ -5,7 +5,7 @@ import { registerContentGuard } from "../modules/content-guard.js";
 import { itemReader } from "../modules/items/items.public.js";
 import { assertNoSandbox } from "../modules/sandbox/sandbox.guard.js";
 import { startSandbox } from "../modules/sandbox/sandbox.service.js";
-import { sampleFiles } from "../modules/sandbox/sandbox.test-utils.js";
+import { testSamples } from "../modules/sandbox/sandbox.test-utils.js";
 import { searchContent } from "../modules/search/search.service.js";
 import { updateSettings } from "../modules/settings/settings.service.js";
 import { createTestDeps } from "../testing/index.js";
@@ -110,7 +110,7 @@ async function loaded() {
   await t.deps.db.insert(userRoles).values({ userId: USER, roleId: "owner" });
   await updateSettings(t.deps, owner, { locales: ["en", "fa"], defaultLocale: "en" });
   const on = pluginSamples(registry, { linkone: "on", linktwo: "on" });
-  await startSandbox(t.deps, owner, "personal", sampleFiles, on);
+  await startSandbox(t.deps, owner, "personal", testSamples, on);
   const read = itemReader(t.deps.db);
   /** The only item of a type in one language. */
   const the = async <T>(type: string, locale: Locale) => {

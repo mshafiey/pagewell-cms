@@ -41,6 +41,7 @@
   },
   "dependencies": {
     "@pagewell/core": "workspace:*",
+    "@pagewell/samples": "workspace:*",
     "@pagewell/schemas": "workspace:*"
   },
   "pagewell": {

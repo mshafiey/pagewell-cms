@@ -4,6 +4,7 @@ import type { Actor } from "@pagewell/core";
 import { getSettings, updateSettings } from "@pagewell/core";
 import { users } from "@pagewell/core/db";
 import {
+  checkSampleSlugs,
   createPluginRegistry,
   findPlugin,
   type InstalledPlugin,
@@ -14,6 +15,7 @@ import {
   pluginHeadTags,
 } from "@pagewell/core/plugins";
 import { createTestDeps, type TestDeps } from "@pagewell/core/testing";
+import { SAMPLES } from "@pagewell/samples";
 import type { HeadTag, Role } from "@pagewell/schemas";
 
 export { checkSeo, SEO_DESCRIPTION_MAX, SEO_TITLE_MAX } from "./seo-check.js";
@@ -61,6 +63,7 @@ function install(definition: PluginDefinition): PluginRegistry {
   const known = installed.get(definition);
   if (known) return known;
   const registry = createPluginRegistry([definition]);
+  checkSampleSlugs(registry, SAMPLES);
   installed.set(definition, registry);
   return registry;
 }

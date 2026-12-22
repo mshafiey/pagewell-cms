@@ -13,6 +13,7 @@
     { "path": "../core" },
     { "path": "../mcp" },
     { "path": "../render" },
+    { "path": "../samples" },
     { "path": "../schemas" }
   ]
 }

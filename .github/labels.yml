@@ -9,7 +9,7 @@
 - { name: "area:schemas", color: "1d76db", description: "@pagewell/schemas" }
 - { name: "area:i18n", color: "1d76db", description: "@pagewell/i18n" }
 - { name: "area:render", color: "1d76db", description: "@pagewell/render" }
-- { name: "area:core", color: "1d76db", description: "@pagewell/core" }
+- { name: "area:core", color: "1d76db", description: "@pagewell/core and @pagewell/samples" }
 - { name: "area:mcp", color: "1d76db", description: "@pagewell/mcp and @pagewell/knowledge" }
 - { name: "area:server", color: "1d76db", description: "@pagewell/server" }
 - { name: "area:admin", color: "1d76db", description: "@pagewell/admin" }

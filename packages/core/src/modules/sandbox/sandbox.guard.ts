@@ -4,8 +4,7 @@ import { findSandbox } from "./sandbox.repo.js";
 
 /**
  * Real content waits until the sandbox is off, because turning it off deletes all content. The
- * content guard: register it once at startup with `registerContentGuard(assertNoSandbox)`. Kept
- * apart from the service so it does not load the samples.
+ * content guard: register it once at startup with `registerContentGuard(assertNoSandbox)`.
  */
 export const assertNoSandbox: ContentGuard = async (deps) => {
   if (await findSandbox(deps.db)) {

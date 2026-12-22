@@ -6,7 +6,7 @@ import {
   SlugSchema,
 } from "@pagewell/schemas";
 import { parseBlocks } from "../blocks/registry.js";
-import { SAMPLES } from "../modules/sandbox/samples/index.js";
+import type { SampleSites } from "../modules/sandbox/sample.js";
 import { fail } from "./context.js";
 import type { PluginSamplePage, PluginSamplePost } from "./contract.js";
 import type { InstalledPlugin, PluginRegistry } from "./installed.js";
@@ -25,20 +25,16 @@ const SUMMARY = requiredText(500);
 type Entry = { key: string; t: Record<string, { title: string; slug: string }> };
 const slugsOf = (e: Entry) => Object.values(e.t).map((t) => t.slug);
 
-/** Every slug the core samples use, in any preset and locale: a plugin page or post may not take one. */
-const coreSampleSlugs = () =>
-  Object.values(SAMPLES).flatMap((s) => [...s.posts, ...s.pages].flatMap(slugsOf));
-
 /**
  * Size, keys, titles and slugs in every locale, unique among the plugin's sample pages and posts
- * (`earlier`) and apart from the core samples' slugs. Fails the start.
+ * (`earlier`). Fails the start.
  */
 function checkEntries(plugin: InstalledPlugin, what: string, list: readonly Entry[]) {
   if (list.length === 0 || list.length > PLUGIN_SAMPLE_CONTENT_MAX)
     fail(plugin.id, `sample ${what}: 1 to ${PLUGIN_SAMPLE_CONTENT_MAX}`);
   const earlier = [...plugin.samplePages, ...plugin.samplePosts];
   const keys = new Set(earlier.map((e) => e.key));
-  const slugs = new Set([...coreSampleSlugs(), ...earlier.flatMap(slugsOf)]);
+  const slugs = new Set(earlier.flatMap(slugsOf));
   for (const entry of list) {
     if (!KEY.test(entry.key) || keys.has(entry.key))
       fail(plugin.id, `sample ${what}: bad or repeated key ${entry.key}`);
@@ -99,3 +95,15 @@ export function checkSampleContent(registry: PluginRegistry): void {
 }
 
 const sampleSlugs = (p: InstalledPlugin) => [...p.samplePages, ...p.samplePosts].flatMap(slugsOf);
+
+/**
+ * At start, once the plugins and the sample sites are both known: no plugin's sample page or post takes a
+ * slug that a sample site uses, in any template and locale (they load together).
+ */
+export function checkSampleSlugs(registry: PluginRegistry, sites: SampleSites): void {
+  const used = new Set(Object.values(sites).flatMap((s) => [...s.posts, ...s.pages].flatMap(slugsOf)));
+  for (const plugin of registry) {
+    const taken = sampleSlugs(plugin).find((slug) => used.has(slug));
+    if (taken) fail(plugin.id, `the sample slug ${taken} is used by another sample`);
+  }
+}

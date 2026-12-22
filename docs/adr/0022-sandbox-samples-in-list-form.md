@@ -1,6 +1,6 @@
 # 0022 Sandbox samples live in core, written in list form
 
-- Status: proposed
+- Status: proposed; the samples' place and the guide's examples changed by ADR 0071
 - Date: 2026-12-19
 
 ## Context

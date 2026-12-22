@@ -1,6 +1,6 @@
 import { createPluginRegistry, definePlugin } from "@pagewell/core/plugins";
 import { memoryAssets } from "@pagewell/core/ports";
-import { SAMPLES } from "@pagewell/core/sandbox";
+import { SAMPLES } from "@pagewell/samples";
 import { describe, expect, it } from "vitest";
 import { createServer } from "../server.js";
 import { clientFor, createTestPlatform, setUpOwner } from "../server.test-utils.js";
@@ -60,5 +60,18 @@ describe("the sandbox with plugins", () => {
     expect(await titles()).toEqual(["Welcome"]);
     await call("POST", "/api/admin/sandbox/stop", { cookie });
     expect(await titles()).toEqual([]);
+  });
+
+  it("does not start with a plugin whose sample post takes a slug of a sample site", () => {
+    const slug = SAMPLES.company.posts[0]?.t.en.slug ?? "";
+    const body = { type: "doc" as const, content: [{ type: "paragraph" as const }] };
+    const text = { title: "Mine", slug, summary: "Mine", body };
+    const clash = definePlugin({
+      ...{ id: "clash", version: "1.0.0", requires: "^0.1.0", plan: "free", permissions: [] },
+      about: { name: "Clash", what: "A clash.", adds: "a post.", icon: "grid" },
+      setup: (ctx) => ctx.samples.posts([{ key: "mine", daysAgo: 1, t: { en: text, fa: text, de: text } }]),
+    });
+    const plugins = createPluginRegistry([clash]);
+    expect(() => createServer({ plugins })).toThrow(`${slug} is used by another sample`);
   });
 });

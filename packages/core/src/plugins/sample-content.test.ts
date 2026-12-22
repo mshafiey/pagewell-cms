@@ -4,14 +4,14 @@ import { userRoles, users } from "../db/schema/index.js";
 import { registerContentGuard } from "../modules/content-guard.js";
 import { findLiveHomePage, findLivePost } from "../modules/live/live.items.js";
 import { findSiteMenus } from "../modules/live/live.site.js";
-import { SAMPLES } from "../modules/sandbox/samples/index.js";
 import { assertNoSandbox } from "../modules/sandbox/sandbox.guard.js";
 import { startSandbox } from "../modules/sandbox/sandbox.service.js";
-import { sampleFiles } from "../modules/sandbox/sandbox.test-utils.js";
+import { testSamples, testSites } from "../modules/sandbox/sandbox.test-utils.js";
 import { createTestDeps } from "../testing/index.js";
 import type { PluginContext, PluginSamplePage, PluginSamplePost } from "./contract.js";
 import { owner, USER, withSetup } from "./plugins.test-utils.js";
 import { createPluginRegistry } from "./registry.js";
+import { checkSampleSlugs } from "./sample-content.js";
 import { pluginSamples } from "./samples.js";
 
 // Core pages and posts a plugin ships for the sandbox (ADR 0054).
@@ -74,7 +74,7 @@ afterAll(() => registerContentGuard(null));
 describe("plugin sample pages and posts", () => {
   it("load with the sample: the plugin page is the home with its block, linked in the menu", async () => {
     const t = await emptySite();
-    await startSandbox(t.deps, owner, "personal", sampleFiles, pluginSamples(registry, { deskx: "on" }));
+    await startSandbox(t.deps, owner, "personal", testSamples, pluginSamples(registry, { deskx: "on" }));
     const homes = await findLiveHomePage(t.deps);
     expect(homes).toHaveLength(1);
     expect(homes[0]?.title).toBe("Front en");
@@ -85,17 +85,15 @@ describe("plugin sample pages and posts", () => {
 
   it("stay out while the plugin is off", async () => {
     const t = await emptySite();
-    await startSandbox(t.deps, owner, "personal", sampleFiles, pluginSamples(registry, {}));
+    await startSandbox(t.deps, owner, "personal", testSamples, pluginSamples(registry, {}));
     expect(await findLivePost(t.deps, "en", "first-story")).toBeUndefined();
     expect((await findLiveHomePage(t.deps))[0]?.title).not.toBe("Front en");
   });
 
-  it("refuse at start a core sample's slug, a missing locale, two homes, a bad block and a shared slug", () => {
+  it("refuse at start a missing locale, two homes, a bad block and a shared slug", () => {
     let n = 0;
     const make = (add: (ctx: PluginContext) => void) => () =>
       createPluginRegistry([withSetup(`bad${++n}y`, (ctx) => add(ctx))]);
-    const coreSlug = SAMPLES.personal.pages[0]?.t.en.slug ?? "";
-    expect(make((ctx) => ctx.samples.pages([page("a", coreSlug)]))).toThrow(/used by another sample/);
     const { de: _, ...noDe } = page("a", "a-page").t;
     const missing = { key: "a", t: noDe } as PluginSamplePage;
     expect(make((ctx) => ctx.samples.pages([missing]))).toThrow(/\(de\): a bad or missing title/);
@@ -111,5 +109,15 @@ describe("plugin sample pages and posts", () => {
       /another plugin's sample/,
     );
     expect(make((ctx) => ctx.samples.posts([{ ...post("a", "x-post"), daysAgo: -1 }]))).toThrow(/daysAgo/);
+  });
+
+  it("refuse at start a slug that a sample site uses, in any template", () => {
+    expect(() => checkSampleSlugs(registry, testSites)).not.toThrow();
+    for (const [n, slug] of ["home", "first-guide", "lake-walk"].entries()) {
+      const taken = createPluginRegistry([
+        withSetup(`takenx${n}`, (ctx) => ctx.samples.posts([post("a", slug)])),
+      ]);
+      expect(() => checkSampleSlugs(taken, testSites)).toThrow(`${slug} is used by another sample`);
+    }
   });
 });

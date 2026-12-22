@@ -3,7 +3,8 @@ import { join } from "node:path";
 import { installedAdminDir } from "@pagewell/adapter-node";
 import { ASSETS_DIR } from "@pagewell/assets";
 import { coreMigrations, type Migration, migrationScript } from "@pagewell/core/db";
-import { checkPluginMigrations, createPluginRegistry } from "@pagewell/core/plugins";
+import { checkPluginMigrations, checkSampleSlugs, createPluginRegistry } from "@pagewell/core/plugins";
+import { SAMPLES } from "@pagewell/samples";
 import { CliError, loadProjectConfig } from "./config.js";
 import type { Out } from "./site.js";
 
@@ -76,7 +77,9 @@ export async function build(dir: string, out: Out): Promise<number> {
     throw new CliError(1, `build is for platform "cloudflare"; this project runs on "${config.platform}".`);
   }
   writePublic(dir);
-  const added = await writeMigrations(dir, scriptsOf(createPluginRegistry(config.plugins)));
+  const plugins = createPluginRegistry(config.plugins);
+  checkSampleSlugs(plugins, SAMPLES);
+  const added = await writeMigrations(dir, scriptsOf(plugins));
   out(`Wrote ${PUBLIC_DIR}/ and ${MIGRATIONS_DIR}/ (${added} new migration files).`);
   return 0;
 }
