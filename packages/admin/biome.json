@@ -1,1 +1,1 @@
-{ "root": false, "extends": "//", "files": { "includes": ["**", "!dist", "!.angular"] } }
+{ "root": false, "extends": "//", "files": { "includes": ["**", "!dist", "!.angular", "!**/*.gen.ts"] } }

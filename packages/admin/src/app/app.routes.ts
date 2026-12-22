@@ -63,6 +63,7 @@ export const routes: Routes = [
       {
         path: "edit",
         loadComponent: () => import("./website/website").then((m) => m.Website),
+        canDeactivate: [keepsUnsaved],
         title: "Edit my website",
       },
       {

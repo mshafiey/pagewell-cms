@@ -1,10 +1,14 @@
 /**
- * One input of a form made from data: `text` (one line), `area` (several lines), `lines` (a list of short
- * texts, one per line) or `entries` (a list of objects, each drawn with its own `fields`; `one` names one).
+ * One input of a form made from data: `text` (one line), `area` (several lines; `rows`: one item per line),
+ * `rich` (rich text), `number`, `check`, `choice`, `photo` (its id), `lines` (a list of short texts, one per
+ * line), `group` (an object) or `entries` (a list of objects; `one` names one). The last two have `fields`.
  */
 export type DataField = { key: string; label: string } & (
-  | { kind: "text" | "area"; max: number }
-  | { kind: "lines" }
+  | { kind: "text"; max: number }
+  | { kind: "area"; max: number; rows?: boolean }
+  | { kind: "rich" | "number" | "check" | "photo" | "lines" }
+  | { kind: "choice"; choices: readonly string[] }
+  | { kind: "group"; fields: readonly DataField[] }
   | { kind: "entries"; one: string; fields: readonly DataField[] }
 );
 
@@ -22,7 +26,8 @@ function cleanValue(value: unknown): unknown {
     const kept = value.map(cleanValue).filter((v) => v !== undefined);
     return kept.length > 0 ? kept : undefined;
   }
-  if (!isData(value)) return value;
+  // A rich text stays as the editor wrote it: a space at the end of one of its texts counts.
+  if (!isData(value) || value.type === "doc") return value;
   const data = clean(value);
   return Object.keys(data).length > 0 ? data : undefined;
 }
@@ -57,6 +62,8 @@ export function pathLabel(fields: readonly DataField[], [key, index, ...rest]: s
   const field = fields.find((f) => f.key === key);
   if (!field) return "";
   if (index === undefined) return field.label;
+  if (field.kind === "group") return `${field.label}, ${pathLabel(field.fields, [index, ...rest])}`;
+  if (field.kind === "rich") return field.label;
   const place = Number(index) + 1;
   if (field.kind !== "entries") return `${field.label}, line ${place}`;
   return [`${field.one} ${place}`, pathLabel(field.fields, rest)].filter(Boolean).join(", ");

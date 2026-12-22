@@ -78,6 +78,7 @@ Each lasting design choice has one short record here (ADR 0001). Copy
 | [0071](0071-samples-package.md)                             | Sample sites in their own package                             | accepted |
 | [0072](0072-checked-version.md)                             | Only the version somebody saw goes live or is replaced        | accepted |
 | [0073](0073-one-profile-to-edit-by-hand.md)                 | A person edits the waiting draft, else the live profile       | accepted |
+| [0074](0074-section-forms-from-the-block-schemas.md)        | Forms for sections come from the block schemas                | accepted |
 | [0076](0076-site-icon-and-own-files.md)                     | The site's icon and its own files                             | accepted |
 | [0077](0077-plugin-item-trash.md)                           | Trash for plugin items                                        | accepted |
 | [0078](0078-start-on-a-node-host.md)                        | Run a site on a Node host with `pagewell start`               | accepted |

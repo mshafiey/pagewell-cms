@@ -1,5 +1,10 @@
 import { ChangeDetectionStrategy, Component, input, output } from "@angular/core";
+import type { RichTextDoc } from "@pagewell/schemas";
+import { PhotoField } from "../media/photo-field";
+import { RichTextEditor } from "../posts/rich-text-editor";
 import { asList, type Data, type DataField } from "./data-fields";
+
+const NO_TEXT: RichTextDoc = { type: "doc", content: [] };
 
 /**
  * The inputs of one object, drawn from a list of fields; an entry of a list is a form of its own. It keeps
@@ -7,6 +12,7 @@ import { asList, type Data, type DataField } from "./data-fields";
  */
 @Component({
   selector: "pw-data-form",
+  imports: [PhotoField, RichTextEditor],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: "stack" },
   styles: `
@@ -29,7 +35,7 @@ import { asList, type Data, type DataField } from "./data-fields";
           </label>
         }
         @case ("area") {
-          <label class="field"><span lang="en">{{ f.label }}</span>
+          <label class="field"><span lang="en">{{ f.label }}{{ f.rows ? " (one per line)" : "" }}</span>
             <textarea rows="4" [attr.maxlength]="f.max" [value]="text(f.key)" (input)="typed(f.key, $event)"></textarea>
           </label>
         }
@@ -37,6 +43,34 @@ import { asList, type Data, type DataField } from "./data-fields";
           <label class="field"><span lang="en">{{ f.label }} (one per line)</span>
             <textarea rows="4" [value]="lines(f.key)" (input)="typedLines(f.key, $event)"></textarea>
           </label>
+        }
+        @case ("rich") {
+          <pw-rich-text-editor [label]="f.label" [doc]="doc(f.key)" (changed)="set(f.key, $event)" />
+        }
+        @case ("number") {
+          <label class="field"><span lang="en">{{ f.label }}</span>
+            <input type="number" step="any" [value]="text(f.key)" (input)="typedNumber(f.key, $event)" />
+          </label>
+        }
+        @case ("check") {
+          <label class="field"><input type="checkbox" [checked]="value()[f.key] === true" (change)="set(f.key, $any($event.target).checked)" /> <span lang="en">{{ f.label }}</span></label>
+        }
+        @case ("choice") {
+          <label class="field"><span lang="en">{{ f.label }}</span>
+            <select lang="en" (change)="typed(f.key, $event)">
+              <option value="">—</option>
+              @for (c of f.choices; track c) { <option [value]="c" [selected]="c === value()[f.key]">{{ c }}</option> }
+            </select>
+          </label>
+        }
+        @case ("photo") {
+          <pw-photo-field [label]="f.label" [mediaId]="text(f.key) || null" (changed)="set(f.key, $event ?? undefined)" />
+        }
+        @case ("group") {
+          <fieldset>
+            <legend lang="en">{{ f.label }}</legend>
+            <pw-data-form [fields]="f.fields" [value]="group(f.key)" (changed)="set(f.key, $event)" />
+          </fieldset>
         }
         @case ("entries") {
           <fieldset class="stack">
@@ -72,12 +106,25 @@ export class DataForm {
     return asList<Data>(this.value()[key]);
   }
 
+  protected group(key: string): Data {
+    return (this.value()[key] as Data | undefined) ?? {};
+  }
+
+  protected doc(key: string): RichTextDoc {
+    return (this.value()[key] as RichTextDoc | undefined) ?? NO_TEXT;
+  }
+
   protected set(key: string, value: unknown): void {
     this.changed.emit({ ...this.value(), [key]: value });
   }
 
   protected typed(key: string, event: Event): void {
     this.set(key, (event.target as HTMLInputElement | HTMLTextAreaElement).value);
+  }
+
+  protected typedNumber(key: string, event: Event): void {
+    const { value } = event.target as HTMLInputElement;
+    this.set(key, value === "" ? undefined : Number(value));
   }
 
   /** Empty lines stay while the person types; `clean` drops them on save. */

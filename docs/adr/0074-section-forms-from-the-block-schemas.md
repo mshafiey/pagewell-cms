@@ -1,0 +1,35 @@
+# 0074 Forms for sections come from the block schemas
+
+- Status: accepted
+- Date: 2026-12-22
+
+## Context
+
+A person could look at the website preview and take changes back, but only the AI could change the words of a
+section. There are more than forty kinds of section, each with its own Zod schema. The admin imports only
+types from the schemas package, so it does not know their fields at run time.
+
+## Options
+
+1. One hand-made form per kind: precise, but every new block or field needs admin work.
+2. The server sends the fields of a kind: a JSON Schema costs milliseconds of the 10 ms a request may use.
+3. A test builds the list of inputs from the schemas into a generated file of the admin, as the AI's "pages"
+   guide is built.
+
+## Decision
+
+Option 3: `section-fields.gen.ts`, drawn by `DataForm` (ADR 0073).
+
+- A save is `set_section` changes in the site preview (ADR 0021), as the AI makes them: one step, with the `rev`
+  the person saw. Undo, Apply and "Go back" need nothing new. When the page changed meanwhile nothing is
+  saved, and the form shows the newer section with the typed words on top.
+- Words, links and entries of a list change in the language on show only. A photo, number, switch or choice of the
+  section itself also changes in each other language that had the same value.
+- While a section holds unsaved words the rest of the screen waits (`inert`), so no reload covers them.
+
+## Consequences
+
+- A new core block gets its form when the test writes the file again; until then the test fails.
+- Not in the forms yet: adding a section, which list or category a section shows, the numbers of a chart, the
+  rows of the website's lists, and the words of sections from apps. The AI changes those.
+- The preview only shows; a click on a section in it does not open the form.

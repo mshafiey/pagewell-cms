@@ -1,12 +1,12 @@
 import { ChangeDetectionStrategy, Component, effect, inject, input, output, signal } from "@angular/core";
 import type { Media } from "@pagewell/schemas";
 import { Api } from "../core/api";
-import { readMedia, thumbnailUrl } from "../media/media.api";
-import { PhotoPicker } from "../media/photo-picker";
+import { readMedia, thumbnailUrl } from "./media.api";
+import { PhotoPicker } from "./photo-picker";
 
-/** The cover photo of a post: shown in lists, at the top of the post and when somebody shares its link. */
+/** One photo of a post or a section, like "Cover photo" (`label`): shows it, changes it or takes it out. */
 @Component({
-  selector: "pw-post-cover",
+  selector: "pw-photo-field",
   imports: [PhotoPicker],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
@@ -20,22 +20,23 @@ import { PhotoPicker } from "../media/photo-picker";
     }
   `,
   template: `
-    <section class="card stack" aria-label="Cover photo">
-      <strong>Cover photo</strong>
+    <section class="card stack" lang="en" [attr.aria-label]="label()">
+      <strong>{{ label() }}</strong>
       @if (photo(); as media) { <img [src]="thumbnail(media)" [alt]="media.filename" /> }
       @if (choosing()) {
         <pw-photo-picker (picked)="choose($event)" (closed)="choosing.set(false)" />
       } @else {
         <div class="row">
-          <button type="button" class="secondary" (click)="choosing.set(true)">Choose cover photo</button>
-          @if (mediaId()) { <button type="button" class="secondary" (click)="changed.emit(null)">Remove cover photo</button> }
+          <button type="button" class="secondary" (click)="choosing.set(true)">Choose {{ label().toLowerCase() }}</button>
+          @if (mediaId()) { <button type="button" class="secondary" (click)="changed.emit(null)">Remove {{ label().toLowerCase() }}</button> }
         </div>
       }
     </section>
   `,
 })
-export class PostCover {
+export class PhotoField {
   private readonly api = inject(Api);
+  readonly label = input.required<string>();
   readonly mediaId = input.required<string | null>();
   readonly changed = output<string | null>();
   protected readonly thumbnail = thumbnailUrl;
