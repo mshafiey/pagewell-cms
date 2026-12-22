@@ -143,10 +143,10 @@ export async function slugPage(c: C, locale: Locale, slug: string) {
   if (post) return postPage(c, locale, slug, post);
   const page = await findLivePage(deps, locale, slug);
   if (!page) return null;
-  if (page.isHome) return c.body(null, 301, { location: href(locale), "cache-control": MOVED_CACHE });
   const { blocks, mediaIds } = pageBlocks(page.blocks ?? []);
   const live = await loadSite(c, locale, mediaIds);
   if (!live.localeOk) return null;
+  if (page.isHome) return c.body(null, 301, { location: href(locale), "cache-control": MOVED_CACHE });
   const seo: Seo = {
     title: page.seoTitle ?? page.title,
     path: href(locale, [slug]),

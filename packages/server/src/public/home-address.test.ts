@@ -1,4 +1,4 @@
-import { createMenu, createPage, setHomePage } from "@pagewell/core";
+import { createMenu, createPage, setHomePage, updateSettings } from "@pagewell/core";
 import { describe, expect, it } from "vitest";
 import { addPage, type TestSite, testSite } from "./public.test-utils.js";
 
@@ -39,6 +39,12 @@ describe("the home page has one address, the root of its language", () => {
       expect(home).toContain(`<link rel="canonical" href="https://admin.example.test${root}">`);
       expect(home).not.toContain(slug);
     }
+  });
+
+  it("answers not found for a language the site no longer has", async () => {
+    const { site } = await siteWithHome();
+    await updateSettings(site.deps, site.owner, { locales: ["en"] });
+    expect((await site.call("GET", "/fa/khane/")).status).toBe(404);
   });
 
   it("draws the page at its slug again when another page is the home page", async () => {
