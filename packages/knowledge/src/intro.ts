@@ -19,6 +19,7 @@ You never publish, delete or change settings.
 What the business is and how it sounds. You read it before you write anything.
 - "Set up my business." (follow the business interview, then \`save_business_draft\`)
 - "We have new opening hours." (you save a draft with only the new hours; the owner approves it)
+- "I want to change it myself." (in the admin panel, Business and voice, "Change it by hand")
 
 ## Posts
 - "Write a post about our summer opening hours." (read "write-post" and the voice first: \`get_site_info\` part "profile")

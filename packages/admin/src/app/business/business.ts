@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, type OnInit, signal } from "@angular/core";
+import { RouterLink } from "@angular/router";
 import type { BusinessProfileView } from "@pagewell/schemas";
 import { Api, ApiError, errorMessage } from "../core/api";
 import { Auth } from "../core/auth";
@@ -20,6 +21,7 @@ const STATE = {
  */
 @Component({
   selector: "pw-business",
+  imports: [RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
     section {
@@ -89,6 +91,7 @@ const STATE = {
                 <button type="button" [disabled]="busy()" (click)="approve(seen)">Approve</button>
                 <button type="button" class="secondary" [disabled]="busy()" (click)="sendBack(seen)">Send back</button>
                 <button type="button" class="secondary" [disabled]="busy()" (click)="discarding.set(true)">Discard</button>
+                <a routerLink="/business/edit">Change it by hand</a>
               </div>
             }
           } @else {
@@ -108,6 +111,13 @@ const STATE = {
           </dl>
         } @empty {
           <p class="muted">Empty. Ask your connected AI assistant to interview you: it writes a draft for you to approve here.</p>
+        }
+        @if (mayAnswer()) {
+          @if (v.draft) {
+            <p class="muted">To change these words, answer the draft first.</p>
+          } @else {
+            <p><a routerLink="/business/edit">Change it by hand</a></p>
+          }
         }
       </section>
     } @else if (!error()) {

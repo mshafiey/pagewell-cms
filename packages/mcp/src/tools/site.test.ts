@@ -1,4 +1,12 @@
-import { addAiNote, approveBusinessDraft, getBusinessProfile, setWebhook } from "@pagewell/core";
+import {
+  addAiNote,
+  approveBusinessDraft,
+  discardBusinessDraft,
+  editBusinessDraft,
+  getBusinessProfile,
+  sendBackBusinessDraft,
+  setWebhook,
+} from "@pagewell/core";
 import { TOOLS_NOTE } from "@pagewell/knowledge";
 import { describe, expect, it } from "vitest";
 import { ADMIN, person, SITE, type TestSite, testSite } from "../mcp.test-utils.js";
@@ -66,6 +74,56 @@ describe("Business and voice", () => {
     });
     const draft = await site.call("get_site_info", { part: "profileDraft" });
     expect(draft.note).toMatch(/^Not approved yet/);
+  });
+
+  it("changes a waiting draft only when the AI has read it as it is now", async () => {
+    const site = await testSite();
+    const first = await site.call("save_business_draft", profile("A small studio."));
+    const seen = { draftUpdatedAt: first.draftUpdatedAt as string };
+    site.clock.advance(1000);
+    const byHand = { ...seen, part: profile("A studio by the sea.") };
+    const { draftUpdatedAt } = await editBusinessDraft(site.deps, person(), byHand);
+
+    const change = { texts: [{ locale: "en", about: "A big studio." }] };
+    expect(await site.refused("save_business_draft", change)).toContain("profileDraft");
+    expect(await site.refused("save_business_draft", { ...change, ...seen })).toContain("profileDraft");
+    const kept = await site.call("get_site_info", { part: "profileDraft" });
+    expect(JSON.stringify(kept.draft)).toContain("A studio by the sea.");
+
+    const saved = await site.call("save_business_draft", { ...change, draftUpdatedAt });
+    expect(saved).toMatchObject({ saved: "draft" });
+  });
+
+  it("needs no version for the first save, and answers the one for the next", async () => {
+    const site = await testSite();
+    const { draftUpdatedAt } = await site.call("save_business_draft", profile("A small studio."));
+    expect(draftUpdatedAt).toBeTruthy();
+    const next = { texts: [{ locale: "en", goals: ["Sell online"] }], draftUpdatedAt };
+    expect(await site.call("save_business_draft", next)).toMatchObject({ saved: "draft" });
+  });
+
+  it("changes a draft that was sent back, with the version the AI last saved", async () => {
+    const site = await testSite();
+    const { draftUpdatedAt } = await site.call("save_business_draft", profile("A small studio."));
+    const seen = { draftUpdatedAt: draftUpdatedAt as string };
+    await sendBackBusinessDraft(site.deps, person(), { ...seen, note: "Name the town." });
+    const change = { texts: [{ locale: "en", about: "A studio in Exampletown." }] };
+    expect(await site.refused("save_business_draft", change)).toContain("profileDraft");
+    await site.call("save_business_draft", { ...change, ...seen });
+    expect(await site.call("list_ai_notes")).toEqual([]);
+  });
+
+  it("refuses the version of a draft that was approved or discarded, and says what to read", async () => {
+    const site = await testSite();
+    for (const answer of [approveBusinessDraft, discardBusinessDraft]) {
+      const saved = await site.call("save_business_draft", profile("A small studio."));
+      const seen = { draftUpdatedAt: saved.draftUpdatedAt as string };
+      await answer(site.deps, person(), seen);
+      const change = { texts: [{ locale: "en", about: "A big studio." }] };
+      const text = await site.refused("save_business_draft", { ...change, ...seen });
+      expect(text).toContain('get_site_info part "profile"');
+      expect((await getBusinessProfile(site.deps, person())).draft).toBeNull();
+    }
   });
 
   it("refuses standing rules for the AI in a draft", async () => {

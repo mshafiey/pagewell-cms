@@ -93,17 +93,36 @@ function refuseEmptiedList(base: BusinessProfile, part: BusinessProfile) {
   return shorter;
 }
 
+/** The owner can edit the waiting draft too (ADR 0073): words the AI has not read are never replaced. */
+const draftNotRead = () =>
+  new AppError(
+    "conflict",
+    'Not saved: a draft waits, and you have not read it as it is now (the owner may have changed it by hand). Read it (get_site_info part "profileDraft"), keep the owner\'s words, then send its `draftUpdatedAt` with only the parts to change.',
+  );
+const draftGone = () =>
+  new AppError(
+    "conflict",
+    'Not saved: the draft you read no longer waits (the owner approved or discarded it). Read the profile in use (get_site_info part "profile"), then send only the parts to change, without `draftUpdatedAt`.',
+  );
+
 /**
  * The AI's only write: lays `input` (all or part of a profile) over the current draft, or over
  * the live profile when there is none, and saves the result as the one draft. Live never changes.
+ * `seen`: the `draftUpdatedAt` of the waiting draft the AI read, null when it knows of none.
  */
-export async function saveBusinessDraft(deps: Deps, actor: Actor, input: unknown) {
+export async function saveBusinessDraft(
+  deps: Deps,
+  actor: Actor,
+  input: unknown,
+  seen: string | null = null,
+) {
   requirePermission(actor, "business:edit_draft");
   const part = BusinessAiDraftSchema.parse(input);
   if (isEmptyPart(part)) {
     throw new AppError("validation", "Nothing to save: send at least one text field, list or document.");
   }
   const view = await loadView(deps);
+  if (view.draftUpdatedAt !== seen) throw view.draft ? draftNotRead() : draftGone();
   const base = view.draft ?? view.live;
   const shorter = refuseEmptiedList(base, part);
   const merged = BusinessProfileSchema.safeParse(mergeProfile(base, part));
@@ -112,31 +131,32 @@ export async function saveBusinessDraft(deps: Deps, actor: Actor, input: unknown
     const issue = merged.error.issues[0];
     throw new AppError("validation", `Not saved: ${issue?.path.join(".") || "profile"}: ${issue?.message}`);
   }
-  await writeDraft(deps.db, checkSize(merged.data), deps.clock.now(), actor.userId);
+  const next = checkSize(merged.data);
+  if (!(await writeDraft(deps.db, seen, next, deps.clock.now(), actor.userId))) throw draftNotRead();
   await closeNotesFor(deps, actor, "profile", [PROFILE_DRAFT]);
   return { ...(await done(deps, actor, "business.draft_save", "draft", part)), shorter };
 }
 
-/** The draft the person saw, or a conflict: the AI may have saved a newer one since. */
-async function seenDraft(deps: Deps, input: unknown): Promise<BusinessProfile> {
+const draftChanged = () => new AppError("conflict", "Your AI changed the draft. Check it again.");
+
+/** The draft the person saw and its version, or a conflict: the AI may have saved a newer one since. */
+async function seenDraft(deps: Deps, input: unknown): Promise<{ draft: BusinessProfile; seen: string }> {
   const { draftUpdatedAt } = BusinessDraftActionSchema.parse({
     draftUpdatedAt: (input as { draftUpdatedAt?: unknown } | null)?.draftUpdatedAt,
   });
   const view = await loadView(deps);
   if (!view.draft) throw new AppError("conflict", "There is no draft waiting");
-  if (view.draftUpdatedAt !== draftUpdatedAt) {
-    throw new AppError("conflict", "Your AI changed the draft. Check it again.");
-  }
-  return view.draft;
+  if (view.draftUpdatedAt !== draftUpdatedAt) throw draftChanged();
+  return { draft: view.draft, seen: draftUpdatedAt };
 }
 
 /** "Edit first": a person changes part of the draft they saw, then approves it. */
 export async function editBusinessDraft(deps: Deps, actor: Actor, input: unknown) {
   requireHumanPermission(actor, "settings:manage");
   const { part } = BusinessDraftEditSchema.parse(input);
-  const draft = await seenDraft(deps, input);
+  const { draft, seen } = await seenDraft(deps, input);
   const next = checkSize(BusinessProfileSchema.parse(mergeProfile(draft, part)));
-  await writeDraft(deps.db, next, deps.clock.now(), actor.userId);
+  if (!(await writeDraft(deps.db, seen, next, deps.clock.now(), actor.userId))) throw draftChanged();
   // A sent-back draft the owner then fixed by hand waits for the owner again.
   await closeNotesFor(deps, actor, "profile", [PROFILE_DRAFT]);
   return done(deps, actor, "business.draft_edit", "draft", part);
@@ -145,16 +165,16 @@ export async function editBusinessDraft(deps: Deps, actor: Actor, input: unknown
 /** Approve: the draft becomes the live profile. People only. */
 export async function approveBusinessDraft(deps: Deps, actor: Actor, input: unknown) {
   requireHumanPermission(actor, "settings:manage");
-  const draft = await seenDraft(deps, input);
-  await writeApproved(deps.db, draft, deps.clock.now(), actor.userId);
+  const { draft, seen } = await seenDraft(deps, input);
+  if (!(await writeApproved(deps.db, seen, draft, deps.clock.now(), actor.userId))) throw draftChanged();
   await closeNotesFor(deps, actor, "profile", [PROFILE_DRAFT]);
   return done(deps, actor, "business.approve", "live", draft);
 }
 
 export async function discardBusinessDraft(deps: Deps, actor: Actor, input: unknown) {
   requireHumanPermission(actor, "settings:manage");
-  const draft = await seenDraft(deps, input);
-  await clearDraft(deps.db);
+  const { draft, seen } = await seenDraft(deps, input);
+  if (!(await clearDraft(deps.db, seen))) throw draftChanged();
   await closeNotesFor(deps, actor, "profile", [PROFILE_DRAFT]);
   return done(deps, actor, "business.discard", "draft", draft);
 }
@@ -166,7 +186,7 @@ export async function discardBusinessDraft(deps: Deps, actor: Actor, input: unkn
 export async function sendBackBusinessDraft(deps: Deps, actor: Actor, input: unknown) {
   requireHumanPermission(actor, "settings:manage");
   const { note } = BusinessDraftSendBackSchema.parse(input);
-  const draft = await seenDraft(deps, input);
+  const { draft } = await seenDraft(deps, input);
   await closeNotesFor(deps, actor, "profile", [PROFILE_DRAFT]);
   await noteSentBack(deps, actor, { type: "profile", id: PROFILE_DRAFT }, note);
   return done(deps, actor, "business.draft_send_back", "draft", draft);

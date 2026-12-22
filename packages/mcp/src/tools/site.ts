@@ -20,6 +20,7 @@ import {
 import {
   BusinessAiDraftSchema,
   type BusinessProfile,
+  DateTimeSchema,
   type DesignBlock,
   McpEmptyInputSchema,
   McpGuideInputSchema,
@@ -83,8 +84,14 @@ function draftContents(draft: BusinessProfile) {
   };
 }
 
-async function saveDraft(input: unknown, call: McpCall) {
-  const view = await saveBusinessDraft(call.deps, call.actor, input);
+const SaveDraftInputSchema = BusinessAiDraftSchema.extend({
+  draftUpdatedAt: DateTimeSchema.optional().describe(
+    "Needed while a draft waits: its `draftUpdatedAt`, from get_site_info part profileDraft or your last save. Leave it out when no draft waits",
+  ),
+});
+
+async function saveDraft(part: unknown, seen: string | undefined, call: McpCall) {
+  const view = await saveBusinessDraft(call.deps, call.actor, part, seen);
   const shorter = view.shorter.map(
     (l) =>
       `${l.path}: ${l.from} → ${l.to} items. A list you send replaces the whole list; send all items again if you did not mean to remove ${l.from - l.to}.`,
@@ -133,9 +140,9 @@ export const SITE_TOOLS: McpTool[] = [
   tool({
     name: "save_business_draft",
     description:
-      "Save all or part of Business and voice as a DRAFT (after the business interview, or for an update). Send only the parts you have; a list you send replaces that whole list (read the draft first: get_site_info part profileDraft), a document replaces the one with the same title (only the owner removes documents). The owner approves it in the admin panel: give them the link from the answer.",
-    input: BusinessAiDraftSchema,
-    handler: saveDraft,
+      "Save all or part of Business and voice as a DRAFT (after the business interview, or for an update). Send only the parts you have; a list you send replaces that whole list (while a draft waits, read it first with get_site_info part profileDraft and send its `draftUpdatedAt`: the owner may have changed it by hand), a document replaces the one with the same title (only the owner removes documents). The owner approves it in the admin panel: give them the link from the answer.",
+    input: SaveDraftInputSchema,
+    handler: ({ draftUpdatedAt, ...part }, call) => saveDraft(part, draftUpdatedAt, call),
   }),
   tool({
     name: "list_ai_notes",
