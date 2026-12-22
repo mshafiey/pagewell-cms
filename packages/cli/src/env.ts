@@ -93,7 +93,7 @@ export function siteSettings(
     notes.push("PAGEWELL_SECRET is not set: using a random one, so sign-ins end when this stops.");
   }
   const adminOrigin = production
-    ? (env.PUBLIC_URL as string).replace(/\/+$/, "")
+    ? (env.PUBLIC_URL as string).trim().replace(/\/$/, "")
     : `http://localhost:${port}`;
   const config: CoreConfig = { env: production ? "production" : "local", adminOrigin, authSecret };
   return { config, dataDir, port, notes };
