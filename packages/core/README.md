@@ -148,6 +148,7 @@ The plugin contract, version 2 (ADR 0029). Plugin authors import it through `@pa
 | `checkSampleSlugs(registry, sites)`                                             | Start check that no plugin sample repeats a slug of a sample site; for callers without `createServer`         |
 | `migratePlugins(db, registry)`                                                  | Applies the plugins' own migrations after core, each in its own scope; only `<prefix>_*` names                |
 | `saveItemDraft`, `publishItem`, `unpublishItem`, `getItem`, `listItems`         | The generic item store for content types: drafts for people and the AI, publishing for people only            |
+| `trashItem`, `restoreItem`, `deleteItemForever`, `listTrashedItems`             | The trash of those items (ADR 0077), for people only                                                          |
 | `itemReader(db)`                                                                | Published copies of items for public routes, never drafts                                                     |
 | `attachPluginHooks`, `listPlugins`, `pluginTools`, `pluginGuides`, `matchRoute` | What the server uses to mount plugins                                                                         |
 | `CORE_VERSION`, `satisfiesCaret`                                                | The plugin API version a plugin's `requires` caret range is checked against                                   |

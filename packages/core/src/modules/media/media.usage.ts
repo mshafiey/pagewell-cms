@@ -58,7 +58,8 @@ export async function getMediaUses(deps: Deps, actor: Actor, ids: string[]): Pro
     db
       .select({ id: photo, name: items.slug })
       .from(items)
-      .innerJoin(photos, or(holds(items.draft), holds(items.published))),
+      .innerJoin(photos, or(holds(items.draft), holds(items.published)))
+      .where(isNull(items.trashedAt)),
     // The test preview is seen only by those who may change pages.
     !can(actor, "pages:edit")
       ? []

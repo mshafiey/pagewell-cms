@@ -22,6 +22,8 @@ export const items = sqliteTable(
     createdAt: createdAt(),
     updatedBy: text("updated_by").notNull(),
     updatedAt: text("updated_at").notNull(),
+    /** In the trash since then (ADR 0077). Never set while `published` is. */
+    trashedAt: text("trashed_at"),
   },
   (t) => [
     uniqueIndex("items_type_locale_slug").on(t.type, t.locale, t.slug),

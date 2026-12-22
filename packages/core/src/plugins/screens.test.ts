@@ -47,6 +47,10 @@ describe("plugin schema screens", () => {
       "POST /screens/things/items screeny:edit_draft",
       "POST /screens/things/items/:id/publish screeny:publish",
       "POST /screens/things/items/:id/unpublish screeny:publish",
+      "GET /screens/things/trash screeny:publish",
+      "POST /screens/things/items/:id/trash screeny:publish",
+      "POST /screens/things/items/:id/restore screeny:publish",
+      "DELETE /screens/things/items/:id screeny:publish",
     ]);
   });
 
@@ -79,6 +83,22 @@ describe("plugin schema screens", () => {
     expect(list.locales.length).toBeGreaterThan(0);
     const publish = await call("POST", "/screens/things/items/:id/publish");
     expect(await publish.run(t.deps, { id: made.id })).toMatchObject({ status: "published" });
+  });
+
+  it("move an item to the trash, put it back and delete it for good", async () => {
+    const t = await createTestDeps();
+    await turnOn(t, "screeny");
+    const run = async (method: string, path: string, params = {}, body?: unknown) =>
+      (await call(method, `/screens/things${path}`, editor, body)).run(t.deps, params);
+    const body = { locale: "en", slug: "one", data: { title: "One" } };
+    const { id } = (await run("POST", "/items", {}, body)) as { id: string };
+    await run("POST", "/items/:id/trash", { id });
+    expect(await run("GET", "/trash")).toMatchObject({ items: [{ id }] });
+    await run("POST", "/items/:id/restore", { id });
+    expect(await run("GET", "/items")).toMatchObject({ items: [{ id }] });
+    await run("POST", "/items/:id/trash", { id });
+    await run("DELETE", "/items/:id", { id });
+    expect(await run("GET", "/trash")).toEqual({ items: [] });
   });
 
   it("publish only the version the person saw", async () => {

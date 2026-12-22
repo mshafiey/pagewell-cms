@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { items, previewLinks } from "../../db/schema/index.js";
+import { guestAnswers, items, previewLinks } from "../../db/schema/index.js";
 import type { ContentType } from "../../plugins/contract.js";
 import { definePlugin } from "../../plugins/contract.js";
 import { itemPages } from "../../plugins/item-pages.js";
@@ -8,6 +8,7 @@ import { createPluginRegistry } from "../../plugins/registry.js";
 import type { TestDeps } from "../../testing/index.js";
 import { aiAs, as, auditRows, contentTestDeps, meanwhile } from "../content.test-utils.js";
 import { publishItem, saveItemDraft, unpublishItem } from "../items/items.service.js";
+import { deleteItemForever, restoreItem, trashItem } from "../items/items.trash.js";
 import { loadStoredSettings } from "../settings/settings.load.js";
 import { updateSettings } from "../settings/settings.service.js";
 import { answerPreviewLink, itemGuestLinks } from "./preview-links.answer.js";
@@ -133,6 +134,29 @@ describe("guest preview links of plugin items", () => {
     await expect(share(t, item.id)).rejects.toMatchObject({ code: "conflict" });
     await unpublishItem(t.deps, owner, book, item.id);
     expect(await linkCount(t)).toBe(0);
+  });
+
+  it("ends the links for good when the item goes to the trash, and refuses to share it there", async () => {
+    const t = await site();
+    const item = await draftOf(t);
+    const { path } = await share(t, item.id);
+    await trashItem(t.deps, owner, book, item.id);
+    expect(await openPreviewLink(t.deps, path.split("/").pop() as string)).toBeNull();
+    expect(await view(t, item.id)).toBeNull();
+    await expect(share(t, item.id)).rejects.toMatchObject({ code: "conflict" });
+    await restoreItem(t.deps, owner, book, item.id);
+    expect(await linkCount(t)).toBe(0);
+  });
+
+  it("a guest's answer goes with an item deleted for good", async () => {
+    const t = await site();
+    const item = await draftOf(t);
+    const { path } = await share(t, item.id, { asksAnswer: true });
+    await answerPreviewLink(t.deps, path.split("/").pop() as string, { decision: "approve" });
+    await trashItem(t.deps, owner, book, item.id);
+    expect(await t.deps.db.select().from(guestAnswers)).toHaveLength(1);
+    await deleteItemForever(t.deps, owner, book, item.id);
+    expect(await t.deps.db.select().from(guestAnswers)).toEqual([]);
   });
 
   it("keeps the links when the publish is refused, as the draft changed after the check", async () => {

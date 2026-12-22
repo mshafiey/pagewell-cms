@@ -18,6 +18,12 @@ export {
   unpublishItem,
 } from "../modules/items/items.service.js";
 export {
+  deleteItemForever,
+  listTrashedItems,
+  restoreItem,
+  trashItem,
+} from "../modules/items/items.trash.js";
+export {
   BLOCK_LOAD_READS,
   BLOCK_POSTS_MAX,
   type BlockLoadCall,

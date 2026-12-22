@@ -50,11 +50,12 @@ async function addPage(title: string, mediaId: string, trashedAt: string | null 
   return id;
 }
 
-async function addItem(slug: string, draft: Record<string, unknown>, published: Record<string, unknown>) {
+type Data = Record<string, unknown>;
+async function addItem(slug: string, draft: Data, published: Data | null, trashedAt?: string) {
   const at = t.clock.now();
   const by = { createdBy: USER, createdAt: at, updatedBy: USER, updatedAt: at };
   const row = { id: nextId(), type: "shop:product", locale: "en", slug, publishedAt: at, ...by };
-  await t.deps.db.insert(items).values({ ...row, draft, published });
+  await t.deps.db.insert(items).values({ ...row, draft, published, trashedAt });
 }
 
 beforeEach(async () => {
@@ -78,9 +79,10 @@ describe("getMediaUses", () => {
     });
   });
 
-  it("names a plugin item by its address, for a photo of its draft or its live copy", async () => {
+  it("names a plugin item by its address, for a photo of its draft or its live copy, not a trashed one", async () => {
     const [first, second] = [await upload("a.png"), await upload("b.png")];
     await addItem("blue-vase", { photos: [{ mediaId: first.id }] }, { photos: [{ mediaId: second.id }] });
+    await addItem("old-vase", { photos: [{ mediaId: first.id }] }, null, t.clock.now());
     expect(await getMediaUses(t.deps, editor, [first.id, second.id])).toEqual({
       [first.id]: ["blue-vase"],
       [second.id]: ["blue-vase"],

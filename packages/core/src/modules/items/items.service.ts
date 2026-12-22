@@ -1,5 +1,5 @@
 import { type Item, ItemDraftInputSchema, type Locale } from "@pagewell/schemas";
-import { and, desc, eq, ne, sql } from "drizzle-orm";
+import { and, desc, eq, isNotNull, isNull, ne, sql } from "drizzle-orm";
 import type { Actor } from "../../actor.js";
 import { type BatchStatement, batchGuardWith, runGuarded } from "../../db/db.js";
 import { items } from "../../db/schema/index.js";
@@ -18,7 +18,10 @@ import { indexItem } from "./items.search.js";
 
 declare module "../../hooks.js" {
   interface HookEvents {
-    /** An item's draft was saved, or it went live or left the live site. */
+    /**
+     * An item's draft was saved, it went live or left the live site, or a person moved it to the trash, put
+     * it back or deleted it for good. Not when the weekly job deletes what sat in the trash.
+     */
     "item:afterChange": { type: string; id: string; by: string };
   }
 }
@@ -29,22 +32,33 @@ export const ITEMS_LIST_MAX = 100;
 type Row = typeof items.$inferSelect;
 type Data = Record<string, unknown>;
 
+const notFound = (type: ContentType) => new AppError("not_found", `${type.label}: item not found`);
+
 const same = (a: Data, b: Data) => JSON.stringify(a) === JSON.stringify(b);
 
 /** Writes answer with the row they wrote, not a new read: its `updatedAt` names the caller's own version. */
-function toItem(row: Omit<Row, "createdBy" | "createdAt" | "updatedBy">): Item {
+export function toItem(row: Omit<Row, "createdBy" | "createdAt" | "updatedBy" | "trashedAt">): Item {
   const status = row.published === null ? "draft" : same(row.draft, row.published) ? "published" : "changed";
   const { id, type, slug, publishedAt, updatedAt } = row;
   return { id, type, locale: row.locale as Locale, slug, data: row.draft, status, publishedAt, updatedAt };
 }
 
-async function findRow(deps: SecretFreeDeps, type: ContentType, id: string): Promise<Row> {
+/** The item, in the trash or not. */
+export async function findRow(deps: SecretFreeDeps, type: ContentType, id: string): Promise<Row> {
   const [row] = await deps.db
     .select()
     .from(items)
     .where(and(eq(items.id, id), eq(items.type, type.id)))
     .limit(1);
-  if (!row) throw new AppError("not_found", `${type.label}: item not found`);
+  if (!row) throw notFound(type);
+  return row;
+}
+
+/** An item somebody may change now: not in the trash. */
+async function findUsable(deps: SecretFreeDeps, type: ContentType, id: string): Promise<Row> {
+  const row = await findRow(deps, type, id);
+  if (row.trashedAt)
+    throw new AppError("conflict", "This item is in the trash: a person must put it back first");
   return row;
 }
 
@@ -56,26 +70,43 @@ async function assertSlugFree(
   id: string,
 ) {
   const [taken] = await deps.db
-    .select({ id: items.id })
+    .select({ trashedAt: items.trashedAt })
     .from(items)
     .where(and(eq(items.type, type.id), eq(items.locale, locale), eq(items.slug, slug), ne(items.id, id)))
     .limit(1);
+  if (taken?.trashedAt)
+    throw new AppError("conflict", "An item in the trash uses this slug: delete it there or pick another", {
+      slug: ["Used by an item in the trash"],
+    });
   if (taken) throw new AppError("conflict", "This slug is already used", { slug: ["Already used"] });
 }
 
-async function changed(deps: SecretFreeDeps, actor: Actor, type: ContentType, id: string, action: string) {
+/** The audit row and the hook of a change. */
+export async function changed(
+  deps: SecretFreeDeps,
+  actor: Actor,
+  type: ContentType,
+  id: string,
+  action: string,
+) {
   await recordAudit(deps, actor, { action: `item.${action}`, targetType: type.id, targetId: id });
   await deps.hooks.emit("item:afterChange", { type: type.id, id, by: actor.userId });
 }
 
 /** Changes the version of the item the service read (`seen`) only, else a conflict and nothing is written. */
-async function updateSeen(
+export async function updateSeen(
   deps: SecretFreeDeps,
   seen: Row,
   set: Partial<Row>,
   also: readonly BatchStatement[] = [],
 ) {
-  const version = and(eq(items.id, seen.id), eq(items.updatedAt, seen.updatedAt));
+  const version = and(
+    eq(items.id, seen.id),
+    eq(items.updatedAt, seen.updatedAt),
+    // Two changes in one millisecond have the same time, so also: as live and as trashed as it was seen.
+    seen.published ? isNotNull(items.published) : isNull(items.published),
+    seen.trashedAt ? isNotNull(items.trashedAt) : isNull(items.trashedAt),
+  );
   const ok = await runGuarded(deps.db, [
     batchGuardWith(deps.db, sql`EXISTS (SELECT 1 FROM ${items} WHERE ${version})`),
     deps.db.update(items).set(set).where(eq(items.id, seen.id)),
@@ -108,7 +139,7 @@ export async function saveItemDraft<T>(
   const now = deps.clock.now();
   const by = actor.userId;
   const itemId = id ?? deps.ids.newId();
-  const before = id ? await findRow(deps, type, id) : undefined;
+  const before = id ? await findUsable(deps, type, id) : undefined;
   if (before) {
     assertBaseRevision(before.updatedAt, baseRevision, readAgain("item"));
     keepLiveAddress(before, locale, slug);
@@ -124,10 +155,10 @@ export async function saveItemDraft<T>(
   return toItem({ ...(before ?? made), ...set });
 }
 
-/** People only, with the type's `publish` permission: the AI never makes anything live. */
-function requirePublisher(actor: Actor, type: ContentType) {
+/** People only, with the type's `publish` permission: the AI never makes anything live or deletes it. */
+export function requirePublisher(actor: Actor, type: ContentType) {
   requirePermission(actor, type.publish);
-  if (actor.type === "ai") throw new AppError("forbidden", "AI clients cannot publish");
+  if (actor.type === "ai") throw new AppError("forbidden", "AI clients cannot publish or delete");
 }
 
 /**
@@ -143,7 +174,7 @@ export async function publishItem(
   baseRevision?: string,
 ): Promise<Item> {
   requirePublisher(actor, type);
-  const row = await findRow(deps, type, id);
+  const row = await findUsable(deps, type, id);
   assertBaseRevision(row.updatedAt, baseRevision, LOOK_AGAIN);
   const now = deps.clock.now();
   const set = { published: row.draft, publishedAt: now, updatedBy: actor.userId, updatedAt: now };
@@ -164,7 +195,7 @@ export async function unpublishItem(
   id: string,
 ): Promise<Item> {
   requirePublisher(actor, type);
-  const row = await findRow(deps, type, id);
+  const row = await findUsable(deps, type, id);
   const now = deps.clock.now();
   await deps.db
     .update(items)
@@ -178,6 +209,7 @@ export async function unpublishItem(
   return toItem(await findRow(deps, type, id));
 }
 
+/** One item; in the trash it is not found, as for the list. */
 export async function getItem(
   deps: SecretFreeDeps,
   actor: Actor,
@@ -185,10 +217,12 @@ export async function getItem(
   id: string,
 ): Promise<Item> {
   requirePermission(actor, type.edit);
-  return toItem(await findRow(deps, type, id));
+  const row = await findRow(deps, type, id);
+  if (row.trashedAt) throw notFound(type);
+  return toItem(row);
 }
 
-/** Newest change first. */
+/** Newest change first, without the trash. */
 export async function listItems(
   deps: SecretFreeDeps,
   actor: Actor,
@@ -197,13 +231,11 @@ export async function listItems(
 ): Promise<Item[]> {
   requirePermission(actor, type.edit);
   const limit = Math.min(Math.max(1, options.limit ?? ITEMS_LIST_MAX), ITEMS_LIST_MAX);
-  const where = options.locale
-    ? and(eq(items.type, type.id), eq(items.locale, options.locale))
-    : eq(items.type, type.id);
+  const locale = options.locale && eq(items.locale, options.locale);
   const rows = await deps.db
     .select()
     .from(items)
-    .where(where)
+    .where(and(eq(items.type, type.id), isNull(items.trashedAt), locale))
     .orderBy(desc(items.updatedAt), desc(items.id))
     .limit(limit);
   return rows.map(toItem);

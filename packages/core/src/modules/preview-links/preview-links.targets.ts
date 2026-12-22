@@ -63,6 +63,7 @@ async function findItemTarget(deps: Deps, actor: Actor, id: string, plugins: Plu
       locale: items.locale,
       published: items.published,
       updatedAt: items.updatedAt,
+      trashedAt: items.trashedAt,
     })
     .from(items)
     .where(eq(items.id, id))
@@ -75,7 +76,7 @@ async function findItemTarget(deps: Deps, actor: Actor, id: string, plugins: Plu
     id,
     status: "draft",
     updatedAt: row.updatedAt,
-    draft: row.published === null,
+    draft: row.published === null && !row.trashedAt,
     // An item of every language (`itemLocale: "main"`) can be shown in each language of the site.
     locales: entry ? settings.locales.filter((l) => itemLocaleFor(settings, entry, l) === row.locale) : [],
     ...(!entry && { refused: "Items of this kind have no public page, so they cannot be shared." }),
