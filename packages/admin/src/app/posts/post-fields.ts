@@ -1,6 +1,7 @@
-import { ChangeDetectionStrategy, Component, effect, inject, input, signal } from "@angular/core";
+import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal } from "@angular/core";
 import { RouterLink } from "@angular/router";
 import { dirOf, isLocale } from "@pagewell/i18n";
+import type { Post } from "@pagewell/schemas";
 import { listApps } from "../apps/apps.api";
 import { ScreenFields } from "../apps/screen-fields";
 import { Api, errorMessage } from "../core/api";
@@ -14,7 +15,6 @@ import {
   partsOf,
   postFieldsApps,
   readPostFields,
-  readPostLocales,
   savePostFields,
 } from "./post-fields.api";
 
@@ -66,8 +66,10 @@ export class PostFields {
   private readonly api = inject(Api);
   readonly id = input.required<string>();
   protected readonly apps = signal<PostFieldsApp[] | null>(null);
+  /** The post as this person opened it: every box saves over this version. */
+  private readonly post = signal<Post | null>(null);
   /** The post's languages, for per-language fields. */
-  protected readonly locales = signal<string[]>([]);
+  private readonly locales = computed(() => this.post()?.translations.map((t) => t.locale) ?? []);
   /** App id → its parts' form values. */
   protected readonly values = signal<Record<string, FieldParts>>({});
   protected readonly busy = signal(false);
@@ -91,12 +93,17 @@ export class PostFields {
   }
 
   protected async save(app: PostFieldsApp): Promise<void> {
+    const post = this.post();
+    if (!post) return;
     this.busy.set(true);
     this.notice.set("");
     this.error.set("");
     try {
       const body = fieldsBody(app, this.values()[app.plugin] ?? {});
-      const { data } = await savePostFields(this.api, this.id(), app.plugin, body);
+      const { data, updatedAt } = await savePostFields(this.api, post, app.plugin, body);
+      // The screen went on to another post while this one was saved.
+      if (post.id !== this.id()) return;
+      this.post.set({ ...post, updatedAt });
       const shown = fieldParts(app, data, this.locales());
       this.values.update((all) => ({ ...all, [app.plugin]: shown }));
       this.notice.set("Saved.");
@@ -111,16 +118,12 @@ export class PostFields {
     this.apps.set(null);
     this.error.set("");
     try {
-      const [apps, saved, locales] = await Promise.all([
-        listApps(this.api),
-        readPostFields(this.api, id),
-        readPostLocales(this.api, id),
-      ]);
+      const [apps, { post, saved }] = await Promise.all([listApps(this.api), readPostFields(this.api, id)]);
       if (id !== this.id()) return;
       const shown = postFieldsApps(apps);
-      this.locales.set(locales);
+      this.post.set(post);
       this.values.set(
-        Object.fromEntries(shown.map((a) => [a.plugin, fieldParts(a, saved[a.plugin], locales)])),
+        Object.fromEntries(shown.map((a) => [a.plugin, fieldParts(a, saved[a.plugin], this.locales())])),
       );
       this.apps.set(shown);
     } catch (err) {

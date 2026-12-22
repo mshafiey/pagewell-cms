@@ -351,7 +351,8 @@ adds typed fields to every core post, for example a corrections note. Core keeps
 and plugin, checks every save with `schema`, and serves `GET /api/admin/posts/<id>/plugin-fields` and
 `PUT …/plugin-fields/<id>`: people only, with the post's own rights (a live post needs publish rights),
 while the plugin is on. A save is a change of the post: its `updatedAt` moves, so an approval of the version
-before is refused (ADR 0072). The admin panel draws the form at `/posts/<id>/fields` (linked from Approvals).
+before is refused, and the admin form saves only over the version the person opened (`?baseRevision=`, ADR 0072).
+The admin panel draws the form at `/posts/<id>/fields` (linked from Approvals).
 The AI reads them in `get_post` as `pluginFields` with your `label` and one-line `description`, and
 cannot change them (ADR 0052).
 

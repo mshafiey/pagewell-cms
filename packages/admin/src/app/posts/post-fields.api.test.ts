@@ -1,6 +1,15 @@
-import type { PluginInfo } from "@pagewell/schemas";
+import type { PluginInfo, Post } from "@pagewell/schemas";
 import { describe, expect, it } from "vitest";
-import { ALL_LANGUAGES, fieldParts, fieldsBody, type PostFieldsApp, postFieldsApps } from "./post-fields.api";
+import { Api } from "../core/api";
+import {
+  ALL_LANGUAGES,
+  fieldParts,
+  fieldsBody,
+  type PostFieldsApp,
+  postFieldsApps,
+  readPostFields,
+  savePostFields,
+} from "./post-fields.api";
 
 const app = (id: string, postFields: PluginInfo["postFields"]): PluginInfo => ({
   id,
@@ -48,5 +57,31 @@ describe("apps that add fields to posts", () => {
     const parts = fieldParts(plain, { note: "Date fixed." }, ["en", "fa"]);
     expect(parts).toEqual({ [ALL_LANGUAGES]: { note: "Date fixed.", major: false } });
     expect(fieldsBody(plain, parts)).toEqual({ note: "Date fixed.", major: false });
+  });
+});
+
+describe("the version of a post whose fields are changed", () => {
+  const post = { id: "P1", updatedAt: "2026-01-01T00:00:00.000Z" } as Post;
+
+  it("is read before the fields, so fields saved in between count as a change", async () => {
+    const calls: string[] = [];
+    const api = new Api(async (path) => {
+      calls.push(path);
+      return Response.json(path.endsWith("plugin-fields") ? { fixes: { note: "x" } } : post);
+    });
+    expect(await readPostFields(api, "P1")).toEqual({ post, saved: { fixes: { note: "x" } } });
+    expect(calls).toEqual(["/api/admin/posts/P1", "/api/admin/posts/P1/plugin-fields"]);
+  });
+
+  it("goes with every save", async () => {
+    let sent = "";
+    const api = new Api(async (path, init) => {
+      sent = `${init.method} ${path}`;
+      return Response.json({ data: {}, updatedAt: post.updatedAt });
+    });
+    await savePostFields(api, post, "fixes", { note: "x" });
+    expect(sent).toBe(
+      "PUT /api/admin/posts/P1/plugin-fields/fixes?baseRevision=2026-01-01T00%3A00%3A00.000Z",
+    );
   });
 });

@@ -12,16 +12,13 @@ import type { HoldsWork } from "../core/unsaved.guard";
 import { PreviewLinks } from "../preview-links/preview-links";
 import { PostCover } from "./post-cover";
 import { PostFieldsLink } from "./post-fields-link";
-import { type PostWords, postWords, translationsOf } from "./post-form";
+import { type PostForm, type PostWords, postForm, translationsOf, withBodies, withWords } from "./post-form";
 import { PostLanguage } from "./post-language";
 import { type Move, mayChange, mayScheduleOrTrash, movesFor, scheduleAt } from "./post-moves";
 import { PostTopics } from "./post-topics";
 import { PostVersions } from "./post-versions";
 import { createPost, movePost, readPost, restoreVersion, savePost, trashPost } from "./posts.api";
 import { PublishLater } from "./publish-later";
-import type { Topics } from "./topic-names";
-
-const NO_TOPICS: Topics = { categoryId: null, tagIds: [] };
 
 /**
  * Writes a new post (no `id`) or changes one: its words in every language of the site and its state.
@@ -58,7 +55,7 @@ const NO_TOPICS: Topics = { categoryId: null, tagIds: [] };
   template: `
     <p><a routerLink="/posts">← Posts</a></p>
     <h1>{{ post() ? "Edit post" : "New post" }}</h1>
-    @if (words(); as words) {
+    @if (form(); as form) {
       @if (post(); as saved) {
         <p class="muted">State: {{ status[saved.status] }}@if (saved.status === "scheduled" && saved.publishAt) {, goes live {{ when(saved.publishAt) }}}</p>
         @if (saved.reviewNote) { <p>Note: “{{ saved.reviewNote.text }}”</p> }
@@ -67,14 +64,14 @@ const NO_TOPICS: Topics = { categoryId: null, tagIds: [] };
         <p>You can read this post, but you cannot change it.</p>
       }
       <form class="stack" (submit)="$event.preventDefault(); save()" [attr.inert]="canChange() && !restoring() ? null : ''">
-        @for (w of words; track w.locale; let i = $index) {
+        @for (w of form.words; track w.locale; let i = $index) {
           <details class="card" [open]="i === 0 || has(w.locale)" [attr.lang]="w.locale" [attr.dir]="dir(w.locale)">
             <summary lang="en">{{ name(w.locale) }}</summary>
             <pw-post-language [words]="w" (changed)="change(i, $event)" />
           </details>
         }
-        <pw-post-cover [mediaId]="cover()" (changed)="setCover($event)" />
-        <pw-post-topics [value]="topics()" [locale]="words[0]!.locale" (changed)="setTopics($event)" />
+        <pw-post-cover [mediaId]="form.cover" (changed)="edit({ cover: $event })" />
+        <pw-post-topics [value]="form.topics" [locale]="form.words[0]!.locale" (changed)="edit({ topics: $event })" />
         <div class="row">
           <button type="submit" [disabled]="busy()">{{ saveLabel() }}</button>
           @for (move of moves(); track move.label) {
@@ -108,9 +105,7 @@ export class PostEdit implements HoldsWork {
   readonly id = input<string>();
   /** The post as the server has it; null until a new one is saved. */
   protected readonly post = signal<Post | null>(null);
-  protected readonly words = signal<PostWords[] | null>(null);
-  protected readonly cover = signal<string | null>(null);
-  protected readonly topics = signal<Topics>(NO_TOPICS);
+  protected readonly form = signal<PostForm | null>(null);
   protected readonly busy = signal(false);
   protected readonly notice = signal("");
   protected readonly error = signal("");
@@ -139,17 +134,12 @@ export class PostEdit implements HoldsWork {
     effect(() => void this.load(this.id()));
   }
 
-  protected setCover(mediaId: string | null): void {
-    this.cover.set(mediaId);
-    this.touched();
+  protected change(index: number, part: Partial<PostWords>): void {
+    this.edit({ words: withWords(this.form()?.words ?? [], index, part) });
   }
 
-  protected setTopics(topics: Topics): void {
-    this.topics.set(topics);
-    this.touched();
-  }
-
-  private touched(): void {
+  protected edit(part: Partial<PostForm>): void {
+    this.form.update((form) => form && { ...form, ...part });
     this.unsaved.set(true);
     this.notice.set("");
   }
@@ -192,11 +182,6 @@ export class PostEdit implements HoldsWork {
     this.restoring.set(false);
   }
 
-  protected change(index: number, part: Partial<PostWords>): void {
-    this.words.update((all) => all?.map((w, i) => (i === index ? { ...w, ...part } : w)) ?? null);
-    this.touched();
-  }
-
   /** The post with everything on the screen saved, so what moves on is what the person sees; else null. */
   private async savedPost(): Promise<Post | null> {
     if ((this.unsaved() || !this.post()) && !(await this.saveWords())) return null;
@@ -208,43 +193,34 @@ export class PostEdit implements HoldsWork {
 
   /** False when some words cannot be saved yet; the screen then says why. */
   private async saveWords(): Promise<boolean> {
-    const sent = this.words() ?? [];
+    const sent = this.form();
+    if (!sent) return false;
     const before = this.post();
-    const { translations, problem } = translationsOf(sent, before);
+    const { translations, problem } = translationsOf(sent.words, before);
     if (problem || translations.length === 0) {
       const where = problem ? ` in ${localeName(problem)}` : "";
       this.error.set(`Write a title${where} first, with at least one letter or number.`);
       return false;
     }
-    const topics = this.topics();
-    const input = { translations, coverMediaId: this.cover(), ...topics };
+    const input = { translations, coverMediaId: sent.cover, ...sent.topics };
     const saved = await (before ? savePost(this.api, before, input) : createPost(this.api, input));
     this.post.set(saved);
     // The address now names the post, so a reload opens it; the screen itself stays.
     if (!before) this.location.replaceState(`/posts/${saved.id}`);
     // Words typed while the save ran stay on the screen and still wait to be saved.
-    if (this.words() === sent && this.cover() === input.coverMediaId && this.topics() === topics) {
-      this.show(saved);
-      this.keepBodies(sent);
-    }
+    if (this.form() === sent) this.show(saved, sent.words);
     return true;
   }
 
-  private show(post: Post | null): void {
-    this.words.set(postWords(post, this.locales));
-    this.cover.set(post?.coverMediaId ?? null);
-    this.topics.set(post ? { categoryId: post.categoryId, tagIds: post.tagIds } : NO_TOPICS);
+  /** `typed`: the words on the screen, whose text stays as it is, so undo and the cursor keep working. */
+  private show(post: Post | null, typed: readonly PostWords[] = []): void {
+    const form = postForm(post, this.locales);
+    this.form.set({ ...form, words: withBodies(form.words, typed) });
     this.unsaved.set(false);
   }
 
-  /** The text on the screen stays as it is after a save, so undo and the cursor keep working. */
-  private keepBodies(sent: readonly PostWords[]): void {
-    const bodyOf = (w: PostWords) => sent.find((s) => s.locale === w.locale)?.body ?? w.body;
-    this.words.update((all) => all?.map((w) => ({ ...w, body: bodyOf(w) })) ?? null);
-  }
-
   private async load(id: string | undefined): Promise<void> {
-    this.words.set(null);
+    this.form.set(null);
     this.error.set("");
     try {
       const [locales, post] = await Promise.all([readLocales(this.api), id ? readPost(this.api, id) : null]);

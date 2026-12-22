@@ -62,7 +62,7 @@ describe("plugin fields on posts", () => {
     const t = await site();
     const post = await newPost(t);
     const saved = await savePostPluginFields(t.deps, as("editor"), post.id, "fixes", { note: "Date fixed." });
-    expect(saved).toEqual({ note: "Date fixed." });
+    expect(saved.data).toEqual({ note: "Date fixed." });
     expect(await readPostPluginFields(t.deps, as("author"), post.id)).toEqual({
       fixes: { note: "Date fixed." },
     });
@@ -121,6 +121,23 @@ describe("plugin fields on posts", () => {
     const now = await getPost(t.deps, as("editor"), post.id);
     expect(changedAfterSubmit(now)).toBe(now.updatedAt);
     expect(await approve(now.updatedAt)).toMatchObject({ status: "published" });
+  });
+
+  it("a save over a version the person never saw is refused; the answer names the version to save over next", async () => {
+    const t = await site();
+    const post = await newPost(t);
+    const save = (note: string, baseRevision: string) =>
+      savePostPluginFields(t.deps, as("editor"), post.id, "fixes", { note }, baseRevision);
+    t.clock.advance(1000);
+    const first = await save("First.", post.updatedAt);
+    expect(first.updatedAt).toBe((await getPost(t.deps, as("editor"), post.id)).updatedAt);
+    await expect(save("Over it.", post.updatedAt)).rejects.toMatchObject({
+      code: "conflict",
+      message: "The post changed. Read it again, then make your change.",
+    });
+    expect(await readPostPluginFields(t.deps, as("editor"), post.id)).toEqual({ fixes: { note: "First." } });
+    t.clock.advance(1000);
+    expect(await save("Second.", first.updatedAt)).toMatchObject({ data: { note: "Second." } });
   });
 
   it("a save makes a waiting AI change of the post old: a person cannot approve it any more", async () => {

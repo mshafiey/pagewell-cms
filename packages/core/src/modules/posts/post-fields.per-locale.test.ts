@@ -58,7 +58,9 @@ describe("per-locale plugin fields on posts", () => {
   it("saves one checked value per translation and reads the whole map back", async () => {
     const { t, post } = await twoLanguagePost();
     const body = { en: { note: "Date fixed." }, fa: { note: "تاریخ درست شد." } };
-    expect(await savePostPluginFields(t.deps, as("editor"), post.id, "langfix", body)).toEqual(body);
+    expect(await savePostPluginFields(t.deps, as("editor"), post.id, "langfix", body)).toMatchObject({
+      data: body,
+    });
     expect(await readPostPluginFields(t.deps, as("editor"), post.id)).toEqual({ langfix: body });
   });
 
