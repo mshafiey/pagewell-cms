@@ -100,8 +100,9 @@ describe("a part both sides changed, in words", () => {
       "Card 2: the newer one is “Prices, on”.",
     );
     expect(line(["cards", "0", "mediaId"], "01J", "01K")).toBe(
-      "Card 1, Photo: the newer one is “another photo”.",
+      "Card 1, Photo: the newer one is another photo.",
     );
+    expect(line(["cards", "0"], { mediaId: "01J" }, {})).toBe("Card 1: the newer one is “a photo”.");
     expect(line(["cards"], [{ title: "A", big: true }, { title: "B" }])).toContain("“A, on; B”");
     expect(line(["cards"], [{ title: "A" }, { listId: "01J" }])).toContain("“A; Card 2”");
     expect(line(["side"], "end")).toContain("“After the text”");

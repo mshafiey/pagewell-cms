@@ -15,7 +15,7 @@ import { dirOf } from "@pagewell/i18n";
 import type { Locale } from "@pagewell/schemas";
 import { Api, ApiError, errorMessage, problemLines } from "../core/api";
 import { localeName } from "../core/locale-name";
-import { type Data, pathLabel } from "../forms/data-fields";
+import { clean, type Data, pathLabel } from "../forms/data-fields";
 import { DataForm } from "../forms/data-form";
 import { BOTH_SIDES, clashLine, onTopOf } from "../forms/on-top-of";
 import { changeSite, type PagePart, pageKey, readPagePart } from "../pages/pages.api";
@@ -128,9 +128,9 @@ export class SectionEdit {
       this.closed.emit(this.saved || changes.length > 0);
       return;
     }
-    // Words typed while the save ran stay in the form and still wait to be saved.
+    // Words typed while the save ran stay in the form and still wait to be saved. The save dropped what was empty.
     this.saved = true;
-    this.takeNewer(await readPagePart(this.api, at.page), sent, SAVED_MEANWHILE);
+    this.takeNewer(await readPagePart(this.api, at.page), clean(sent), SAVED_MEANWHILE);
   }
 
   /** True when the page did change since it was read, so nothing was saved. */

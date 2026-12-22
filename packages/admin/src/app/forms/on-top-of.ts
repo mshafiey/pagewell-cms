@@ -58,7 +58,8 @@ export function clashLine(fields: readonly DataField[], { path, theirs, mine }: 
 function newerText(field: DataField | undefined, theirs: unknown, mine: unknown): string {
   const words = field ? valueText(field, theirs) : "";
   if (!field || !words) return "is empty";
-  if (field.kind !== "photo" && words === valueText(field, mine))
+  if (field.kind === "photo") return "is another photo";
+  if (words === valueText(field, mine))
     return "has the same words, but a photo, a link or the layout is different";
   // The marks keep words of the other direction from mixing with the sentence.
   return `is “\u2068${words}\u2069”`;
@@ -94,7 +95,7 @@ function valueText(field: DataField, value: unknown): string {
     case "check":
       return value ? "on" : "off";
     case "photo":
-      return value ? "another photo" : "";
+      return value ? "a photo" : "";
     case "rich":
       return richText((value ?? {}) as RichNode)
         .replace(/\s+/g, " ")
