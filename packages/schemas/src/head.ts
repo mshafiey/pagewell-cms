@@ -1,7 +1,8 @@
 import { z } from "zod";
 
-// Tags a plugin may add to the <head> of live pages (ADR 0038). An allow-list: a script file,
-// a meta tag with a name, or a preconnect hint. No inline script or style, no `http-equiv`, no event handlers: every value is an attribute value the renderer escapes, and the page CSP still decides.
+// Tags a plugin may add to the <head> of live pages (ADR 0038). An allow-list: a script file, a meta tag
+// with a name, or a preconnect hint. No inline script or style, no `http-equiv`, no event handlers: every
+// value is an attribute value the renderer escapes, and the page CSP still decides.
 
 /** A host name as the CSP lists it: lowercase letters, digits, hyphens and dots, no scheme or port. */
 export const HeadHostSchema = z
