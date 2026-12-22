@@ -28,7 +28,7 @@ const ALREADY_KEPT =
 const ALREADY_NEW_ALT =
   "Already in the library: this is the earlier upload of the same file. No new file was added. Its alt texts are now the ones you sent.";
 
-const libraryUrl = (base: string) => `${base}/media`;
+const libraryUrl = (base: string) => `${base}/photos`;
 
 /** What a person would fix on an upload. The file is saved; these never make an error. */
 function uploadWarnings(
@@ -111,7 +111,7 @@ export const MEDIA_TOOLS: McpTool[] = [
     description:
       "For a photo too big to send (most real photos): a private link for the owner. Give the owner the `url`: they open it on any device and drop one photo (30 minutes, one file). Then call again with the `uploadId`: `done` with the photo (its id, for posts, pages and the logo; then set its alt text with update_media_alt) or `waiting`. If the owner has the photo on the internet, use upload_media_from_url instead.",
     input: McpUploadLinkInputSchema,
-    handler: async ({ uploadId }, { deps, actor, adminUrl }) => {
+    handler: async ({ uploadId }, { deps, actor }) => {
       if (uploadId) {
         const result = await uploadLinkResult(deps, actor, uploadId);
         return result.status === "done"
@@ -119,7 +119,8 @@ export const MEDIA_TOOLS: McpTool[] = [
           : result;
       }
       const link = await newUploadLink(deps, actor);
-      return { url: `${adminUrl}/upload/${link.token}`, uploadId: link.uploadId, expiresAt: link.expiresAt };
+      const url = `${deps.config.adminOrigin}/upload/${link.token}`;
+      return { url, uploadId: link.uploadId, expiresAt: link.expiresAt };
     },
   }),
   tool({

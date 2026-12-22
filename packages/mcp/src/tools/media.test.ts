@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ADMIN, postText, publish, type TestSite, testSite } from "../mcp.test-utils.js";
+import { ADMIN, ADMIN_ORIGIN, postText, publish, type TestSite, testSite } from "../mcp.test-utils.js";
 
 const ascii = (text: string) => [...text].map((c) => c.charCodeAt(0));
 
@@ -34,7 +34,7 @@ describe("upload_media_to_draft", () => {
   it("stores the photo and names what a person would fix", async () => {
     const site = await testSite();
     const photo = await upload(site, { width: 10 });
-    expect(photo).toMatchObject({ width: 800, height: 600, aiMade: true, reviewUrl: `${ADMIN}/media` });
+    expect(photo).toMatchObject({ width: 800, height: 600, aiMade: true, reviewUrl: `${ADMIN}/photos` });
     expect(photo).not.toHaveProperty("storageKey");
     expect(photo.warnings).toEqual([
       "The file is 800×600 pixels, not 10×600 as sent; 800×600 is saved.",
@@ -96,7 +96,7 @@ describe("get_upload_link", () => {
   it("gives a private link for the owner, then waits for the photo", async () => {
     const site = await testSite();
     const link = await site.call("get_upload_link", {});
-    expect((link.url as string).startsWith(`${ADMIN}/upload/`)).toBe(true);
+    expect((link.url as string).startsWith(`${ADMIN_ORIGIN}/upload/`)).toBe(true);
     expect(await site.call("get_upload_link", { uploadId: link.uploadId })).toEqual({ status: "waiting" });
   });
 });
