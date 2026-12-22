@@ -104,7 +104,7 @@ describe("a profile that changed meanwhile", () => {
     );
     const { form, both } = profileOnTopOf(newer, before, withEn({ about: "By hand.", tone: ["warm"] }));
     expect(form.en).toEqual({ about: "By hand.", goals: ["Teach"], tone: ["warm"] });
-    expect(both).toEqual([{ group: "en", path: ["about"], theirs: "From the AI." }]);
+    expect(both).toEqual([{ group: "en", path: ["about"], theirs: "From the AI.", mine: "By hand." }]);
   });
 
   it("does not name a part that both sides changed to the same words", () => {
@@ -121,9 +121,9 @@ describe("a profile that changed meanwhile", () => {
   });
 
   it("says what the newer profile has, and in which language", () => {
-    const clash = { group: "fa", path: ["offers", "0", "name"], theirs: "Course" };
+    const clash = { group: "fa", path: ["offers", "0", "name"], theirs: "Course", mine: "" };
     expect(profileClashLine(clash, (l) => l.toUpperCase())).toMatch(/^FA: Offer 1, Name: .*Course/);
-    const gone = { group: "documents", path: ["documents", "0"], theirs: undefined };
+    const gone = { group: "documents", path: ["documents", "0"], theirs: undefined, mine: {} };
     expect(profileClashLine(gone, String)).toBe("Document 1: the newer one is empty.");
   });
 
@@ -159,10 +159,12 @@ describe("a profile that changed meanwhile", () => {
   it("names the documents only when both sides changed the same one", () => {
     const theirs = { ...prices, text: "Cup 7" };
     const group = "documents";
-    expect(merged([hours, theirs], [myPrices])).toMatchObject({
-      documents: [hours, myPrices],
-      both: [{ group, path: ["documents", "1"], theirs }],
-    });
+    const { documents, both } = merged([hours, theirs], [myPrices]);
+    expect(documents).toEqual([hours, myPrices]);
+    expect(both).toEqual([{ group, path: ["documents", "1"], theirs, mine: myPrices }]);
+    expect(both.map((clash) => profileClashLine(clash, String))).toEqual([
+      "Document 2: the newer one is “\u2068Prices, Cup 7\u2069”.",
+    ]);
     expect(merged([theirs], [])).toMatchObject({
       documents: [],
       both: [{ group, path: ["documents"], theirs: [theirs] }],

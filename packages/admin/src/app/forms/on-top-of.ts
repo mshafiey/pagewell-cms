@@ -1,10 +1,10 @@
 import { asList, type Data, type DataField, isData, pathLabel, same } from "./data-fields";
 
 // Two people changed the same data. The rule (ADR 0074): what only one side changed is kept, down to one
-// input. Where both changed the same input, the form holds this person's and names the newer one.
+// input, or one entry of a list. Where both changed the same, the form holds this person's and names the newer.
 
-/** An input both sides changed: where it is, and what the newer data has there. */
-export type Clash = { path: string[]; theirs: unknown };
+/** What both sides changed: where it is, what the newer data has there, and what this person has. */
+export type Clash = { path: string[]; theirs: unknown; mine: unknown };
 type Merged<T> = { value: T; both: Clash[] };
 
 /** What to say above the `clashLine`s. */
@@ -25,10 +25,8 @@ function merge(newer: unknown, before: unknown, mine: unknown, path: string[]): 
   if (same(before, mine)) return { value: newer, both: [] };
   if (same(before, newer) || same(newer, mine)) return { value: mine, both: [] };
   if (isGroup(newer) && isGroup(mine)) return mergeGroup(newer, isGroup(before) ? before : {}, mine, path);
-  const old = asList<Data>(before);
-  if (isEntries(newer) && isEntries(mine) && inPlace(newer, old) && inPlace(mine, old))
-    return mergeEntries(newer, old, mine, path);
-  return { value: mine, both: [{ path, theirs: newer }] };
+  const entries = isEntries(newer) && isEntries(mine) && mergeEntries(newer, asList<Data>(before), mine);
+  return entries ? { value: entries, both: [] } : { value: mine, both: [{ path, theirs: newer, mine }] };
 }
 
 function mergeGroup(newer: Data, before: Data, mine: Data, path: string[]): Merged<Data> {
@@ -38,40 +36,57 @@ function mergeGroup(newer: Data, before: Data, mine: Data, path: string[]): Merg
   return { value: Object.fromEntries(kept), both: merged.flatMap(([, { both }]) => both) };
 }
 
-/** Whether every entry of `before` still has its place, so entries are only changed, or added at the end. */
-const inPlace = (side: Data[], before: Data[]) =>
-  side.length >= before.length &&
-  !side.some(
-    (entry, i) => !same(entry, before[i]) && before.some((b, j) => same(entry, b) && !same(side[j], b)),
-  );
-
-/** Entry by entry, then those the newer data added, then those this person added. */
-function mergeEntries(newer: Data[], before: Data[], mine: Data[], path: string[]): Merged<Data[]> {
-  const merged = before.map((b, i) => mergeGroup(newer[i] ?? {}, b, mine[i] ?? {}, [...path, String(i)]));
+/**
+ * Entry by entry, then those the newer data added, then those this person added. Null when both sides changed
+ * the entry at one place: one may have moved another entry there, and words would land on the wrong one.
+ */
+function mergeEntries(newer: Data[], before: Data[], mine: Data[]): Data[] | null {
+  const changed = (side: Data[], i: number) => !same(side[i], before[i]);
+  if (before.some((_, i) => changed(newer, i) && changed(mine, i))) return null;
+  const merged = before.map((_, i) => (changed(newer, i) ? newer : mine)[i]);
+  const kept = merged.filter((entry) => entry !== undefined);
   const theirs = newer.slice(before.length);
   const added = mine.slice(before.length).filter((entry) => !theirs.some((t) => same(t, entry)));
-  return {
-    value: [...merged.map(({ value }) => value), ...theirs, ...added],
-    both: merged.flatMap(({ both }) => both),
-  };
+  return [...kept, ...theirs, ...added];
 }
 
-/** "Card 2, Title: the newer one is “Our prices”." */
-export function clashLine(fields: readonly DataField[], { path, theirs }: Clash): string {
-  const field = fieldAt(fields, path);
+/** "Cards: the newer one is “Our prices, From 5”." */
+export function clashLine(fields: readonly DataField[], { path, theirs, mine }: Clash): string {
+  return `${pathLabel(fields, path)}: the newer one ${newerText(fieldAt(fields, path), theirs, mine)}.`;
+}
+
+function newerText(field: DataField | undefined, theirs: unknown, mine: unknown): string {
   const words = field ? valueText(field, theirs) : "";
+  if (!field || !words) return "is empty";
+  if (field.kind !== "photo" && words === valueText(field, mine))
+    return "has the same words, but a photo, a link or the layout is different";
   // The marks keep words of the other direction from mixing with the sentence.
-  return `${pathLabel(fields, path)}: ${words ? `the newer one is “\u2068${words}\u2069”` : "the newer one is empty"}.`;
+  return `is “\u2068${words}\u2069”`;
 }
 
+/** The input at a path. One entry of a list is a group. */
 function fieldAt(fields: readonly DataField[], [key, ...rest]: string[]): DataField | undefined {
   const field = fields.find((f) => f.key === key);
   if (rest.length === 0 || !field || !("fields" in field)) return field;
-  return fieldAt(field.fields, field.kind === "entries" ? rest.slice(1) : rest);
+  if (field.kind === "group") return fieldAt(field.fields, rest);
+  if (rest.length > 1) return fieldAt(field.fields, rest.slice(1));
+  return { key: field.key, label: field.one, kind: "group", fields: field.fields };
 }
 
-type RichNode = { text?: string; content?: RichNode[] };
-const richText = ({ text, content = [] }: RichNode): string => text ?? content.map(richText).join(" ");
+type RichNode = {
+  type?: string;
+  text?: string;
+  attrs?: { title?: string; price?: string; mediaId?: string };
+  content?: RichNode[];
+};
+const WITHOUT_WORDS: Record<string, string> = { embed: "a player", horizontalRule: "a line" };
+
+/** The words of a rich text, with its photos, players and lines named. */
+function richText({ type = "", text, attrs = {}, content = [] }: RichNode): string {
+  if (text !== undefined) return text;
+  const own = [attrs.title, attrs.price, attrs.mediaId && "a photo", WITHOUT_WORDS[type]];
+  return ` ${[...own.filter(Boolean), content.map(richText).join("")].join(" ")} `;
+}
 
 /** A value in words, as short as the form allows. */
 function valueText(field: DataField, value: unknown): string {
@@ -81,14 +96,16 @@ function valueText(field: DataField, value: unknown): string {
     case "photo":
       return value ? "another photo" : "";
     case "rich":
-      return richText((value ?? {}) as RichNode);
+      return richText((value ?? {}) as RichNode)
+        .replace(/\s+/g, " ")
+        .trim();
     case "choice":
       return field.names?.[String(value)] ?? String(value ?? "");
     case "group":
       return groupText(field.fields, (value ?? {}) as Data);
     case "entries":
       return asList<Data>(value)
-        .map((entry) => groupText(field.fields, entry))
+        .map((entry, i) => groupText(field.fields, entry) || `${field.one} ${i + 1}`)
         .join("; ");
     default:
       return Array.isArray(value) ? value.join(", ") : String(value ?? "");

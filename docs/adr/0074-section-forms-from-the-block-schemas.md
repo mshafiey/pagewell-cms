@@ -23,11 +23,14 @@ Option 3: `section-fields.gen.ts`, drawn by `DataForm` (ADR 0073).
 - A save is `set_section` changes in the site preview (ADR 0021), as the AI makes them: one step, with the `rev`
   the person saw. Undo, Apply and "Go back" need nothing new. When the page changed meanwhile nothing is
   saved, and the form shows the newer section with the typed words on top (`onTopOf`; Business and voice too):
-  - What only one side changed is kept, input by input, also inside a group and inside each entry of a list.
-  - Entries are matched by place. Those either side added at the end are all kept. When a side removed or moved
-    an entry and both changed the list, it is not merged: the form has this person's whole list.
-  - Where both changed the same input, or a list that cannot be merged, the form has this person's and the
-    message shows the newer words, so nobody's words are replaced unseen.
+  - What only one side changed is kept, input by input, also inside a group.
+  - The entries of a list are compared by place and never mixed: each is taken whole from the side that changed
+    it, and those either side added at the end are all kept. When both sides changed the same place (a removed
+    or moved entry changes every place after it), the list is not merged.
+  - Where both changed the same input, or a list that is not merged, the form has this person's and the message
+    shows the newer words, so nobody's words are replaced unseen.
+  - Limits: two people who change different inputs of one card get the whole list as a question, and when one
+    side puts an entry in the middle while the other adds one at the end, the order at the end may differ.
 - Words, links and entries of a list change in the language on show only. A photo, number, switch or choice of the
   section itself also changes in each other language that had the same value; a photo inside an entry does not.
 - While a section holds unsaved words the rest of the screen waits (`inert`), so no reload covers them.

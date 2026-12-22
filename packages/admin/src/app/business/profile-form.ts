@@ -99,12 +99,12 @@ function documentsOnTopOf(newer: Data[], before: Data[], mine: Data[]): { data: 
   const documents = [...inPlace, ...added];
   const both = [...typed, ...gone].map(titleOf).flatMap((title): Clash[] => {
     const theirs = byTitle(newer, title);
-    if (same(theirs, byTitle(before, title)) || same(theirs, byTitle(mine, title))) return [];
+    const own = byTitle(mine, title);
+    if (same(theirs, byTitle(before, title)) || same(theirs, own)) return [];
     const place = documents.findIndex((doc) => titleOf(doc) === title);
     // A document this person removed has no place in the form any more.
-    return [
-      place < 0 ? { path: [DOCUMENTS], theirs: [theirs] } : { path: [DOCUMENTS, String(place)], theirs },
-    ];
+    if (place < 0) return [{ path: [DOCUMENTS], theirs: [theirs], mine: [] }];
+    return [{ path: [DOCUMENTS, String(place)], theirs, mine: own }];
   });
   return { data: { [DOCUMENTS]: documents }, both };
 }

@@ -178,7 +178,7 @@ test("words typed while the AI changed the same page are kept, and leaving asks 
   assert.deepEqual(data.body, words("Words by hand"));
 });
 
-test("a card the AI adds while a person changes another one is kept, and a card both changed is named", async () => {
+test("cards the AI changes while a person changes another one are kept, and two changes of one card are named", async () => {
   const card = (title) => ({ title, body: `About ${title}` });
   const cards = (...list) => ({ id: sectionId(3), type: "cards", data: { heading: "Offers", cards: list } });
   const [one, two] = ["One", "Two"].map(card);
@@ -189,28 +189,34 @@ test("a card the AI adds while a person changes another one is kept, and a card 
       .getByRole("group", { name: `Card ${n}` })
       .getByLabel("Title", { exact: true });
   await title(1).fill("One by hand");
-  await title(2).fill("Two by hand");
-  const { rev } = await page.read();
   const byAi = { op: "set_section", page: page.id, section: sectionId(3), locale: "en", path: "data.cards" };
-  const newer = [one, { ...two, title: "Two of the AI" }, card("Three")];
-  await env.api("POST", "site-draft/changes", {
-    changes: [{ ...byAi, value: newer }],
-    seen: { [`page:${page.id}`]: rev },
-  });
+  const aiSaves = async (...value) => {
+    const { rev } = await page.read();
+    await env.api("POST", "site-draft/changes", {
+      changes: [{ ...byAi, value }],
+      seen: { [`page:${page.id}`]: rev },
+    });
+  };
+  const twoOfTheAi = { ...two, title: "Two of the AI" };
+  await aiSaves(one, twoOfTheAi, card("Three"));
+  await button("Save to the preview").click();
+  await form().getByRole("alert").waitFor();
+  assert.equal(await title(1).inputValue(), "One by hand");
+  assert.equal(await title(2).inputValue(), "Two of the AI");
+  assert.equal(await title(3).inputValue(), "Three");
+
+  // The AI removes the first card, so the words typed there must not land on the next one.
+  await aiSaves(twoOfTheAi, card("Three"));
   await button("Save to the preview").click();
   await form()
     .getByRole("alert")
-    .getByText(/^Card 2, Title: the newer one is .*Two of the AI/)
+    .getByText(/^Cards: the newer one is .*Two of the AI/)
     .waitFor();
-  assert.equal(await title(3).inputValue(), "Three");
+  assert.equal(await title(1).inputValue(), "One by hand");
   await button("Save to the preview").click();
   await env.page.getByText("Saved to the preview.").waitFor();
   const { data } = (await page.blocks(0))[1];
-  assert.deepEqual(data.cards, [
-    { ...one, title: "One by hand" },
-    { ...two, title: "Two by hand" },
-    card("Three"),
-  ]);
+  assert.deepEqual(data.cards, [{ ...one, title: "One by hand" }, twoOfTheAi, card("Three")]);
 });
 
 test("words typed during a save wait for the next one, on top of what somebody else changed", async () => {
