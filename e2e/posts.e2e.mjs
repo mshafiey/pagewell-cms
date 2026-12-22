@@ -336,3 +336,35 @@ test("deleting a post for good asks first", async () => {
   await page.getByText("Deleted for good: Post gone").waitFor();
   await assert.rejects(env.api("GET", `posts/${id}`), /404/);
 });
+
+test("words typed while the post is being saved stop it from going to the trash", async () => {
+  const { page } = env;
+  const { id } = await makePost("typing", [p(text("Here"))]);
+  await open(id);
+  const title = page.getByLabel("Title", { exact: true }).first();
+  await title.fill("Saved title");
+  await page.route(`**/posts/${id}`, async (route) => {
+    if (route.request().method() === "PUT") await title.fill("Newer title");
+    await route.continue();
+  });
+  await page.getByRole("button", { name: "Move to trash" }).click();
+  await page.getByText("The text changed while it was being saved.").waitFor();
+  assert.equal(await title.inputValue(), "Newer title");
+  assert.equal((await env.api("GET", `posts/${id}`)).trashedAt, null);
+  await page.unroute(`**/posts/${id}`);
+  await save();
+});
+
+test("a trash longer than one screen is not called empty too early", async () => {
+  const { page } = env;
+  const first = await makePost("only", [p(text("One"))]);
+  await env.api("POST", `posts/${first.id}/trash`);
+  await page.route("**/posts?limit=50&trashed=true", async (route) => {
+    const response = await route.fetch();
+    await route.fulfill({ response, json: { ...(await response.json()), nextCursor: "more" } });
+  });
+  await page.goto(`${env.origin}/admin/posts/trash`);
+  await page.getByRole("button", { name: "Put back: Post only" }).click();
+  await page.getByText("More posts wait in the trash.").waitFor();
+  await page.unroute("**/posts?limit=50&trashed=true");
+});

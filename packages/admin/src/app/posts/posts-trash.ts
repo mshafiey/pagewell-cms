@@ -31,17 +31,17 @@ import { deletePost, emptyTrash, listTrash, restorePost } from "./posts.api";
           <li [attr.aria-label]="title(post)">
             <span dir="auto">{{ title(post) }}</span>
             <div class="row">
-              <button type="button" class="secondary" [disabled]="busy()" (click)="putBack(post)">Put back</button>
-              <button type="button" class="secondary" [disabled]="busy()" (click)="remove(post)">Delete for good</button>
+              <button type="button" class="secondary" [attr.aria-label]="'Put back: ' + title(post)" [disabled]="busy()" (click)="putBack(post)">Put back</button>
+              <button type="button" class="secondary" [attr.aria-label]="'Delete for good: ' + title(post)" [disabled]="busy()" (click)="remove(post)">Delete for good</button>
             </div>
           </li>
         } @empty {
-          <li class="muted">The trash is empty.</li>
+          <li class="muted">{{ next() ? "More posts wait in the trash." : "The trash is empty." }}</li>
         }
       </ul>
       <div class="row">
         @if (next()) { <button type="button" class="secondary" [disabled]="busy()" (click)="more()">Show more</button> }
-        @if (all.length) { <button type="button" class="secondary" [disabled]="busy()" (click)="empty()">Empty the trash</button> }
+        @if (all.length || next()) { <button type="button" class="secondary" [disabled]="busy()" (click)="empty()">Empty the trash</button> }
       </div>
     } @else if (!error()) {
       <p class="muted">Loading…</p>

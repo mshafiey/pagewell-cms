@@ -151,29 +151,21 @@ export class PostEdit implements HoldsWork {
     }, "Could not save the post.");
   }
 
-  /** Saves first, so what goes live or to approval is what the person sees. */
   protected async go(move: Move): Promise<void> {
     await this.run(async () => {
-      if ((this.unsaved() || !this.post()) && !(await this.saveWords())) return;
-      const post = this.post();
+      const post = await this.savedPost();
       if (!post) return;
-      // Words typed while the save ran are not in the saved post: never publish without them.
-      if (this.unsaved()) {
-        this.error.set("The text changed while it was being saved. Press the button again.");
-        return;
-      }
       this.post.set(await movePost(this.api, post, move));
       this.notice.set(move.done);
     }, "Could not change the state of the post.");
   }
 
-  /** Saves first, so a post put back from the trash has the last words too. */
   protected async trash(): Promise<void> {
     await this.run(async () => {
-      if (this.unsaved() && !(await this.saveWords())) return;
-      const post = this.post();
+      const post = await this.savedPost();
       if (!post) return;
       await trashPost(this.api, post.id);
+      this.unsaved.set(false);
       await this.router.navigateByUrl("/posts/trash");
     }, "Could not move the post to the trash.");
   }
@@ -182,6 +174,15 @@ export class PostEdit implements HoldsWork {
     this.words.update((all) => all?.map((w, i) => (i === index ? { ...w, ...part } : w)) ?? null);
     this.unsaved.set(true);
     this.notice.set("");
+  }
+
+  /** The post with everything on the screen saved, so what moves on is what the person sees; else null. */
+  private async savedPost(): Promise<Post | null> {
+    if ((this.unsaved() || !this.post()) && !(await this.saveWords())) return null;
+    if (!this.unsaved()) return this.post();
+    // Words typed while the save ran are not in the saved post.
+    this.error.set("The text changed while it was being saved. Press the button again.");
+    return null;
   }
 
   /** False when some words cannot be saved yet; the screen then says why. */
