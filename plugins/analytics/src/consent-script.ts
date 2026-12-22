@@ -18,7 +18,7 @@ border:0;text-decoration:underline;cursor:pointer}
 
 /**
  * Asks once, remembers the answer in this browser, and loads Google only after a yes. The button at the end
- * of the page asks again; a no after a yes stops Google, deletes its cookies and loads the page anew.
+ * of the page asks again. A no deletes Google's cookies and, where Google runs, loads the page anew without it.
  */
 export const CONSENT_SCRIPT = `(() => {
   const id = document.currentScript?.dataset.measurementId ?? "";
@@ -26,12 +26,19 @@ export const CONSENT_SCRIPT = `(() => {
   const texts = ${JSON.stringify(CONSENT_TEXTS)};
   const text = (key) => texts[key][document.documentElement.lang] ?? Object.values(texts[key])[0];
   const KEY = "pw-analytics-consent";
-  let answer = null;
-  try {
-    answer = localStorage.getItem(KEY);
-  } catch {
-    // Storage is blocked: the visitor is asked on every page.
+  const YEAR = 365 * 24 * 60 * 60 * 1000;
+
+  // Kept as "yes <measurement id> <time>": another id, or an answer older than a year, is asked again.
+  function savedAnswer() {
+    try {
+      const [answer, forId, time] = (localStorage.getItem(KEY) ?? "").split(" ");
+      return forId === id && Date.now() - time < YEAR ? answer : null;
+    } catch {
+      return null; // Storage is blocked: the visitor is asked on every page.
+    }
   }
+  let answer = savedAnswer();
+  let loaded = false;
 
   const make = (tag, className, words) => {
     const el = document.createElement(tag);
@@ -42,6 +49,8 @@ export const CONSENT_SCRIPT = `(() => {
   };
 
   function loadGoogle() {
+    if (loaded) return;
+    loaded = true;
     window.dataLayer = window.dataLayer || [];
     window.gtag = function () {
       window.dataLayer.push(arguments);
@@ -64,19 +73,22 @@ export const CONSENT_SCRIPT = `(() => {
     const domains = ["", ...parts.map((_, i) => "; domain=" + parts.slice(i).join("."))];
     for (const name of names)
       for (const domain of domains) document.cookie = name + "=; max-age=0; path=/" + domain;
-    location.reload();
+    if (loaded) location.reload();
+  }
+
+  function apply() {
+    if (answer === "yes") loadGoogle();
+    if (answer === "no") stopGoogle();
   }
 
   function decide(next) {
-    const before = answer;
     answer = next;
     try {
-      localStorage.setItem(KEY, next);
+      localStorage.setItem(KEY, [next, id, Date.now()].join(" "));
     } catch {
       // Not remembered: asked again on the next page.
     }
-    if (next === "yes" && before !== "yes") loadGoogle();
-    if (next === "no" && before === "yes") stopGoogle();
+    apply();
   }
 
   const change = make("button", "pw-consent-change", text("change"));
@@ -103,8 +115,21 @@ export const CONSENT_SCRIPT = `(() => {
   document.head.append(make("style", "", ${JSON.stringify(STYLE)}));
   (document.querySelector("body > footer") ?? document.body).append(change);
   change.addEventListener("click", () => ask(true));
-  if (answer === "yes") loadGoogle();
-  else if (answer !== "no") {
+
+  // The answer may change in another tab, or on a later page before the visitor comes back to this one.
+  function follow() {
+    const saved = savedAnswer();
+    if (!saved || saved === answer) return;
+    answer = saved;
+    document.querySelector(".pw-consent")?.remove();
+    change.hidden = false;
+    apply();
+  }
+  window.addEventListener("storage", follow);
+  window.addEventListener("pageshow", follow);
+
+  if (answer) apply();
+  else {
     change.hidden = true;
     ask(false);
   }

@@ -116,6 +116,37 @@ test("nothing of Google loads before a yes; a later no stops it and deletes its 
   assert.deepEqual(errors, []);
 });
 
+test("a no in one tab stops Google in the other", async (t) => {
+  await useGoogle();
+  const { page, outside, open, button } = await newVisitor(t);
+  await open("/en/hello/");
+  const second = await page.context().newPage();
+  await second.goto(`${env.origin}/en/hello/`, { waitUntil: "networkidle" });
+  await button("Yes, allow").click();
+  await page.waitForFunction(() => document.cookie.includes("_ga="));
+  await second.waitForFunction(() => document.cookie.includes("_ga="));
+  assert.equal(await second.getByRole("button", { name: "Yes, allow", exact: true }).count(), 0);
+
+  await second.getByRole("button", { name: "Google Analytics: change my answer" }).click();
+  const reloaded = page.waitForEvent("load");
+  await second.getByRole("button", { name: "No, do not allow", exact: true }).click();
+  await reloaded;
+  const before = outside.length;
+  await open("/en/hello/");
+  assert.equal(outside.length, before, "nothing more from Google");
+  assert.equal(await page.evaluate(() => document.cookie), "");
+});
+
+test("a no deletes Google's cookies also when the earlier yes was forgotten", async (t) => {
+  await useGoogle();
+  const { page, outside, open, button } = await newVisitor(t);
+  await open("/en/hello/");
+  await page.context().addCookies([{ name: "_ga", value: "1", url: env.origin }]);
+  await button("No, do not allow").click();
+  assert.equal(await page.evaluate(() => document.cookie), "");
+  assert.deepEqual(outside, []);
+});
+
 test("a right-to-left page asks in its own language", async (t) => {
   await useGoogle();
   const { page, outside, open, button } = await newVisitor(t);

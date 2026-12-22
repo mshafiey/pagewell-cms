@@ -37,8 +37,8 @@ How the page asks for consent:
   attributes. So the file is the same for everybody and is served without a database query, also while the plugin is off.
 - **Consent:** with GA4 the page loads only our script. It asks in the language of the page (`<html lang>`), with a yes
   and a no that look alike. It loads Google only after a yes, with every advertising signal off. The answer stays in the
-  visitor's browser (`localStorage`). A button at the end of the page asks again; a no after a yes stops
-  Google, deletes its cookies and loads the page anew.
+  visitor's browser (`localStorage`). A button at the end of the page asks again. A no stops Google in
+  every open tab and deletes its cookies. The question comes back after a year, or when the measurement id changes.
 - **Cloudflare** Web Analytics sets no cookies, so it loads without a question.
 - **Ids** are checked by strict patterns when they are saved and each time a page is drawn. The script checks the
   measurement id once more.

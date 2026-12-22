@@ -4,7 +4,7 @@ import { CONSENT_SCRIPT } from "./consent-script.js";
 type El = { tag: string; className: string; textContent: string; hidden?: boolean; src?: string; kids: El[] };
 
 /** Runs the script on a page that only records what the script adds to it. The clicks are in the e2e test. */
-function run(page: { id?: string; lang?: string; saved?: string }) {
+function run(page: { id?: string; lang?: string; saved?: string; savedFor?: string; savedAt?: number }) {
   const added: El[] = [];
   const element = (tag: string) => {
     const el: El = { tag, className: "", textContent: "", kids: [] };
@@ -23,8 +23,18 @@ function run(page: { id?: string; lang?: string; saved?: string }) {
     head: parent,
     body: parent,
   };
-  const localStorage = { getItem: () => page.saved ?? null };
-  new Function("document", "window", "localStorage", CONSENT_SCRIPT)(document, {}, localStorage);
+  const location = { hostname: "example.com" };
+  const window = { addEventListener() {} };
+  const localStorage = {
+    getItem: () =>
+      page.saved ? `${page.saved} ${page.savedFor ?? "G-ABC123XYZ9"} ${page.savedAt ?? Date.now()}` : null,
+  };
+  new Function("document", "window", "location", "localStorage", CONSENT_SCRIPT)(
+    document,
+    window,
+    location,
+    localStorage,
+  );
   const google = added.filter((el) => el.tag === "script").map((el) => el.src);
   const box = added.find((el) => el.className === "pw-consent");
   const change = added.find((el) => el.className === "pw-consent-change");
@@ -56,6 +66,15 @@ describe("the consent script", () => {
     expect(no.box).toBeUndefined();
     expect(no.google).toEqual([]);
     expect(no.change).toBeDefined();
+  });
+
+  it("asks again after a year, or when the measurement id changed", () => {
+    const day = 24 * 60 * 60 * 1000;
+    for (const page of [{ savedAt: Date.now() - 366 * day }, { savedFor: "G-OLD123" }]) {
+      const { google, box } = run({ saved: "yes", ...page });
+      expect(google).toEqual([]);
+      expect(box).toBeDefined();
+    }
   });
 
   it("does nothing with a bad measurement id", () => {

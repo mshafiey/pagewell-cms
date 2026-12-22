@@ -43,7 +43,7 @@ describe("plugin head tags on live pages", () => {
     const res = await site.call("GET", "/api/public/plugins/counter/scripts/ask.js");
     expect(res.status).toBe(200);
     expect(res.headers.get("content-type")).toBe("text/javascript; charset=utf-8");
-    expect(res.headers.get("cache-control")).toBe("public, max-age=3600");
+    expect(res.headers.get("cache-control")).toBe("public, max-age=300");
     expect(res.headers.get("x-content-type-options")).toBe("nosniff");
     expect(await res.text()).toBe("ask();");
     expect((await site.call("GET", "/api/public/plugins/counter/scripts/other.js")).status).toBe(404);
