@@ -52,7 +52,7 @@ export const WEBSITE_TOOLS: McpTool[] = [
     name: "check_website",
     readOnly: true,
     description:
-      'The owner\'s Check of "Edit my website", per language: lists with nothing in them or shown by no section, and pages (not the home page) no main or footer menu link opens. Run it after you build or change the website; fix what you can, tell the owner the rest.',
+      'The owner\'s Check of "Edit my website", per language: lists with nothing in them or shown by no section, and pages (not the home page) that are not in the language yet or that no main or footer menu link opens. The owner sees the same list there. Run it after you build or change the website; fix what you can, tell the owner the rest.',
     input: McpEmptyInputSchema,
     handler: async (_input, call) => ({ checks: await checkWebsite(call.deps, call.actor) }),
   }),

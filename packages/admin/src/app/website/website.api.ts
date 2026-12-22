@@ -6,6 +6,10 @@ import { listPages } from "../pages/pages.api";
 export const readPreview = (api: Api, page: string, locale: Locale) =>
   api.get<SitePreviewHtml>(`site-draft/preview?${new URLSearchParams({ page, locale })}`);
 
+/** What is missing in the preview, per language, as the AI's `check_website` answers it. */
+export type SiteCheckAnswer = Record<string, { id: string; name: string; note: string }[]>;
+export const readCheck = (api: Api) => api.get<SiteCheckAnswer>("site-draft/check");
+
 /** `step`: the newest step the person saw; the server refuses when another came after it. */
 export const undoStep = (api: Api, step: string) => api.post<void>("site-draft/undo", { step });
 export const redoStep = (api: Api, step: string) => api.post<void>("site-draft/redo", { step });

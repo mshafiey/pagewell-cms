@@ -1,6 +1,7 @@
 import {
   applySiteDraft,
   changeSite,
+  checkWebsite,
   exportSitePart,
   getSandbox,
   getSeoHealth,
@@ -42,13 +43,14 @@ import { drawSitePreview } from "../site/preview.js";
 
 const step = validate("json", SiteStepInputSchema);
 
-// The site preview (ADR 0021). Working in it needs `pages:edit`; apply, keep and go back also need the
-// rights to publish pages and change the look, people only. The services check them.
+// The site preview (ADR 0021). The services check the rights: `pages:edit`; apply, keep and go back are for
+// people who may also publish pages and change the look.
 export const siteDraftRoutes: Hono<ServerEnv> = new Hono<ServerEnv>()
   .use(requireSession)
   .get("/", async (c) => c.json(await getSiteDraft(c.get("deps"), c.get("actor"))))
   .get("/theme", async (c) => c.json(await getTheme(c.get("deps"), c.get("actor"), true)))
   .get("/lists", async (c) => c.json(await getSiteLists(c.get("deps"), c.get("actor"))))
+  .get("/check", async (c) => c.json(await checkWebsite(c.get("deps"), c.get("actor"))))
   .get("/preview", validate("query", SitePreviewQuerySchema), async (c) =>
     c.json(await drawSitePreview(c.get("deps"), c.get("actor"), c.req.valid("query"))),
   )

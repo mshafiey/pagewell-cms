@@ -5,6 +5,7 @@ import { localeName } from "../core/locale-name";
 import { readLocales } from "../core/site-locales";
 import { applyPreview, newestStep, readSiteDraft, type SiteDraft } from "../pages/pages.api";
 import { PreviewFrame } from "./preview-frame";
+import { type PageInLanguage, SiteCheck } from "./site-check";
 import { nextRedo, pageChoices, pageOf, partLabel, stepLabel } from "./site-parts";
 import { goBack, keepMine, readLivePages, readPreview, redoStep, throwAway, undoStep } from "./website.api";
 
@@ -16,7 +17,7 @@ const STATE = { new: "New", changed: "Changed", removed: "Removed" };
  */
 @Component({
   selector: "pw-website",
-  imports: [PreviewFrame],
+  imports: [PreviewFrame, SiteCheck],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
     section {
@@ -85,6 +86,8 @@ const STATE = { new: "New", changed: "Changed", removed: "Removed" };
         @if (d.parts.length && !d.canApply) { <p class="muted">An owner or admin applies the changes.</p> }
       </section>
 
+      <pw-site-check [draft]="d" [pages]="pages()" (show)="showPage($event)" />
+
       <section class="stack" aria-label="Preview">
         <div class="row">
           <label>Page
@@ -136,7 +139,7 @@ export class Website implements OnInit {
   protected readonly notice = signal("");
   protected readonly error = signal("");
   protected readonly previewError = signal("");
-  private readonly pages = signal<Page[]>([]);
+  protected readonly pages = signal<Page[]>([]);
   /** Counts the previews asked for, so a slow old answer never covers a newer one. */
   private asked = 0;
 
@@ -170,6 +173,11 @@ export class Website implements OnInit {
   protected showIn(locale: Locale): void {
     this.locale.set(locale);
     void this.draw();
+  }
+
+  protected showPage({ page, locale }: PageInLanguage): void {
+    this.page.set(page);
+    this.showIn(locale);
   }
 
   protected undo(step: string): Promise<void> {
