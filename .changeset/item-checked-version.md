@@ -1,7 +1,7 @@
 ---
 "@pagewell/admin": minor
 "@pagewell/core": minor
-"@pagewell/plugin-sdk": minor
+"@pagewell/plugin-sdk": patch
 "@pagewell/schemas": minor
 ---
 

@@ -321,8 +321,8 @@ box), numbers number inputs, booleans checkboxes, string enums a choice; a list 
 of its own inputs, left out while all are empty). Lists of objects and objects in objects are
 refused. The form follows the schema's input side, so a transform still gets an input. Labels come from
 `.meta({ title })`, `.describe()` or the `labels` argument. Core serves the routes under
-`/screens/<name>/items` with the type's permissions; publishing stays people-only (ADR 0036). The form saves over, and makes live,
-only the version the person has open (ADR 0072).
+`/screens/<name>/items` with the type's permissions; publishing stays people-only (ADR 0036).
+The form saves and makes live only the version the person has open (ADR 0072).
 
 ## Fields on posts
 

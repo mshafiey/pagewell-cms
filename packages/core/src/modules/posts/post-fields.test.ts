@@ -8,6 +8,9 @@ import { createPluginRegistry } from "../../plugins/registry.js";
 import type { TestDeps } from "../../testing/index.js";
 import { changedAfterSubmit } from "../approvals/approvals.service.js";
 import { aiAs, as, auditRows, contentTestDeps, meanwhile, OTHER } from "../content.test-utils.js";
+import { proposePostChange } from "../proposals/proposals.change.js";
+import { OLD_CHANGE } from "../proposals/proposals.old.js";
+import { approveProposal, listWaitingProposals } from "../proposals/proposals.service.js";
 import { updateSettings } from "../settings/settings.service.js";
 import {
   describedPluginFieldsOf,
@@ -118,6 +121,20 @@ describe("plugin fields on posts", () => {
     const now = await getPost(t.deps, as("editor"), post.id);
     expect(changedAfterSubmit(now)).toBe(now.updatedAt);
     expect(await approve(now.updatedAt)).toMatchObject({ status: "published" });
+  });
+
+  it("a save makes a waiting AI change of the post old: a person cannot approve it any more", async () => {
+    const t = await site();
+    const { id } = await newPost(t);
+    await transitionPost(t.deps, as("editor"), id, { to: "published" });
+    const ask = { id, change: { tagIds: [] }, note: "Fewer tags" };
+    const proposal = await proposePostChange(t.deps, aiAs(), ask);
+    t.clock.advance(1000);
+    await savePostPluginFields(t.deps, as("editor"), id, "fixes", { note: "Date fixed." });
+    expect(await listWaitingProposals(t.deps, as("owner"))).toMatchObject([{ id: proposal.id, old: true }]);
+    await expect(
+      approveProposal(t.deps, as("owner"), proposal.id, { updatedAt: proposal.updatedAt }),
+    ).rejects.toMatchObject({ code: "conflict", message: OLD_CHANGE });
   });
 
   it("writes nothing when the post's words change between the check and the save", async () => {

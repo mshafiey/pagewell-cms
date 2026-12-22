@@ -35,8 +35,13 @@ Option 3, with the same name and the same `conflict` everywhere.
 
 - No migration, and callers that send nothing work as before. Of two saves at the same moment the second is
   now refused, where it silently won before.
-- Saving plugin fields moves the post up in lists sorted by change, and a live post tells search engines the
-  new change date. Both are true: these fields are on the live page (ADR 0056).
+- Unpublishing an item takes no version, on purpose: it shows visitors nothing new and keeps the draft.
+- Saving plugin fields moves the post up in the admin's list and brings a live post back in the published
+  feed. An `updatedAt` the AI read before is refused. The change date for search engines stays as it was: it
+  counted these fields already.
+- An AI change that waits for a post becomes old when somebody saves plugin fields on that post, and cannot
+  be approved. We accept it: a person changed the post after the AI read it. The owner sends it back and the
+  AI proposes it again.
 - `updatedAt` counts milliseconds on the clock of the machine that answers. Two saves in the same
   millisecond, or on two machines whose clocks differ by just the time between them, share one version. A
   check made between the two would then not notice the second. We accept that: the two times
