@@ -11,7 +11,6 @@ import {
 } from "@angular/core";
 import type { RichTextDoc, RichTextNode } from "@pagewell/schemas";
 import { linkAddress } from "./link-address";
-import { nodesToHtml } from "./nodes-html";
 import { nodesToDoc } from "./rich-text-from-dom";
 import { docToNodes } from "./rich-text-to-dom";
 
@@ -162,7 +161,10 @@ export class RichTextEditor {
     this.run("createLink", href);
   }
 
-  /** Pasted HTML goes through rich text, so only what a post may hold gets in. */
+  /**
+   * Pasted HTML goes through rich text, so only what a post may hold gets in. `DOMParser` makes a
+   * separate document that runs no script and loads nothing.
+   */
   protected paste(event: ClipboardEvent): void {
     event.preventDefault();
     const plain = event.clipboardData?.getData("text/plain") ?? "";
@@ -174,12 +176,13 @@ export class RichTextEditor {
     const doc = html
       ? nodesToDoc(new DOMParser().parseFromString(html, "text/html").body.childNodes)
       : plainDoc(plain);
-    const nodes = docToNodes(doc, document);
-    const [first] = nodes;
+    const [first, ...rest] = docToNodes(doc, document);
     if (!first) return;
+    const holder = document.createElement("div");
     // One paragraph is pasted into the line the cursor is in.
-    const inLine = nodes.length === 1 && first.nodeName === "P";
-    this.run("insertHTML", nodesToHtml(inLine ? first.childNodes : nodes));
+    if (rest.length === 0 && first.nodeName === "P") holder.append(...first.childNodes);
+    else holder.append(first, ...rest);
+    this.run("insertHTML", holder.innerHTML);
   }
 
   protected read(): void {

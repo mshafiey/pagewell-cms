@@ -23,7 +23,7 @@ Option 3, in the admin only; core and the stored format do not change.
   node types and marks come out; everything else gives its text alone.
 - A part the editor cannot change (a photo, a player, a box) is one block that holds a key, not data. It is
   kept whole, and pasted markup cannot bring in a part of its own.
-- Pasted HTML is parsed without running it, read to JSON and written again with every text escaped.
+- Pasted HTML is parsed without running it, read to JSON and written again before it gets into the text.
 - The buttons use `document.execCommand`. It is deprecated, but every browser has it, nothing replaces it,
   and it keeps the browser's undo.
 - A save sends the version the person opened (`baseRevision`); a newer one is never overwritten.
