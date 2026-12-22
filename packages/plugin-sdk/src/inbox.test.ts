@@ -23,6 +23,7 @@ const Idea = z.strictObject({ headline: plainText(120), where: plainText(80).opt
 type Idea = z.infer<typeof Idea>;
 const TABLE = `CREATE TABLE desk_ideas (id TEXT PRIMARY KEY, data TEXT NOT NULL, ip_hash TEXT NOT NULL,
   created_at TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'new', post_id TEXT);
+--> statement-breakpoint
 CREATE INDEX desk_ideas_sender ON desk_ideas (ip_hash, created_at);`;
 
 const inbox = {
@@ -301,7 +302,7 @@ describe("a purge by inbox status", () => {
 
   it("ignores a status_at column of another table", async () => {
     const other = "CREATE TABLE memo_log (id TEXT PRIMARY KEY, status_at TEXT);";
-    const memo = await testPlugin(desk({}, `${TABLE}\n${other}`, "memo"));
+    const memo = await testPlugin(desk({}, `${TABLE}\n--> statement-breakpoint\n${other}`, "memo"));
     await memo.turnOn();
     await memo.send("idea", { fields: { headline: "Market moves" }, captchaToken: "x" });
     const path = `/inbox/idea/entries/${(await entries(memo))[0]?.id}`;

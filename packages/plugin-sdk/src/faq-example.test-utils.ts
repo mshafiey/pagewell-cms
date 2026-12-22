@@ -38,6 +38,7 @@ const AskFields = z.strictObject({ question: plainText(300) });
 
 const ASKED_TABLE = `CREATE TABLE faq_asked (id TEXT PRIMARY KEY, data TEXT NOT NULL,
   ip_hash TEXT NOT NULL, created_at TEXT NOT NULL);
+--> statement-breakpoint
 CREATE INDEX faq_asked_sender ON faq_asked (ip_hash, created_at);`;
 
 /** The owner's settings: every field has a default. Plain data only, never a secret. */

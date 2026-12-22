@@ -12,7 +12,8 @@ export type MigrateOptions = {
 };
 
 const byId = (a: Migration, b: Migration) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
-const BREAKPOINT = "--> statement-breakpoint";
+/** The line between two statements of a migration: a database driver runs one statement at a time. */
+export const BREAKPOINT = "--> statement-breakpoint";
 
 const TRACKING_TABLE_SQL = `CREATE TABLE IF NOT EXISTS pw_migrations (
   scope TEXT NOT NULL,
@@ -107,11 +108,12 @@ const quote = (text: string) => `'${text.replaceAll("'", "''")}'`;
 export async function migrationScript(migration: Migration, scope = "core", appliedAt = systemClock.now()) {
   const checksum = await migrationChecksum(migration.sql);
   const row = [scope, migration.id, checksum, appliedAt].map(quote).join(", ");
+  // The semicolon stands on its own line, so a comment at the end of a statement cannot swallow it.
   return [
     TRACKING_TABLE_SQL,
     ...splitStatements(migration.sql).map((s) => s.replace(/;\s*$/, "")),
     `INSERT INTO pw_migrations (scope, id, checksum, applied_at) VALUES (${row})`,
   ]
-    .join(";\n")
-    .concat(";\n");
+    .join("\n;\n")
+    .concat("\n;\n");
 }

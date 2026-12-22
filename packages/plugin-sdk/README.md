@@ -211,6 +211,25 @@ the site preview; a person makes it live with Apply (ADR 0032). `description` is
 runner: `run` on every call (every few minutes; keep it small), `week` once a week. A job runs only
 while the plugin is on and never gets the server secret (ADR 0033).
 
+## Own tables
+
+`migrations` creates the plugin's own tables; every name starts with `<prefix>_`. Put a line
+`--> statement-breakpoint` between two statements:
+
+```ts
+migrations: [
+  {
+    id: "0001_tips",
+    sql: `CREATE TABLE newsroom_tips (id TEXT PRIMARY KEY, data TEXT NOT NULL, ip_hash TEXT NOT NULL, created_at TEXT NOT NULL);
+--> statement-breakpoint
+CREATE INDEX newsroom_tips_sender ON newsroom_tips (ip_hash, created_at);`,
+  },
+];
+```
+
+A database driver runs one statement at a time, so without the line the start fails, and so does a test
+with `testPlugin`. A migration that ran on a site never changes, not even its spaces: add a new one.
+
 ## Visitor forms
 
 `ctx.forms.public({ name, fields, table, maxBytes })` takes visitors' entries at

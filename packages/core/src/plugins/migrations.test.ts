@@ -1,7 +1,9 @@
 import { sql } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
+import { splitStatements } from "../db/migrate.js";
+import { coreMigrations } from "../db/migrations.gen.js";
 import { createTestDb } from "../testing/index.js";
-import { checkPluginMigrations, migratePlugins } from "./migrations.js";
+import { checkPluginMigrations, hasSecondStatement, migratePlugins } from "./migrations.js";
 import { withSetup } from "./plugins.test-utils.js";
 import { createPluginRegistry } from "./registry.js";
 
@@ -60,6 +62,30 @@ describe("checkPluginMigrations", () => {
     "CREATE TRIGGER shop_t BEFORE UPDATE OF id ON shop_a BEGIN SELECT 1 FROM (SELECT 1); END",
   ])("accepts own-prefix SQL with keywords in a name's place: %s", (statement) => {
     expect(() => checkPluginMigrations("shop", [{ id: "0001_x", sql: statement }])).not.toThrow();
+  });
+
+  it.each([
+    "CREATE TABLE shop_a (id text); CREATE INDEX shop_i ON shop_a (id)",
+    "CREATE TABLE shop_a (id text); /* why */ -- and\nCREATE INDEX shop_i ON shop_a (id);",
+    "CREATE TRIGGER shop_t AFTER INSERT ON shop_a BEGIN SELECT CASE 1 WHEN 1 THEN 2 END; END; DELETE FROM shop_a",
+  ])("refuses a second statement without a breakpoint, and names the line to add: %s", (statement) => {
+    expect(() => checkPluginMigrations("shop", [{ id: "0001_x", sql: statement }])).toThrow(
+      'Plugin shop: migration 0001_x has two statements in a row: put a line "--> statement-breakpoint" between them',
+    );
+  });
+
+  it.each([
+    "CREATE TABLE shop_a (id text); -- the end; really\n",
+    "INSERT INTO shop_a (id) VALUES ('a; b'); /* one; two */ ;",
+    "CREATE TRIGGER shop_t AFTER INSERT ON shop_a BEGIN SELECT CASE 1 WHEN 1 THEN 2 END; DELETE FROM shop_a; END;",
+  ])("takes a semicolon that starts no second statement: %s", (statement) => {
+    expect(() => checkPluginMigrations("shop", [{ id: "0001_x", sql: statement }])).not.toThrow();
+  });
+
+  it("core's own migrations keep the same rule", () => {
+    const chunks = coreMigrations.flatMap((m) => splitStatements(m.sql));
+    expect(chunks.length).toBeGreaterThan(coreMigrations.length);
+    expect(chunks.filter(hasSecondStatement)).toEqual([]);
   });
 
   it("refuses a bad or repeated migration id", () => {
