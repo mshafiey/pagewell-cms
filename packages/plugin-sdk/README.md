@@ -331,6 +331,36 @@ check. Without `baseRevision` the call takes the draft as it is now. Each save a
 `updatedAt`; use the one in the answer for your next call. An MCP tool that edits items should take
 `baseRevision` in its input, so the AI never overwrites a person's edit.
 
+## Items: your own rules
+
+A content type can refuse a publish and keep fields that only your code writes. Core applies both to every save and
+publish: the schema screens, your routes, your tools (ADR 0080).
+
+```ts
+const recipe = ctx.contentTypes.register({
+  ...{
+    name: "recipe",
+    label: "Recipes",
+    fields: Recipe,
+    edit: "recipes:edit_draft",
+    publish: "recipes:publish",
+  },
+  serverFields: ["tastedBy"],
+  checkPublish: ({ item }) => (item.data.tastedBy ? [] : ["nobody tasted this recipe"]),
+});
+```
+
+- `checkPublish({ deps, actor, item })` answers short reasons; the person reads them and nothing goes live. An empty
+  list lets the item go live. `item` is the version that would go live, as it is stored: a save meanwhile is a
+  `conflict`. The check only reads. When it throws, nothing goes live.
+- `serverFields` names top-level fields. A value for one in the input of `saveItemDraft` is ignored and the stored one
+  stays. Your code writes them with the last argument: `saveItemDraft(deps, actor, recipe, input, { tastedBy })`
+  (`undefined` clears one). That is refused for the AI. Never pass on a value from a request unchecked. Make these
+  fields optional or give them a default, and leave them out of a screen's `fields` (the start fails otherwise).
+- `serverFieldsOnSave(stored, draft)` answers which of them a new draft keeps. Use it for a sign-off that was about
+  other words: return `{}` when `draft` differs. Without it they all stay.
+- The samples of `ctx.samples` go live in the sandbox without this check.
+
 ## Items: the trash
 
 A person with the type's `publish` permission moves an item to the trash, puts it back or deletes it for good

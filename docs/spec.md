@@ -213,6 +213,8 @@ clean-words check passes.
 - [ ] P19C: Trash and older versions for plugin items (left open by ADR 0029).
       Done: the trash, in core and on the app screens of the admin panel (ADR 0077).
       Not yet: older versions of an item (every save replaces the draft, nothing of the one before is kept).
+- [x] P19D: Rules of a content type — done when: a type can refuse a publish with a reason and name fields that
+      only the plugin's code writes, and both hold on every way in, also the generic admin screens (ADR 0080).
 - [x] P20: `create-pagewell` + `@pagewell/cli` (`dev`, `doctor`, `migrate`, owner reset,
       jobs run) — done when: a generated project starts with `npm run dev`; `doctor` prints
       only "set" or "missing"; first `0.x` release.

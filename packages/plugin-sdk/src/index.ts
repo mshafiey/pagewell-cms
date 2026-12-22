@@ -25,6 +25,7 @@ export {
   type ItemFeedEntry,
   type ItemFilter,
   type ItemFilterCall,
+  type ItemPublishCall,
   type ItemQuery,
   type ItemReader,
   type ItemStructuredDataCall,

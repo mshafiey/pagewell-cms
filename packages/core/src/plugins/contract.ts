@@ -1,5 +1,6 @@
 import type {
   HeadTag,
+  Item,
   Locale,
   Permission,
   PluginAbout,
@@ -217,8 +218,32 @@ export type PostStructuredDataCall = {
   settings<S>(schema: Parser<S>): S;
 };
 
+/** What `checkPublish` gets: the item exactly as it would go live, not yet checked by today's `fields`. */
+export type ItemPublishCall<T> = { deps: PluginDeps; actor: Actor; item: Item & { data: T } };
+
+type Kept<T> = Partial<NonNullable<T>>;
+
+/** The rules a content type adds to every save and publish of its items, whatever the way in (ADR 0080). */
+type ItemRules<T> = {
+  /**
+   * May refuse to make an item live: each reason is a short text the person reads, an empty list lets it go
+   * live. It runs in every publish, on the version that goes live. It only reads.
+   */
+  checkPublish?(call: ItemPublishCall<T>): readonly string[] | Promise<readonly string[]>;
+  /**
+   * Fields (top level) only the plugin's own code writes, with the last argument of `saveItemDraft`. A save
+   * from a screen or a tool keeps the stored value. Make them optional or give them a default.
+   */
+  serverFields?: readonly string[];
+  /**
+   * The server-only fields to keep with a new draft, from the `stored` ones; without it they all stay. For
+   * example, drop a sign-off that was about other words. `draft` holds the stored ones too. It only computes.
+   */
+  serverFieldsOnSave?(stored: Partial<T>, draft: T): Kept<T> | Promise<Kept<T>>;
+};
+
 /** A content type kept in the core item store: one draft → publish workflow for every type. */
-export type PluginContentTypeDef<T> = {
+export type PluginContentTypeDef<T> = ItemRules<T> & {
   /** `[a-z][a-z0-9-]*`; the type id is `<plugin id>:<name>`. */
   name: string;
   label: string;
@@ -233,7 +258,7 @@ export type PluginContentTypeDef<T> = {
 };
 
 /** What `contentTypes.register` returns: pass it to the item services and the reader. */
-export type ContentType<T = unknown> = {
+export type ContentType<T = unknown> = Readonly<ItemRules<T>> & {
   readonly id: string;
   readonly label: string;
   readonly fields: Parser<T>;
