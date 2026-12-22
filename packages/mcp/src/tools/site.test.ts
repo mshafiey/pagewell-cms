@@ -35,13 +35,15 @@ describe("get_started", () => {
 
   it("shows whether a webhook is set and its host, never its address or secret", async () => {
     const site = await testSite();
+    const ownerSetsItAt = `${ADMIN}/admin/webhook`;
     expect((await site.call("get_site_info", { part: "summary" })).webhook).toEqual({
       set: false,
       host: null,
+      ownerSetsItAt,
     });
     const { secret } = await setWebhook(site.deps, person(), "https://receiver.example.com/hooks/x");
     const summary = await site.call("get_site_info", { part: "summary" });
-    expect(summary.webhook).toEqual({ set: true, host: "receiver.example.com" });
+    expect(summary.webhook).toEqual({ set: true, host: "receiver.example.com", ownerSetsItAt });
     expect(JSON.stringify(summary)).not.toContain(secret);
     expect(JSON.stringify(summary)).not.toContain("/hooks/x");
   });

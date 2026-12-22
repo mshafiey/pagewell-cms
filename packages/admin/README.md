@@ -14,6 +14,7 @@ cookie. It never imports core (ADR 0028).
 | `/admin/login`          | Password, then the authenticator code when the account has one      |
 | `/admin/login/recovery` | A new password with a recovery code                                 |
 | `/admin/`               | Home (signed in)                                                    |
+| `/admin/webhook`        | The signed webhook: address, secret shown once, new secret, remove  |
 
 ## Develop
 
