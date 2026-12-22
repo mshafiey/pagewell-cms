@@ -1,10 +1,12 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { turnstileCaptcha } from "./turnstile.js";
 
 const keys = { siteKey: "site", secretKey: "secret" };
 const answer = (body: unknown, status = 200) => vi.fn(async () => Response.json(body, { status }));
 
 describe("turnstileCaptcha", () => {
+  afterEach(() => vi.restoreAllMocks());
+
   it("passes a token Cloudflare accepts for the same host name", async () => {
     const fetcher = answer({ success: true, hostname: "example.com" });
     const captcha = turnstileCaptcha(keys, fetcher as unknown as typeof fetch);
@@ -30,5 +32,19 @@ describe("turnstileCaptcha", () => {
       throw new Error("offline");
     }) as unknown as typeof fetch);
     expect(await down.verify({ token: "t", hostname: "example.com" })).toBe(false);
+  });
+
+  it("refuses when Cloudflare does not answer in 5 seconds", async () => {
+    const over = new AbortController();
+    const timeout = vi.spyOn(AbortSignal, "timeout").mockReturnValue(over.signal);
+    const silent = (_: string, init: RequestInit) =>
+      new Promise<Response>((_resolve, reject) => {
+        init.signal?.addEventListener("abort", () => reject(init.signal?.reason));
+      });
+    const captcha = turnstileCaptcha(keys, silent as unknown as typeof fetch);
+    const answered = captcha.verify({ token: "t", hostname: "example.com" });
+    over.abort(new DOMException("timed out", "TimeoutError"));
+    expect(await answered).toBe(false);
+    expect(timeout).toHaveBeenCalledWith(5000);
   });
 });

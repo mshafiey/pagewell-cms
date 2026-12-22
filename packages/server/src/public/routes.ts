@@ -99,7 +99,8 @@ async function langSwitch(c: C) {
     maxAge: YEAR_SECONDS,
     httpOnly: true,
     sameSite: "Lax",
-    secure: here.protocol === "https:",
+    // The configured origin: behind a proxy the request itself comes in as plain http.
+    secure: c.get("siteOrigin").startsWith("https://"),
     path: "/",
   });
   c.header("cache-control", "no-store");
