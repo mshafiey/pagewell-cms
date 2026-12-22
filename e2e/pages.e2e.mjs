@@ -79,7 +79,7 @@ test("a live page becomes the home page, and the screen names the page it replac
   await page.goto(`${env.origin}/admin/pages/${id}`);
   await page.getByText("The home page is now “Page welcome”.").waitFor();
   await page.getByRole("button", { name: "Make this the home page" }).click();
-  await page.getByText("This is the home page").waitFor();
+  await page.getByText("This is the home page: visitors see it first.").waitFor();
   assert.equal(await homeTitle(), "Page shop");
   assert.equal((await env.api("GET", `pages/${welcome}`)).status, "published");
 
@@ -93,7 +93,7 @@ test("a live page becomes the home page, and the screen names the page it replac
 /** Gives the signed-in person another role, as the server sees it. */
 const setRole = (roleId) => createDeps(env.site.platform, "e2e").db.update(userRoles).set({ roleId });
 
-test("an editor reads why a page with waiting changes cannot become the home page, and what to do", async () => {
+test("an editor reads why a page with waiting changes keeps its state, and what to do", async () => {
   const { page } = env;
   const id = await makePage("news", "published");
   const makeHome = page.getByRole("button", { name: "Make this the home page" });
@@ -104,6 +104,7 @@ test("an editor reads why a page with waiting changes cannot become the home pag
     await page.getByRole("button", { name: "Save draft" }).click();
     await page.getByText("An owner or admin can make them live").waitFor();
     assert.equal(await makeHome.isDisabled(), true);
+    assert.equal(await button("Take offline").isDisabled(), true);
     assert.equal(await page.getByRole("button", { name: "Make changes live" }).count(), 0);
 
     await page.goto(`${env.origin}/admin/edit`);
@@ -112,10 +113,81 @@ test("an editor reads why a page with waiting changes cannot become the home pag
     await change.waitFor({ state: "detached" });
     await page.goto(`${env.origin}/admin/pages/${id}`);
     await makeHome.click();
-    await page.getByText("This is the home page").waitFor();
+    await page.getByText("This is the home page: visitors see it first.").waitFor();
   } finally {
     await setRole("owner");
   }
+});
+
+const openPage = (id) => env.page.goto(`${env.origin}/admin/pages/${id}`);
+const button = (name) => env.page.getByRole("button", { name, exact: true });
+
+test("a live page is taken offline, goes to the trash, comes back and is published again", async () => {
+  const { page } = env;
+  await env.useStarterTheme();
+  const id = await makePage("summer", "published");
+  const visit = async () => (await page.request.get(`${env.origin}/en/summer/`)).status();
+  assert.equal(await visit(), 200);
+  await openPage(id);
+  await button("Take offline").click();
+  await page.getByRole("heading", { name: "State: Draft" }).waitFor();
+  assert.equal(await visit(), 404);
+
+  await button("Move to trash").click();
+  await button("Put back: Page summer").click();
+  await page.getByText("Put back: Page summer").waitFor();
+  assert.equal((await env.api("GET", `pages/${id}`)).trashedAt, null);
+
+  await openPage(id);
+  await button("Publish").click();
+  await page.getByRole("heading", { name: "State: Live" }).waitFor();
+  assert.equal(await visit(), 200);
+});
+
+test("deleting a page for good asks first", async () => {
+  const { page } = env;
+  const id = await makePage("winter", "draft");
+  await env.api("POST", `pages/${id}/trash`);
+  await page.goto(`${env.origin}/admin/pages`);
+  await page.getByRole("link", { name: "Trash" }).click();
+  page.once("dialog", (dialog) => dialog.dismiss());
+  await button("Delete for good: Page winter").click();
+  await env.api("GET", `pages/${id}`);
+  page.once("dialog", (dialog) => dialog.accept());
+  await button("Delete for good: Page winter").click();
+  await page.getByText("Deleted for good: Page winter").waitFor();
+  await assert.rejects(env.api("GET", `pages/${id}`), /404/);
+});
+
+test("the home page and a page with changes that are not live yet cannot be taken offline", async () => {
+  const { page } = env;
+  const id = await makePage("base", "published");
+  await env.api("POST", `pages/${id}/home`);
+  await openPage(id);
+  await page.getByText("Choose another home page before you take it offline.").waitFor();
+  assert.equal(await button("Take offline").isDisabled(), true);
+
+  await openPage(await makePage("busy", "published"));
+  await page.getByRole("group", { name: "English" }).getByLabel("Title").fill("Busier");
+  await button("Save draft").click();
+  await page.getByText("Changes of this page are not live yet.").waitFor();
+  assert.equal(await button("Take offline").isDisabled(), true);
+  await button("Make changes live").click();
+  await page.getByText("The changes are live.").waitFor();
+  await button("Take offline").click();
+  await page.getByText("It is offline.").waitFor();
+});
+
+test("words that are not saved are lost only after a yes", async () => {
+  const { page } = env;
+  const id = await makePage("words", "published");
+  await openPage(id);
+  const title = page.getByRole("group", { name: "English" }).getByLabel("Title");
+  await title.fill("Typed");
+  page.once("dialog", (dialog) => dialog.dismiss());
+  await button("Take offline").click();
+  assert.equal(await title.inputValue(), "Typed");
+  assert.equal((await env.api("GET", `pages/${id}`)).status, "published");
 });
 
 /** The card of a page the AI sent with the wish to make it the home page, its changes read. */

@@ -3,6 +3,8 @@ import { ChangeDetectionStrategy, Component, computed, effect, inject, input, si
 import { Router, RouterLink } from "@angular/router";
 import { dirOf } from "@pagewell/i18n";
 import type { Locale, Post, PostRevision } from "@pagewell/schemas";
+import { moveContent, trashContent } from "../content/content.api";
+import { type Move, mayScheduleOrTrash, movesFor, scheduleAt } from "../content/content-moves";
 import { Api, errorMessage } from "../core/api";
 import { Auth } from "../core/auth";
 import { localeName } from "../core/locale-name";
@@ -15,16 +17,9 @@ import { OlderVersions } from "../versions/older-versions";
 import { PostFieldsLink } from "./post-fields-link";
 import { type PostForm, type PostWords, postForm, translationsOf, withBodies, withWords } from "./post-form";
 import { PostLanguage } from "./post-language";
-import {
-  type Move,
-  mayChange,
-  mayScheduleOrTrash,
-  movesFor,
-  scheduleAt,
-  VERSION_WARNING,
-} from "./post-moves";
+import { mayChange, VERSION_WARNING } from "./post-moves";
 import { PostTopics } from "./post-topics";
-import { createPost, movePost, readPost, restoreVersion, savePost, trashPost } from "./posts.api";
+import { createPost, readPost, restoreVersion, savePost } from "./posts.api";
 import { PublishLater } from "./publish-later";
 import type { Topics } from "./topic-names";
 
@@ -170,7 +165,7 @@ export class PostEdit implements HoldsWork {
     await this.run(async () => {
       const post = await this.savedPost();
       if (!post) return;
-      this.post.set(await movePost(this.api, post, move));
+      this.post.set(await moveContent(this.api, "posts", post, move));
       this.notice.set(move.done);
     }, "Could not change the state of the post.");
   }
@@ -179,7 +174,7 @@ export class PostEdit implements HoldsWork {
     await this.run(async () => {
       const post = await this.savedPost();
       if (!post) return;
-      await trashPost(this.api, post.id);
+      await trashContent(this.api, "posts", post.id);
       this.unsaved.set(false);
       await this.router.navigateByUrl("/posts/trash");
     }, "Could not move the post to the trash.");
