@@ -8,7 +8,7 @@ import {
 } from "@pagewell/schemas";
 import type { Actor } from "../../actor.js";
 import type { Deps } from "../../deps.js";
-import { AppError } from "../../errors.js";
+import { noPermission } from "../../permissions/permissions.js";
 import type { PluginRegistry } from "../../plugins/installed.js";
 import { insertAuditRow } from "../audit/audit.repo.js";
 import { auditRow } from "../audit/audit.service.js";
@@ -89,6 +89,6 @@ export async function listGuestAnswers(
   plugins: PluginRegistry = [],
 ): Promise<GuestAnswerList> {
   const { mayEdit } = await findShareTarget(deps, actor, query.kind, query.id, plugins);
-  if (!mayEdit) throw new AppError("forbidden", "You do not have permission to do this");
+  if (!mayEdit) throw noPermission();
   return listAnswersOf(deps.db, query.kind, query.id);
 }

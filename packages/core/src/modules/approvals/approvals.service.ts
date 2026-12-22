@@ -1,8 +1,7 @@
 import type { ApprovalItem, ApprovalList, Page, PendingReview, Post, ReviewChanges } from "@pagewell/schemas";
 import type { Actor } from "../../actor.js";
 import type { Deps } from "../../deps.js";
-import { AppError } from "../../errors.js";
-import { can, requirePermission } from "../../permissions/permissions.js";
+import { can, noPermission, requirePermission } from "../../permissions/permissions.js";
 import { getBusinessProfile } from "../business/business.service.js";
 import { loadPages } from "../pages/pages.repo.js";
 import { getPage, listPages } from "../pages/pages.service.js";
@@ -56,7 +55,7 @@ export async function listApprovals(deps: Deps, actor: Actor): Promise<ApprovalL
   const profile = actor.type !== "ai" && can(actor, "settings:manage");
   const proposals = await listWaitingProposals(deps, actor);
   if (!posts && !pages && !profile && !can(actor, "taxonomy:create")) {
-    throw new AppError("forbidden", "You do not have permission to do this");
+    throw noPermission();
   }
   const waiting = { status: "in_review", limit: APPROVALS_MAX, trashed: "false", ai: "false" } as const;
   const [postPage, pagePage, view] = await Promise.all([
