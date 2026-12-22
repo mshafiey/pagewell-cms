@@ -115,8 +115,9 @@ page: {
   a `mediaId` gets its `photo` (with `srcset`), and a `url` or `href` stays only as a site path or an
   http(s) link. An `alt` next to the `mediaId` (pick the page's language in `view`) wins over the
   media library's alt text; without one the library's alt in the page's language is used. `title`, `description` and `image` (a media id) fill the SEO and Open Graph tags.
-- Name a photo field `mediaId` (or end it in `MediaId`): core then refuses an AI draft that names a photo the
-  library does not have, and shows the item among the photo's uses.
+- Keep one photo id in a text field named `mediaId`, or ending in `MediaId` (`coverMediaId`; use such a name for
+  nothing else). Core then refuses an AI draft that names a photo the library does not have. The photo's uses
+  name the item, and the AI cannot change its alt text while the item is live.
 - `view` may read other published items with `read` (`item`, `list` with `where`, `count`, `byIds`),
   at most 4 times. `itemLocale: "main"` is for items that hold every language, saved in the main one.
 - A page or post can no longer take `<base>` as its slug (a save is refused); a page that had it before

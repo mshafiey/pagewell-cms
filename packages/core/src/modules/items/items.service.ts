@@ -89,10 +89,10 @@ export async function saveItemDraft<T>(
   const now = deps.clock.now();
   const by = actor.userId;
   const itemId = id ?? deps.ids.newId();
-  const before = id && (await findRow(deps, type, id));
+  const before = id ? await findRow(deps, type, id) : undefined;
   if (before) keepLiveAddress(before, locale, slug);
   else await assertMayAddContent(deps);
-  const photos = newRefs(mediaRefs(draft, "data"), mediaRefs(before && before.draft, "data"));
+  const photos = newRefs(mediaRefs(draft, "data"), mediaRefs(before?.draft, "data"));
   await assertMediaExist(deps.db, actor, photos);
   await assertSlugFree(deps, type, locale, slug, itemId);
   if (id) {
