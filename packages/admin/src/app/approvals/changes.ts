@@ -50,7 +50,8 @@ async function linkNames(api: Api, items: readonly MenuItem[], locale: Locale): 
       // One that is gone keeps its id in the line.
       const found = await api.get<Post | Page>(`${kind}s/${encodeURIComponent(id)}`).catch(() => null);
       const inMenu = found?.translations.find((t) => t.locale === locale) ?? found?.translations[0];
-      if (inMenu) names.set(id, inMenu.title);
+      // Two pages can have one title, so the address is there too.
+      if (inMenu) names.set(id, `${inMenu.title} (${inMenu.slug})`);
     }),
   );
   return names;
