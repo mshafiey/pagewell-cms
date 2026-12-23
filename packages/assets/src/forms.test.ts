@@ -8,6 +8,7 @@ const FORMS_JS = readFileSync(join(ASSETS_DIR, "forms.js"), "utf8");
 type Submit = (e: { preventDefault: () => void }) => void;
 type Field = {
   value: string;
+  name?: string;
   type?: string;
   checked?: boolean;
   getAttribute?: (name: string) => string | null;
@@ -129,5 +130,41 @@ describe("forms.js", () => {
     f.submit()?.({ preventDefault() {} });
     const [, init] = fetch.mock.calls[0] as unknown as [string, { body: string }];
     expect(JSON.parse(init.body).message).toBe("Booking\nDay: Monday");
+  });
+
+  it("sends a plugin form's fields to its own address: no empty input, a tick as true", async () => {
+    const inputs: Field[] = [
+      { name: "artwork", value: "dawn" },
+      { name: "name", value: " Sam " },
+      { name: "phone", value: "" },
+      { name: "consent", value: "true", type: "checkbox", checked: true },
+      { name: "news", value: "true", type: "checkbox", checked: false },
+    ];
+    const attrs = {
+      "data-pw-form": "plugin",
+      "data-site-key": "key",
+      action: "/api/public/plugins/gallery/forms/enquiry",
+    };
+    const f = fakeForm(attrs, { website: field("") }, inputs);
+    const fetch = run(f.form);
+    await flush();
+    f.submit()?.({ preventDefault() {} });
+    const [url, init] = fetch.mock.calls[0] as unknown as [string, { body: string }];
+    expect(url).toBe("/api/public/plugins/gallery/forms/enquiry");
+    expect(JSON.parse(init.body)).toEqual({
+      fields: { artwork: "dawn", name: "Sam", consent: true },
+      captchaToken: "tok",
+      website: "",
+    });
+  });
+
+  it("never sends a plugin form to an address that is not a plugin form's", async () => {
+    const attrs = { "data-pw-form": "plugin", "data-site-key": "key", action: "https://other.example/x" };
+    const f = fakeForm({ ...attrs, "data-error": "Could not send" }, {}, []);
+    const fetch = run(f.form);
+    await flush();
+    f.submit()?.({ preventDefault() {} });
+    expect(fetch).not.toHaveBeenCalled();
+    expect(f.msg.textContent).toBe("Could not send");
   });
 });

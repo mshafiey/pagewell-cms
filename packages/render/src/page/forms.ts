@@ -10,15 +10,15 @@ import { PERSONAL_UI } from "./words-personal.js";
 
 type Contact = Extract<Block, { type: "contact" }>["data"];
 
-const FORMS_JS = html`<script defer src="/forms.js"></script>`;
-const TRAP = html`<div class="hp" aria-hidden="true"><input name="website" tabindex="-1" autocomplete="off"></div>`;
-const STATUS = html`<div class="pb-ts"></div><p class="pb-msg" role="status" hidden></p>`;
+export const FORMS_JS = html`<script defer src="/forms.js"></script>`;
+export const TRAP = html`<div class="hp" aria-hidden="true"><input name="website" tabindex="-1" autocomplete="off"></div>`;
+export const STATUS = html`<div class="pb-ts"></div><p class="pb-msg" role="status" hidden></p>`;
 
 export const field = (label: string, input: Html) =>
   html`<label class="pb-l"><span>${label}</span>${input}</label>`;
 
 /** What `/forms.js` reads: the captcha key, or that this local site sends without a check. */
-const botCheck = (c: RenderContext) =>
+export const botCheck = (c: RenderContext) =>
   c.captchaOff ? html` data-no-check="1"` : html` data-site-key="${c.captchaSiteKey ?? ""}"`;
 
 /** The contact form. */

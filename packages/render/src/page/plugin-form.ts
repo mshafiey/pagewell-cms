@@ -1,0 +1,80 @@
+import { EMPTY, type Html, html, toHtml } from "../internal/html.js";
+import { botCheck, FORMS_JS, field, STATUS, TRAP } from "./forms.js";
+import type { RenderContext } from "./types.js";
+import { UI } from "./words.js";
+
+// A plugin's visitor form on a page (ADR 0087). The plugin gives the words and inputs; core draws the
+// form with the same trap, bot check and `/forms.js` as its own forms, and every text is escaped.
+
+/** One input of a drawn visitor form; `label` in the page's language. `check` sends `true` when ticked. */
+export type PluginFormInput = {
+  /** A key of the form's `fields`, `[a-zA-Z][a-zA-Z0-9]*`. */
+  name: string;
+  label: string;
+  kind: "text" | "email" | "tel" | "textarea" | "choice" | "check";
+  required?: boolean;
+  maxLength?: number;
+  /** For `choice`: the value sent and the words shown. */
+  choices?: readonly { value: string; label: string }[];
+};
+
+/**
+ * A plugin's visitor form as a page draws it: `/forms.js` sends `{ fields, captchaToken, website }` as
+ * JSON to the form. Words in the page's language. A form with visitor photos is drawn without them.
+ */
+export type PluginFormView = {
+  /** The `name` of one of this plugin's `forms.public`. */
+  name: string;
+  /** At most `PLUGIN_FORM_INPUTS_MAX`. An empty optional input is not sent. */
+  inputs: readonly PluginFormInput[];
+  /** Fixed `fields` sent with the visitor's, e.g. the item's slug and the page's language. */
+  hidden?: Readonly<Record<string, string>>;
+  button: string;
+  /** Shown after the form was sent. */
+  thanks: string;
+  /** Shown when sending failed or the bot check is not solved. */
+  error: string;
+};
+
+export const PLUGIN_FORM_INPUTS_MAX = 20;
+const NAME = /^[a-zA-Z][a-zA-Z0-9]{0,39}$/;
+const MAX_LENGTH = 5000;
+
+const attrs = (i: PluginFormInput) =>
+  html`name="${i.name}" data-field${i.required ? html` required` : EMPTY}${i.maxLength ? html` maxlength="${Math.min(i.maxLength, MAX_LENGTH)}"` : EMPTY}`;
+
+function input(i: PluginFormInput): Html {
+  switch (i.kind) {
+    case "textarea":
+      return field(i.label, html`<textarea class="fld tall" ${attrs(i)}></textarea>`);
+    case "choice": {
+      const options = (i.choices ?? []).map((c) => html`<option value="${c.value}">${c.label}</option>`);
+      return field(i.label, html`<select class="fld" ${attrs(i)}>${options}</select>`);
+    }
+    case "check":
+      return html`<label class="pb-l pb-check"><input type="checkbox" value="true" ${attrs(i)}> <span>${i.label}</span></label>`;
+    default:
+      return field(i.label, html`<input class="fld" type="${i.kind}" ${attrs(i)}>`);
+  }
+}
+
+const hiddenInputs = (hidden: Readonly<Record<string, string>>) =>
+  Object.entries(hidden)
+    .filter(([name]) => NAME.test(name))
+    .map(([name, value]) => html`<input type="hidden" name="${name}" value="${value}" data-field>`);
+
+/**
+ * The form's markup, or null when it does not fit (a wrong input name, too many inputs): the page
+ * then shows no form. `action` is the form's public address, made by the server.
+ */
+export function pluginFormHtml(view: PluginFormView, action: string, c: RenderContext): string | null {
+  const ok =
+    view.inputs.length > 0 &&
+    view.inputs.length <= PLUGIN_FORM_INPUTS_MAX &&
+    view.inputs.every((i) => NAME.test(i.name));
+  if (!ok) return null;
+  const inputs = view.inputs.map(input);
+  return toHtml(
+    html`<form class="form" method="post" action="${action}" data-pw-form="plugin"${botCheck(c)} data-off="${UI[c.locale].formOff}" data-thanks="${view.thanks}" data-error="${view.error}">${hiddenInputs(view.hidden ?? {})}${inputs}${TRAP}${STATUS}<button class="btn-s" type="submit">${view.button}</button></form>${FORMS_JS}`,
+  );
+}

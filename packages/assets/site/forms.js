@@ -1,10 +1,10 @@
-// The visitor forms of live pages: contact, newsletter sign-up, and requests (sent as one contact
-// message). Adds the bot check (Cloudflare Turnstile) and posts JSON to the public API. No framework, no
+// The visitor forms of live pages: contact, newsletter sign-up, requests (sent as one contact
+// message) and plugin forms (their `fields`, to the form's own address). Adds the bot check (Cloudflare Turnstile) and posts JSON to the public API. No framework, no
 // inline script (CSP). The page loads it once per form, so each form is bound only once.
 (() => {
   const TURNSTILE = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
   const forms = document.querySelectorAll(
-    'form:is([data-pw-form="request"],[data-pw-form="contact"],[data-pw-form="newsletter"]):not([data-bound])',
+    'form:is([data-pw-form="request"],[data-pw-form="contact"],[data-pw-form="newsletter"],[data-pw-form="plugin"]):not([data-bound])',
   );
   if (!forms.length) return;
   let ready = null;
@@ -70,11 +70,34 @@
     return lines.join("\n").slice(0, 2000);
   }
 
+  /** A plugin form's `fields`: each input marked data-field; an empty one is left out, a tick is `true`. */
+  function fieldsOf(form) {
+    const fields = {};
+    form.querySelectorAll("[data-field]").forEach((el) => {
+      if (el.type === "checkbox") {
+        if (el.checked) fields[el.name] = true;
+      } else if (el.value.trim()) fields[el.name] = el.value.trim();
+    });
+    return fields;
+  }
+
   function bodyOf(form, token) {
     const get = (name) => form.querySelector(`[name="${name}"]`)?.value ?? "";
+    if (form.getAttribute("data-pw-form") === "plugin") {
+      return { fields: fieldsOf(form), captchaToken: token, website: get("website") };
+    }
     const body = { email: get("email"), locale: get("locale"), captchaToken: token, website: get("website") };
     if (form.getAttribute("data-pw-form") === "newsletter") return body;
     return { ...body, name: get("name"), message: message(form) };
+  }
+
+  /** A plugin form posts to its own address, made by the server; anything but a plugin form path: none. */
+  function addressOf(form) {
+    const kind = form.getAttribute("data-pw-form");
+    if (kind === "newsletter") return "/api/public/newsletter";
+    if (kind !== "plugin") return "/api/public/contact";
+    const action = form.getAttribute("action") || "";
+    return action.startsWith("/api/public/plugins/") ? action : null;
   }
 
   function setup(form) {
@@ -92,10 +115,10 @@
     const ts = off ? NO_CHECK : challenge(form, key);
     form.addEventListener("submit", (e) => {
       e.preventDefault();
-      if (!ts.token()) return say(form.getAttribute("data-error"), true);
-      const signup = form.getAttribute("data-pw-form") === "newsletter";
+      const address = addressOf(form);
+      if (!ts.token() || !address) return say(form.getAttribute("data-error"), true);
       button.disabled = true;
-      fetch(signup ? "/api/public/newsletter" : "/api/public/contact", {
+      fetch(address, {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify(bodyOf(form, ts.token())),

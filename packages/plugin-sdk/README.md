@@ -244,6 +244,30 @@ it is false the form is a 404 and stores nothing, and `form.isOpen(call.settings
 page whether to show it. `perHour: 3` lowers the entries one sender may leave an hour (1 to 5, the core
 limit). The start fails for a field that is not a boolean setting or a `perHour` out of range.
 
+### A form on an item page
+
+An item page's `view` may return `form` (ADR 0087): the `name` of one of your forms, its `inputs` (`text`,
+`email`, `tel`, `textarea`, `choice` with `choices`, or `check`, which sends `true`; at most 20), `hidden`
+values sent with them (the item's slug, the page's language), and the `button`, `thanks` and `error` words in
+the page's language. Core draws it as `item.formHtml` with the trap field, the bot check and `/forms.js`,
+which sends the filled inputs as `fields`; your template prints `{{item.formHtml}}`. A name you have no form
+of, or a wrong input name, draws no form. Photos are not drawn.
+
+```ts
+view: ({ item, locale }) => ({
+  title: item.data.title,
+  data: { title: item.data.title },
+  form: {
+    name: "enquiry",
+    inputs: [{ name: "email", label: "Your email", kind: "email", required: true }],
+    hidden: { artwork: item.slug, locale },
+    button: "Send",
+    thanks: "Thank you, we will answer soon.",
+    error: "Could not send. Please try again.",
+  },
+}),
+```
+
 ### Form inboxes
 
 Give a form an `inbox` and core serves its entries to the admin panel at `/apps/<id>/inbox/<form>` (ADR 0050):

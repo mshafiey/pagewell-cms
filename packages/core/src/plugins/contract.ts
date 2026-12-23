@@ -1,3 +1,4 @@
+import type { PluginFormView } from "@pagewell/render";
 import type {
   HeadTag,
   Locale,
@@ -119,6 +120,8 @@ export type ItemView = {
   /** Media id of the Open Graph image. */
   image?: string;
   data: Record<string, unknown>;
+  /** One of the plugin's visitor forms on the page, drawn by core as `item.formHtml` (ADR 0087). */
+  form?: PluginFormView;
 };
 
 /**

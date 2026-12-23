@@ -9,6 +9,9 @@ import {
   itemListRouteData,
   itemRouteData,
   type LiveTheme,
+  type PluginFormView,
+  pluginFormHtml,
+  type RenderContext,
   type Seo,
   STARTER_LIVE,
   viewMediaIds,
@@ -53,6 +56,12 @@ const alternatesOf = (settings: Settings, entry: ItemPageEntry, locale: Locale, 
     path: href(l, [entry.page.base, slug]),
   }));
 
+/** The view's form, when it names one of the plugin's visitor forms and fits (ADR 0087). */
+function drawnForm(entry: ItemPageEntry, form: PluginFormView, ctx: RenderContext): string | null {
+  if (!entry.forms.includes(form.name)) return null;
+  return pluginFormHtml(form, `/api/public/plugins/${entry.pluginId}/forms/${form.name}`, ctx);
+}
+
 /** The live site with the photos a page shows, loaded the way the serving app loads it. */
 export type SiteLoader = (media: readonly string[]) => Promise<LiveSite>;
 
@@ -80,7 +89,8 @@ export async function itemDrawing(
     ...(view.description && { description: view.description }),
     ...(image && { image }),
   };
-  const shown = { url: path, data: view.data, title: view.title };
+  const formHtml = view.form && drawnForm(entry, view.form, live.site.ctx);
+  const shown = { url: path, data: view.data, title: view.title, ...(formHtml && { formHtml }) };
   const data = () => ({ site: live.site, data: itemRouteData(live.site, shown) });
   return { live: themed(live, entry), seo, kind: `item-${entry.page.base}` as const, data };
 }

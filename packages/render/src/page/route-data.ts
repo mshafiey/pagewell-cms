@@ -154,9 +154,13 @@ const itemOf = (site: SiteView, { url, data }: ItemInput) => {
   return { ...own, url }; // the server's address wins
 };
 
-/** A plugin item page (ADR 0042): the item as `item`, with the site data. */
-export function itemRouteData(site: SiteView, item: ItemInput & { title: string }) {
-  const data = { ...itemOf(site, item), title: item.title };
+/** A plugin item page (ADR 0042): the item as `item`, with the site data and its form (ADR 0087). */
+export function itemRouteData(site: SiteView, item: ItemInput & { title: string; formHtml?: string }) {
+  const data = {
+    ...itemOf(site, item),
+    title: item.title,
+    ...(item.formHtml && { formHtml: item.formHtml }),
+  };
   withOwnFields(data);
   return { ...siteBase(site), item: data };
 }
