@@ -20,6 +20,8 @@ export type Site = {
   repo: string;
   /** The site's own domain in the same account; without it the free `workers.dev` address. */
   domain?: string | undefined;
+  /** Where new parts are kept (`region.ts`). A part that is there never moves. */
+  region?: string | undefined;
   wantedAccount?: string | undefined;
 };
 
@@ -121,7 +123,7 @@ export async function checkAccount(cf: Cloudflare, site: Site) {
  * the key-value store and the bot check. Deletes nothing, and changes only the addresses of the bot check.
  */
 export async function prepareParts(cf: Cloudflare, site: Site): Promise<Live> {
-  const { name } = site;
+  const { name, region } = site;
   const { accountId, account, host } = await placeOf(cf, site);
 
   // First, before anything is made.
@@ -130,13 +132,17 @@ export async function prepareParts(cf: Cloudflare, site: Site): Promise<Live> {
   const databases = await cf<{ uuid: string; name: string }[]>(`${account}/d1/database?name=${name}`);
   const database =
     databases.find((d) => d.name === name) ??
-    (await cf<{ uuid: string }>(`${account}/d1/database`, { name }));
+    (await cf<{ uuid: string }>(`${account}/d1/database`, {
+      name,
+      ...(region && { primary_location_hint: region }),
+    }));
 
   const bucket = bucketOf(name);
   const { buckets } = await cf<{ buckets: { name: string }[] }>(
     `${account}/r2/buckets?name_contains=${bucket}`,
   );
-  if (!buckets.some((b) => b.name === bucket)) await cf(`${account}/r2/buckets`, { name: bucket });
+  if (!buckets.some((b) => b.name === bucket))
+    await cf(`${account}/r2/buckets`, { name: bucket, ...(region && { locationHint: region }) });
 
   const stores = `${account}/storage/kv/namespaces`;
   const store =

@@ -82,13 +82,22 @@ beforeEach(async () => {
 });
 afterEach(() => project.remove());
 
-type Setup = { github?: Fake; account?: Record<string, unknown>; answers?: string[] };
-async function site(command: SiteCommand, { github, account, answers = [TOKEN, "y"] }: Setup = {}) {
+type Setup = {
+  github?: Fake;
+  account?: Record<string, unknown>;
+  answers?: string[];
+  timeZone?: string;
+};
+async function site(
+  command: SiteCommand,
+  { github, account, answers = [TOKEN, "y"], timeZone = "UTC" }: Setup = {},
+) {
   const fake = fakeGh(github);
   const printed = lines();
   const { fetcher, made } = fakeAccount(account);
   const left = [...answers];
-  const tools = { gh: fake.gh, ask: async () => left.shift() ?? "", fetcher, wait: async () => {} };
+  const ask = async () => left.shift() ?? "";
+  const tools = { gh: fake.gh, ask, fetcher, timeZone, wait: async () => {} };
   const result = siteCommand(project.dir, printed.out, command, tools);
   await result.catch(() => {});
   return { ...fake, result, printed, made };
@@ -114,6 +123,18 @@ describe("pagewell site add", () => {
       `variable set PAGEWELL_SITE --env north --repo ${REPO} --body north`,
       ...Array(2).fill(`api --method POST repos/${REPO}/actions/workflows/go-live.yml/dispatches --input -`),
     ]);
+  });
+
+  it("saves the region near this computer, or the one it is told", async () => {
+    const saved = (region: string) =>
+      `variable set PAGEWELL_REGION --env north --repo ${REPO} --body ${region}`;
+    const near = await site(NORTH, { timeZone: "Europe/Berlin" });
+    await near.result;
+    expect(near.changes()).toContain(saved("weur"));
+    const told = await site({ ...NORTH, region: "apac" }, { timeZone: "Europe/Berlin" });
+    await told.result;
+    expect(told.changes()).toContain(saved("apac"));
+    await expect((await site({ ...NORTH, region: "mars" })).result).rejects.toThrow("A region is one of");
   });
 
   it("gives the token to gh through stdin only and never prints it", async () => {

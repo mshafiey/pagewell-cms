@@ -83,7 +83,9 @@ jobs:
           SITE: ${{ inputs.site }}
           # The domain of the repo's only site is never taken for one of several sites.
           DOMAIN: ${{ inputs.site == '' && vars.PAGEWELL_DOMAIN || inputs.site != '' && vars.PAGEWELL_SITE_DOMAIN || '' }}
-        run: npx --no -- pagewell cloudflare-setup --secrets-file "$RUNNER_TEMP/secrets.json" --site "$SITE" --domain "$DOMAIN"
+          # Only for parts that are not there yet. Without it the database is made near GitHub's machine.
+          REGION: ${{ vars.PAGEWELL_REGION }}
+        run: npx --no -- pagewell cloudflare-setup --secrets-file "$RUNNER_TEMP/secrets.json" --site "$SITE" --domain "$DOMAIN" --region "$REGION"
       - name: Deploy
         if: inputs.action == 'deploy'
         env:

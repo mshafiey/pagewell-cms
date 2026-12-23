@@ -5,6 +5,7 @@ import { cloudflareApi } from "./cloudflare-api.js";
 import { bucketOf, type Live, prepareParts } from "./cloudflare-parts.js";
 import { CliError, loadProjectConfig } from "./config.js";
 import type { Env } from "./env.js";
+import { checkRegion } from "./region.js";
 import type { Out } from "./site.js";
 import { projectWrangler, type WranglerConfig } from "./wrangler.js";
 
@@ -101,7 +102,13 @@ export async function cloudflareSetup(
   dir: string,
   env: Env,
   out: Out,
-  options: { secretsFile?: string; site?: string; domain?: string; fetcher?: typeof fetch } = {},
+  options: {
+    secretsFile?: string;
+    site?: string;
+    domain?: string;
+    region?: string;
+    fetcher?: typeof fetch;
+  } = {},
 ): Promise<number> {
   const { GITHUB_REPOSITORY: repo, GITHUB_ENV: githubEnv } = env;
   if (env.GITHUB_ACTIONS !== "true" || !repo || !githubEnv)
@@ -120,8 +127,10 @@ export async function cloudflareSetup(
   const file = join(dir, CONFIG);
   const ofRepo = emptyConfig(readFileSync(file, "utf8"));
   const ofSite = options.site ? configFor(ofRepo, base, options.site) : ofRepo;
-  const { domain } = options;
-  const site = { name: options.site || base, repo, domain, wantedAccount: env.CLOUDFLARE_ACCOUNT_ID?.trim() };
+  const { domain, region } = options;
+  if (region) checkRegion(region);
+  const wantedAccount = env.CLOUDFLARE_ACCOUNT_ID?.trim();
+  const site = { name: options.site || base, repo, domain, region, wantedAccount };
   const limited = withOwnLimits(ofSite, site.name);
   const config = domain ? withDomain(limited, site.name, domain) : limited;
   const live = await prepareParts(cloudflareApi(token, options.fetcher), site);

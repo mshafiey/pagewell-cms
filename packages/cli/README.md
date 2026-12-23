@@ -44,7 +44,12 @@ uses the GitHub command `gh`, signed in as the owner of the private repo, and st
 | `pagewell site login <name>`           | A new one-time link to make the owner account, while the site has none                            |
 
 Is the secret `CLOUDFLARE_API_TOKEN` in the repo? Then every site uses it and `site add` asks for none. Else the token is
-typed hidden and goes only to the site's GitHub Environment. With a domain it also needs the rights Zone Read, DNS Read
+typed hidden and goes only to the site's GitHub Environment.
+`site add` also saves where the new database and photos are kept, as the variable `PAGEWELL_REGION`: the part of the world of
+your computer, or `--region` with `weur`, `eeur`, `apac`, `oc`, `wnam` or `enam`. Choose it near the people who work on the site: far
+away, every click in the admin waits for the way there and back. Cloudflare cannot move a database later.
+
+With a domain the token also needs the rights Zone Read, DNS Read
 and Workers Routes Edit for it. The domain must be in the site's Cloudflare account; one that another site uses is refused. When the first deploy fails, the site is saved
 already: fix the reason, then run `site deploy` and `site login`.
 

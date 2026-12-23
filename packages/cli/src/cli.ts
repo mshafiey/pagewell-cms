@@ -30,14 +30,14 @@ Commands:
   reset-owner [--username <name>]
                      Print a one-time link to set a new owner password (needs access to the host).
                      Cloudflare: both take --remote (your live site) or --local (the copy on this computer)
-  site add <name> [--domain <domain>]
+  site add <name> [--domain <domain>] [--region <region>]
                      Cloudflare: put one more site of this repo online, through GitHub Actions
   site domain <name> <domain>
                      Give a site its own domain, one of its Cloudflare account
   site list          The sites of this repo
   site deploy <name> Put the newest version online for one site; --all: for every site, one by one
   site login <name>  A one-time link to make the owner account of a site that has none
-  cloudflare-setup --secrets-file <path> [--site <name>] [--domain <domain>]
+  cloudflare-setup --secrets-file <path> [--site <name>] [--domain <domain>] [--region <region>]
                      Only for the GitHub workflow "go live": make what is missing in the Cloudflare account
 
 Settings come from the environment and, except for start, the project's .env file: run doctor to see which.`;
@@ -50,6 +50,7 @@ const OPTIONS = {
   "secrets-file": { type: "string" },
   site: { type: "string" },
   domain: { type: "string" },
+  region: { type: "string" },
   all: { type: "boolean" },
   local: { type: "boolean" },
   remote: { type: "boolean" },
@@ -74,6 +75,8 @@ export type Command = {
   site?: string;
   /** `cloudflare-setup` and `site`: the site's own domain. */
   domain?: string;
+  /** `cloudflare-setup` and `site add`: where the new database and photos are kept. */
+  region?: string;
   /** `site`: add, domain, list, deploy or login; `all` deploys every site. */
   action?: string;
   all?: boolean;
@@ -108,6 +111,7 @@ export function parseCommand(argv: readonly string[]): Command | "help" {
       ...(action && { action }),
       ...(site && { site }),
       ...(domain && { domain }),
+      ...(values.region && { region: values.region }),
     };
   }
   // Only `import` takes a file; every other command is its words.
@@ -122,6 +126,7 @@ export function parseCommand(argv: readonly string[]): Command | "help" {
     ...(values["secrets-file"] && { secretsFile: values["secrets-file"] }),
     ...(values.site && { site: values.site }),
     ...(values.domain && { domain: values.domain }),
+    ...(values.region && { region: values.region }),
     json: values.json ?? false,
     ...(values.port && { port: values.port }),
     ...(values.username && { username: values.username }),
