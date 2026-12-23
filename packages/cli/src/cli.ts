@@ -24,7 +24,9 @@ Commands:
   jobs run           Run the background jobs once (for a host that schedules them itself)
   import [<export.json>] [--media <folder>]
                      Fill a new, empty site from an export file; with --media, copy its photos and files.
-                     With --media alone: add files that are still missing
+                     With --media alone: add files that are still missing.
+                     Cloudflare: add --remote (your live site) or --local (the copy on this computer);
+                     without one, only check the file and say what would happen
   setup-link         Print a new one-time link to make the owner account, while there is none
   reset-owner [--username <name>]
                      Print a one-time link to set a new owner password (needs access to the host).
@@ -45,7 +47,7 @@ const OPTIONS = {
   help: { type: "boolean", short: "h" },
 } as const;
 
-const LINK_COMMANDS = ["setup-link", "reset-owner"];
+const TARGET_COMMANDS = ["import", "setup-link", "reset-owner"];
 
 export type Command = {
   name: string;
@@ -55,7 +57,7 @@ export type Command = {
   /** `import`: the export file and the folder with its media files. */
   file?: string;
   media?: string;
-  /** `setup-link` and `reset-owner` on Cloudflare: the site the link is for. */
+  /** `import`, `setup-link` and `reset-owner` on Cloudflare: the site to fill, or the site the link is for. */
   target?: Target;
   /** `cloudflare-setup`: where the Worker's secrets go for `wrangler deploy --secrets-file`. */
   secretsFile?: string;
@@ -65,8 +67,8 @@ export type Command = {
 function targetOf(flags: { local?: boolean; remote?: boolean }, command: string): Target | undefined {
   if (!flags.local && !flags.remote) return undefined;
   if (flags.local && flags.remote) throw new CliError(2, "Use --local or --remote, not both.");
-  if (!LINK_COMMANDS.includes(command))
-    throw new CliError(2, "--local and --remote are for setup-link and reset-owner only.");
+  if (!TARGET_COMMANDS.includes(command))
+    throw new CliError(2, "--local and --remote are for import, setup-link and reset-owner only.");
   return flags.local ? "local" : "remote";
 }
 
@@ -82,8 +84,8 @@ export function parseCommand(argv: readonly string[]): Command | "help" {
   if (values.help || positionals.length === 0) return "help";
   // Only `import` takes a file; every other command is its words.
   const [first, file, ...more] = positionals;
-  const target = targetOf(values, positionals.join(" "));
   const isImport = first === "import" && more.length === 0;
+  const target = targetOf(values, isImport ? "import" : positionals.join(" "));
   return {
     name: isImport ? "import" : positionals.join(" "),
     ...(isImport && file && { file }),

@@ -10,7 +10,7 @@ The `pagewell` command for a Pagewell project (made by `create-pagewell`). It re
 | `pagewell doctor [--json]`                | What a deploy needs: each setting is only `set` or `missing`, never a value; exit 1 while one is missing                      |
 | `pagewell migrate`                        | Applies pending core and plugin migrations                                                                                    |
 | `pagewell jobs run`                       | Runs the background jobs once, for a host that schedules them itself                                                          |
-| `pagewell import [file] [--media folder]` | Fills a new, empty site from an export file and copies its media files (ADR 0082)                                             |
+| `pagewell import [file] [--media folder]` | Fills a new, empty site from an export file and copies its media files (ADR 0082); on Cloudflare with `--remote` or `--local` |
 | `pagewell setup-link`                     | A new one-time link (30 minutes) to make the owner account, while there is none                                               |
 | `pagewell reset-owner [--username name]`  | The hosting reset: a one-time link (15 minutes) to set a new owner password; using it ends every session                      |
 
@@ -35,7 +35,7 @@ The file is a weekly backup: the background jobs of every site write one a week 
 newest (`exportedAt` at its start); what changed after it was made is not in it. It holds messages and email addresses
 of people: keep it private.
 
-The new site is a project for platform `node` without any content:
+A new site on Node (platform `node`) without any content:
 
 1. `npx pagewell setup-link`, open the link and make the owner account.
 2. `npx pagewell import weekly-0.json --media <folder>`.
@@ -50,6 +50,31 @@ statuses stay; content of a plugin that is not in `pagewell.config.ts` is skippe
 The file names the photos and PDFs but does not hold them. `<folder>` is a copy of them: the old site's data folder, or a
 download of its storage bucket, with the `media/<year>/<month>/` folders or all files side by side. Missing files are
 listed; `npx pagewell import --media <folder>` adds them later. Links (symlinks) inside the folder are not followed.
+
+### A site on Cloudflare
+
+The same command, from the project folder on your computer. The site is deployed (`npm run deploy`), has its owner
+account and no content yet.
+
+1. `npx pagewell import weekly-0.json --media <folder>` only checks: it lists the problems of the file and the files the
+   folder does not have. Nothing is sent.
+2. `npx pagewell import weekly-0.json --media <folder> --remote` fills the live site. It needs `npx wrangler login` first.
+
+`--local` in place of `--remote` fills the copy on this computer (`npm run dev`), to try it first.
+
+- **No owner account?** The import stops. Make it first with `npx pagewell setup-link --remote` (or `--local`).
+- **Stopped with an error?** Run the same command again: texts and settings of a site with content are never changed. On
+  the local database the content arrives as a whole or not at all. Wrangler promises the same for the live one, but this
+  was not tried on a real account; the command looks at the site afterwards and says what it found.
+- **The site has content already?** Then only media files can be missing: `npx pagewell import --media <folder> --remote`.
+  It uploads every file of the library that is in the folder, one by one, and **replaces the ones the bucket has already**.
+  Use a folder with only the missing files.
+- The site is not reachable for a moment while the content is written. The search finds it later: the background job adds
+  20 posts, pages or items every 5 minutes.
+- D1's free plan writes 100,000 rows a day, and index entries count. A site with many thousands of posts needs the paid plan
+  for that day.
+- The bucket of an old site on Cloudflare is not read. This gets its export file:
+  `npx wrangler r2 object get <bucket>/backups/weekly-0.json --file weekly-0.json --remote`.
 
 ## Settings
 

@@ -75,6 +75,19 @@ site. Open it within 30 minutes. Lost the password later? `npx pagewell reset-ow
 Until every required setting is there, or while a migration is pending, the site answers
 "not set up yet" and the Worker's log says why (names only, never a value).
 
+## Bring the content of another Pagewell site
+
+From its weekly export file and a folder with its photos, into this site while it is still empty (it needs its owner
+account first):
+
+```sh
+npx pagewell import weekly-0.json --media <folder>            # only checks, sends nothing
+npx pagewell import weekly-0.json --media <folder> --remote   # fills the live site
+```
+
+The content of a site that has some is never changed. After an error, run the same command again. More in the
+[`pagewell` command](https://github.com/mshafiey/pagewell-cms/tree/main/packages/cli#a-site-on-cloudflare).
+
 ## Commands
 
 | Command          | What it does                                                         |

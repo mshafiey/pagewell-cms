@@ -53,18 +53,20 @@ function reasonAgainst(...file: Parameters<typeof checkMediaFile>): string | nul
   }
 }
 
+/** What the media library says about a file. */
+export type MediaRow = Pick<typeof media.$inferSelect, "key" | "filename" | "mimeType" | "size" | "variants">;
+
 /**
- * Copies the files of the media library that storage does not have yet: the second step of an import (an export
- * names the files, it does not hold them). The bytes must have the type the library says and, for the original, the
- * size. Without a folder it only names what is missing. Safe to run again, for example with more files.
+ * Gives `put` every file of `rows` that the folder has. The bytes must have the type the library says and, for the
+ * original, the size. Without a folder every file is missing.
  */
-export async function copyMediaFiles(
-  { db, storage }: Pick<Deps, "db" | "storage">,
-  folder?: string,
+export async function putMediaFiles(
+  rows: readonly MediaRow[],
+  folder: string | undefined,
+  put: Storage["put"],
+  stored: ReadonlySet<string> = new Set(),
 ): Promise<CopiedFiles> {
-  const stored = await storedKeys(storage);
   const result: CopiedFiles = { copied: 0, missing: [], refused: [] };
-  const rows = await db.select().from(media);
   const wanted = rows.flatMap((row) => mediaFileKeys(row).map((key) => ({ key, row })));
   for (const { key, row } of wanted.filter((file) => !stored.has(file.key))) {
     const body = folder === undefined ? null : await readFrom(folder, key);
@@ -72,9 +74,22 @@ export async function copyMediaFiles(
     if (!body) result.missing.push(key);
     else if (reason) result.refused.push(`${key}: ${reason}`);
     else {
-      await storage.put(key, body, httpMetadataFor(row.mimeType, row.filename));
+      await put(key, body, httpMetadataFor(row.mimeType, row.filename));
       result.copied++;
     }
   }
   return result;
+}
+
+/**
+ * Copies the files of the media library that storage does not have yet: the second step of an import (an export
+ * names the files, it does not hold them). Without a folder it only names what is missing. Safe to run again, for
+ * example with more files.
+ */
+export async function copyMediaFiles(
+  { db, storage }: Pick<Deps, "db" | "storage">,
+  folder?: string,
+): Promise<CopiedFiles> {
+  const rows = await db.select().from(media);
+  return putMediaFiles(rows, folder, storage.put.bind(storage), await storedKeys(storage));
 }

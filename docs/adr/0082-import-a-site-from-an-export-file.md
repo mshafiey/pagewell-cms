@@ -48,16 +48,41 @@ Option 3: `importSite` in core, next to the export. `pagewell import` calls it a
 - A backup is proven: a test exports, imports and exports again, and the content is equal.
 - An export made by a newer version may be refused by an older one: update first.
 - A new table of an export needs a row schema; the types and the test fail until it has one.
-- An import is one large batch, so it runs on a computer or a Node host only.
+- An import is one large batch, so it runs on a computer or a Node host only, also for a site on Cloudflare.
 
-### Cloudflare, later
+### Cloudflare
 
-Not built. A Worker request has too little CPU time and too few queries for a whole site, so the work stays on the
-owner's computer:
+A Worker request has too little CPU time and too few queries for a whole site, so the work stays on the owner's computer.
+`pagewell import` checks the file and writes nothing; `--remote` fills the live site, `--local` the database of
+`wrangler dev`, both the same way:
 
-1. `pagewell import` fills a local database, with all the checks above.
-2. A new `--remote` step writes the content tables of that database as an SQL file, starting with a statement that fails
-   unless the remote site is empty, and applies it with `wrangler d1 execute --remote --file`. The owner id in it is the
-   one of the remote site. How D1 undoes a file that fails halfway is to be tried before this is built.
-3. The media files go to the bucket with `wrangler r2 object put`, one by one, after the same check.
-4. The search index is built by the frequent job, which starts by itself when its state is missing.
+1. Read from the site that it is empty, and its active accounts (id, username, email).
+2. `importSite` fills a throwaway database that has these accounts: every check and the authors as above, no second import.
+3. Write its rows as one SQL file and apply it with `wrangler d1 execute --file`. The first statement fails unless the
+   site is empty; the last one is the audit row. The command then looks for that row: after an error or a lost connection
+   the site itself says if the import arrived.
+4. Remove the cached settings, and upload the media files with `wrangler r2 object put` after the same checks as on Node.
+
+The throwaway database and the SQL file hold messages and email addresses. They are in a private temporary folder and
+removed at the end, also after Ctrl-C. Wrangler is the one of the project, started without a shell.
+
+What was tried with Wrangler 4.176 on its local D1:
+
+- **A file that fails halfway leaves nothing, on the local database.** There the whole file is one batch. For a remote
+  database Wrangler promises the same ("your DB will return to its original state"); this was not tried on a real
+  account, so the command does not rely on it and looks at the site afterwards.
+- **Wrangler keeps a log file of all it prints**, so also of the accounts it reads. The command turns that log off.
+- **A statement has at most 100,000 bytes** (`SQLITE_TOOBIG`), and a post can be longer. A long text is written in parts:
+  an `INSERT`, then `UPDATE`s that add to it. D1 documents 2 MB as the most for a row; a larger one is refused before
+  anything is sent.
+- **Quoting is not enough.** Wrangler removes `BEGIN TRANSACTION;` and `COMMIT;` from a file, also inside a quoted text. So
+  every text is written as the hex of its bytes: nothing of the content is ever read as SQL. The file is twice as large.
+- A file has no bound values, so their limit does not matter.
+- `r2 bulk put` is faster but hidden and experimental, and Wrangler cannot list a bucket. Each file is one command, and a
+  second run uploads the files of the folder again, over the ones in the bucket.
+
+The search index is not sent: the frequent job starts by itself when its state is missing (20 posts, pages or items per
+run). Tables that a plugin owns are not in an export, as on Node.
+
+The import needs the site's owner account and stops without one: on Cloudflare, `pagewell setup-link --remote` (or
+`--local`) makes it first.

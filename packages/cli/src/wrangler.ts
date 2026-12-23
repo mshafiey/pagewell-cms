@@ -35,6 +35,8 @@ type WranglerModule = {
 
 /** In the order Wrangler looks for them. */
 const CONFIG_FILES = ["wrangler.json", "wrangler.jsonc", "wrangler.toml"];
+/** The answer with every row of a large media library stays below this. */
+const MAX_OUTPUT_BYTES = 256 * 1024 ** 2;
 
 /** The text of a JSON string; none when it is broken. */
 function textOf(json: string): string | undefined {
@@ -64,7 +66,7 @@ export function projectWrangler(dir: string, target: Target): Wrangler {
   }
   // Wrangler keeps a log file of all it prints: people's names and email addresses must not stay there.
   const env = { ...process.env, WRANGLER_WRITE_LOGS: "false" };
-  const options = { cwd: dir, env };
+  const options = { cwd: dir, env, maxBuffer: MAX_OUTPUT_BYTES };
   const run = (...args: string[]) =>
     new Promise<string>((done, fail) => {
       const argv = [join(root, "bin/wrangler.js"), ...args, `--${target}`];

@@ -47,6 +47,8 @@ export const EXPORT_TABLES = {
   ...EXPORT_PARTS.content,
   ...EXPORT_PARTS.media,
 } satisfies Record<ExportRowTable, object>;
+/** Their names, as in the database. */
+export const IMPORT_TABLES = Object.keys(EXPORT_TABLES) as ExportRowTable[];
 
 export const EXPORT_PART_NAMES = Object.keys(EXPORT_PARTS) as ExportPart[];
 export type ExportTables = Record<string, unknown[]>;
