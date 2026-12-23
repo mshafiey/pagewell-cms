@@ -40,46 +40,71 @@ export async function ownRepo(gh: Gh): Promise<string> {
   return repo;
 }
 
-type Variables = { variables: { name: string; value: string }[] };
 const environments = (repo: string) => `repos/${repo}/environments`;
+/** The mark while `site add` is not done. It is no site name, so "go live" refuses it. */
+const UNFINISHED = "(unfinished)";
+
+const linesOf = (text: string) => text.split("\n").filter(Boolean);
+
+/** Every Environment of the repo with its `PAGEWELL_SITE`: a site's name, `UNFINISHED`, or "" when it is no site. */
+async function marks(gh: Gh, repo: string): Promise<Map<string, string>> {
+  const read = async (path: string, query: string) =>
+    linesOf(await gh(["api", "--paginate", `${environments(repo)}${path}?per_page=30`, "--jq", query]));
+  const found = new Map<string, string>();
+  for (const name of await read("", ".environments[].name")) {
+    const query = `.variables[] | select(.name == "${SITE_VARIABLE}") | .value`;
+    const [mark = ""] = await read(`/${encodeURIComponent(name)}/variables`, query);
+    found.set(name, mark);
+  }
+  return found;
+}
 
 /** The names of the repo's sites: the Environments that `site add` finished. */
 export async function siteNames(gh: Gh, repo: string): Promise<string[]> {
-  const page = JSON.parse(await gh(["api", `${environments(repo)}?per_page=100`])) as {
-    total_count: number;
-    environments: { name: string }[];
-  };
-  if (page.total_count > page.environments.length)
-    throw new CliError(1, `${repo} has more Environments than this command can read.`);
-  const sites: string[] = [];
-  for (const { name } of page.environments) {
-    const path = `${environments(repo)}/${encodeURIComponent(name)}/variables?per_page=30`;
-    const { variables } = JSON.parse(await gh(["api", path])) as Variables;
-    if (variables.some((v) => v.name === SITE_VARIABLE && v.value === name)) sites.push(name);
-  }
-  return sites.sort();
+  const all = [...(await marks(gh, repo))];
+  return all.flatMap(([name, mark]) => (name === mark ? [name] : [])).sort();
 }
 
-type Rules = { branch_policies: { name: string }[] };
+/**
+ * Stops when the name is taken: by a site, or by an Environment of something else, whose secrets must stay as they are.
+ * One that `site add` began is free. GitHub does not see upper case in these names.
+ */
+export async function checkFree(gh: Gh, repo: string, site: string): Promise<void> {
+  const taken = [...(await marks(gh, repo))].find(([name]) => name.toLowerCase() === site);
+  if (!taken || taken[1] === UNFINISHED) return;
+  const [name, mark] = taken;
+  if (name === mark)
+    throw new CliError(1, `The site "${site}" is there already. Update it: pagewell site deploy ${site}`);
+  throw new CliError(1, `${repo} has an Environment "${name}" that is not a site. Choose another name.`);
+}
+
+type Rules = { branch_policies: { name: string; type?: string }[] };
 
 /**
- * Makes the Environment of a site, which only `main` may use, and saves the token in it. The variable comes last: until
- * then "go live" refuses the site, and `site add` can run again.
+ * Makes the Environment of a site, which only the branch `main` may use, and saves the token in it. Its mark is first
+ * `UNFINISHED` and gets the name last: until then "go live" refuses the site, and `site add` can run again.
  */
 export async function saveSite(gh: Gh, repo: string, name: string, token: string): Promise<void> {
   const path = `${environments(repo)}/${name}`;
   const rulesPath = `${path}/deployment-branch-policies`;
   const policy = { deployment_branch_policy: { protected_branches: false, custom_branch_policies: true } };
   await gh(["api", "--method", "PUT", path, "--input", "-"], JSON.stringify(policy));
+  const scope = ["--env", name, "--repo", repo];
+  const mark = (value: string) => gh(["variable", "set", SITE_VARIABLE, ...scope, "--body", value]);
+  await mark(UNFINISHED);
   const rules = async () => (JSON.parse(await gh(["api", rulesPath])) as Rules).branch_policies;
   if ((await rules()).length === 0)
     await gh(
       ["api", "--method", "POST", rulesPath, "--input", "-"],
       JSON.stringify({ name: "main", type: "branch" }),
     );
-  if ((await rules()).some((rule) => rule.name !== "main"))
-    throw new CliError(1, `The Environment ${name} of ${repo} allows other branches than main. Remove them.`);
-  const scope = ["--env", name, "--repo", repo];
+  const [only, ...others] = await rules();
+  // A tag can be called main too. An older GitHub names no type: then it stops here as well.
+  if (only?.name !== "main" || only.type !== "branch" || others.length > 0)
+    throw new CliError(
+      1,
+      `The Environment ${name} of ${repo} must allow the branch main only. Correct it there.`,
+    );
   await gh(["secret", "set", "CLOUDFLARE_API_TOKEN", ...scope], token);
-  await gh(["variable", "set", SITE_VARIABLE, ...scope, "--body", name]);
+  await mark(name);
 }

@@ -2,7 +2,7 @@ import { cloudflareApi } from "./cloudflare-api.js";
 import { checkAccount } from "./cloudflare-parts.js";
 import { checkSiteName } from "./cloudflare-setup.js";
 import { CliError, loadProjectConfig } from "./config.js";
-import { type Gh, ownRepo, projectGh, saveSite, siteNames } from "./github.js";
+import { checkFree, type Gh, ownRepo, projectGh, saveSite, siteNames } from "./github.js";
 import { firstLoginLink, type GoLive, goLive } from "./go-live-run.js";
 import { type Ask, askInTerminal } from "./prompt.js";
 import type { Out } from "./site.js";
@@ -34,9 +34,8 @@ async function login({ on, out }: Sites, site: string) {
 }
 
 async function add(sites: Sites, site: string, { ask = askInTerminal, fetcher }: SiteTools) {
-  const { on, names, out } = sites;
-  if (names.includes(site))
-    throw new CliError(1, `The site "${site}" is there already. Update it: pagewell site deploy ${site}`);
+  const { on, out } = sites;
+  await checkFree(on.gh, on.repo, site);
   const token = await ask("Cloudflare API token of this site's account (hidden): ", { hidden: true });
   if (!token) throw new CliError(1, "No token. Nothing was changed.");
   const { accountName, host } = await checkAccount(cloudflareApi(token, fetcher), {

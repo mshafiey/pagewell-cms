@@ -22,6 +22,8 @@ Option 3: `pagewell site add <name>`, `list`, `deploy <name>` or `--all`, and `l
   one account with every part readable. Then it shows the address and the account, and asks.
 - The token is typed hidden, goes to `gh` through stdin, and is in no argument, file or message. The Environment allows
   only `main` before the token is in it. The command needs a terminal, so an AI agent cannot answer for the person.
+- An Environment that `site add` did not make is never changed. It marks its own with `(unfinished)` first, so it can go on
+  after an error.
 - Deploys run in the workflow "go live", never from the computer: one path, with its guards.
 - `deploy --all` goes one by one and stops at the first error.
 - The sites are the Environments with the variable `PAGEWELL_SITE`. There is no other list.
