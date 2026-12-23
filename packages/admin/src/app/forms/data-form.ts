@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, input, output } from "@angular/core";
+import { ChangeDetectionStrategy, Component, input, linkedSignal, output } from "@angular/core";
 import type { RichTextDoc } from "@pagewell/schemas";
 import { PhotoField } from "../media/photo-field";
 import { RichTextEditor } from "../posts/rich-text-editor";
@@ -53,13 +53,13 @@ const NO_TEXT: RichTextDoc = { type: "doc", content: [] };
           </label>
         }
         @case ("check") {
-          <label class="field"><input type="checkbox" [checked]="value()[f.key] === true" (change)="set(f.key, $any($event.target).checked)" /> <span lang="en">{{ f.label }}</span></label>
+          <label class="field"><input type="checkbox" [checked]="now()[f.key] === true" (change)="set(f.key, $any($event.target).checked)" /> <span lang="en">{{ f.label }}</span></label>
         }
         @case ("choice") {
           <label class="field"><span lang="en">{{ f.label }}</span>
             <select lang="en" (change)="typed(f.key, $event)">
               <option value="">—</option>
-              @for (c of f.choices; track c) { <option [value]="c" [selected]="c === value()[f.key]">{{ f.names?.[c] ?? c }}</option> }
+              @for (c of f.choices; track c) { <option [value]="c" [selected]="c === now()[f.key]">{{ f.names?.[c] ?? c }}</option> }
             </select>
           </label>
         }
@@ -102,33 +102,36 @@ export class DataForm {
   readonly fields = input.required<readonly DataField[]>();
   readonly value = input.required<Data>();
   readonly changed = output<Data>();
+  /** `value` with the changes made since the last render: two quick ones must both stay. */
+  protected readonly now = linkedSignal(() => this.value());
 
   protected text(key: string): string {
-    return String(this.value()[key] ?? "");
+    return String(this.now()[key] ?? "");
   }
 
   protected lines(key: string): string {
-    return asList<string>(this.value()[key]).join("\n");
+    return asList<string>(this.now()[key]).join("\n");
   }
 
   protected picked(key: string): string[] {
-    return asList<string>(this.value()[key]);
+    return asList<string>(this.now()[key]);
   }
 
   protected entries(key: string): Data[] {
-    return asList<Data>(this.value()[key]);
+    return asList<Data>(this.now()[key]);
   }
 
   protected group(key: string): Data {
-    return (this.value()[key] as Data | undefined) ?? {};
+    return (this.now()[key] as Data | undefined) ?? {};
   }
 
   protected doc(key: string): RichTextDoc {
-    return (this.value()[key] as RichTextDoc | undefined) ?? NO_TEXT;
+    return (this.now()[key] as RichTextDoc | undefined) ?? NO_TEXT;
   }
 
   protected set(key: string, value: unknown): void {
-    this.changed.emit({ ...this.value(), [key]: value });
+    this.now.update((data) => ({ ...data, [key]: value }));
+    this.changed.emit(this.now());
   }
 
   protected typed(key: string, event: Event): void {
