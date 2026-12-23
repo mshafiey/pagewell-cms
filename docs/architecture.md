@@ -137,7 +137,8 @@ admin SPA -> POST /api/admin/posts/:id/publish (session cookie, Origin check)
 
 ```
 adapter Scheduler tick -> server.runJobs(now) -> core jobs (scheduled publish,
-trash older than 30 days, old rows cleanup) -> each job its own Db.batch
+trash older than 30 days, old rows cleanup) -> each job its own Db.batch;
+one weekly job per quiet tick, so a tick stays under 50 queries (ADR 0085)
 ```
 
 ## 6. Configuration and secrets
