@@ -1,16 +1,16 @@
 import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
+import { p, postHelpers, text } from "./posts.mjs";
 import { browserJpeg, startSite } from "./site.mjs";
 
-let env;
+let env, makePost, open, saved, save;
 before(async () => {
   env = await startSite();
+  ({ makePost, open, saved, save } = postHelpers(env));
   await env.signedInSite();
 });
 after(() => env?.close());
 
-const text = (words, ...marks) => ({ type: "text", text: words, ...(marks.length > 0 && { marks }) });
-const p = (...content) => ({ type: "paragraph", content });
 const li = (...content) => ({ type: "listItem", content });
 const bold = { type: "bold" };
 const link = { type: "link", attrs: { href: "https://example.com/a" } };
@@ -33,25 +33,6 @@ const FULL = [
   { type: "callout", attrs: { kind: "info", title: "In short" }, content: [p(text("boxed"))] },
   p(text("The end")),
 ];
-
-async function makePost(slug, content) {
-  const translations = [{ locale: "en", title: `Post ${slug}`, slug, body: { type: "doc", content } }];
-  return env.api("POST", "posts", { translations });
-}
-
-async function open(id) {
-  await env.page.goto(`${env.origin}/admin/posts/${id}`);
-  const area = env.page.getByRole("textbox", { name: "Text", exact: true }).first();
-  await area.waitFor();
-  return area;
-}
-
-const saved = async (id) => (await env.api("GET", `posts/${id}`)).translations[0].body.content;
-
-async function save() {
-  await env.page.getByRole("button", { name: "Save", exact: true }).click();
-  await env.page.getByText("Saved.", { exact: true }).waitFor();
-}
 
 /** Selects all of the text and pastes `html` over it, as Ctrl+V does. */
 async function pasteOver(area, html) {
@@ -394,74 +375,4 @@ test("a trash longer than one screen is not called empty too early", async () =>
   await page.getByRole("button", { name: "Put back: Post only" }).click();
   await page.getByText("There is more in the trash. Press “Show more”.").waitFor();
   await page.unroute("**/posts?limit=50&trashed=true");
-});
-
-test("an older version of a post comes back, and so does the newer one", async () => {
-  const { page } = env;
-  const { id } = await makePost("versions", [p(text("First words"))]);
-  const area = await open(id);
-  await area.click();
-  await page.keyboard.press("ControlOrMeta+a");
-  await page.keyboard.type("Second words");
-  await page.getByText("Older versions").click();
-  await page.getByText("No older versions yet.").waitFor();
-  await save();
-  const versions = page.getByRole("button", { name: "Bring back" });
-  await versions.first().click();
-  await page.getByText("The older version is back.").waitFor();
-  await area.getByText("First words").waitFor();
-  assert.deepEqual(await saved(id), [p(text("First words"))]);
-
-  await versions.nth(1).waitFor();
-  await versions.first().click();
-  await area.getByText("Second words").waitFor();
-  assert.deepEqual(await saved(id), [p(text("Second words"))]);
-});
-
-test("an older version never replaces somebody else's newer save", async () => {
-  const { page } = env;
-  const { id } = await makePost("overtaken", [p(text("First"))]);
-  const { translations } = await env.api("GET", `posts/${id}`);
-  const saveAs = (words) =>
-    env.api("PUT", `posts/${id}`, {
-      translations: [{ ...translations[0], body: { type: "doc", content: [p(text(words))] } }],
-    });
-  await saveAs("Second");
-  await open(id);
-  await page.getByText("Older versions").click();
-  const back = page.getByRole("button", { name: "Bring back" }).first();
-  await back.waitFor();
-  await saveAs("Theirs");
-  await back.click();
-  await page.getByRole("alert").getByText("The post changed.").waitFor();
-  assert.deepEqual(await saved(id), [p(text("Theirs"))]);
-});
-
-test("a version of a live post asks first, and the form waits while it comes back", async () => {
-  const { page } = env;
-  const { id } = await makePost("live-versions", [p(text("Old"))]);
-  await env.api("POST", `posts/${id}/transition`, { to: "published" });
-  const { translations } = await env.api("GET", `posts/${id}`);
-  const newer = { ...translations[0], body: { type: "doc", content: [p(text("New"))] } };
-  await env.api("PUT", `posts/${id}`, { translations: [newer] });
-  const area = await open(id);
-  await page.getByText("Older versions").click();
-  const back = page.getByRole("button", { name: "Bring back" }).first();
-  page.once("dialog", (dialog) => dialog.dismiss());
-  await back.click();
-  assert.deepEqual(await saved(id), [p(text("New"))]);
-
-  const waits = () => page.locator("pw-post-edit form").evaluate((form) => form.inert);
-  let waited = false;
-  await page.route("**/restore?*", async (route) => {
-    waited = await waits();
-    await route.continue();
-  });
-  page.once("dialog", (dialog) => dialog.accept());
-  await back.click();
-  await area.getByText("Old").waitFor();
-  assert.equal(waited, true);
-  assert.equal(await waits(), false);
-  assert.deepEqual(await saved(id), [p(text("Old"))]);
-  await page.unroute("**/restore");
 });
