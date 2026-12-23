@@ -28,6 +28,9 @@ Option 2, for item pages.
   plugin's own form; a name the plugin has no form of, or a wrong input name, draws no form.
 - `/forms.js` sends `{ fields, captchaToken, website }`: each input, an empty one left out, a ticked box as
   `true`. It sends a plugin form only to a plugin form path. The form route keeps every guard.
+- An input is named `field-<key>` and carries its key in `data-field`; `/forms.js` builds `fields` from
+  `data-field` and reads the trap from its own box. So a field key like `website`, `reset` or `action` never
+  stands for the trap field or shadows a member of the form, and plugins keep their own field keys.
 - Photos with a form (ADR 0051) are not drawn.
 
 ## Consequences

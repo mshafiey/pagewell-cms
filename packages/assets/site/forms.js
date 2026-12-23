@@ -70,23 +70,27 @@
     return lines.join("\n").slice(0, 2000);
   }
 
-  /** A plugin form's `fields`: each input marked data-field; an empty one is left out, a tick is `true`. */
+  /** A plugin form's `fields`, keyed by data-field (not the input's name); an empty one is left out, a tick is `true`. */
   function fieldsOf(form) {
     const fields = {};
     form.querySelectorAll("[data-field]").forEach((el) => {
+      const key = el.getAttribute("data-field");
       if (el.type === "checkbox") {
-        if (el.checked) fields[el.name] = true;
-      } else if (el.value.trim()) fields[el.name] = el.value.trim();
+        if (el.checked) fields[key] = true;
+      } else if (el.value.trim()) fields[key] = el.value.trim();
     });
     return fields;
   }
 
+  /** The hidden trap field, found in its own box: a form field of the same name never stands in for it. */
+  const trap = (form) => form.querySelector('.hp input[name="website"]')?.value ?? "";
+
   function bodyOf(form, token) {
     const get = (name) => form.querySelector(`[name="${name}"]`)?.value ?? "";
     if (form.getAttribute("data-pw-form") === "plugin") {
-      return { fields: fieldsOf(form), captchaToken: token, website: get("website") };
+      return { fields: fieldsOf(form), captchaToken: token, website: trap(form) };
     }
-    const body = { email: get("email"), locale: get("locale"), captchaToken: token, website: get("website") };
+    const body = { email: get("email"), locale: get("locale"), captchaToken: token, website: trap(form) };
     if (form.getAttribute("data-pw-form") === "newsletter") return body;
     return { ...body, name: get("name"), message: message(form) };
   }

@@ -20,9 +20,11 @@ describe("pluginFormHtml", () => {
     const html = pluginFormHtml(view, ACTION, ctx("en", { captchaSiteKey: "key" })) ?? "";
     expect(html).toContain('data-site-key="key"');
     expect(html).toContain(
-      '<input class="fld" type="email" name="email" data-field required maxlength="5000">',
+      '<input class="fld" type="email" name="field-email" data-field="email" required maxlength="5000">',
     );
-    expect(html).toContain('<textarea class="fld tall" name="message" data-field></textarea>');
+    expect(html).toContain(
+      '<textarea class="fld tall" name="field-message" data-field="message"></textarea>',
+    );
     expect(html).toContain(`data-off="${UI.en.formOff}"`);
   });
 
@@ -44,9 +46,24 @@ describe("pluginFormHtml", () => {
     expect(at(many)).toBeNull();
   });
 
-  it("leaves out a hidden value with a wrong name", () => {
-    const html = pluginFormHtml({ ...view, hidden: { slug: "dawn", "a b": "x" } }, ACTION, ctx("en")) ?? "";
-    expect(html).toContain('name="slug" value="dawn"');
-    expect(html).not.toContain('name="a b"');
+  it("draws nothing for a hidden value with a wrong name", () => {
+    expect(pluginFormHtml({ ...view, hidden: { slug: "dawn", "a b": "x" } }, ACTION, ctx("en"))).toBeNull();
+    const html = pluginFormHtml({ ...view, hidden: { slug: "dawn" } }, ACTION, ctx("en")) ?? "";
+    expect(html).toContain('name="field-slug" value="dawn" data-field="slug"');
   });
+
+  it.each(["website", "reset", "submit", "action", "elements", "querySelector"])(
+    "names the input of the field %s apart, so it never stands for the trap or a member of the form",
+    (key) => {
+      const shown = {
+        ...view,
+        inputs: [{ name: key, label: "X", kind: "text" as const }],
+        hidden: { [key]: "x" },
+      };
+      const html = pluginFormHtml(shown, ACTION, ctx("en")) ?? "";
+      expect(html).toContain(`name="field-${key}" data-field="${key}"`);
+      expect(html).not.toContain(` name="${key}" data-field`);
+      expect(html.match(/name="website"/g) ?? []).toHaveLength(1); // the trap only
+    },
+  );
 });

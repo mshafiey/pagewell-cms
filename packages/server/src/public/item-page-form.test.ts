@@ -100,8 +100,8 @@ describe("public site: a plugin form on an item page", () => {
   it("draws the plugin's form with the core guards, sending to the plugin's own form", async () => {
     const html = await (await studio("enquiry")).html();
     expect(html).toContain('action="/api/public/plugins/studio/forms/enquiry" data-pw-form="plugin"');
-    expect(html).toContain('<input type="hidden" name="artwork" value="dawn" data-field>');
-    expect(html).toContain('name="name" data-field required maxlength="100"');
+    expect(html).toContain('<input type="hidden" name="field-artwork" value="dawn" data-field="artwork">');
+    expect(html).toContain('name="field-name" data-field="name" required maxlength="100"');
     expect(html).toContain('<option value="question">A question</option>');
     expect(html).toContain("You may &lt;b&gt;answer&lt;/b&gt; me");
     expect(html).toContain('name="website"');

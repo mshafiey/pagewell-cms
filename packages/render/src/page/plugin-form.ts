@@ -38,10 +38,15 @@ export type PluginFormView = {
 
 export const PLUGIN_FORM_INPUTS_MAX = 20;
 const NAME = /^[a-zA-Z][a-zA-Z0-9]{0,39}$/;
+/**
+ * The input's own name: `field-<key>`. A form's named inputs shadow its members (`form.reset`,
+ * `form.action`) and the trap field is `website`; no member and no core field has a dash.
+ */
+const inputName = (key: string) => `field-${key}`;
 const MAX_LENGTH = 5000;
 
 const attrs = (i: PluginFormInput) =>
-  html`name="${i.name}" data-field${i.required ? html` required` : EMPTY}${i.maxLength ? html` maxlength="${Math.min(i.maxLength, MAX_LENGTH)}"` : EMPTY}`;
+  html`name="${inputName(i.name)}" data-field="${i.name}"${i.required ? html` required` : EMPTY}${i.maxLength ? html` maxlength="${Math.min(i.maxLength, MAX_LENGTH)}"` : EMPTY}`;
 
 function input(i: PluginFormInput): Html {
   switch (i.kind) {
@@ -59,19 +64,21 @@ function input(i: PluginFormInput): Html {
 }
 
 const hiddenInputs = (hidden: Readonly<Record<string, string>>) =>
-  Object.entries(hidden)
-    .filter(([name]) => NAME.test(name))
-    .map(([name, value]) => html`<input type="hidden" name="${name}" value="${value}" data-field>`);
+  Object.entries(hidden).map(
+    ([name, value]) =>
+      html`<input type="hidden" name="${inputName(name)}" value="${value}" data-field="${name}">`,
+  );
 
 /**
- * The form's markup, or null when it does not fit (a wrong input name, too many inputs): the page
- * then shows no form. `action` is the form's public address, made by the server.
+ * The form's markup, or null when it does not fit (a wrong field name, too many inputs):
+ * the page then shows no form. `action` is the form's public address, made by the server.
  */
 export function pluginFormHtml(view: PluginFormView, action: string, c: RenderContext): string | null {
   const ok =
     view.inputs.length > 0 &&
     view.inputs.length <= PLUGIN_FORM_INPUTS_MAX &&
-    view.inputs.every((i) => NAME.test(i.name));
+    view.inputs.every((i) => NAME.test(i.name)) &&
+    Object.keys(view.hidden ?? {}).every((name) => NAME.test(name));
   if (!ok) return null;
   const inputs = view.inputs.map(input);
   return toHtml(
