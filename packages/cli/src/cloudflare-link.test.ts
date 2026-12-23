@@ -2,8 +2,8 @@ import { createHash } from "node:crypto";
 import { readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { createWorker } from "@pagewell/adapter-cloudflare";
-import { createSetupLink } from "@pagewell/core";
-import { userRoles, users } from "@pagewell/core/db";
+import { createHostResetLink, createSetupLink } from "@pagewell/core";
+import { type Db, loginLinks, userRoles, users } from "@pagewell/core/db";
 import { createTestDeps } from "@pagewell/core/testing";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { getPlatformProxy } from "wrangler";
@@ -106,6 +106,11 @@ describe("the owner's links on a local Cloudflare site", () => {
   it(
     "reset-owner sets a new password through the Worker and is in the audit log",
     async () => {
+      await cloud.wrangler.query(
+        "INSERT INTO users (id, username, display_name, created_at) VALUES ('writer', 'writer', 'Writer', '2026-01-02')",
+      );
+      const noOwner = pagewell(cloud.dir, "reset-owner", "--username", "writer", "--local");
+      await expect(noOwner).rejects.toThrow("No active owner with this username");
       const link = await pagewell(cloud.dir, "reset-owner", "--local");
       expect(link.text).toContain(`${LOCAL}/admin/login/set-password#token=`);
       const password = "another long owner password for tests";
@@ -119,8 +124,8 @@ describe("the owner's links on a local Cloudflare site", () => {
 });
 
 describe("the owner's links on a live Cloudflare site", () => {
-  /** A project whose Wrangler answers `rows` to every query and keeps what it was given. */
-  async function liveProject(publicUrl: string, rows: object[]) {
+  /** A site without an owner. Its Wrangler answers `state` when asked what happened, and keeps what it was given. */
+  async function liveProject(publicUrl: string, state?: { done: number; owners: number; clock: number }) {
     const p = await tempProject('export default { platform: "cloudflare" };\n');
     removes.push(p.remove);
     const log = join(p.dir, "log.txt");
@@ -132,17 +137,17 @@ describe("the owner's links on a live Cloudflare site", () => {
        const file = args[args.indexOf("--file") + 1];
        fs.appendFileSync(${JSON.stringify(log)}, args.join(" ") + "\\n");
        if (args.includes("--file")) fs.appendFileSync(${JSON.stringify(log)}, fs.readFileSync(file, "utf8"));
-       else console.log(JSON.stringify([{ results: ${JSON.stringify(rows)} }]));`,
+       else console.log(JSON.stringify([{
+         results: args.join(" ").includes("AS done") ? ${JSON.stringify(state ? [state] : [])} : [],
+       }]));`,
       { vars: { PUBLIC_URL: publicUrl }, dev: {} },
     );
     return { dir: p.dir, log: () => readFile(log, "utf8") };
   }
 
   it("uses the public address, and gives Wrangler the hash of the token only", async () => {
-    // One row that answers both questions: an account that is no owner, and the link has arrived.
-    const account = { id: "01JD0000000000000000000001", username: "writer", email: null };
-    const answer = { ...account, createdAt: "2026-01-02T00:00:00.000Z", owner: 0, done: 1 };
-    const { dir, log } = await liveProject("https://site.example/", [answer]);
+    const arrived = { done: 1, owners: 1, clock: 1 };
+    const { dir, log } = await liveProject("https://site.example/", arrived);
     const { text, token } = await pagewell(dir, "setup-link", "--remote");
     expect(text).toContain(`https://site.example/admin/setup#token=${token}`);
     expect(text.split(token)).toHaveLength(2);
@@ -156,14 +161,11 @@ describe("the owner's links on a live Cloudflare site", () => {
   });
 
   it("prints no link when it did not arrive, and says why", async () => {
-    const lost = await liveProject("https://site.example", []);
+    const lost = await liveProject("https://site.example");
     await expect(pagewell(lost.dir, "setup-link", "--remote")).rejects.toThrow(
       /^No link was made\. It did not arrive on the site\.\nRun the same command again\.$/,
     );
-    const account = { id: "01JD0000000000000000000001", username: "writer", email: null };
-    const answer = { ...account, createdAt: "2026-01-02T00:00:00.000Z", owner: 0 };
-    const state = { done: 0, owners: 0, clock: 1 };
-    const changed = await liveProject("https://site.example", [{ ...answer, ...state }]);
+    const changed = await liveProject("https://site.example", { done: 0, owners: 0, clock: 1 });
     await expect(pagewell(changed.dir, "setup-link", "--remote")).rejects.toThrow(
       /^No link was made\. The owner account of the site changed in the meantime/,
     );
@@ -171,7 +173,7 @@ describe("the owner's links on a live Cloudflare site", () => {
 
   it("refuses an address that is not the site's own", async () => {
     for (const url of ["https://example.com", "http://localhost:8787", "site.example", ""]) {
-      const { dir, log } = await liveProject(url, []);
+      const { dir, log } = await liveProject(url);
       await expect(pagewell(dir, "setup-link", "--remote")).rejects.toThrow(/PUBLIC_URL/);
       expect(await log()).toBe("");
     }
@@ -195,19 +197,67 @@ describe("the flags of the owner's links", () => {
 });
 
 describe("linkStatements", () => {
-  it("starts with a statement that stops once the site has an owner", async () => {
+  const [ANN, BO] = ["01JD0000000000000000000001", "01JD0000000000000000000002"] as const;
+  const stopped = { cause: { message: expect.stringMatching(/malformed JSON/) } };
+
+  /** A database with these active owners, at the time of now. */
+  async function siteWith(...owners: string[]) {
     const { deps, clock } = await createTestDeps();
     clock.set(new Date().toISOString());
+    for (const id of owners) await addOwner(deps.db, id);
+    return deps;
+  }
+
+  async function addOwner(db: Db, id: string) {
+    const createdAt = new Date().toISOString();
+    await db.insert(users).values({ id, username: `owner-${id.at(-1)}`, displayName: "Owner", createdAt });
+    await db.insert(userRoles).values({ userId: id, roleId: "owner" });
+  }
+
+  /** The statements of a reset link for Ann, made on another database. */
+  async function resetForAnn() {
+    const copy = await siteWith(ANN);
+    await createHostResetLink(copy);
+    return (await linkStatements(copy.db)).statements as [string, ...string[]];
+  }
+
+  it("stops a setup link once the site has an owner", async () => {
+    const deps = await siteWith();
+    const { db } = deps;
     await createSetupLink(deps);
-    const [guard] = (await linkStatements(deps.db)).statements as [string];
-    await deps.db.run(guard);
-    const id = "01JD0000000000000000000001";
-    await deps.db
-      .insert(users)
-      .values({ id, username: "owner", displayName: "Owner", createdAt: deps.clock.now() });
-    await deps.db.insert(userRoles).values({ userId: id, roleId: "owner" });
-    await expect(deps.db.run(guard)).rejects.toMatchObject({
-      cause: { message: expect.stringMatching(/malformed JSON/) },
+    const [guard] = (await linkStatements(db)).statements as [string];
+    await db.run(guard);
+    await addOwner(db, ANN);
+    await expect(db.run(guard)).rejects.toMatchObject(stopped);
+  });
+
+  it("stops a reset link when that person is no active owner any more, also while another one is", async () => {
+    const [guard] = await resetForAnn();
+    const { db } = await siteWith(ANN, BO);
+    await db.run(guard);
+    await db.run(`UPDATE users SET status = 'disabled' WHERE id = '${ANN}'`);
+    await expect(db.run(guard)).rejects.toMatchObject(stopped);
+    await db.run(`UPDATE users SET status = 'active' WHERE id = '${ANN}'`);
+    await db.run(`DELETE FROM user_roles WHERE user_id = '${ANN}'`);
+    await expect(db.run(guard)).rejects.toMatchObject(stopped);
+  });
+
+  it("removes the older link of its kind and expired ones, and keeps a live one of another kind", async () => {
+    const statements = await resetForAnn();
+    const { db } = await siteWith(ANN);
+    const at = (minutes: number) => new Date(Date.now() + minutes * 60_000).toISOString();
+    const link = (id: string, purpose: "host_reset" | "invite" | "login", minutes: number) => ({
+      ...{ id, purpose, userId: ANN, tokenHash: id, createdAt: at(-60), expiresAt: at(minutes) },
     });
+    await db
+      .insert(loginLinks)
+      .values([link("older", "host_reset", 1), link("expired", "invite", -1), link("live", "login", 1)]);
+    for (const statement of statements) await db.run(statement);
+    const left = await db
+      .select({ purpose: loginLinks.purpose, tokenHash: loginLinks.tokenHash })
+      .from(loginLinks);
+    expect(left).toHaveLength(2);
+    expect(left).toContainEqual({ purpose: "login", tokenHash: "live" });
+    expect(left.map((one) => one.tokenHash)).not.toContain("older");
   });
 });

@@ -44,7 +44,7 @@ needs D1, R2, KV, the edge cache, rate limits, cron jobs and static files, and m
 - A deploy is `pagewell build`, `wrangler d1 migrations apply --remote`, `wrangler deploy`.
 - Two tracking tables on D1: Wrangler's `d1_migrations` (file names) and `pw_migrations`.
 - The owner's one-time links (`pagewell setup-link` and `reset-owner`, ADR 0018) are made on the owner's computer with
-  `--remote` or `--local`: core makes the link in a throwaway database with the site's accounts, and only its row, with the
+  `--remote` or `--local`: core makes the link in a throwaway database with the site's owners, and only its row, with the
   hash of the token, goes to D1 as an SQL file through the project's Wrangler. Its first statement stops the file when the
   owners changed in between or the two clocks differ by 5 minutes or more. Every text in the file is the hex of its bytes:
   Wrangler takes `BEGIN TRANSACTION;` out of a file, also inside quotes. Wrangler's log file, which keeps all it prints,
