@@ -31,6 +31,16 @@ const MADE: Record<string, unknown> = {
   [`${ACCOUNT}/r2/buckets`]: {},
   [`${ACCOUNT}/storage/kv/namespaces`]: { id: "new-kv" },
   [`${ACCOUNT}/challenges/widgets`]: { sitekey: "new-key", secret: "new-secret" },
+  [`${ACCOUNT}/challenges/widgets/key`]: {},
+};
+
+/** An account that has the domain shop.test, which nothing uses. */
+export const DOMAIN = {
+  "/zones?name=shop.test": [{ id: "z", name: "shop.test", status: "active" }],
+  "/zones": [],
+  [`${ACCOUNT}/workers/domains`]: [],
+  "/zones/z/workers/routes": [],
+  "/zones/z/dns_records": [{ type: "MX" }, { type: "TXT" }],
 };
 
 const failure = (status: number, code: number, message: string) =>
@@ -41,11 +51,12 @@ export function fakeAccount(there: Record<string, unknown> = {}) {
   const made: [path: string, body: unknown][] = [];
   const reads: Record<string, unknown> = { ...EMPTY, ...there };
   const fetcher = async (url: string, init: { method: string; body?: string }) => {
-    const { pathname } = new URL(url);
+    const { pathname, searchParams } = new URL(url);
     const path = pathname.replace("/client/v4", "");
-    const isPost = init.method === "POST";
+    const isPost = init.method !== "GET";
     if (isPost) made.push([path, JSON.parse(init.body ?? "")]);
-    const result = (isPost ? MADE : reads)[path];
+    const named = reads[`${path}?name=${searchParams.get("name")}`];
+    const result = isPost ? MADE[path] : (named ?? reads[path]);
     if (result === undefined) return failure(404, 10007, "not found");
     if (result === "denied") return failure(403, 10000, "denied");
     return Response.json({ success: true, result });

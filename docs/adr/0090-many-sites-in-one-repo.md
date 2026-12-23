@@ -30,6 +30,5 @@ Option 3.
 
 - A new site needs no commit. All sites of a repo run the same code of `main`; each deploys on its own.
 - Environments in a private repo need GitHub Pro, Team or Enterprise.
-- Two sites in the same Cloudflare account share their rate-limit counters (`namespace_id`). Give each its own account.
-- The token must not also be a secret of the repo: a site whose Environment has none would use it.
+- ADR 0092 lets several sites share one Cloudflare account and one token.
 - ADR 0091 has the commands that make and list sites.

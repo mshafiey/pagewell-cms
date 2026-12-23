@@ -5,8 +5,8 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { run } from "./cli.js";
 import { lines } from "./cli.test-utils.js";
 import { type CloudProject, cloudProject } from "./cloudflare.test-utils.js";
-import { FULL, fakeAccount, REPO } from "./cloudflare-api.test-utils.js";
-import { cloudflareSetup, configFor, siteName } from "./cloudflare-setup.js";
+import { DOMAIN, FULL, fakeAccount, REPO } from "./cloudflare-api.test-utils.js";
+import { cloudflareSetup, configFor, siteName, withDomain } from "./cloudflare-setup.js";
 
 let project: CloudProject;
 beforeEach(async () => {
@@ -78,6 +78,16 @@ describe("cloudflare-setup", () => {
     ]);
   });
 
+  it("gives a site its own domain", async () => {
+    const { result } = await setup(DOMAIN, {}, { site: "north", domain: "www.shop.test" });
+    expect(await result).toBe(0);
+    expect(await project.wrangler.config()).toMatchObject({
+      name: "north",
+      routes: [{ pattern: "www.shop.test", custom_domain: true }],
+      vars: { PUBLIC_URL: "https://www.shop.test" },
+    });
+  });
+
   it("refuses a site name that is no part of an address, and makes nothing", async () => {
     for (const site of ["North", "north_1", "-north", "north-", "a".repeat(41), 'x", "y": "']) {
       const { result, made } = await setup({}, {}, { site });
@@ -124,6 +134,25 @@ describe("configFor", () => {
     expect(() => configFor('{ "name": "site" }', "site", "north")).toThrow(
       'this once: "database_name": "site"',
     );
+  });
+});
+
+describe("the rate limits of a site", () => {
+  const config =
+    '"name": "s" "database_name": "s" "bucket_name": "s-media" "namespace_id": "1001" "namespace_id": "1002"';
+  const ids = (site: string) =>
+    [...configFor(config, "s", site).matchAll(/"namespace_id": "(\d+)"/g)].map(([, id]) => id);
+
+  it("have numbers of their own, the same at every deploy", () => {
+    expect(new Set([...ids("north"), ...ids("south"), "1001", "1002"]).size).toBe(6);
+    expect(ids("north")).toEqual(ids("north"));
+    for (const id of ids("north")) expect(Number.isSafeInteger(Number(id))).toBe(true);
+  });
+});
+
+describe("withDomain", () => {
+  it("never mixes with routes chosen by hand", () => {
+    expect(() => withDomain('{ "name": "s", "routes": [] }', "s", "shop.test")).toThrow("has routes already");
   });
 });
 
