@@ -11,6 +11,7 @@
 
 [Why Pagewell](#why-pagewell) · [Features](#features) · [Quick start](#quick-start) ·
 [Build a plugin](#build-a-plugin) · [Architecture](docs/architecture.md) ·
+[Make a website](docs/make-a-website.md) ·
 [Decisions](docs/adr/README.md) · [Contributing](#contributing)
 
 </div>
@@ -108,6 +109,9 @@ pnpm check      # typecheck + lint + unit tests
 ```
 
 ### Run a local site from source
+
+This is the short way to look at the core. To make a real site, follow
+[Make a website with Pagewell](docs/make-a-website.md).
 
 Build the packages once, then start a site in an empty folder next to the repository:
 
