@@ -33,7 +33,8 @@ With npm, put options after `--`: `npm create pagewell@latest my-site -- --no-in
 | `.gitignore`             | Keeps `.env*` and `data/` out of git                                      |
 
 With `--platform cloudflare` it writes `wrangler.jsonc`, `src/worker.ts`, `.dev.vars.example` and a
-local `.dev.vars` (one random `PAGEWELL_SECRET`) instead of the `.env` files; see the generated
+local `.dev.vars` (one random `PAGEWELL_SECRET`) instead of the `.env` files, and the GitHub workflow
+`.github/workflows/go-live.yml`: the owner puts the site online with it, also from a phone. See the generated
 `README.md` for the Cloudflare resources and secrets.
 
 The folder must be new or empty; otherwise nothing is written (exit 1). Wrong use exits 2.

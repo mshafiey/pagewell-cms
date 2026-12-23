@@ -1,0 +1,108 @@
+import { randomBytes } from "node:crypto";
+import { type Cloudflare, findOne } from "./cloudflare-api.js";
+import { CliError } from "./config.js";
+
+/** What a deploy needs and git does not have. */
+export type Live = {
+  accountId: string;
+  databaseId: string;
+  kvId: string;
+  publicUrl: string;
+  siteKey: string;
+  /** For the Worker. `PAGEWELL_SECRET` only the first time: Cloudflare keeps it and nobody can read it. */
+  secrets: Record<string, string>;
+};
+
+/** `repo`: the GitHub repository. The Worker keeps it as `SITE_REPO`, which says whose site it is. */
+export type Site = { name: string; repo: string; wantedAccount?: string | undefined };
+
+export const bucketOf = (name: string) => `${name}-media`;
+
+async function accountOf(cf: Cloudflare, wanted: string | undefined): Promise<string> {
+  const accounts = await cf<{ id: string }[]>("/accounts");
+  if (wanted) {
+    if (accounts.some((account) => account.id === wanted)) return wanted;
+    throw new CliError(1, "The token cannot open the account in CLOUDFLARE_ACCOUNT_ID.");
+  }
+  const [only, ...others] = accounts;
+  if (only && others.length === 0) return only.id;
+  throw new CliError(
+    1,
+    only
+      ? "The token opens more than one account. Make one for a single account, or set the variable CLOUDFLARE_ACCOUNT_ID."
+      : "The token opens no account. It needs the right Account Settings: Read.",
+  );
+}
+
+type Widget = { sitekey: string; name: string; secret?: string };
+
+/** The bot check of sign-in and forms, only for this address. */
+async function botCheckOf(cf: Cloudflare, account: string, name: string, host: string) {
+  const widgets = `${account}/challenges/widgets`;
+  const found = (await cf<Widget[]>(`${widgets}?per_page=100`)).find((widget) => widget.name === name);
+  const { sitekey, secret } = found
+    ? await cf<Widget>(`${widgets}/${found.sitekey}`)
+    : await cf<Widget>(widgets, { name, domains: [host], mode: "managed" });
+  if (!secret) throw new CliError(1, "Cloudflare gave no secret for the Turnstile widget.");
+  return { siteKey: sitekey, secret };
+}
+
+type Binding = { name: string; text?: string };
+
+/**
+ * Whether the site's Worker has its sign-in secret: a new one would make every password useless. Stops when the Worker
+ * is not of this repo: a deploy would replace that site and use its database.
+ */
+async function hasSignInSecret(cf: Cloudflare, account: string, { name, repo }: Site): Promise<boolean> {
+  const worker = `${account}/workers/scripts/${name}`;
+  const settings = await findOne<{ bindings: Binding[] }>(cf, `${worker}/settings`);
+  if (!settings) return false;
+  if (settings.bindings.find((binding) => binding.name === "SITE_REPO")?.text !== repo)
+    throw new CliError(
+      1,
+      `This account has a Worker "${name}" that was not made by ${repo}. Change the names in wrangler.jsonc.`,
+    );
+  const secrets = await cf<{ name: string }[]>(`${worker}/secrets`);
+  return secrets.some((secret) => secret.name === "PAGEWELL_SECRET");
+}
+
+/**
+ * Finds the parts of the site in the owner's account by its name and makes the missing ones: the database, the bucket,
+ * the key-value store and the bot check. Changes and deletes nothing that is there.
+ */
+export async function prepareParts(cf: Cloudflare, site: Site): Promise<Live> {
+  const { name } = site;
+  const accountId = await accountOf(cf, site.wantedAccount);
+  const account = `/accounts/${accountId}`;
+  const free = await findOne<{ subdomain: string }>(cf, `${account}/workers/subdomain`);
+  if (!free?.subdomain)
+    throw new CliError(1, "Open Workers & Pages once in the Cloudflare dashboard, then run this again.");
+  const host = `${name}.${free.subdomain}.workers.dev`;
+
+  // First, before anything is made.
+  const hasSecret = await hasSignInSecret(cf, account, site);
+
+  const databases = await cf<{ uuid: string; name: string }[]>(`${account}/d1/database?name=${name}`);
+  const database =
+    databases.find((d) => d.name === name) ??
+    (await cf<{ uuid: string }>(`${account}/d1/database`, { name }));
+
+  const bucket = bucketOf(name);
+  const { buckets } = await cf<{ buckets: { name: string }[] }>(
+    `${account}/r2/buckets?name_contains=${bucket}`,
+  );
+  if (!buckets.some((b) => b.name === bucket)) await cf(`${account}/r2/buckets`, { name: bucket });
+
+  const stores = `${account}/storage/kv/namespaces`;
+  const store =
+    (await cf<{ id: string; title: string }[]>(`${stores}?per_page=100`)).find((s) => s.title === name) ??
+    (await cf<{ id: string }>(stores, { title: name }));
+
+  const { siteKey, secret } = await botCheckOf(cf, account, name, host);
+  const secrets: Record<string, string> = { TURNSTILE_SECRET_KEY: secret };
+  if (!hasSecret) secrets.PAGEWELL_SECRET = randomBytes(32).toString("base64url");
+  return {
+    ...{ accountId, databaseId: database.uuid, kvId: store.id },
+    ...{ publicUrl: `https://${host}`, siteKey, secrets },
+  };
+}

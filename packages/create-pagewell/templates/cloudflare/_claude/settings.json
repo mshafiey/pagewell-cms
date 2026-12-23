@@ -31,6 +31,10 @@
       "Bash(npx pagewell *--remote*)",
       "Bash(npx pagewell *setup-link*)",
       "Bash(npx pagewell *reset-owner*)",
+      "Bash(npx pagewell cloudflare-setup*)",
+      "Bash(gh workflow *)",
+      "Bash(gh secret *)",
+      "Edit(./.github/workflows/**)",
       "Bash(env)",
       "Bash(printenv *)",
       "Bash(printenv)"

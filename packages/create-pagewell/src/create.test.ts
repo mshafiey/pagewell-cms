@@ -84,6 +84,21 @@ describe("writeProject", () => {
     expect(read(folder, "wrangler.jsonc")).not.toMatch(/SECRET"\s*:/);
   });
 
+  it("writes the workflow that puts the site online, the same job as sites from git call", () => {
+    const folder = join(base, "edge-site");
+    writeProject({ folder, platform: "cloudflare", install: false }, "0.3.1");
+    const jobOf = (workflow: string) => workflow.slice(workflow.indexOf("\njobs:"));
+    const ours = readFileSync(new URL("../../../.github/workflows/go-live.yml", import.meta.url), "utf8");
+    const workflow = read(folder, ".github/workflows/go-live.yml");
+    expect(workflow).toContain("workflow_dispatch:");
+    expect(jobOf(workflow)).toContain("npx --no -- pagewell cloudflare-setup --secrets-file");
+    expect(jobOf(workflow)).toBe(jobOf(ours));
+    // Every action is pinned to a commit: a token passes through this job.
+    for (const [, version] of workflow.matchAll(/uses: \S+@(\S+)/g))
+      expect(version).toMatch(/^[0-9a-f]{40}$/);
+    expect(read(folder, "AGENTS.md")).toMatch(/workflow go live .*No: the person runs it/);
+  });
+
   it("refuses a folder that is not empty and writes nothing", async () => {
     const folder = join(base, "taken");
     await mkdir(folder);

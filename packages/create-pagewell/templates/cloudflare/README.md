@@ -14,8 +14,37 @@ It writes `public/` and `migrations/`, applies the migrations to a local D1 data
 open its link to make the owner account. Then open the admin at `/admin`. Connect your AI assistant to
 `/mcp`: it can write drafts, and you publish them in the admin.
 
-## Deploy
+## Go live from GitHub
 
+This needs no terminal, so it works from a phone. Only the owner of the repo can do it, and the repo must be private,
+on a personal GitHub account, with `package-lock.json` and `migrations/` in it.
+
+1. Open **R2** and **Workers & Pages** once in the Cloudflare dashboard. R2 asks for a payment card, also on the free
+   plan.
+2. In Cloudflare, open **My Profile → API Tokens → Create Token → Custom token**. Add these rights, all of the kind
+   **Account**, for the one account of this site:
+
+   | Right              | Level |
+   | ------------------ | ----- |
+   | Account Settings   | Read  |
+   | Workers Scripts    | Edit  |
+   | D1                 | Edit  |
+   | Workers KV Storage | Edit  |
+   | Workers R2 Storage | Edit  |
+   | Turnstile          | Edit  |
+
+3. In the repo on GitHub, open **Settings → Secrets and variables → Actions → New repository secret**. Name it
+   `CLOUDFLARE_API_TOKEN` and paste the token there. Never paste it in a file or a chat.
+4. Open **Actions → go live → Run workflow** with `deploy`. It makes the database, the bucket, the KV namespace and the
+   bot check, and shows the address of the site on `workers.dev`.
+5. Run it once more with `first login`. Open the link in the log within 30 minutes and make your account.
+
+Run `deploy` again after every change on `main`. The workflow fills in `wrangler.jsonc` for each run, so leave its empty
+ids as they are. Whoever can push to this repo can use the token: keep that to yourself.
+
+## Deploy from your computer
+
+Choose this or the workflow, not both: the workflow refuses a site that was deployed by hand.
 `pagewell.config.ts` says where the site runs: `platform: "cloudflare"`. Once, with your own
 Cloudflare account (`npx wrangler login`):
 
