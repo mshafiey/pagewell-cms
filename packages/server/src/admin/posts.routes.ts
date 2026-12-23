@@ -5,6 +5,7 @@ import {
   createPost,
   deleteForever,
   emptyTrash,
+  ensureFrontPage,
   getPage,
   getPost,
   listPageRevisions,
@@ -129,6 +130,8 @@ export const pagesRoutes: Hono<ServerEnv> = new Hono<ServerEnv>()
   .post("/:id/transition", id, transition, async (c) =>
     c.json(await transitionPage(c.get("deps"), c.get("actor"), c.req.valid("param").id, c.req.valid("json"))),
   )
+  // The front page of a site without one, for the first section in "Edit my website".
+  .post("/home", async (c) => c.json(await ensureFrontPage(c.get("deps"), c.get("actor"))))
   .post("/:id/home", id, async (c) => {
     await setHomePage(c.get("deps"), c.get("actor"), c.req.valid("param").id);
     return c.body(null, 204);

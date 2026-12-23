@@ -105,5 +105,5 @@ export const systemNav = (role: Role, apps: PluginInfo[]): NavItem[] => [
 export const PHONE_TABS: readonly NavItem[] = [
   { path: "/", label: "Your site", icon: "home", exact: true },
   { path: "/posts", label: "Posts", icon: "file" },
-  { path: "/edit", label: "Edit", icon: "layout" },
+  { path: "/edit", label: "Edit", icon: "pen" },
 ];

@@ -8,6 +8,7 @@ export const FRAME_STYLE = `
 .pw-add{display:none!important}
 .pw-edit :is(.pw-b.pw-sel+.pw-add,.pw-b:has(.pw-sel)+.pw-add,.pw-add:has(+.pw-b.pw-sel),.pw-add:has(+.pw-b .pw-sel),.pw-add:only-child,.pw-add:only-of-type,.pw-add:not(:has(~.pw-add))){display:block!important}
 .pw-edit .pw-add{direction:ltr;position:relative;z-index:5;block-size:28px;margin:-14px auto;padding:0 14px;border:1.5px dashed #2563eb;border-radius:999px;background:#fff;color:#1d4ed8;font:600 13px/1.4 system-ui,sans-serif;cursor:pointer;opacity:.55}
+.pw-edit .pw-add.pw-first{inline-size:min(100% - 32px,560px);block-size:120px;margin:32px auto;border-radius:18px;font-size:17px;opacity:1}
 .pw-edit .pw-add:is(:hover,:focus-visible){opacity:1}
 .pw-look :is(.pw-hid,.pw-note,.pw-none,.pw-noph){display:none!important}
 .pw-edit [data-r]{cursor:pointer}

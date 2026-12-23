@@ -25,8 +25,8 @@ export class SectionActions {
 
   /** "+ Add section" after the section `after` ("" = the top of the page). */
   async add(after: string): Promise<void> {
-    const page = this.edit.preview()?.page;
-    if (!page || page === "front") return;
+    const page = await this.edit.pageForSections();
+    if (!page) return;
     const picked = await this.pick("Add a section");
     if (!picked) return;
     const { id, changes, section } = this.made(picked);

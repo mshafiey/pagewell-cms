@@ -2,6 +2,7 @@ import type { Routes } from "@angular/router";
 import { knowsWho, onlyFor, signedIn } from "./core/auth.guard";
 import { mayManageSettings, mayOrganise } from "./core/roles";
 import { keepsUnsaved } from "./core/unsaved.guard";
+import { firstVisitGuard, newSiteGuard } from "./features/welcome/welcome.guard";
 
 export const routes: Routes = [
   { path: "login", loadComponent: () => import("./sign-in/login").then((m) => m.Login), title: "Sign in" },
@@ -30,6 +31,20 @@ export const routes: Routes = [
     title: "Connect an AI app",
   },
   { path: "setup", loadComponent: () => import("./sign-in/setup").then((m) => m.Setup), title: "Set up" },
+  // The first setup of an empty site: full screen, before the menu. The parent's guard finishes first, so
+  // `newSiteGuard` knows who is signed in.
+  {
+    path: "welcome",
+    canActivate: [signedIn],
+    children: [
+      {
+        path: "",
+        canActivate: [newSiteGuard],
+        loadComponent: () => import("./features/welcome/welcome-page").then((m) => m.WelcomePage),
+        title: "Set up your website",
+      },
+    ],
+  },
   // `editorUrl` of the AI's website tools. It fills the screen: no menu beside it.
   {
     path: "edit",
@@ -44,6 +59,7 @@ export const routes: Routes = [
     children: [
       {
         path: "",
+        canActivate: [firstVisitGuard],
         loadComponent: () => import("./features/dashboard/dashboard").then((m) => m.Dashboard),
         title: "Pagewell admin",
       },

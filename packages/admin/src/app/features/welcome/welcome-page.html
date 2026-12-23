@@ -1,0 +1,132 @@
+<div class="min-h-dvh lg:flex lg:gap-3 lg:p-3">
+  <!-- Phone: one column, buttons float at the bottom. Computer: the questions in a panel, a preview beside. -->
+  <section class="mx-auto flex w-full max-w-lg flex-col gap-4 px-4 pt-4 pb-32 lg:mx-0 lg:w-[32.5rem] lg:max-w-none lg:shrink-0 lg:rounded-3xl lg:bg-surface lg:px-9 lg:py-8 lg:shadow-sm">
+    <div class="flex items-center gap-2.5 max-lg:hidden">
+      <span class="grid size-8 place-items-center rounded-lg bg-primary text-sm font-bold text-primary-fg" aria-hidden="true">P</span>
+      <span class="font-semibold">Pagewell</span>
+    </div>
+    <div class="flex flex-col gap-3.5">
+      <div class="flex gap-1.5" aria-hidden="true">
+        @for (b of bars; track b) {
+          <span class="h-1 flex-1 rounded-full {{ b <= step() ? 'bg-accent' : 'bg-border-strong' }}"></span>
+        }
+      </div>
+      <div class="flex items-center justify-between text-xs font-semibold text-fg-faint">
+        <span data-testid="setup-step">Step {{ step() + 1 }} of {{ bars.length }}</span>
+        <a routerLink="/" (click)="skip($event)" class="rounded underline-offset-2 hover:underline {{ focusRing }}">Skip for now</a>
+      </div>
+    </div>
+
+    <div class="flex grow flex-col gap-4">
+      @switch (step()) {
+        @case (0) {
+          <h1 class="text-[1.75rem] leading-tight font-semibold tracking-tight">Welcome! Let's set up your site.</h1>
+          <p class="text-fg-muted">Three short questions. You can change all of it later.</p>
+          <label class="flex flex-col gap-1.5 text-sm font-medium text-fg-muted">Site name
+            <input dir="auto" maxlength="100" [value]="answers().name" (input)="set('name', $any($event.target).value)"
+              class="h-12 rounded-lg bg-surface px-3.5 text-base text-fg shadow-sm ring-1 ring-border {{ focusRing }}" />
+          </label>
+          <div class="flex flex-col gap-1.5 text-sm font-medium text-fg-muted">
+            <span id="setup-langs">Languages for your visitors</span>
+            <div role="group" aria-labelledby="setup-langs" class="flex gap-2">
+              @for (l of languages; track l.id) {
+                <button type="button" [attr.aria-pressed]="answers().locales.includes(l.id)" (click)="toggleLocale(l.id)"
+                  [attr.lang]="l.id" class="pw-press h-10 rounded-full bg-surface px-4 text-sm font-semibold text-fg ring-1 ring-border aria-pressed:bg-primary aria-pressed:text-primary-fg aria-pressed:ring-primary {{ focusRing }} aria-[pressed=false]:hover:bg-hover">
+                  {{ l.label }}
+                </button>
+              }
+            </div>
+            <span class="text-xs font-normal text-fg-faint">Pick two and every page gets a version in each language.</span>
+          </div>
+        }
+        @case (1) {
+          <h1 class="text-[1.75rem] leading-tight font-semibold tracking-tight">What kind of site is it?</h1>
+          <p class="text-fg-muted">We set up the right pages for you.</p>
+          <div role="radiogroup" aria-label="Kind of site" class="flex flex-col gap-2">
+            @for (t of types; track t.id) {
+              @let on = t.id === answers().type;
+              <button type="button" role="radio" [attr.aria-checked]="on" (click)="pickType(t)"
+                class="pw-press flex w-full items-center gap-3 rounded-xl p-3 text-start {{ focusRing }} {{ on ? 'bg-surface shadow-md ring-2 ring-accent' : 'bg-surface ring-1 ring-border hover:ring-border-strong' }}">
+                <span class="grid size-11 shrink-0 place-items-center rounded-lg {{ tints[t.tint] }}"><pw-icon [name]="t.icon" class="size-5.5" /></span>
+                <span class="flex min-w-0 grow flex-col gap-0.5">
+                  <span class="font-semibold">{{ t.name }}</span>
+                  <span class="text-sm text-fg-muted">{{ t.line }}</span>
+                </span>
+                <span class="shrink-0 text-[0.6875rem] font-semibold text-accent">{{ on ? 'Selected' : '' }}</span>
+              </button>
+            }
+          </div>
+        }
+        @default {
+          <span class="grid size-14 place-items-center rounded-2xl bg-brand-gradient text-white" aria-hidden="true"><pw-icon name="check" [stroke]="2" class="size-7" /></span>
+          <h1 class="text-[1.75rem] leading-tight font-semibold tracking-tight" dir="auto">{{ answers().name }} is ready</h1>
+          <p class="text-fg-muted">Here is what we set up. Visitors see it when it has its look.</p>
+          <ul class="rounded-xl bg-surface shadow-sm ring-1 ring-border" aria-label="What we set up">
+            @for (r of rows(); track r.name) {
+              <li class="flex items-center gap-3 border-t border-border px-3.5 py-3 first:border-t-0">
+                <span class="grid size-9 shrink-0 place-items-center rounded-md {{ tints[r.tint] }}"><pw-icon [name]="r.icon" class="size-4.5" /></span>
+                <span class="flex min-w-0 grow flex-col">
+                  <span class="text-sm font-semibold">{{ r.name }}</span>
+                  <span class="text-xs text-fg-muted">{{ r.value }}</span>
+                </span>
+              </li>
+            }
+          </ul>
+          <div class="flex items-center gap-3 rounded-xl bg-surface p-3 ring-1 ring-border">
+            <span class="flex grow flex-col">
+              <span class="text-sm font-semibold">Start with a sample website</span>
+              <span class="text-xs text-fg-muted">Made-up pages, posts and photos to look around. Visitors see them too; you can stop the sample later.</span>
+            </span>
+            <pw-switch [checked]="answers().samples" (checkedChange)="set('samples', $event)"><span class="sr-only">Start with a sample website</span></pw-switch>
+          </div>
+          @if (store.error(); as e) { <p role="alert" class="text-sm text-danger">{{ e }}</p> }
+        }
+      }
+    </div>
+
+    <div class="flex gap-2 max-lg:fixed max-lg:inset-x-0 max-lg:bottom-0 max-lg:mx-auto max-lg:max-w-lg max-lg:bg-linear-to-b max-lg:from-transparent max-lg:to-bg max-lg:to-30% max-lg:px-4 max-lg:pt-3.5 max-lg:pb-[calc(1.125rem+env(safe-area-inset-bottom))]">
+      @if (step() > 0) {
+        <button type="button" aria-label="Back" (click)="back()" [disabled]="store.busy()"
+          class="pw-press grid size-13.5 shrink-0 place-items-center rounded-2xl bg-surface text-fg shadow-sm ring-1 ring-border {{ focusRing }} hover:bg-hover">
+          <pw-icon name="back" class="size-5 rtl:-scale-x-100" />
+        </button>
+      }
+      @if (step() !== bars.length - 1) {
+        <button type="button" (click)="next()" [disabled]="!canContinue()"
+          class="pw-press h-13.5 grow rounded-2xl bg-primary font-semibold text-primary-fg hover:bg-primary-hover disabled:opacity-50 {{ focusRing }}">Continue</button>
+      } @else {
+        <!-- The kit button (its `busy`, 22.8) in the big gradient look of this screen. -->
+        <button pwButton type="button" (click)="finish()" [busy]="store.busy()"
+          class="h-13.5! grow rounded-2xl! bg-brand-gradient text-base! not-aria-busy:text-white! hover:brightness-95">
+          Go to my site<pw-icon name="forward" class="size-4.5 rtl:-scale-x-100" />
+        </button>
+      }
+    </div>
+  </section>
+
+  <!-- Computer only: a rough preview of the name and menu (the real one opens in Edit my website). -->
+  <section aria-label="Preview of your site" class="flex min-w-0 flex-1 flex-col gap-3 p-7 max-lg:hidden">
+    <span class="flex items-center gap-1.5 text-xs font-semibold text-fg-faint"><span class="size-1.75 rounded-full bg-accent"></span>Preview</span>
+    <div class="flex grow flex-col overflow-hidden rounded-xl bg-white shadow-xl ring-1 ring-border" [style.color]="site.ink">
+      <div class="flex h-8.5 items-center gap-1.5 px-3.5" [style.background]="site.chrome" aria-hidden="true">
+        @for (d of [1, 2, 3]; track d) { <span class="size-2.25 rounded-full" [style.background]="site.line"></span> }
+      </div>
+      <div class="flex flex-wrap items-center gap-5 px-6.5 py-4.5" [style.background]="site.chrome">
+        <span class="grow text-2xl font-semibold" dir="auto">{{ answers().name || 'Your site' }}</span>
+        @for (m of answers().samples ? [] : menu(); track m) { <span class="text-[0.8125rem] font-semibold" [style.color]="site.mute">{{ m }}</span> }
+      </div>
+      <div class="grid grow grid-cols-[1.4fr_1fr] gap-5 p-6.5" aria-hidden="true">
+        <div class="flex flex-col gap-3">
+          <span class="aspect-[16/10] w-full rounded-2xl" [style.background]="site.line"></span>
+          <span class="h-3 w-4/5 rounded-full" [style.background]="site.text"></span>
+          <span class="h-2 w-16 rounded-full" [style.background]="site.ink"></span>
+        </div>
+        <div class="flex flex-col gap-4">
+          @for (w of ['w-11/12', 'w-3/4', 'w-5/6']; track w) {
+            <span class="h-3 rounded-full {{ w }}" [style.background]="site.text"></span><span class="h-px" [style.background]="site.line"></span>
+          }
+        </div>
+      </div>
+    </div>
+  </section>
+</div>

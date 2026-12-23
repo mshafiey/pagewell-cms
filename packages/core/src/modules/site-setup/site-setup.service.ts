@@ -12,7 +12,8 @@ import { indexRows } from "../search/search.index.js";
 import { indexInsertStatements } from "../search/search.repo.js";
 import { updateSettings } from "../settings/settings.service.js";
 import { emitSiteChanged, requireHumanPermission } from "../site-changed.js";
-import { HOME_LABEL, STARTERS, starterSlug } from "./site-setup.starters.js";
+import { frontPageWords } from "./front-page.service.js";
+import { HOME, STARTERS, starterSlug } from "./site-setup.starters.js";
 
 // First-time setup: one request answers the questions (name, languages, type, samples). Owner
 // only, people only, and only on a new site with no content, so it never overwrites real work.
@@ -76,6 +77,12 @@ export async function setupSite(
  */
 async function createStarter(deps: Deps, actor: Actor, input: SiteSetupInput) {
   const quiet: Deps = { ...deps, hooks: createHooks(deps.log) };
+  const home = await createPage(
+    quiet,
+    actor,
+    { translations: frontPageWords(input.locales) },
+    { publish: true, home: true },
+  );
   const pages: Page[] = [];
   for (const p of STARTERS[input.type]) {
     const translations = input.locales.map((locale) => {
@@ -85,14 +92,18 @@ async function createStarter(deps: Deps, actor: Actor, input: SiteSetupInput) {
     });
     pages.push(await createPage(quiet, actor, { translations }, { publish: true }));
   }
-  const rows = pages.map((page) => ({ type: "page" as const, id: page.id, rows: indexRows(page) }));
+  const rows = [home, ...pages].map((page) => ({
+    type: "page" as const,
+    id: page.id,
+    rows: indexRows(page),
+  }));
   await runBatch(deps.db, indexInsertStatements(deps.db, rows));
   for (const locale of input.locales) await createMainMenu(deps, actor, locale, pages);
 }
 
 function createMainMenu(deps: Deps, actor: Actor, locale: Locale, pages: Page[]) {
   const home: MenuItem = {
-    label: HOME_LABEL[locale],
+    label: HOME.t[locale].title,
     target: { kind: "url", href: `/${locale}/` },
     children: [],
   };

@@ -1,7 +1,9 @@
 import { ChangeDetectionStrategy, Component, inject, type OnInit, output, signal } from "@angular/core";
+import { RouterLink } from "@angular/router";
 import type { PresetId, SandboxView } from "@pagewell/schemas";
 import { Api, errorMessage } from "../core/api";
-import { SiteSetup } from "../site-setup/site-setup";
+import { Button } from "../shared/ui/button";
+import { Card } from "../shared/ui/card";
 import { changeSample, loadSample, readSample, stopSample } from "./sample.api";
 
 const NAMES: Record<PresetId, string> = { personal: "Personal blog", company: "Company" };
@@ -12,15 +14,19 @@ const NAMES: Record<PresetId, string> = { personal: "Personal blog", company: "C
  */
 @Component({
   selector: "pw-sample-site",
-  imports: [SiteSetup],
+  imports: [Button, Card, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (view(); as sample) {
       @if (sample.canStart) {
-        <pw-site-setup (done)="setUp($event)" />
+        <section pwPanel class="grid gap-3" aria-labelledby="setup-title">
+          <h2 id="setup-title" class="text-lg font-semibold">Set up your website</h2>
+          <p class="text-fg-muted">Your website is empty. Three short questions start it.</p>
+          <div><a pwButton routerLink="/welcome">Set up my website</a></div>
+        </section>
       } @else if (sample.active) {
-        <section class="card stack" aria-labelledby="sample-title">
-          <h2 id="sample-title">The sample site is on</h2>
+        <section pwPanel class="grid gap-3" aria-labelledby="sample-title">
+          <h2 id="sample-title" class="text-lg font-semibold">The sample site is on</h2>
           <p>Visitors see the sample “{{ names[sample.preset!] }}”. You and your AI cannot add your own content until you stop it.</p>
           @if (confirm(); as next) {
             <p><strong>This removes all content on the site,</strong> also what you or your AI changed in the
@@ -35,24 +41,24 @@ const NAMES: Record<PresetId, string> = { personal: "Personal blog", company: "C
             }
             <p>You cannot undo this. These stay: the people, the site’s name and languages, your apps and their
               settings, your own photos, and messages from visitors.</p>
-            <div class="row">
-              <button type="button" [disabled]="busy()" (click)="run(next)">Yes, {{ next === "stop" ? "stop" : "load" }} the sample</button>
-              <button type="button" class="secondary" (click)="confirm.set(null)">Cancel</button>
+            <div class="flex flex-wrap gap-2">
+              <button pwButton type="button" [disabled]="busy()" (click)="run(next)">Yes, {{ next === "stop" ? "stop" : "load" }} the sample</button>
+              <button pwButton variant="secondary" type="button" (click)="confirm.set(null)">Cancel</button>
             </div>
           } @else {
-            <p class="muted">Turned an app on or off? Load the sample again to see the app’s own sample.</p>
-            <div class="row">
-              <button type="button" (click)="confirm.set('stop')">Stop the sample</button>
+            <p class="text-fg-muted">Turned an app on or off? Load the sample again to see the app’s own sample.</p>
+            <div class="flex flex-wrap gap-2">
+              <button pwButton type="button" (click)="confirm.set('stop')">Stop the sample</button>
               @for (preset of sample.presets; track preset) {
-                <button type="button" class="secondary" (click)="confirm.set(preset)">{{ preset === sample.preset ? "Load it again" : "Load “" + names[preset] + "”" }}</button>
+                <button pwButton variant="secondary" type="button" (click)="confirm.set(preset)">{{ preset === sample.preset ? "Load it again" : "Load “" + names[preset] + "”" }}</button>
               }
             </div>
           }
         </section>
       }
     }
-    @if (notice()) { <p role="status" class="ok">{{ notice() }}</p> }
-    @if (error()) { <p role="alert" class="error">{{ error() }}</p> }
+    @if (notice()) { <p role="status" class="mt-2 text-sm text-success">{{ notice() }}</p> }
+    @if (error()) { <p role="alert" class="mt-2 text-sm text-danger">{{ error() }}</p> }
   `,
 })
 export class SampleSite implements OnInit {
@@ -69,17 +75,6 @@ export class SampleSite implements OnInit {
 
   ngOnInit(): void {
     this.load();
-  }
-
-  /** The setup is done: the sample's own card, or what comes next. */
-  protected setUp(samples: boolean): void {
-    this.load();
-    this.changed.emit();
-    this.notice.set(
-      samples
-        ? "The sample is loaded."
-        : "Your website is set up. Next: tell your AI about your business under Business and voice, and choose the look under Edit my website.",
-    );
   }
 
   private load(): void {

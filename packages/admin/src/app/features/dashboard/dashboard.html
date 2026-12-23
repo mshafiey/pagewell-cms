@@ -4,7 +4,7 @@
       <pw-icon name="plus" class="size-4" />Write a post
     </a>
   </pw-page-header>
-  @if (role() === "owner") { <pw-sample-site class="base block" (changed)="site.load(); load()" /> }
+  @if (role() === "owner") { <pw-sample-site class="block" (changed)="site.load(); load()" /> }
   @if (store.failed()) { <p role="alert" class="text-sm text-danger">Could not load your site. Try again in a moment.</p> }
 
   <ol class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4" data-testid="parts" aria-label="How your site works">

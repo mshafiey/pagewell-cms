@@ -4,10 +4,11 @@ import type { TestDeps } from "../../testing/index.js";
 import { aiAs, as, auditRows, contentTestDeps } from "../content.test-utils.js";
 import { registerSiteVersion } from "../live/site-version.js";
 import { listMenus } from "../menus/menus.service.js";
-import { countPages } from "../pages/pages.service.js";
+import { countPages, createPage, listPages } from "../pages/pages.service.js";
 import { registerSearchIndex } from "../search/search.index.js";
 import { searchContent } from "../search/search.service.js";
 import { getSettings } from "../settings/settings.service.js";
+import { ensureFrontPage } from "./front-page.service.js";
 import { type StartSamples, setupSite } from "./site-setup.service.js";
 
 let t: TestDeps;
@@ -46,7 +47,7 @@ describe("site setup", () => {
       { locale: "en", name: "Example Works" },
     ]);
     expect(settings.construction).toBe(true);
-    expect(await countPages(t.deps, owner)).toMatchObject({ draft: 0, published: 3 });
+    expect(await countPages(t.deps, owner)).toMatchObject({ draft: 0, published: 4 });
     const found = await searchContent(t.deps, { q: "Services", locale: "en" });
     expect(found.items.map((hit) => hit.type)).toContain("page");
     const menus = await listMenus(t.deps, owner);
@@ -76,5 +77,37 @@ describe("site setup", () => {
     await expect(setupSite(t.deps, owner, input({ samples: true }))).rejects.toMatchObject({
       code: "conflict",
     });
+  });
+});
+
+describe("the front page", () => {
+  const homes = async () =>
+    (await listPages(t.deps, owner, { limit: 50, trashed: "false", ai: "false" })).items.filter(
+      (p) => p.isHome,
+    );
+
+  it("comes with the setup, empty and live, and is not made twice", async () => {
+    await setupSite(t.deps, owner, input());
+    const [home] = await homes();
+    expect(home).toMatchObject({ status: "published" });
+    expect(home?.translations.map((x) => [x.title, x.blocks])).toEqual([
+      ["Home", []],
+      ["خانه", []],
+    ]);
+    expect(await ensureFrontPage(t.deps, owner)).toEqual({ id: home?.id });
+    expect(await homes()).toHaveLength(1);
+  });
+
+  it("is made for a site without one, also when another page has its address", async () => {
+    const translations = [{ locale: "en" as const, title: "Other", slug: "home", blocks: [] }];
+    await createPage(t.deps, owner, { translations }, { publish: true });
+    const { id } = await ensureFrontPage(t.deps, owner);
+    const [home] = await homes();
+    expect(home?.id).toBe(id);
+    expect(home?.translations.find((x) => x.locale === "en")?.slug).toBe("home-2");
+  });
+
+  it("is made only by who may publish", async () => {
+    await expect(ensureFrontPage(t.deps, as("author"))).rejects.toMatchObject({ code: "forbidden" });
   });
 });

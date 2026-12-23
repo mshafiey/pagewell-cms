@@ -19,25 +19,27 @@ test("a new owner names the site and picks its languages, and visitors get it", 
   await button("Create the owner account").click();
   await button("I saved them, continue").click();
 
-  await button("Set up my website").click();
-  await page.getByText("Give your website a name.").waitFor();
-  assert.equal((await env.api("GET", "settings")).version, "default", "nothing saved without a name");
-
-  await page.getByLabel("Name of your website").fill("Example Works");
-  await page.getByRole("checkbox", { name: "Persian" }).check();
-  await page.getByLabel("Main language").selectOption("fa");
-  await button("Set up my website").click();
-  await page.getByRole("status").getByText("Your website is set up.").waitFor();
-  assert.equal(await button("Set up my website").count(), 0);
+  await page.getByRole("heading", { name: "Welcome! Let's set up your site." }).waitFor();
+  assert.equal(await button("Continue").isDisabled(), true, "not without a name");
+  await page.getByLabel("Site name").fill("Example Works");
+  await button("فارسی").click();
+  await button("English").click();
+  await button("English").click();
+  await button("Continue").click();
+  await page.getByRole("radio", { name: /Company/ }).click();
+  await button("Continue").click();
+  await page.getByText("Home · Services · About · Contact").waitFor();
+  await button("Go to my site").click();
+  await page.getByRole("heading", { name: "Waiting for you" }).waitFor();
 
   const { settings } = await env.api("GET", "settings");
   assert.deepEqual(settings.locales, ["fa", "en"]);
   assert.equal(settings.defaultLocale, "fa");
-  assert.equal((await env.api("GET", "pages")).items.length, 3);
+  assert.equal((await env.api("GET", "pages")).items.length, 4);
   const live = await page.request.get(`${env.origin}/en/`);
   assert.match(await live.text(), /Example Works/);
 
-  await page.reload();
+  await page.goto(`${env.origin}/admin/welcome`);
   await page.getByRole("heading", { name: "Waiting for you" }).waitFor();
   assert.equal(await page.getByText("Set up your website").count(), 0, "a site with content is left alone");
 });
