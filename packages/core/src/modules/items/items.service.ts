@@ -1,5 +1,5 @@
 import { type Item, ItemDraftInputSchema, type Locale } from "@pagewell/schemas";
-import { and, desc, eq, isNull, ne } from "drizzle-orm";
+import { and, desc, eq, inArray, isNull, ne } from "drizzle-orm";
 import type { Actor } from "../../actor.js";
 import { items } from "../../db/schema/index.js";
 import type { SecretFreeDeps } from "../../deps.js";
@@ -28,6 +28,8 @@ import { indexItem } from "./items.search.js";
 
 /** The most items one admin list returns. */
 export const ITEMS_LIST_MAX = 100;
+/** Under the 100 bound values some drivers allow. */
+export const ITEMS_BY_ID_MAX = 90;
 
 async function assertSlugFree(
   deps: SecretFreeDeps,
@@ -184,6 +186,26 @@ export async function getItem(
   const row = await findRow(deps, type, id);
   if (row.trashedAt) throw notFound(type);
   return toItem(row);
+}
+
+/** Up to `ITEMS_BY_ID_MAX` items by id in one query, in the order asked; the trash is left out (ADR 0088). */
+export async function getItems(
+  deps: SecretFreeDeps,
+  actor: Actor,
+  type: ContentType,
+  ids: readonly string[],
+): Promise<Item[]> {
+  requirePermission(actor, type.edit);
+  const wanted = [...new Set(ids)];
+  if (wanted.length > ITEMS_BY_ID_MAX)
+    throw new AppError("validation", `At most ${ITEMS_BY_ID_MAX} ids at once`);
+  if (wanted.length === 0) return [];
+  const rows = await deps.db
+    .select()
+    .from(items)
+    .where(and(eq(items.type, type.id), inArray(items.id, wanted), isNull(items.trashedAt)));
+  const byId = new Map(rows.map((row) => [row.id, row]));
+  return wanted.flatMap((id) => (byId.has(id) ? [toItem(byId.get(id) as Row)] : []));
 }
 
 /** Newest change first, without the trash. */
