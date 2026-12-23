@@ -18,14 +18,17 @@ export type Site = { name: string; repo: string; wantedAccount?: string | undefi
 
 export const bucketOf = (name: string) => `${name}-media`;
 
-async function accountOf(cf: Cloudflare, wanted: string | undefined): Promise<string> {
-  const accounts = await cf<{ id: string }[]>("/accounts");
+type Account = { id: string; name?: string };
+
+async function accountOf(cf: Cloudflare, wanted: string | undefined): Promise<Account> {
+  const accounts = await cf<Account[]>("/accounts");
   if (wanted) {
-    if (accounts.some((account) => account.id === wanted)) return wanted;
+    const found = accounts.find((account) => account.id === wanted);
+    if (found) return found;
     throw new CliError(1, "The token cannot open the account in CLOUDFLARE_ACCOUNT_ID.");
   }
   const [only, ...others] = accounts;
-  if (only && others.length === 0) return only.id;
+  if (only && others.length === 0) return only;
   throw new CliError(
     1,
     only
@@ -80,18 +83,35 @@ async function hasSignInSecret(cf: Cloudflare, account: string, { name, repo }: 
   return secrets.some((secret) => secret.name === "PAGEWELL_SECRET");
 }
 
+/** The account of the token and the site's free address in it. */
+async function placeOf(cf: Cloudflare, { name, wantedAccount }: Site) {
+  const { id, name: accountName = id } = await accountOf(cf, wantedAccount);
+  const account = `/accounts/${id}`;
+  const free = await getOrNull<{ subdomain: string }>(cf, `${account}/workers/subdomain`);
+  if (!free?.subdomain)
+    throw new CliError(1, "Open Workers & Pages once in the Cloudflare dashboard, then run this again.");
+  return { accountId: id, accountName, account, host: `${name}.${free.subdomain}.workers.dev` };
+}
+
+/**
+ * Looks whether a site can go in the account of this token, and makes nothing: a right that is missing, R2 that is off
+ * or a Worker of another repo stops here. It cannot see whether the token may also write.
+ */
+export async function checkAccount(cf: Cloudflare, site: Site) {
+  const { account, accountName, host } = await placeOf(cf, site);
+  await hasSignInSecret(cf, account, site);
+  for (const part of ["d1/database", "r2/buckets", "storage/kv/namespaces", "challenges/widgets"])
+    await cf(`${account}/${part}`);
+  return { accountName, host };
+}
+
 /**
  * Finds the parts of the site in the owner's account by its name and makes the missing ones: the database, the bucket,
  * the key-value store and the bot check. Changes and deletes nothing that is there.
  */
 export async function prepareParts(cf: Cloudflare, site: Site): Promise<Live> {
   const { name } = site;
-  const accountId = await accountOf(cf, site.wantedAccount);
-  const account = `/accounts/${accountId}`;
-  const free = await getOrNull<{ subdomain: string }>(cf, `${account}/workers/subdomain`);
-  if (!free?.subdomain)
-    throw new CliError(1, "Open Workers & Pages once in the Cloudflare dashboard, then run this again.");
-  const host = `${name}.${free.subdomain}.workers.dev`;
+  const { accountId, account, host } = await placeOf(cf, site);
 
   // First, before anything is made.
   const hasSecret = await hasSignInSecret(cf, account, site);

@@ -16,6 +16,7 @@ These rules are strict. When a task needs something they forbid, stop and ask th
 | `npx wrangler d1 … --remote` | Reads or changes the live database                  | No                     |
 | `npx pagewell setup-link …`  | A one-time link to make the owner account           | No: the person runs it |
 | `npx pagewell reset-owner …` | A link to set a new owner password                  | No: the person runs it |
+| `npx pagewell site …`        | Adds a site, puts sites online, shows a login link  | No: the person runs it |
 | `npm install <package>`      | Adds a dependency                                   | Ask the person first   |
 | `npm run deploy`, any deploy | Puts the site online                                | Ask the person first   |
 | The GitHub workflow go live  | Puts the site online, or shows the owner's link     | No: the person runs it |

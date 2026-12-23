@@ -8,6 +8,7 @@ import { type Env, readEnv } from "./env.js";
 import { importCommand } from "./import.js";
 import { resetOwner, setupLink } from "./owner-links.js";
 import type { Out } from "./site.js";
+import { siteCommand } from "./sites.js";
 import { start } from "./start.js";
 import { stopOnSignal } from "./stop.js";
 import { jobsRun, migrate } from "./tasks.js";
@@ -29,6 +30,10 @@ Commands:
   reset-owner [--username <name>]
                      Print a one-time link to set a new owner password (needs access to the host).
                      Cloudflare: both take --remote (your live site) or --local (the copy on this computer)
+  site add <name>    Cloudflare: put one more site of this repo online, in a Cloudflare account of its own
+  site list          The sites of this repo
+  site deploy <name> Put the newest version online for one site; --all: for every site, one by one
+  site login <name>  A one-time link to make the owner account of a site that has none
   cloudflare-setup --secrets-file <path> [--site <name>]
                      Only for the GitHub workflow "go live": make what is missing in the Cloudflare account
 
@@ -41,6 +46,7 @@ const OPTIONS = {
   media: { type: "string" },
   "secrets-file": { type: "string" },
   site: { type: "string" },
+  all: { type: "boolean" },
   local: { type: "boolean" },
   remote: { type: "boolean" },
   help: { type: "boolean", short: "h" },
@@ -60,8 +66,11 @@ export type Command = {
   target?: Target;
   /** `cloudflare-setup`: where the Worker's secrets go for `wrangler deploy --secrets-file`. */
   secretsFile?: string;
-  /** `cloudflare-setup`: which of the repo's sites; without it the only one. */
+  /** `cloudflare-setup` and `site`: which of the repo's sites; without it the only one. */
   site?: string;
+  /** `site`: add, list, deploy or login; `all` deploys every site. */
+  action?: string;
+  all?: boolean;
 };
 
 /** The site that `--local` or `--remote` names. Any other command would quietly work on this computer. */
@@ -83,6 +92,15 @@ export function parseCommand(argv: readonly string[]): Command | "help" {
   }
   const { values, positionals } = parsed;
   if (values.help || positionals.length === 0) return "help";
+  if (positionals[0] === "site") {
+    const [, action, site, ...rest] = positionals;
+    if (rest.length > 0) throw new CliError(2, `Too many words: ${rest.join(" ")}`);
+    return {
+      ...{ name: "site", json: false, all: values.all ?? false },
+      ...(action && { action }),
+      ...(site && { site }),
+    };
+  }
   // Only `import` takes a file; every other command is its words.
   const [first, file, ...more] = positionals;
   const target = targetOf(values, positionals.join(" "));
@@ -126,6 +144,8 @@ export async function run(
       return build(dir, out);
     case "cloudflare-setup":
       return cloudflareSetup(dir, processEnv, out, command);
+    case "site":
+      return siteCommand(dir, out, command);
     case "doctor":
       return doctor(dir, env, out, { json: command.json });
     case "migrate":

@@ -47,6 +47,24 @@ namespace of the same name.
 Run `deploy` again after every change on `main`. The workflow fills in `wrangler.jsonc` for each run, so leave its empty
 ids as they are. Whoever can push to this repo can use the token: keep that to yourself.
 
+## Several sites from this repo
+
+The same code can run several sites, each in its own Cloudflare account. This needs a terminal, the
+[GitHub command `gh`](https://cli.github.com) signed in as the owner of the repo, and GitHub Pro or Team. Do not save the
+repository secret of step 3 above. For each site, do steps 1 and 2 in its account, then run:
+
+```sh
+npx pagewell site add <name>
+```
+
+It asks for the token, checks the account, puts the site online and shows the link for its owner account.
+
+| Command                           | What it does                                                  |
+| --------------------------------- | ------------------------------------------------------------- |
+| `npx pagewell site list`          | The sites of this repo                                        |
+| `npx pagewell site deploy <name>` | Puts `main` online for one site; `--all`: for all, one by one |
+| `npx pagewell site login <name>`  | A new link for the owner account, while the site has none     |
+
 ## Deploy from your computer
 
 Choose this or the workflow, not both: the workflow refuses a site that was deployed by hand.
