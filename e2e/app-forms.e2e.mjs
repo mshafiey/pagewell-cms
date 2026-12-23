@@ -65,8 +65,11 @@ test("an item saves every kind of input, and shows it again", async () => {
   await field("Stops").fill("Gate\n\nMarket");
   await field("Sizes").fill("5\n10");
   // Ticks keep the order of the choices, whatever is ticked first.
-  await field("Friday").check();
-  await field("Monday").check();
+  // Both at the same moment: the second must not undo the first.
+  await page.evaluate(() => {
+    const boxes = [...document.querySelectorAll("label")];
+    for (const day of ["Friday", "Monday"]) boxes.find((l) => l.textContent.trim() === day).click();
+  });
   await field("Place").fill("At the gate");
   await save("Save draft");
   await page.getByText("Saved as a draft.").waitFor();
