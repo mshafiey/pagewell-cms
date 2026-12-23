@@ -24,7 +24,7 @@ const FEED_NOTE =
   "Read-only JSON of what is published, for other sites and apps (for example a directory that lists this site): add `?locale={language}&type=post` (or `page`, or an app's type from `types` in the answer). Oldest change first, up to 50 per page: continue with `cursor` (the answer's `nextCursor`) or start at a time with `since`. Drafts never show.";
 
 const MENUS_NOTE =
-  "One menu per place (key) and language. You cannot change a menu yourself: change it with change_website (part menu:<place>:<language>); the owner applies it.";
+  "One menu per place (key) and language. You cannot change a menu yourself: change it with change_website (part menu:<place>:<language>); the owner applies it. A person can also change it by hand in the admin panel, under Settings, Menus.";
 
 const APPS_NOTE =
   "Only the owner or an admin turns an app on or off and changes its settings, under Apps in the admin panel. A guide of an app is in get_guide while the app is on.";

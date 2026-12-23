@@ -74,14 +74,13 @@ test("a webhook removed in another tab is not shown any more after a failed rota
   await button("Set webhook").waitFor();
 });
 
-test("an editor has no Settings in the menu, and the address of the webhook leads them away", async () => {
+test("an editor sees only their own screens under Settings, and the address of the webhook leads there", async () => {
   const { page } = env;
   const me = await env.api("GET", "auth/me");
   await page.route("**/api/admin/auth/me", (route) => route.fulfill({ json: { ...me, role: "editor" } }));
   await page.goto(`${env.origin}/admin/`);
   await page.getByRole("link", { name: "Approvals" }).waitFor();
-  assert.equal(await page.getByRole("link", { name: "Settings", exact: true }).count(), 0);
   await page.goto(`${env.origin}/admin/webhook`);
-  await page.getByText("An owner or admin changes the settings.").waitFor();
+  await page.getByRole("link", { name: "Menus" }).waitFor();
   assert.equal(await page.getByRole("link", { name: "Webhook" }).count(), 0);
 });

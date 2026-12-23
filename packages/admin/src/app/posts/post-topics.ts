@@ -38,7 +38,7 @@ import { categoryChoices, TAGS_MAX, type Topics, termName, withTag } from "./top
             @if (full()) { <p class="muted">A post holds up to {{ max }} tags. Take one out to choose another.</p> }
           </fieldset>
         }
-        @if (!all.length && !tags().length) { <p class="muted">This site has no categories or tags yet.</p> }
+        @if (!all.length && !tags().length) { <p class="muted">This site has no categories or tags yet. An editor, admin or owner makes them under Settings, Categories and tags.</p> }
       }
     </section>
   `,

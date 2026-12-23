@@ -1,6 +1,6 @@
 import type { Routes } from "@angular/router";
 import { onlyFor, signedIn } from "./core/auth.guard";
-import { mayManageSettings } from "./core/roles";
+import { mayManageSettings, mayOrganise } from "./core/roles";
 import { keepsUnsaved } from "./core/unsaved.guard";
 
 export const routes: Routes = [
@@ -140,6 +140,27 @@ export const routes: Routes = [
         loadComponent: () => import("./settings/site-details").then((m) => m.SiteDetails),
         canDeactivate: [keepsUnsaved],
         title: "Name and languages",
+      },
+      {
+        path: "settings/menus",
+        canActivate: [onlyFor(mayOrganise)],
+        loadComponent: () => import("./menus/menus").then((m) => m.Menus),
+        canDeactivate: [keepsUnsaved],
+        title: "Menus",
+      },
+      {
+        path: "settings/categories",
+        canActivate: [onlyFor(mayOrganise)],
+        loadComponent: () => import("./topics/topics").then((m) => m.Topics),
+        canDeactivate: [keepsUnsaved],
+        title: "Categories and tags",
+      },
+      {
+        path: "settings/old-addresses",
+        canActivate: [onlyFor(mayOrganise)],
+        loadComponent: () => import("./redirects/redirects").then((m) => m.Redirects),
+        canDeactivate: [keepsUnsaved],
+        title: "Old addresses",
       },
       {
         path: "settings/search",
