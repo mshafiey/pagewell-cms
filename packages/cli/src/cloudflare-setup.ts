@@ -19,15 +19,19 @@ export function siteName({ name, r2_buckets }: WranglerConfig): string {
 }
 
 /** A name for one of the sites of a repo: a part of its address, and short enough for every name made from it. */
-export const SITE_NAME = /^[a-z0-9]([a-z0-9-]{0,38}[a-z0-9])?$/;
+const SITE_NAME = /^[a-z0-9]([a-z0-9-]{0,38}[a-z0-9])?$/;
+
+export function checkSiteName(site: string) {
+  if (!SITE_NAME.test(site))
+    throw new CliError(2, 'A site name has 1 to 40 lowercase letters, digits and "-", not at its ends.');
+}
 
 /**
  * The config of the repo for one of its sites (ADR 0090): the Worker, the database and the bucket get the site's name.
  * They must have the repo's `base` name before, so a name chosen by hand is never replaced.
  */
 export function configFor(text: string, base: string, site: string): string {
-  if (!SITE_NAME.test(site))
-    throw new CliError(2, 'A site name has 1 to 40 lowercase letters, digits and "-", not at its ends.');
+  checkSiteName(site);
   const names = (name: string) => [
     `"name": "${name}"`,
     `"database_name": "${name}"`,

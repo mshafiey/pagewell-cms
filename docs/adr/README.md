@@ -94,3 +94,4 @@ Each lasting design choice has one short record here (ADR 0001). Copy
 | [0088](0088-read-items-by-id.md)                            | Read many items by id in one query                            | accepted |
 | [0089](0089-form-fields-follow-a-setting.md)                | A form field follows a plugin setting                         | proposed |
 | [0090](0090-many-sites-in-one-repo.md)                      | One repo, many sites on Cloudflare                            | proposed |
+| [0091](0091-commands-for-the-sites-of-a-repo.md)            | Commands for the sites of a repo                              | proposed |

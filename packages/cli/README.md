@@ -29,6 +29,21 @@ Worker's secrets; `PAGEWELL_SECRET` is in it only while the Worker has none. It 
 environment and prints only the address of the site. For a repo with several sites, `--site <name>` names all of them
 after that site (ADR 0090).
 
+## Several sites from one repo
+
+`pagewell site` runs the same code for several sites, each in a Cloudflare account of its own (ADR 0090, ADR 0091). It
+uses the GitHub command `gh`, signed in as the owner of the private repo, and starts the workflow "go live".
+
+| Command                       | What it does                                                                                      |
+| ----------------------------- | ------------------------------------------------------------------------------------------------- |
+| `pagewell site add <name>`    | Asks for the site's Cloudflare token, checks the account, saves it, deploys, shows the login link |
+| `pagewell site list`          | The names of the sites                                                                            |
+| `pagewell site deploy <name>` | Deploys `main` for one site; `--all` for every site, one by one, until the first error            |
+| `pagewell site login <name>`  | A new one-time link to make the owner account, while the site has none                            |
+
+The token is typed hidden and goes only to the site's GitHub Environment. When the first deploy fails, the site is saved
+already: fix the reason, then run `site deploy` and `site login`.
+
 ## Import a site
 
 The file is a weekly backup: the background jobs of every site write one a week to its storage, as
