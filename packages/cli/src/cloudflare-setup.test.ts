@@ -6,7 +6,7 @@ import { run } from "./cli.js";
 import { lines } from "./cli.test-utils.js";
 import { type CloudProject, cloudProject } from "./cloudflare.test-utils.js";
 import { FULL, fakeAccount, REPO } from "./cloudflare-api.test-utils.js";
-import { cloudflareSetup, siteName } from "./cloudflare-setup.js";
+import { cloudflareSetup, configFor, siteName } from "./cloudflare-setup.js";
 
 let project: CloudProject;
 beforeEach(async () => {
@@ -29,10 +29,10 @@ const github = () => ({
   CLOUDFLARE_ACCOUNT_ID: "",
 });
 
-async function setup(there = {}, env = {}) {
+async function setup(there = {}, env = {}, site = {}) {
   const { fetcher, made } = fakeAccount(there);
   const printed = lines();
-  const options = { secretsFile: secretsFile(), fetcher };
+  const options = { secretsFile: secretsFile(), fetcher, ...site };
   const result = cloudflareSetup(project.dir, { ...github(), ...env }, printed.out, options);
   await result.catch(() => {});
   return { result, printed, made };
@@ -59,6 +59,31 @@ describe("cloudflare-setup", () => {
     expect(printed.all).toEqual(["Ready: https://site.me.workers.dev"]);
     for (const secret of [TOKEN, ...Object.values<string>(secrets)])
       expect(read("wrangler.jsonc") + read("github-env")).not.toContain(secret);
+  });
+
+  it("names every part after one of the repo's sites", async () => {
+    const { result, made } = await setup({}, {}, { site: "north" });
+    expect(await result).toBe(0);
+    expect(await project.wrangler.config()).toMatchObject({
+      name: "north",
+      d1_databases: [{ database_name: "north", database_id: "new-db" }],
+      r2_buckets: [{ bucket_name: "north-media" }],
+      vars: { SITE_REPO: REPO, PUBLIC_URL: "https://north.me.workers.dev" },
+    });
+    expect(made.map(([, body]) => body)).toEqual([
+      { name: "north" },
+      { name: "north-media" },
+      { title: "north" },
+      { name: "north", domains: ["north.me.workers.dev"], mode: "managed" },
+    ]);
+  });
+
+  it("refuses a site name that is no part of an address, and makes nothing", async () => {
+    for (const site of ["North", "north_1", "-north", "north-", "a".repeat(41), 'x", "y": "']) {
+      const { result, made } = await setup({}, {}, { site });
+      await expect(result).rejects.toMatchObject({ code: 2 });
+      expect(made).toEqual([]);
+    }
   });
 
   it("stops before it asks Cloudflare anything when the config has live values", async () => {
@@ -91,6 +116,14 @@ describe("cloudflare-setup", () => {
     const { result, made } = await setup();
     await expect(result).rejects.toThrow('runs on "node"');
     expect(made).toEqual([]);
+  });
+});
+
+describe("configFor", () => {
+  it("never renames a config that lost one of its names", () => {
+    expect(() => configFor('{ "name": "site" }', "site", "north")).toThrow(
+      'this once: "database_name": "site"',
+    );
   });
 });
 

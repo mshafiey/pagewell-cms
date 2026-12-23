@@ -10,13 +10,18 @@ on:
         description: "deploy or first login"
         type: string
         required: true
+      site:
+        description: The site, when the repo has several (made with "pagewell site add", ADR 0090)
+        type: string
+        default: ""
       directory:
         description: The folder with wrangler.jsonc, when it is not the repo itself
         type: string
         default: "."
     secrets:
+      # Not required: with a site, its GitHub Environment gives the token and the caller's own is empty.
       CLOUDFLARE_API_TOKEN:
-        required: true
+        required: false
 
 permissions: {}
 
@@ -28,11 +33,13 @@ jobs:
       github.triggering_actor == github.repository_owner
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    # One site of several in this repo: its GitHub Environment has its own Cloudflare token (ADR 0090). Empty: the only site.
+    environment: ${{ inputs.site }}
     permissions:
       contents: read
-    # Two runs never change the site together.
+    # Two runs never change the same site together.
     concurrency:
-      group: go-live-site
+      group: go-live-site-${{ inputs.site }}
       cancel-in-progress: false
     defaults:
       run:
@@ -51,6 +58,14 @@ jobs:
             deploy | "first login") ;;
             *) echo "The action must be deploy or first login."; exit 1 ;;
           esac
+      # GitHub makes an Environment by itself for a name with a typo; only "pagewell site add" sets this variable.
+      - name: Know the site
+        working-directory: .
+        env:
+          SITE: ${{ inputs.site }}
+          KNOWN: ${{ vars.PAGEWELL_SITE }}
+        run: |
+          [ "$SITE" = "$KNOWN" ] || { echo "This repo has no site with this name. Add it: npx pagewell site add <name>"; exit 1; }
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
@@ -72,7 +87,8 @@ jobs:
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
-        run: npx --no -- pagewell cloudflare-setup --secrets-file "$RUNNER_TEMP/secrets.json"
+          SITE: ${{ inputs.site }}
+        run: npx --no -- pagewell cloudflare-setup --secrets-file "$RUNNER_TEMP/secrets.json" --site "$SITE"
       - name: Deploy
         if: inputs.action == 'deploy'
         env:

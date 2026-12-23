@@ -29,7 +29,7 @@ Commands:
   reset-owner [--username <name>]
                      Print a one-time link to set a new owner password (needs access to the host).
                      Cloudflare: both take --remote (your live site) or --local (the copy on this computer)
-  cloudflare-setup --secrets-file <path>
+  cloudflare-setup --secrets-file <path> [--site <name>]
                      Only for the GitHub workflow "go live": make what is missing in the Cloudflare account
 
 Settings come from the environment and, except for start, the project's .env file: run doctor to see which.`;
@@ -40,6 +40,7 @@ const OPTIONS = {
   username: { type: "string" },
   media: { type: "string" },
   "secrets-file": { type: "string" },
+  site: { type: "string" },
   local: { type: "boolean" },
   remote: { type: "boolean" },
   help: { type: "boolean", short: "h" },
@@ -59,6 +60,8 @@ export type Command = {
   target?: Target;
   /** `cloudflare-setup`: where the Worker's secrets go for `wrangler deploy --secrets-file`. */
   secretsFile?: string;
+  /** `cloudflare-setup`: which of the repo's sites; without it the only one. */
+  site?: string;
 };
 
 /** The site that `--local` or `--remote` names. Any other command would quietly work on this computer. */
@@ -90,6 +93,7 @@ export function parseCommand(argv: readonly string[]): Command | "help" {
     ...(values.media && { media: values.media }),
     ...(target && { target }),
     ...(values["secrets-file"] && { secretsFile: values["secrets-file"] }),
+    ...(values.site && { site: values.site }),
     json: values.json ?? false,
     ...(values.port && { port: values.port }),
     ...(values.username && { username: values.username }),
