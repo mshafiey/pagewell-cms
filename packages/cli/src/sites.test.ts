@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { lines, tempProject } from "./cli.test-utils.js";
-import { ACCOUNT, fakeAccount, REPO, workerOf } from "./cloudflare-api.test-utils.js";
+import { ACCOUNT, DOMAIN, fakeAccount, REPO, workerOf } from "./cloudflare-api.test-utils.js";
 import type { Gh } from "./github.js";
 import { type SiteCommand, siteCommand } from "./sites.js";
 
@@ -15,12 +15,22 @@ type Fake = {
   login?: string;
   isPrivate?: boolean;
   rules?: Rule[];
+  /** The secrets of the repo itself. */
+  secrets?: string[];
   /** The site whose run fails. */
   bad?: string;
 };
 
 /** GitHub as `gh` shows it: Environments, their variables and the runs of "go live". */
-function fakeGh({ sites = [], others = {}, login = "me", isPrivate = true, rules = [], bad }: Fake = {}) {
+function fakeGh({
+  sites = [],
+  others = {},
+  login = "me",
+  isPrivate = true,
+  rules = [],
+  secrets = [],
+  bad,
+}: Fake = {}) {
   const calls: { args: string; input: string | undefined }[] = [];
   const started: { action: string; site: string }[] = [];
   // "preview" is an Environment that is no site.
@@ -39,6 +49,7 @@ function fakeGh({ sites = [], others = {}, login = "me", isPrivate = true, rules
   const answers: [RegExp, (found: RegExpExecArray, input?: string) => unknown][] = [
     [/^repo view/, () => ({ nameWithOwner: REPO, isPrivate })],
     [/^api user/, () => login],
+    [/^secret list/, () => secrets.map((name) => ({ name }))],
     [/POST \S+\/dispatches/, (_, input) => dispatch(input)],
     [/POST \S+-policies/, (_, input) => rules.push(JSON.parse(input ?? ""))],
     [/-policies$/, () => ({ branch_policies: rules })],
@@ -162,6 +173,27 @@ describe("pagewell site add", () => {
     expect(started).toHaveLength(2);
   });
 
+  it("uses the token of the repo when there is one, and asks for none", async () => {
+    const github = { secrets: ["CLOUDFLARE_API_TOKEN"] };
+    const { result, changes, started } = await site(
+      { ...NORTH, domain: "shop.test" },
+      { github, answers: ["y"] },
+    );
+    expect(await result).toBe(0);
+    expect(changes().filter((c) => c.startsWith("secret"))).toEqual([]);
+    expect(changes()).toContain(
+      `variable set PAGEWELL_SITE_DOMAIN --env north --repo ${REPO} --body shop.test`,
+    );
+    expect(started).toHaveLength(2);
+  });
+
+  it("checks the domain in the site's account before it saves anything", async () => {
+    const account = { ...DOMAIN, "/zones/z/dns_records": [{ type: "CNAME" }] };
+    const { result, changes } = await site({ ...NORTH, domain: "shop.test" }, { account });
+    await expect(result).rejects.toThrow("another website may use it");
+    expect(changes()).toEqual([]);
+  });
+
   it("is only for the owner of a private repo", async () => {
     const other = await site(NORTH, { github: { login: "someone" } });
     await expect(other.result).rejects.toThrow("gh is signed in as someone");
@@ -187,6 +219,16 @@ describe("pagewell site list, deploy and login", () => {
     expect(started.map((run) => run.site)).toEqual(["north", "south"]);
   });
 
+  it("saves a new domain for one site and deploys that site", async () => {
+    const command = { action: "domain", site: "north", domain: "shop.test" };
+    const { result, changes, started } = await site(command, { github });
+    expect(await result).toBe(0);
+    expect(changes()[0]).toBe(
+      `variable set PAGEWELL_SITE_DOMAIN --env north --repo ${REPO} --body shop.test`,
+    );
+    expect(started).toEqual([{ action: "deploy", site: "north" }]);
+  });
+
   it("starts nothing for a name with a typo", async () => {
     for (const action of ["deploy", "login"]) {
       const { result, started } = await site({ action, site: "nort" }, { github });
@@ -202,6 +244,9 @@ describe("pagewell site list, deploy and login", () => {
       { action: "deploy" },
       { action: "deploy", site: "north", all: true },
       { action: "add", site: "../x" },
+      { action: "domain", site: "north" },
+      { action: "domain", site: "north", domain: "https://shop.test/" },
+      { action: "deploy", site: "north", domain: "shop.test" },
     ];
     for (const command of wrong) {
       const { result, calls } = await site(command, { github });

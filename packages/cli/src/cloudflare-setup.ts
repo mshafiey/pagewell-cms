@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { appendFileSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { cloudflareApi } from "./cloudflare-api.js";
@@ -44,6 +45,29 @@ export function configFor(text: string, base: string, site: string): string {
   }, text);
 }
 
+/**
+ * The rate limits with numbers made from the Worker's name: with the same ones, sites in one account would count each
+ * other's visitors (ADR 0092).
+ */
+export function withOwnLimits(text: string, name: string): string {
+  // 7 hex digits and 4 decimal ones: always a whole number that JavaScript keeps exactly.
+  const ofSite = Number.parseInt(createHash("sha256").update(name).digest("hex").slice(0, 7), 16) + 1;
+  return text.replace(/"namespace_id": "(\d{4})"/g, (_, id) => `"namespace_id": "${ofSite}${id}"`);
+}
+
+/** The config with the site's own domain, which Wrangler connects at the deploy. */
+export function withDomain(text: string, name: string, domain: string): string {
+  if (/"routes?"\s*:/.test(text))
+    throw new CliError(
+      1,
+      `${CONFIG} has routes already. Remove them: the domain comes from PAGEWELL_DOMAIN.`,
+    );
+  if (text.split(`"name": "${name}"`).length !== 2)
+    throw new CliError(1, `${CONFIG} must have this once: "name": "${name}"`);
+  const route = JSON.stringify({ pattern: domain, custom_domain: true });
+  return text.replace(`"name": "${name}"`, () => `"name": "${name}",\n  "routes": [${route}]`);
+}
+
 /** What the template's config has in place of the live values. */
 const EMPTY = {
   database: '"database_id": "00000000-0000-0000-0000-000000000000"',
@@ -77,7 +101,7 @@ export async function cloudflareSetup(
   dir: string,
   env: Env,
   out: Out,
-  options: { secretsFile?: string; site?: string; fetcher?: typeof fetch } = {},
+  options: { secretsFile?: string; site?: string; domain?: string; fetcher?: typeof fetch } = {},
 ): Promise<number> {
   const { GITHUB_REPOSITORY: repo, GITHUB_ENV: githubEnv } = env;
   if (env.GITHUB_ACTIONS !== "true" || !repo || !githubEnv)
@@ -95,8 +119,11 @@ export async function cloudflareSetup(
   const base = siteName(await projectWrangler(dir, "remote").config());
   const file = join(dir, CONFIG);
   const ofRepo = emptyConfig(readFileSync(file, "utf8"));
-  const config = options.site ? configFor(ofRepo, base, options.site) : ofRepo;
-  const site = { name: options.site || base, repo, wantedAccount: env.CLOUDFLARE_ACCOUNT_ID?.trim() };
+  const ofSite = options.site ? configFor(ofRepo, base, options.site) : ofRepo;
+  const { domain } = options;
+  const site = { name: options.site || base, repo, domain, wantedAccount: env.CLOUDFLARE_ACCOUNT_ID?.trim() };
+  const limited = withOwnLimits(ofSite, site.name);
+  const config = domain ? withDomain(limited, site.name, domain) : limited;
   const live = await prepareParts(cloudflareApi(token, options.fetcher), site);
   writeFileSync(file, liveConfig(config, live, repo));
   writeFileSync(options.secretsFile, JSON.stringify(live.secrets), { mode: 0o600, flag: "wx" });

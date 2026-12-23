@@ -26,6 +26,7 @@ Option 3: `pagewell site add <name>`, `list`, `deploy <name>` or `--all`, and `l
   after an error.
 - Deploys run in the workflow "go live", never from the computer: one path, with its guards.
 - `deploy --all` goes one by one and stops at the first error.
+- The name is only a name. What kind of site it is comes from the plugins of the repo: a repo makes its own kind only.
 - The sites are the Environments with the variable `PAGEWELL_SITE`. There is no other list.
 
 ## Consequences
