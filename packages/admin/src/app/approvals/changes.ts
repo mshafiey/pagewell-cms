@@ -1,6 +1,7 @@
 import type {
   ApprovalItem,
   Category,
+  Locale,
   MenuItem,
   Page,
   Post,
@@ -25,7 +26,7 @@ export async function readChanges(api: Api, item: ApprovalItem): Promise<Changes
   const { data } = proposal;
   const rest = { updatedAt: proposal.updatedAt, old: item.old === true, other: [] };
   if ("menuId" in data) {
-    const names = await linkNames(api, [...data.before, ...data.items]);
+    const names = await linkNames(api, [...data.before, ...data.items], data.locale);
     return { ...rest, languages: [{ locale: data.locale, changes: [menuChange(data, names)] }] };
   }
   if ("translations" in data) {
@@ -38,17 +39,19 @@ export async function readChanges(api: Api, item: ApprovalItem): Promise<Changes
 type Link = Pick<MenuItem, "label" | "target">;
 const flat = (items: readonly MenuItem[]): Link[] => items.flatMap((i) => [i, ...i.children]);
 
-/** The titles of what a menu links to, by id: a link that moved to another page must not look the same. */
-async function linkNames(api: Api, items: readonly MenuItem[]): Promise<Map<string, string>> {
+/** The titles of what a menu links to, in the language of the menu, by id: a link that moved to another page must not look the same. */
+async function linkNames(api: Api, items: readonly MenuItem[], locale: Locale): Promise<Map<string, string>> {
   const kinds = new Map(flat(items).flatMap(({ target: t }) => (t.kind === "url" ? [] : [[t.id, t.kind]])));
   const categories = [...kinds.values()].includes("category") ? await api.get<Category[]>("categories") : [];
-  const names = new Map(categoryChoices(categories, "en").map((c) => [c.id, c.name]));
+  const names = new Map(categoryChoices(categories, locale).map((c) => [c.id, c.name]));
   const entries = [...kinds].filter(([, kind]) => kind !== "category");
   await Promise.all(
     entries.map(async ([id, kind]) => {
       // One that is gone keeps its id in the line.
       const found = await api.get<Post | Page>(`${kind}s/${encodeURIComponent(id)}`).catch(() => null);
-      if (found) names.set(id, found.translations[0]?.title ?? id);
+      const inMenu = found?.translations.find((t) => t.locale === locale) ?? found?.translations[0];
+      // Two pages can have one title, so the address is there too.
+      if (inMenu) names.set(id, `${inMenu.title} (${inMenu.slug})`);
     }),
   );
   return names;

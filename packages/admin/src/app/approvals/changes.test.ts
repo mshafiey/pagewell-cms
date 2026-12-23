@@ -25,7 +25,7 @@ function fakeApi(answers: Record<string, unknown>) {
   };
   return { api: { get } as unknown as Api, read };
 }
-const named = (title: string) => ({ translations: [{ locale: "en", title }] });
+const named = (title: string) => ({ translations: [{ locale: "en", title, slug: "welcome" }] });
 
 describe("what an item changes", () => {
   it("is compared by the server for a waiting page and for a change of a live post", async () => {
@@ -49,9 +49,27 @@ describe("what an item changes", () => {
     const { languages, updatedAt } = await readChanges(api, suggestion("menu", data));
     expect(updatedAt).toBe(SEEN);
     expect(languages[0]?.changes[0]).toMatchObject({
-      before: ["Home → page: Welcome"],
+      before: ["Home → page: Welcome (welcome)"],
       after: [`Home → page: ${B}`, "– Shop → https://example.com"],
     });
+  });
+
+  it("names what a menu links to in the language of the menu", async () => {
+    const names = (en: string, fa: string) => [
+      { locale: "en", title: en, name: en, slug: "start" },
+      { locale: "fa", title: fa, name: fa, slug: "shoroo" },
+    ];
+    const items = [
+      { label: "1", target: { kind: "page", id: A }, children: [] },
+      { label: "2", target: { kind: "category", id: B }, children: [] },
+    ];
+    const { api } = fakeApi({
+      [`pages/${A}`]: { translations: names("Welcome", "خوش آمدید") },
+      categories: [{ id: B, parentId: null, translations: names("Trips", "سفرها") }],
+    });
+    const data = { menuId: A, key: "main", locale: "fa", before: [], items };
+    const { languages } = await readChanges(api, suggestion("menu", data));
+    expect(languages[0]?.changes[0]?.after).toEqual(["1 → page: خوش آمدید (shoroo)", "2 → category: سفرها"]);
   });
 
   it("shows everything a new category holds, per language", () => {
