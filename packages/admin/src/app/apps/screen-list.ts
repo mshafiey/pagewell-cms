@@ -3,6 +3,7 @@ import { RouterLink } from "@angular/router";
 import type { Item, PluginScreen } from "@pagewell/schemas";
 import { Api, errorMessage } from "../core/api";
 import { localeName } from "../core/locale-name";
+import { EmptyState } from "../shared/empty-state";
 import { findScreen, listScreenItems, listScreens } from "./apps.api";
 import { ITEM_STATUS, itemTitle } from "./screen-form";
 
@@ -11,21 +12,8 @@ type Place = { plugin: string; name: string };
 /** The items of an app's content type, drawn from the screen the app declared; one opens in the form. */
 @Component({
   selector: "pw-screen-list",
-  imports: [RouterLink],
+  imports: [RouterLink, EmptyState],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  styles: `
-    table {
-      inline-size: 100%;
-      border-collapse: collapse;
-    }
-    th,
-    td {
-      text-align: start;
-      padding-block: 0.5rem;
-      padding-inline-end: 1rem;
-      border-block-end: 1px solid var(--border);
-    }
-  `,
   template: `
     <h1>{{ screen()?.label ?? "App screen" }}</h1>
     @if (error()) {
@@ -38,7 +26,7 @@ type Place = { plugin: string; name: string };
         <a [routerLink]="['/apps', plugin(), name(), 'trash']">Trash</a>
       </p>
       @if (items()?.length === 0) {
-        <p class="muted">Nothing here yet.</p>
+        <pw-empty-state icon="list" tint="teal" title="Nothing here yet." />
       } @else {
         <table class="card">
           <thead><tr><th>Name</th><th>State</th><th>Language</th></tr></thead>
@@ -46,8 +34,8 @@ type Place = { plugin: string; name: string };
             @for (item of items(); track item.id) {
               <tr>
                 <td><a [routerLink]="['/apps', plugin(), name(), item.id]">{{ title(item) }}</a></td>
-                <td>{{ status[item.status] }}</td>
-                <td>{{ language(item.locale) }}</td>
+                <td data-label="State"><span class="badge {{ item.status }}">{{ status[item.status] }}</span></td>
+                <td data-label="Language">{{ language(item.locale) }}</td>
               </tr>
             }
           </tbody>

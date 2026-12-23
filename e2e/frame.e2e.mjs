@@ -1,0 +1,98 @@
+// The frame of the admin: the left menu, the floating menu of a phone, the account menu, light and dark,
+// the home screen, and the filters of the posts.
+import assert from "node:assert/strict";
+import { after, before, test } from "node:test";
+import { OWNER, startSite } from "./site.mjs";
+
+let env;
+before(async () => {
+  env = await startSite();
+  await env.signedInSite();
+});
+after(() => env?.close());
+
+const COMPUTER = { width: 1280, height: 900 };
+const PHONE = { width: 390, height: 844 };
+const makePost = (title, slug) =>
+  env.api("POST", "posts", {
+    translations: [
+      {
+        locale: "en",
+        title,
+        slug,
+        body: { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "Hi" }] }] },
+      },
+    ],
+  });
+
+test("the menu names the site, marks the screen that is open and counts what waits", async () => {
+  const { page } = env;
+  const { id } = await makePost("Waiting story", "waiting-story");
+  await env.api("POST", `posts/${id}/transition`, { to: "in_review", note: "Please read" });
+  await page.setViewportSize(COMPUTER);
+  await page.goto(`${env.origin}/admin/`);
+  await page.getByRole("link", { name: "E2E site" }).waitFor();
+  const main = page.getByRole("navigation", { name: "Main" });
+  await main.getByRole("link", { name: "Approvals 1 waiting" }).waitFor();
+  await page.getByRole("region", { name: "Waiting for you" }).getByText("Waiting story").waitFor();
+  await page.getByRole("region", { name: "Recent activity" }).getByText("Post made").first().waitFor();
+  assert.equal(await main.getByRole("link", { name: "Your site" }).getAttribute("aria-current"), "page");
+  await main.getByRole("link", { name: "Pages", exact: true }).click();
+  await page.getByRole("heading", { name: "Pages", exact: true }).waitFor();
+  assert.equal(await main.getByRole("link", { name: "Your site" }).getAttribute("aria-current"), null);
+});
+
+test("dark mode is remembered, and the account menu closes after a choice", async () => {
+  const { page } = env;
+  const theme = () => page.locator("html").getAttribute("data-theme");
+  const account = page.getByRole("button", { name: `Account menu: ${OWNER.username}` });
+  await page.setViewportSize(COMPUTER);
+  await page.goto(`${env.origin}/admin/`);
+  assert.equal(await theme(), "light");
+  await account.click();
+  await page.getByRole("button", { name: "Dark mode" }).click();
+  await page.getByRole("button", { name: "Sign out", exact: true }).waitFor({ state: "hidden" });
+  await page.reload();
+  await account.click();
+  assert.equal(await theme(), "dark");
+  await page.getByRole("button", { name: "Light mode" }).click();
+  assert.equal(await theme(), "light");
+});
+
+test("a phone reaches every screen from the floating menu, and no screen is wider than the phone", async () => {
+  const { page } = env;
+  await page.setViewportSize(PHONE);
+  await page.goto(`${env.origin}/admin/`);
+  await page.getByRole("button", { name: "More" }).click();
+  const sheet = page.getByRole("dialog", { name: "More" });
+  await sheet.getByRole("link", { name: "People" }).click();
+  await page.getByRole("heading", { name: "People", exact: true }).waitFor();
+  await sheet.waitFor({ state: "hidden" });
+  for (const path of ["", "posts", "pages", "edit", "settings", "settings/menus", "account"]) {
+    await page.goto(`${env.origin}/admin/${path}`);
+    await page.getByRole("heading", { level: 1 }).waitFor();
+    const width = await page.evaluate(() => document.documentElement.scrollWidth);
+    assert.ok(width <= PHONE.width, `/admin/${path} is ${width} wide`);
+  }
+  await page.getByRole("link", { name: "New post" }).click();
+  await page.getByRole("heading", { name: "New post" }).waitFor();
+  await page.setViewportSize(COMPUTER);
+});
+
+test("the posts list shows one state, and finds a post by its words", async () => {
+  const { page } = env;
+  await makePost("Painting in spring", "painting-in-spring");
+  await page.goto(`${env.origin}/admin/posts`);
+  const link = (name) => page.getByRole("main").getByRole("link", { name });
+  await link("Waiting story").waitFor();
+  await page.getByRole("button", { name: "Drafts", exact: true }).click();
+  await link("Waiting story").waitFor({ state: "detached" });
+  await link("Painting in spring").waitFor();
+  await page.getByRole("button", { name: "All", exact: true }).click();
+  await link("Waiting story").waitFor();
+  await page.getByRole("searchbox").fill("painting");
+  await link("Waiting story").waitFor({ state: "detached" });
+  await link("Painting in spring").waitFor();
+  await page.getByRole("searchbox").fill("nothing like this");
+  await page.getByText("Nothing matches this tab and these filters.").waitFor();
+});

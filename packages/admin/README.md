@@ -15,13 +15,13 @@ cookie. It never imports core (ADR 0028).
 | `/admin/login/link`             | The page of a one-time sign-in link                                                                                   |
 | `/admin/login/set-password`     | The page of an invite link and a reset link                                                                           |
 | `/admin/login/recovery`         | A new password with a recovery code                                                                                   |
-| `/admin/`                       | Home; the owner sets up an empty site here (name, languages, own pages or a sample) and stops the sample              |
+| `/admin/`                       | Your site: its four parts, what waits, recent activity; the owner sets up an empty site or stops the sample           |
 | `/admin/edit`                   | Edit my website: what changed, what is missing, the preview, change the sections by hand, Apply, undo, go back        |
 | `/admin/pages`                  | Every page with its state; the home page is marked                                                                    |
 | `/admin/pages/:id`              | Title, address and search summary of a page; publish, take offline, "Make this the home page"                         |
 | `/admin/pages/trash`            | Pages in the trash: put back or delete for good                                                                       |
 | `/admin/approvals`              | What waits for a person: read the changes, see the page, tick the home page, approve or send back                     |
-| `/admin/posts`                  | Every post with its state; "Write a new post"                                                                         |
+| `/admin/posts`                  | The posts by state, words, category, writer and language; "Write a new post"                                          |
 | `/admin/posts/:id`              | The post editor: words, photos, videos, cover, category and tags, preview links, publish now or later, older versions |
 | `/admin/posts/trash`            | Posts in the trash: put back or delete for good                                                                       |
 | `/admin/messages`               | What visitors sent: contact messages and newsletter sign-ups; mark as done, delete                                    |
@@ -47,5 +47,7 @@ pnpm build && pnpm test:e2e           # the screens end to end on adapter-node
 ```
 
 The admin uses TypeScript 6.0 for the Angular compiler; the other packages use TypeScript 7.
-Styles: `src/styles.css` and component styles, logical properties only (`margin-inline-start`,
-`padding-block`), so right-to-left sites work. The UI text is English.
+Styles (ADR 0094): `src/styles.css` has the colours for light and dark and the look of cards, fields,
+buttons and tables; `src/app/shared/` has the icon, tile, empty state and filter buttons. Use these
+before new CSS. Logical properties only (`margin-inline-start`, `padding-block`), so right-to-left
+sites work. The menu is one list, `src/app/shell/nav.ts`. The UI text is English.

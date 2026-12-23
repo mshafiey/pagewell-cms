@@ -15,7 +15,7 @@ import { SignedInNote } from "./signed-in-note";
   imports: [AuthCard, RouterLink, SignedInNote],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <pw-auth-card title="Sign in with your link">
+    <pw-auth-card title="Sign in with your link" icon="sparkle" tint="teal">
       @if (token) {
         <pw-signed-in-note />
         <button type="button" [disabled]="attempt.busy()" (click)="signIn(token)">Sign in</button>

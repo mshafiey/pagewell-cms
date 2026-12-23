@@ -4,6 +4,7 @@ import { dirOf } from "@pagewell/i18n";
 import type { Locale } from "@pagewell/schemas";
 import { Api } from "../core/api";
 import { localeName } from "../core/locale-name";
+import { Site } from "../core/site";
 import type { HoldsWork } from "../core/unsaved.guard";
 import { TextField } from "../forms/text-field";
 import { LanguagesField } from "../site-setup/languages-field";
@@ -67,6 +68,7 @@ export class SiteDetails implements HoldsWork {
   protected readonly edit = new SettingsEditor<SiteForm>(inject(Api), {
     ...{ fill: siteForm, isChanged, onTopOf, input: siteInput, problems: siteProblems },
   });
+  private readonly site = inject(Site);
   protected readonly texts = SITE_TEXTS;
   protected readonly placeOf = placeOf;
   protected readonly withLocales = withLocales;
@@ -92,7 +94,7 @@ export class SiteDetails implements HoldsWork {
 
   protected save(form: SiteForm): void {
     const missing = missingNames(form);
-    if (missing.length === 0) void this.edit.save();
+    if (missing.length === 0) void this.edit.save().then(() => this.site.load());
     else this.edit.refuse(Object.fromEntries(missing.map((place) => [place, "Give your website a name."])));
   }
 }

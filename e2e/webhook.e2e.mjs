@@ -81,6 +81,6 @@ test("an editor sees only their own screens under Settings, and the address of t
   await page.goto(`${env.origin}/admin/`);
   await page.getByRole("link", { name: "Approvals" }).waitFor();
   await page.goto(`${env.origin}/admin/webhook`);
-  await page.getByRole("link", { name: "Menus" }).waitFor();
+  await page.getByRole("main").getByRole("link", { name: "Menus" }).waitFor();
   assert.equal(await page.getByRole("link", { name: "Webhook" }).count(), 0);
 });

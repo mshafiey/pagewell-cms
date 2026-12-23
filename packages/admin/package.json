@@ -42,6 +42,6 @@
     "typescript": "6.0.3"
   },
   "pagewell": {
-    "gzipBudget": 217200
+    "gzipBudget": 232000
   }
 }

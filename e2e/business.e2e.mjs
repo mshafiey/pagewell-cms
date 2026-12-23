@@ -212,7 +212,7 @@ test("an editor reads the draft but has no buttons to answer it", async () => {
   await aiDrafts([{ locale: "en", goals: ["More courses"] }]);
   await page.route("**/api/admin/auth/me", (route) => route.fulfill({ json: { ...owner, role: "editor" } }));
   await page.goto(`${env.origin}/admin/`);
-  await page.getByRole("link", { name: "Business and voice" }).click();
+  await page.getByRole("link", { name: "Business and voice", exact: true }).click();
   await draftCard().getByText("More courses").waitFor();
   await draftCard().getByText("An owner or admin answers this draft.").waitFor();
   assert.equal(await button("Approve").count(), 0);

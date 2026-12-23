@@ -14,7 +14,7 @@ import { SignedInNote } from "./signed-in-note";
   imports: [AuthCard, RouterLink, SignedInNote, TextField],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <pw-auth-card title="Choose your password">
+    <pw-auth-card title="Choose your password" icon="key" tint="green">
       @if (!token) {
         <p>Open the link you were given again. Each link works once and only for some time: if it does not work, ask for
           a new one.</p>

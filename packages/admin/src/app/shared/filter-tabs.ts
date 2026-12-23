@@ -1,19 +1,23 @@
 import { ChangeDetectionStrategy, Component, input, output } from "@angular/core";
 
-/** A row of buttons, one pressed: which part of an inbox shows. */
+/** A row of round buttons, one pressed: which part of a list shows. */
 @Component({
   selector: "pw-tabs",
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
     div {
-      margin-block-end: 1rem;
+      margin-block-end: 1.25rem;
+    }
+    button {
+      min-block-size: 2.5rem;
+      border-color: transparent;
+      border-radius: 99rem;
+      color: var(--muted);
+      box-shadow: var(--shadow-sm);
     }
     button[aria-pressed="true"] {
-      font-weight: 700;
-      border-width: 2px;
-    }
-    button[aria-pressed="false"] {
-      font-weight: 400;
+      background: var(--primary);
+      color: var(--primary-fg);
     }
   `,
   template: `

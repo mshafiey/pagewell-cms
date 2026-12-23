@@ -5,8 +5,15 @@ export type PostList = { items: Post[]; nextCursor: string | null };
 
 const path = (id: string) => `posts/${encodeURIComponent(id)}`;
 
-export const listPosts = (api: Api, cursor?: string | null) =>
-  api.get<PostList>(`posts?limit=50${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ""}`);
+/** Which posts a list has; an empty value does not count. */
+export type PostFilter = Partial<
+  Record<"status" | "ai" | "q" | "categoryId" | "authorId" | "locale", string>
+>;
+
+export function listPosts(api: Api, cursor?: string | null, filter: PostFilter = {}): Promise<PostList> {
+  const query = Object.entries({ limit: "50", ...filter, cursor: cursor ?? "" }).filter(([, value]) => value);
+  return api.get<PostList>(`posts?${new URLSearchParams(query)}`);
+}
 
 export const readPost = (api: Api, id: string) => api.get<Post>(path(id));
 

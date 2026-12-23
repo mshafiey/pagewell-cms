@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject, type OnInit, signal } from "@angular/core";
+import { ChangeDetectionStrategy, Component, inject, type OnInit, output, signal } from "@angular/core";
 import type { PresetId, SandboxView } from "@pagewell/schemas";
 import { Api, errorMessage } from "../core/api";
 import { SiteSetup } from "../site-setup/site-setup";
@@ -57,6 +57,8 @@ const NAMES: Record<PresetId, string> = { personal: "Personal blog", company: "C
 })
 export class SampleSite implements OnInit {
   private readonly api = inject(Api);
+  /** The content of the site is another one now. */
+  readonly changed = output<void>();
   protected readonly names = NAMES;
   protected readonly view = signal<SandboxView | null>(null);
   /** What waits for a yes: the sample to load, or the stop. */
@@ -72,6 +74,7 @@ export class SampleSite implements OnInit {
   /** The setup is done: the sample's own card, or what comes next. */
   protected setUp(samples: boolean): void {
     this.load();
+    this.changed.emit();
     this.notice.set(
       samples
         ? "The sample is loaded."
@@ -102,5 +105,6 @@ export class SampleSite implements OnInit {
       );
     this.confirm.set(null);
     this.busy.set(false);
+    this.changed.emit();
   }
 }

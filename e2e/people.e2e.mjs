@@ -18,7 +18,7 @@ const otherBrowser = async () => (await env.page.context().browser().newContext(
 test("the owner invites a person, who chooses a password and sees only their screens", async () => {
   const { page, origin } = env;
   await page.goto(`${origin}/admin/settings`);
-  await page.getByRole("link", { name: "People" }).click();
+  await page.getByRole("main").getByRole("link", { name: "People" }).click();
   await page.getByLabel("Name", { exact: true }).fill("Sam Lee");
   await page.getByLabel("Username").fill("S!");
   await button("Invite").click();
@@ -37,8 +37,9 @@ test("the owner invites a person, who chooses a password and sees only their scr
   assert.equal(new URL(guest.url()).hash, "", "the token leaves the address bar");
   await guest.getByLabel("New password").fill("a long password for sam");
   await guest.getByRole("button", { name: "Save and sign in" }).click();
-  await guest.getByRole("heading", { name: "Welcome, sam.lee" }).waitFor();
+  await guest.getByRole("button", { name: "Account menu: sam.lee" }).waitFor();
   assert.equal(await guest.getByRole("link", { name: "Settings", exact: true }).count(), 0);
+  await guest.getByRole("button", { name: /Account menu/ }).click();
   await guest.getByRole("link", { name: "My account" }).click();
   await guest.getByText("You have none.").waitFor();
   await guest.context().close();
@@ -74,7 +75,7 @@ test("an owner makes a password link, and a half-typed invite stays", async () =
 
   await link.getByLabel("New password").fill("a second password for sam");
   await link.getByRole("button", { name: "Save and sign in" }).click();
-  await link.getByRole("heading", { name: "Welcome, sam.lee" }).waitFor();
+  await link.getByRole("button", { name: "Account menu: sam.lee" }).waitFor();
   await link.context().close();
 });
 
@@ -89,7 +90,7 @@ test("a one-time sign-in link signs in once", async () => {
   assert.equal(await ada.getByRole("note").count(), 0, "nobody is signed in there");
   assert.equal(new URL(ada.url()).hash, "", "the token leaves the address bar");
   await signIn.click();
-  await ada.getByRole("heading", { name: "Welcome, ada" }).waitFor();
+  await ada.getByRole("button", { name: "Account menu: ada" }).waitFor();
   await ada.goto(link);
   await ada.getByRole("note").getByText("You are signed in here as ada.").waitFor();
   await ada.context().clearCookies();

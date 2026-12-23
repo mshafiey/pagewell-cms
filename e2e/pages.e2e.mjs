@@ -87,7 +87,7 @@ test("a live page becomes the home page, and the screen names the page it replac
   await page.getByRole("button", { name: "Save draft" }).click();
   await page.getByText("Saved as a draft.").waitFor();
   await page.getByRole("link", { name: "← Pages" }).click();
-  await page.getByRole("row", { name: "Page shop Live, home page" }).waitFor();
+  await page.getByRole("row", { name: "Page shop Live home page" }).waitFor();
 });
 
 /** Gives the signed-in person another role, as the server sees it. */

@@ -11,7 +11,7 @@ import { Captcha } from "./captcha";
   imports: [AuthCard, Captcha, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <pw-auth-card title="Use a recovery code">
+    <pw-auth-card title="Use a recovery code" icon="user" tint="amber">
       @if (codesLeft() !== null) {
         <p role="status" class="ok">Your password is changed and you are signed in.
           You have {{ codesLeft() }} recovery codes left.</p>

@@ -5,7 +5,8 @@ import { Api, errorMessage } from "../core/api";
 import { localeName } from "../core/locale-name";
 import { EntryRows } from "../inbox/entry-rows";
 import { EntryTable } from "../inbox/entry-table";
-import { Tabs } from "../inbox/tabs";
+import { EmptyState } from "../shared/empty-state";
+import { Tabs } from "../shared/filter-tabs";
 import { mailLink, messageRows, messageTitle } from "./message-view";
 import { deleteMessage, LIST_MAX, listMessages, setMessageStatus } from "./messages.api";
 import { NewMessages } from "./new-messages";
@@ -18,7 +19,7 @@ const KIND: Record<MessageKind, string> = {
 /** What visitors sent with the contact form and the newsletter box: read it, mark it done, delete it. */
 @Component({
   selector: "pw-messages",
-  imports: [EntryRows, EntryTable, Tabs],
+  imports: [EmptyState, EntryRows, EntryTable, Tabs],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
     section {
@@ -52,7 +53,7 @@ const KIND: Record<MessageKind, string> = {
       <pw-entry-table heading="From" [lines]="lines()" (opened)="openId.set($event)" />
       @if (full()) { <p class="muted">This list shows the newest {{ max }} at most. Older ones follow when you mark or delete some of these.</p> }
     } @else {
-      <p class="muted">Nothing here.</p>
+      <pw-empty-state icon="mail" title="Nothing here." />
     }
   `,
 })

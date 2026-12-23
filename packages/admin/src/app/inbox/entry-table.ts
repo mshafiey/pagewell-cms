@@ -8,28 +8,12 @@ export type EntryLine = { id: string; title: string; createdAt: string };
   selector: "pw-entry-table",
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
-    table {
-      inline-size: 100%;
-      border-collapse: collapse;
-    }
-    th,
-    td {
-      text-align: start;
-      padding-block: 0.5rem;
-      padding-inline-end: 1rem;
-      border-block-end: 1px solid var(--border);
-    }
     td:last-child {
       white-space: nowrap;
     }
     button {
       padding: 0;
-      border: 0;
-      background: none;
-      color: var(--primary);
-      font-weight: 400;
-      text-align: start;
-      text-decoration: underline;
+      font-weight: 500;
       overflow-wrap: anywhere;
     }
   `,
@@ -39,8 +23,8 @@ export type EntryLine = { id: string; title: string; createdAt: string };
       <tbody>
         @for (line of lines(); track line.id) {
           <tr>
-            <td><button type="button" dir="auto" (click)="opened.emit(line.id)">{{ line.title }}</button></td>
-            <td>{{ line.createdAt.slice(0, 10) }}</td>
+            <td><button type="button" class="plain" dir="auto" (click)="opened.emit(line.id)">{{ line.title }}</button></td>
+            <td data-label="Received">{{ line.createdAt.slice(0, 10) }}</td>
           </tr>
         }
       </tbody>

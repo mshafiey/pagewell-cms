@@ -15,7 +15,7 @@ import { type ConsentRequest, decideConsent, previewConsent } from "./consent.ap
   imports: [AuthCard],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <pw-auth-card title="Connect an AI app">
+    <pw-auth-card title="Connect an AI app" icon="sparkle" tint="violet">
       @if (error(); as error) {
         <p role="alert" class="error">{{ error }}</p>
         <p class="muted">Nothing was connected. You can close this page.</p>
