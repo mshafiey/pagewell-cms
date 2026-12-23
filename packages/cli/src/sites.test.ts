@@ -181,7 +181,9 @@ describe("pagewell site add", () => {
     );
     expect(await result).toBe(0);
     expect(changes().filter((c) => c.startsWith("secret"))).toEqual([]);
-    expect(changes()).toContain(`variable set PAGEWELL_DOMAIN --env north --repo ${REPO} --body shop.test`);
+    expect(changes()).toContain(
+      `variable set PAGEWELL_SITE_DOMAIN --env north --repo ${REPO} --body shop.test`,
+    );
     expect(started).toHaveLength(2);
   });
 
@@ -221,7 +223,9 @@ describe("pagewell site list, deploy and login", () => {
     const command = { action: "domain", site: "north", domain: "shop.test" };
     const { result, changes, started } = await site(command, { github });
     expect(await result).toBe(0);
-    expect(changes()[0]).toBe(`variable set PAGEWELL_DOMAIN --env north --repo ${REPO} --body shop.test`);
+    expect(changes()[0]).toBe(
+      `variable set PAGEWELL_SITE_DOMAIN --env north --repo ${REPO} --body shop.test`,
+    );
     expect(started).toEqual([{ action: "deploy", site: "north" }]);
   });
 

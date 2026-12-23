@@ -88,7 +88,8 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
           SITE: ${{ inputs.site }}
-          DOMAIN: ${{ vars.PAGEWELL_DOMAIN }}
+          # The domain of the repo's only site is never taken for one of several sites.
+          DOMAIN: ${{ inputs.site == '' && vars.PAGEWELL_DOMAIN || inputs.site != '' && vars.PAGEWELL_SITE_DOMAIN || '' }}
         run: npx --no -- pagewell cloudflare-setup --secrets-file "$RUNNER_TEMP/secrets.json" --site "$SITE" --domain "$DOMAIN"
       - name: Deploy
         if: inputs.action == 'deploy'

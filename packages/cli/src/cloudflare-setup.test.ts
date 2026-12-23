@@ -6,7 +6,7 @@ import { run } from "./cli.js";
 import { lines } from "./cli.test-utils.js";
 import { type CloudProject, cloudProject } from "./cloudflare.test-utils.js";
 import { DOMAIN, FULL, fakeAccount, REPO } from "./cloudflare-api.test-utils.js";
-import { cloudflareSetup, configFor, siteName, withDomain } from "./cloudflare-setup.js";
+import { cloudflareSetup, configFor, siteName, withDomain, withOwnLimits } from "./cloudflare-setup.js";
 
 let project: CloudProject;
 beforeEach(async () => {
@@ -57,6 +57,7 @@ describe("cloudflare-setup", () => {
     expect(Object.keys(secrets).sort()).toEqual(["PAGEWELL_SECRET", "TURNSTILE_SECRET_KEY"]);
     expect(statSync(secretsFile()).mode & 0o077).toBe(0);
     expect(printed.all).toEqual(["Ready: https://site.me.workers.dev"]);
+    expect(read("wrangler.jsonc")).not.toContain('"namespace_id": "1001"');
     for (const secret of [TOKEN, ...Object.values<string>(secrets)])
       expect(read("wrangler.jsonc") + read("github-env")).not.toContain(secret);
   });
@@ -138,10 +139,9 @@ describe("configFor", () => {
 });
 
 describe("the rate limits of a site", () => {
-  const config =
-    '"name": "s" "database_name": "s" "bucket_name": "s-media" "namespace_id": "1001" "namespace_id": "1002"';
+  const config = '"namespace_id": "1001" "namespace_id": "1002"';
   const ids = (site: string) =>
-    [...configFor(config, "s", site).matchAll(/"namespace_id": "(\d+)"/g)].map(([, id]) => id);
+    [...withOwnLimits(config, site).matchAll(/"namespace_id": "(\d+)"/g)].map(([, id]) => id);
 
   it("have numbers of their own, the same at every deploy", () => {
     expect(new Set([...ids("north"), ...ids("south"), "1001", "1002"]).size).toBe(6);
@@ -153,6 +153,10 @@ describe("the rate limits of a site", () => {
 describe("withDomain", () => {
   it("never mixes with routes chosen by hand", () => {
     expect(() => withDomain('{ "name": "s", "routes": [] }', "s", "shop.test")).toThrow("has routes already");
+  });
+
+  it("stops when it finds no place for the domain", () => {
+    expect(() => withDomain('{ "name":"s" }', "s", "shop.test")).toThrow('this once: "name": "s"');
   });
 });
 

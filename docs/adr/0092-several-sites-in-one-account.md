@@ -20,8 +20,8 @@ from another Worker and replaces a DNS record.
 
 Option 3.
 
-- **The domain** is the variable `PAGEWELL_DOMAIN` of the site's Environment, set by `site add --domain` or `site domain`.
-  A repo with one site may set it for the repo. The site then answers there and no longer on `workers.dev`.
+- **The domain** is the variable `PAGEWELL_SITE_DOMAIN` of the site's Environment, set by `site add --domain` or
+  `site domain`. A repo with one site sets `PAGEWELL_DOMAIN` for the repo; a named site never inherits it. The site then answers there and no longer on `workers.dev`.
 - **Before anything is made,** `cloudflare-setup` stops unless the domain is active in the account and free: no other
   Worker has it, no route catches it, and it has no A, AAAA or CNAME record. It never removes one.
 - **The bot check** gets the new address added. That is the only thing the setup changes.
@@ -35,4 +35,6 @@ Option 3.
 - A shared token opens every site and domain of the account. A customer's site should have its own account and token.
 - With a domain the token needs three more rights: Zone Read, DNS Read and Workers Routes Edit.
 - The free plan allows 5 cron triggers for an account and every site uses one.
+- Two sites that ask for the same free domain in the same minute can both pass the check, and the last one gets it.
+  Cloudflare has no claim that refuses. A domain in use is never taken this way.
 - `www` is a name of its own: a redirect rule in Cloudflare sends it to the domain.

@@ -26,8 +26,8 @@ export const projectGh =
 /** The variable that says an Environment is a site; "go live" checks it (ADR 0090). */
 export const SITE_VARIABLE = "PAGEWELL_SITE";
 
-/** The variable with the site's own domain; "go live" connects it (ADR 0092). */
-const DOMAIN_VARIABLE = "PAGEWELL_DOMAIN";
+/** The variable with the site's own domain. Not `PAGEWELL_DOMAIN`: every Environment would inherit that of the repo. */
+const DOMAIN_VARIABLE = "PAGEWELL_SITE_DOMAIN";
 const TOKEN_SECRET = "CLOUDFLARE_API_TOKEN";
 
 /** Whether the repo has a token for all its sites: they are then in one Cloudflare account. */
