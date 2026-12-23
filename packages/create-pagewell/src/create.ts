@@ -108,7 +108,7 @@ const SCRIPTS: Record<Platform, Record<string, string>> = {
   },
   cloudflare: {
     build: "pagewell build",
-    dev: "pagewell build && wrangler d1 migrations apply DB --local && wrangler dev",
+    dev: "pagewell build && wrangler d1 migrations apply DB --local && wrangler dev --host localhost:8787",
     deploy: "pagewell build && wrangler d1 migrations apply DB --remote && wrangler deploy",
   },
 };
