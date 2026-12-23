@@ -19,10 +19,10 @@ import type { Kv, Platform } from "@pagewell/core/ports";
 export const JOBS_EVERY_MINUTES = 5;
 /** Set after the weekly jobs ran; while it is there, they wait. */
 export const WEEKLY_KEY = "jobs:weekly";
-/** The index of the next weekly job while a weekly round is under way. */
+/** The next weekly job's index. */
 const WEEKLY_STEP_KEY = "jobs:weekly:step";
 const WEEK_SECONDS = 7 * 24 * 3600;
-/** After a failed core weekly job, the whole weekly round starts again this much later (not on every call). */
+/** After a failed core weekly job, the round starts again this much later. */
 const RETRY_SECONDS = 3600;
 
 type Job = [name: string, run: (deps: Deps) => Promise<unknown>];
@@ -34,7 +34,7 @@ const ofPlugins = (plugins: PluginRegistry, every: "run" | "week"): Job[] =>
 /**
  * Every run: due posts and pages go live (one query when none is due), then the search index catches
  * up, plugin items included (every registered content type, so a plugin turned on again is ready),
- * then the webhook's waiting changes are sent (ADR 0063). Each answers how much it did: 0 is idle.
+ * then the webhook's waiting changes are sent (ADR 0063).
  */
 const frequent = (plugins: PluginRegistry, origin: string | null): Job[] => [
   ["publish due content", publishDueContent],
@@ -66,7 +66,7 @@ const WEEKLY: readonly Job[] = [
 
 export type JobsReport = { ran: string[]; failed: string[] };
 
-/** Runs the jobs in order; answers true when every one ran and did nothing (each returned 0). */
+/** True when every job ran and returned 0. */
 async function runAll(deps: Deps, jobs: readonly Job[], report: JobsReport): Promise<boolean> {
   let idle = true;
   for (const [name, run] of jobs) {
@@ -84,11 +84,7 @@ async function runAll(deps: Deps, jobs: readonly Job[], report: JobsReport): Pro
   return idle;
 }
 
-/**
- * The next job of the weekly round (core's, then the plugins'), and the round's state in `Kv`.
- * A failing core job starts the whole round again an hour later; a failing plugin job does not
- * (ADR 0033), so a broken plugin cannot make the backup run every hour.
- */
+/** The next job of the weekly round. A failing core job restarts the round an hour later (ADR 0033). */
 async function runWeeklyStep(deps: Deps, kv: Kv, plugins: PluginRegistry, report: JobsReport) {
   const round = [...WEEKLY, ...ofPlugins(plugins, "week")];
   const index = Number(await kv.get(WEEKLY_STEP_KEY)) || 0;
@@ -105,14 +101,9 @@ async function runWeeklyStep(deps: Deps, kv: Kv, plugins: PluginRegistry, report
 }
 
 /**
- * The site's background work, called by the adapter's timer every few minutes. One entry point for
- * every platform, and every call stays under the 50 database queries a Cloudflare Worker may make on
- * the free plan (ADR 0085): the frequent jobs run on every call, each with a bounded batch; the
- * weekly round runs one job per call, and only on a call whose core frequent jobs had nothing to
- * do, so a busy call never carries a weekly job too. `Kv` remembers the round's place and its last
- * end, so an adapter needs one timer only. Plugin jobs run after core's in each tier, only while
- * their plugin is on. `siteOrigin` is the public site's, for the addresses in webhook messages; null
- * when it is not known (they carry none).
+ * The site's background work, called by the adapter's timer every few minutes. Every call stays under
+ * 50 database queries (ADR 0085): frequent jobs run on every call, weekly ones one per idle call.
+ * Plugin jobs run after core's, only while their plugin is on. `siteOrigin`: for webhook links, or null.
  */
 export async function runJobs(
   platform: Platform,
