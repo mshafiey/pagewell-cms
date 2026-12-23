@@ -51,6 +51,37 @@ describe("schema screen form", () => {
   });
 });
 
+describe("photo inputs", () => {
+  const photos: PluginScreenField[] = [
+    { key: "title", label: "Title", kind: "text" },
+    { key: "cover", label: "Cover photo", kind: "photo" },
+    { key: "back", label: "Back", kind: "group", fields: [{ key: "photo", label: "Photo", kind: "photo" }] },
+  ];
+
+  it("draws a photo field with the media picker, also in a group", () => {
+    expect(dataFields(photos).slice(1)).toEqual([
+      { key: "cover", label: "Cover photo", kind: "photo" },
+      {
+        key: "back",
+        label: "Back",
+        kind: "group",
+        optional: true,
+        fields: [{ key: "photo", label: "Photo", kind: "photo" }],
+      },
+    ]);
+  });
+
+  it("saves the picked media id, and leaves a removed photo out", () => {
+    const id = "01JC8X2ZQ3V5W7Y9A1B3C5D7E9";
+    expect(itemData(photos, { title: "Dawn", cover: id, back: { photo: id } })).toEqual({
+      title: "Dawn",
+      cover: id,
+      back: { photo: id },
+    });
+    expect(itemData(photos, { title: "Dawn", cover: undefined, back: {} })).toEqual({ title: "Dawn" });
+  });
+});
+
 describe("list and group inputs", () => {
   const nested: PluginScreenField[] = [
     { key: "currencies", label: "Currencies", kind: "list", item: "text", maxItems: 5 },

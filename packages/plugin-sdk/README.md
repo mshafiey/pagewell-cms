@@ -421,7 +421,9 @@ save. So a sign-off that ends with new words ends here too.
 `ctx.screens.add({ name, label, type, fields: screenFields(MyFields) })` gives one of your content
 types a list and an edit form in the admin panel, at `/apps/<id>/<name>`, with no admin code.
 `screenFields` reads the Zod object: strings become text inputs (longer than 200 characters a text
-box), numbers number inputs, booleans checkboxes, string enums a choice; a list of those a `list`
+box), numbers number inputs, booleans checkboxes, string enums a choice, and a `PhotoIdSchema` (from
+`@pagewell/schemas`) a photo: the person picks one from the media library or uploads one, and the
+media id is saved (ADR 0086); a list of text, numbers or choices a `list`
 (a text box with one entry per line, or a tick per choice) and an object of them a `group` (a box
 of its own inputs, left out while all are empty). Lists of objects and objects in objects are
 refused. The form follows the schema's input side, so a transform still gets an input. Labels come from

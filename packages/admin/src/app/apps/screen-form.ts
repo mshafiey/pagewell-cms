@@ -25,6 +25,8 @@ function dataField(f: Field): DataField {
       return { ...base, kind: "check" };
     case "choice":
       return { ...base, kind: "choice", choices };
+    case "photo":
+      return { ...base, kind: "photo" };
     case "list":
       return "item" in f && f.item === "choice"
         ? { ...base, kind: "ticks", choices }
