@@ -77,6 +77,10 @@ const sizeOf = (list: { items: unknown[]; nextCursor: string | null }) =>
             }
           </ul>
           <p><a routerLink="/approvals">See all <span aria-hidden="true">→</span></a></p>
+        } @else if (waiting.failed()) {
+          <p role="alert" class="error">Could not load what waits for you. Reload the page.</p>
+        } @else if (waiting.items() === null) {
+          <p class="muted">Loading…</p>
         } @else {
           <pw-empty-state icon="sparkle" tint="amber" title="Nothing waits for you"
             hint="What your AI assistant or your team sends for approval shows up here." />
@@ -135,7 +139,7 @@ export class Home {
   });
 
   protected readonly activity = computed(() =>
-    this.entries().map((e) => ({
+    (mayManageSettings(this.role()) ? this.entries() : []).map((e) => ({
       id: e.id,
       at: e.createdAt,
       when: shortTime(e.createdAt),
@@ -149,7 +153,7 @@ export class Home {
 
   /** Each number comes on its own: one that cannot load leaves its line empty, the screen still works. */
   protected load(): void {
-    this.waiting.load().catch(() => {});
+    void this.waiting.load();
     this.fill("posts", async () => count(sizeOf(await listPosts(this.api)), "post", "posts"));
     this.fill("pages", async () => count(sizeOf(await listPages(this.api)), "page", "pages"));
     this.fill("categories", async () =>

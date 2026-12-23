@@ -3,7 +3,9 @@ import {
   Component,
   computed,
   type ElementRef,
+  effect,
   inject,
+  untracked,
   viewChild,
 } from "@angular/core";
 import { RouterLink, RouterLinkActive, RouterOutlet } from "@angular/router";
@@ -115,9 +117,12 @@ export class Shell {
 
   constructor() {
     void this.site.load();
+    // Again when somebody else signed in from another tab: the list belongs to one person.
+    effect(() => {
+      if (this.auth.user()?.userId) untracked(() => void this.waiting.load());
+    });
     // The menu works without the apps' links and without the numbers if they cannot load.
     this.apps.load().catch(() => {});
-    this.waiting.load().catch(() => {});
     if (mayReadMessages(this.auth.user()?.role)) this.newMessages.load().catch(() => {});
   }
 

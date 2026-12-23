@@ -96,3 +96,34 @@ test("the posts list shows one state, and finds a post by its words", async () =
   await page.getByRole("searchbox").fill("nothing like this");
   await page.getByText("Nothing matches this tab and these filters.").waitFor();
 });
+
+test("a list that cannot load never says that nothing waits", async () => {
+  const { page } = env;
+  await page.route("**/api/admin/approvals", (route) => route.fulfill({ status: 500, json: {} }));
+  await page.goto(`${env.origin}/admin/`);
+  const region = page.getByRole("region", { name: "Waiting for you" });
+  await region.getByText("Could not load what waits for you.").waitFor();
+  assert.equal(await region.getByText("Nothing waits for you").count(), 0);
+  await page.unroute("**/api/admin/approvals");
+});
+
+test("what waited for one person is gone from the screen when another signs in", async () => {
+  const { page } = env;
+  await page.goto(`${env.origin}/admin/`);
+  await page.getByRole("region", { name: "Waiting for you" }).getByText("Waiting story").waitFor();
+  await page.getByRole("button", { name: /Account menu/ }).click();
+  await page.getByRole("button", { name: "Sign out", exact: true }).click();
+  await page.getByLabel("Username or email").fill(OWNER.username);
+  await page.getByLabel("Password").fill(OWNER.password);
+  // The next person: their own list does not answer yet.
+  const me = { userId: "somebody-else", username: "sam.lee", email: null, role: "author" };
+  await page.route("**/api/admin/auth/me", (route) => route.fulfill({ json: me }));
+  await page.route("**/api/admin/approvals", () => {});
+  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  await page.getByRole("button", { name: "Account menu: sam.lee" }).waitFor();
+  const region = page.getByRole("region", { name: "Waiting for you" });
+  await region.getByText("Loading…").waitFor();
+  assert.equal(await page.getByText("Waiting story").count(), 0);
+  assert.equal(await page.getByRole("region", { name: "Recent activity" }).count(), 0);
+  await page.unrouteAll({ behavior: "ignoreErrors" });
+});

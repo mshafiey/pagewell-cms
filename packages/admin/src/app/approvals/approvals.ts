@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, effect, inject, signal } from "@angular/core";
+import { ChangeDetectionStrategy, Component, effect, inject, signal, untracked } from "@angular/core";
 import { RouterLink } from "@angular/router";
 import type { ApprovalItem } from "@pagewell/schemas";
 import { listApps } from "../apps/apps.api";
@@ -98,7 +98,7 @@ export class Approvals {
     // The menu and the home screen show the same items.
     effect(() => {
       const items = this.items();
-      if (items) this.waiting.items.set(items);
+      if (items) untracked(() => this.waiting.set(items));
     });
     void listApps(this.api).then(
       (apps) => this.postFields.set(postFieldsApps(apps).length > 0),
