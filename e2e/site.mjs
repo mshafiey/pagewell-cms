@@ -45,6 +45,8 @@ export async function startSite(server = {}) {
   });
   const browser = await chromium.launch();
   const page = await browser.newPage();
+  // A screen answers at once here: a missing one fails the test soon, not after half a minute.
+  page.setDefaultTimeout(8000);
   const setupLink = async () => createSetupLink(createDeps(site.platform, "e2e"));
   /** The admin API with the browser's cookies, as the admin app calls it. Throws on an error answer. */
   const api = async (method, path, data) => {

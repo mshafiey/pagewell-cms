@@ -20,6 +20,11 @@
       "types": "./dist/public/index.d.ts",
       "import": "./dist/public/index.js"
     },
+    "./site-check": {
+      "@pagewell/source": "./src/modules/site-draft/site-check.ts",
+      "types": "./dist/modules/site-draft/site-check.d.ts",
+      "import": "./dist/modules/site-draft/site-check.js"
+    },
     "./plugins": {
       "@pagewell/source": "./src/plugins/index.ts",
       "types": "./dist/plugins/index.d.ts",

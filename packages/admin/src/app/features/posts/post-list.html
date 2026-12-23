@@ -1,0 +1,97 @@
+<pw-page-header title="Posts" description="Write, schedule and review your stories.">
+  <a pwButton routerLink="new"><pw-icon name="plus" class="size-4" />New post</a>
+</pw-page-header>
+
+<pw-tabs [tabs]="tabs()" [selected]="tab()" (selectedChange)="pick($event)">
+  <div class="mb-4 grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
+    <span class="relative col-span-2 sm:w-64">
+      <pw-icon name="search" class="pointer-events-none absolute inset-y-0 start-3 my-auto size-4 text-fg-faint" />
+      <input pwInput class="ps-9" dir="auto" type="search" placeholder="Search titles and summaries"
+        aria-label="Search titles and summaries" [ngModel]="q()" (ngModelChange)="q.set($event); typed()" (keyup.enter)="reload()" />
+    </span>
+    @if (store.categories(); as cats) {
+      <select pwSelect class="sm:w-auto" aria-label="Category" [ngModel]="categoryId()" (ngModelChange)="categoryId.set($event); reload()">
+        <option value="">All categories</option>
+        @for (c of cats; track c.id) {
+          <option [value]="c.id">{{ categoryName(c) }}</option>
+        }
+      </select>
+    }
+    <select pwSelect class="sm:w-auto" aria-label="Author" [ngModel]="authorId()" (ngModelChange)="authorId.set($event); reload()">
+      <option value="">Anyone</option>
+      <option [value]="myId()">Mine</option>
+      @for (u of others(); track u.id) {
+        <option [value]="u.id">{{ u.displayName }}</option>
+      }
+    </select>
+    <select pwSelect class="sm:w-auto" aria-label="Language" [ngModel]="locale()" (ngModelChange)="locale.set($event); reload()">
+      <option value="">All languages</option>
+      @for (l of locales; track l) {
+        <option [value]="l">{{ localeLabels[l] }}</option>
+      }
+    </select>
+  </div>
+
+  @if (store.error(); as err) {
+    <p role="alert" class="text-danger">{{ err }}</p>
+  }
+  @if (store.items().length === 0 && !store.loading()) {
+    <pw-empty-state title="No posts here" icon="pen" tint="blue" description="Nothing matches this tab and these filters." />
+  } @else {
+    @if (tab() === "trash") {
+      <div class="mb-3 flex flex-wrap items-center gap-3">
+        <p class="min-w-0 flex-1 text-sm text-fg-muted">{{ trashNote }}</p>
+        <button pwButton variant="danger" size="sm" [busy]="trashes.running.is('empty')" (click)="emptyTrash()">Empty trash</button>
+      </div>
+    }
+    <div pwPanel class="overflow-hidden !p-0">
+    <table pwTable cards>
+      <thead>
+        <tr><th>Title</th><th>Status</th><th>Category</th><th>Author</th><th>Updated</th><th><span class="sr-only">Actions</span></th></tr>
+      </thead>
+      <tbody>
+        @for (post of store.items(); track post.id) {
+          <tr>
+            <td dir="auto" class="font-medium">
+              @if (tab() === "trash") {
+                {{ title(post) }}
+              } @else {
+                <a class="text-fg hover:text-primary" [routerLink]="post.id">{{ title(post) }}</a>
+              }
+            </td>
+            <td data-label="Status"><pw-badge [tone]="tones[post.status]">{{ statusLabels[post.status] }}</pw-badge></td>
+            <td data-label="Category">
+              @if (category(post); as c) {
+                <span dir="auto" [class]="chip(c.id)">{{ categoryName(c) }}</span>
+              } @else {
+                <span class="text-fg-faint">—</span>
+              }
+            </td>
+            <td data-label="Author">
+              @if (author(post); as name) {
+                <span dir="auto" [class]="chip(post.authorId)">{{ name }}</span>
+              } @else {
+                <span class="text-fg-faint">—</span>
+              }
+            </td>
+            <td data-label="Updated" class="whitespace-nowrap tabular-nums text-fg-muted">{{ date(post.updatedAt) }}</td>
+            <td class="text-end">
+              @if (tab() === "trash") {
+                <span class="flex flex-wrap justify-end gap-2">
+                  <button pwButton variant="secondary" size="sm" [busy]="trashes.running.is('restore:' + post.id)" (click)="restore(post)">Restore</button>
+                  <button pwButton variant="ghost" size="sm" [busy]="trashes.running.is('delete:' + post.id)" (click)="deleteForever(post)">Delete forever</button>
+                </span>
+              } @else {
+                <button pwButton variant="ghost" size="sm" [busy]="trashes.running.is('trash:' + post.id)" (click)="trash(post)">Move to trash</button>
+              }
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+    </div>
+    @if (store.nextCursor()) {
+      <button pwButton variant="secondary" class="mt-4" [busy]="store.loading()" (click)="more()">Load more</button>
+    }
+  }
+</pw-tabs>

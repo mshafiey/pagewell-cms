@@ -1,74 +1,50 @@
 import { mayManageSettings, mayOrganise } from "../core/roles";
-import type { IconName } from "../shared/icon";
+import type { IconName } from "../shared/ui/icon";
 
 /** One screen under Settings. `may`: whether the role may use it; the server checks every call. */
-export type SettingsLink = {
+type SettingsLink = {
   path: string;
   icon: IconName;
   title: string;
   hint: string;
   may: (role: string | undefined) => boolean;
 };
+export type SettingsGroup = { label: string; rows: SettingsLink[] };
 
-const LINKS: readonly SettingsLink[] = [
+const link = (
+  path: string,
+  icon: IconName,
+  title: string,
+  hint: string,
+  may = mayManageSettings,
+): SettingsLink => ({ path, icon, title, hint, may });
+
+const GROUPS: readonly SettingsGroup[] = [
   {
-    path: "/settings/site",
-    icon: "gear",
-    title: "Name and languages",
-    hint: "The name of your website, its slogan, address and phone, and its languages",
-    may: mayManageSettings,
+    label: "Your site",
+    rows: [
+      link("/settings/site", "gear", "Site and languages", "Name, address, opening hours and languages"),
+      link("/settings/people", "users", "Team", "Who can sign in"),
+      link("/pages", "layout", "Pages", "Older versions, links to show a draft, and the trash", mayOrganise),
+      link("/settings/menus", "lines", "Menus", "The links at the top and at the bottom", mayOrganise),
+    ],
   },
   {
-    path: "/settings/menus",
-    icon: "lines",
-    title: "Menus",
-    hint: "The links at the top and at the bottom of your website",
-    may: mayOrganise,
-  },
-  {
-    path: "/settings/categories",
-    icon: "tag",
-    title: "Categories and tags",
-    hint: "How your posts are grouped",
-    may: mayOrganise,
-  },
-  {
-    path: "/settings/old-addresses",
-    icon: "redirect",
-    title: "Old addresses",
-    hint: "Send visitors of a page that moved to the right place",
-    may: mayOrganise,
-  },
-  {
-    path: "/settings/search",
-    icon: "search",
-    title: "Search engines and AI",
-    hint: "Prove to Google and Bing that the website is yours, and decide what AI may read",
-    may: mayManageSettings,
-  },
-  {
-    path: "/settings/people",
-    icon: "users",
-    title: "People",
-    hint: "Who can sign in here, and what each person may do",
-    may: mayManageSettings,
-  },
-  {
-    path: "/settings/copy",
-    icon: "file",
-    title: "Download a copy",
-    hint: "Everything you wrote, in one file to keep",
-    may: mayManageSettings,
-  },
-  {
-    path: "/webhook",
-    icon: "external",
-    title: "Webhook",
-    hint: "Tell another system when something goes live",
-    may: mayManageSettings,
+    label: "Extras",
+    rows: [
+      link("/apps", "grid", "Apps", "Switch features on"),
+      link("/get-found", "search", "Get found", "Score, AI search and tips"),
+      link("/settings/search", "external", "Connections", "Search engines, and what AI may read"),
+      link("/connect-ai", "sparkle", "Connect your AI", "Claude, ChatGPT or Gemini writes drafts"),
+      link("/activity", "clock", "Activity log", "Who changed what"),
+      link("/settings/copy", "file", "Export", "Everything you wrote, in one file to keep"),
+      link("/webhook", "redirect", "Webhook", "Tell another system when something goes live"),
+    ],
   },
 ];
 
 /** The screens under Settings this role may use; none: the menu has no Settings. */
-export const settingsLinks = (role: string | undefined): SettingsLink[] =>
-  LINKS.filter((link) => link.may(role));
+export const settingsGroups = (role: string | undefined): SettingsGroup[] =>
+  GROUPS.map((group) => ({ ...group, rows: group.rows.filter((row) => row.may(role)) })).filter(
+    (group) => group.rows.length > 0,
+  );

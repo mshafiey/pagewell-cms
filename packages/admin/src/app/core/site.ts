@@ -1,5 +1,6 @@
 import { Injectable, inject, signal } from "@angular/core";
 import type { Locale } from "@pagewell/schemas";
+import { useSiteLanguages } from "../shared/site-languages";
 import { Api } from "./api";
 import { readSettings } from "./site-locales";
 
@@ -19,6 +20,7 @@ export class Site {
       const main = settings.siteName.find((n) => n.locale === settings.defaultLocale) ?? settings.siteName[0];
       this.name.set(main?.name || "Pagewell");
       this.locales.set(locales);
+      useSiteLanguages(settings);
     } catch {
       // The names of before stay.
     }

@@ -79,7 +79,9 @@ export async function previewRows(deps: Deps, { page, locale }: SitePreviewQuery
 
 /** The part of each list a section of the page shows. */
 function listKeysOf(blocks: unknown[]): string[] {
-  const ids = pageBlocks(blocks).blocks.flatMap((b) => (isListBlock(b) ? [b.data.listId] : []));
+  const ids = pageBlocks(blocks, { withHidden: true }).blocks.flatMap((b) =>
+    isListBlock(b) ? [b.data.listId] : [],
+  );
   return [...new Set(ids)].map((id) => `list:${id}`);
 }
 

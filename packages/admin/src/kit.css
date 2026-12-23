@@ -1,0 +1,198 @@
+/*
+ * The tools of the screens that came over from the first Pagewell (`features/`, `shared/ui/`; ADR 0095): Tailwind's
+ * utilities on our tokens. `styles.css` is in the layer `base`, so a utility class always wins over it.
+ */
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" layer(utilities);
+@import "@angular/cdk/overlay-prebuilt.css" layer(base);
+@import "@angular/cdk/a11y-prebuilt.css" layer(base);
+@import "./tokens.css";
+
+/* Dark mode follows `data-theme="dark"` on <html> (set by `ColorMode`). */
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+/* Tokens → Tailwind utilities (bg-surface, text-fg-muted, border-border, ring-ring, rounded-md, ...). */
+@theme inline {
+  --color-bg: var(--pw-bg);
+  --color-surface: var(--pw-surface);
+  --color-subtle: var(--pw-subtle);
+  --color-muted: var(--pw-muted);
+  --color-hover: var(--pw-hover);
+  --color-fg: var(--pw-fg);
+  --color-fg-muted: var(--pw-fg-muted);
+  --color-fg-faint: var(--pw-fg-faint);
+  --color-border: var(--pw-border);
+  --color-border-strong: var(--pw-border-strong);
+  --color-ring: var(--pw-ring);
+  --color-primary: var(--pw-primary);
+  --color-primary-hover: var(--pw-primary-hover);
+  --color-primary-fg: var(--pw-primary-fg);
+  --color-primary-soft: var(--pw-primary-soft);
+  --color-primary-soft-fg: var(--pw-primary-soft-fg);
+  --color-accent: var(--pw-accent);
+  --color-ai: var(--pw-ai);
+  --color-ai-soft: var(--pw-ai-soft);
+  --color-ai-soft-fg: var(--pw-ai-soft-fg);
+  --color-danger: var(--pw-danger);
+  --color-danger-hover: var(--pw-danger-hover);
+  --color-danger-fg: var(--pw-danger-fg);
+  --color-danger-soft: var(--pw-danger-soft);
+  --color-danger-soft-fg: var(--pw-danger-soft-fg);
+  --color-every: var(--pw-every);
+  --color-code: var(--pw-code-bg);
+  --color-code-bar: var(--pw-code-bar);
+  --color-code-line: var(--pw-code-line);
+  --color-code-fg: var(--pw-code-fg);
+  --color-code-tag: var(--pw-code-tag);
+  --color-code-attr: var(--pw-code-attr);
+  --color-code-str: var(--pw-code-str);
+  --color-code-data: var(--pw-code-data);
+  --color-code-note: var(--pw-code-note);
+  --color-code-prop: var(--pw-code-prop);
+  --color-every-soft: var(--pw-every-soft);
+  --color-content: var(--pw-content);
+  --color-content-soft: var(--pw-content-soft);
+  --color-success-soft: var(--pw-success-soft);
+  --color-success-soft-fg: var(--pw-success-soft-fg);
+  --color-warning-soft: var(--pw-warning-soft);
+  --color-warning-soft-fg: var(--pw-warning-soft-fg);
+  --color-info-soft: var(--pw-info-soft);
+  --color-info-soft-fg: var(--pw-info-soft-fg);
+  --color-tint-indigo: var(--pw-tint-indigo);
+  --color-tint-indigo-fg: var(--pw-tint-indigo-fg);
+  --color-tint-blue: var(--pw-tint-blue);
+  --color-tint-blue-fg: var(--pw-tint-blue-fg);
+  --color-tint-violet: var(--pw-tint-violet);
+  --color-tint-violet-fg: var(--pw-tint-violet-fg);
+  --color-tint-pink: var(--pw-tint-pink);
+  --color-tint-pink-fg: var(--pw-tint-pink-fg);
+  --color-tint-amber: var(--pw-tint-amber);
+  --color-tint-amber-fg: var(--pw-tint-amber-fg);
+  --color-tint-teal: var(--pw-tint-teal);
+  --color-tint-teal-fg: var(--pw-tint-teal-fg);
+  --color-tint-cyan: var(--pw-tint-cyan);
+  --color-tint-cyan-fg: var(--pw-tint-cyan-fg);
+  --color-tint-green: var(--pw-tint-green);
+  --color-tint-green-fg: var(--pw-tint-green-fg);
+  --color-tint-orange: var(--pw-tint-orange);
+  --color-tint-orange-fg: var(--pw-tint-orange-fg);
+  --color-tint-grey: var(--pw-tint-grey);
+  --color-tint-grey-fg: var(--pw-tint-grey-fg);
+  --radius-sm: var(--pw-radius-sm);
+  --radius-md: var(--pw-radius-md);
+  --radius-lg: var(--pw-radius-lg);
+  --radius-xl: var(--pw-radius-xl);
+  --shadow-sm: var(--pw-shadow-sm);
+  --shadow-md: var(--pw-shadow-md);
+  --shadow-lg: var(--pw-shadow-lg);
+  --shadow-brand: var(--pw-shadow-brand);
+  --spacing: var(--pw-spacing);
+  --font-sans: var(--pw-font-sans);
+}
+
+/* Brand gradients (site tile, phone New button, welcome banner). */
+@utility bg-brand-gradient {
+  background-image: var(--pw-gradient-brand);
+}
+@utility bg-hero-gradient {
+  background-image: var(--pw-gradient-hero);
+}
+
+/* CDK dialog backdrop with our token (replaces the CDK's built-in dark backdrop color). */
+.pw-backdrop {
+  background: var(--pw-backdrop);
+}
+
+/* Inside these screens and their dialogs every element starts bare: only the utility classes draw it. */
+@layer kit {
+  :is(.pw-kit, .cdk-overlay-container) :where(*, ::before, ::after) {
+    margin: 0;
+    padding: 0;
+    border: 0 solid var(--pw-border);
+  }
+
+  .pw-kit,
+  .cdk-overlay-container {
+    line-height: 1.5;
+    font-size: 1rem;
+  }
+
+  :is(.pw-kit, .cdk-overlay-container) :where(h1, h2, h3, h4) {
+    font-size: inherit;
+    font-weight: inherit;
+    line-height: inherit;
+    letter-spacing: inherit;
+  }
+
+  :is(.pw-kit, .cdk-overlay-container) :where(a) {
+    color: inherit;
+    font-weight: inherit;
+    text-decoration: inherit;
+  }
+
+  :is(.pw-kit, .cdk-overlay-container) :where(ul, ol, menu) {
+    list-style: none;
+  }
+
+  :is(.pw-kit, .cdk-overlay-container) :where(img, svg, video, iframe) {
+    display: block;
+    vertical-align: middle;
+  }
+
+  :is(.pw-kit, .cdk-overlay-container) :where(img, video) {
+    max-width: 100%;
+    height: auto;
+  }
+
+  :is(.pw-kit, .cdk-overlay-container) :where(button, input, select, textarea) {
+    display: inline-block;
+    min-block-size: 0;
+    gap: normal;
+    text-align: center;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+    color: inherit;
+    font: inherit;
+    letter-spacing: inherit;
+  }
+
+  :is(.pw-kit, .cdk-overlay-container) :where(input, select, textarea) {
+    text-align: start;
+  }
+
+  :is(.pw-kit, .cdk-overlay-container) :where(form, fieldset) {
+    max-inline-size: none;
+  }
+
+  /* Not for a select: the browser centres its words with "align-items". */
+  :is(.pw-kit, .cdk-overlay-container) :where(button) {
+    align-items: normal;
+    justify-content: normal;
+  }
+
+  :is(.pw-kit, .cdk-overlay-container) :where(button):hover {
+    background: transparent;
+  }
+}
+
+@utility pw-press {
+  cursor: pointer;
+  &:active:not(:disabled, [aria-busy="true"]) {
+    translate: 0 1px;
+    filter: brightness(0.96);
+  }
+  &:disabled,
+  &[aria-disabled="true"] {
+    cursor: not-allowed;
+  }
+  &[aria-busy="true"] {
+    cursor: progress;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+    &:active:not(:disabled, [aria-busy="true"]) {
+      translate: none;
+    }
+  }
+}

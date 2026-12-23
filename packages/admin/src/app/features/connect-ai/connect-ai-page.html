@@ -1,0 +1,157 @@
+<pw-page-header title="Connect your AI" description="Three short steps. Your AI makes drafts, you approve them here." />
+
+<pw-explainer id="connect-ai">
+  <p>Your AI app becomes a helper for your website.</p>
+  <p><b>How?</b> Tell it what you need in normal words. It writes posts, pages and your business profile.</p>
+  <p><b>Is it safe?</b> It can only make drafts. Nothing goes live until you approve it here. It can read your site, drafts included.</p>
+  <p><b>Which AI?</b> Claude works on every plan. ChatGPT and Gemini have limits, shown below. No API key, no extra bill.</p>
+</pw-explainer>
+
+@if (store.connected(); as grant) {
+  @if (!addAnother()) {
+    <section pwPanel class="mb-4 grid gap-4" data-testid="connected" aria-labelledby="ai-connected">
+      <div class="flex items-center gap-3">
+        <span class="grid size-11 shrink-0 place-items-center rounded-full bg-success-soft text-success-soft-fg"><pw-icon name="check" class="size-5" /></span>
+        <div class="min-w-0">
+          <h2 id="ai-connected" class="font-semibold" dir="auto">{{ grant.clientName }} is connected</h2>
+          <p class="text-sm text-fg-muted">Connected {{ date(grant.createdAt) }}</p>
+        </div>
+      </div>
+      <div class="grid gap-2 rounded-xl bg-ai-soft p-4 text-ai-soft-fg">
+        <p class="text-xs font-semibold tracking-wide uppercase">Your next step</p>
+        <p class="text-sm">Open a new chat in your AI and say:</p>
+        <div class="flex items-center gap-2 rounded-lg bg-surface p-1.5 ps-3 text-fg">
+          <span class="min-w-0 flex-1 font-semibold">“{{ firstAsk }}”</span>
+          <button pwButton data-testid="copy-first" (click)="copy(firstAsk, firstAsk)">{{ copied() === firstAsk ? "Copied" : "Copy" }}</button>
+        </div>
+        <p class="text-sm">Your AI asks about 8 short questions, one at a time. Then you approve the result in Business and voice.</p>
+      </div>
+      @if (connectedApp(); as open) {
+        <a pwButton [href]="open.open" target="_blank" rel="noopener noreferrer" data-testid="open-app">Open {{ open.name }}</a>
+      }
+      @if (copyFailed() === firstAsk) {
+        <p role="alert" class="text-sm text-danger">Your browser did not allow copying. Select the text and copy it by hand.</p>
+      }
+    </section>
+
+    <section pwPanel class="mb-4" aria-labelledby="ai-next">
+      <h2 id="ai-next" class="mb-3 font-semibold">What happens next</h2>
+      <ol class="grid gap-2 text-sm" data-testid="next-steps">
+        <li class="flex gap-3"><span class="grid size-6 shrink-0 place-items-center rounded-full bg-success-soft text-success-soft-fg"><pw-icon name="check" class="size-3.5" /></span>Connected</li>
+        <li class="flex gap-3"><span class="grid size-6 shrink-0 place-items-center rounded-full bg-ai-soft text-xs font-semibold text-ai-soft-fg">2</span><span><b>Business interview</b> in your AI chat</span></li>
+        <li class="flex gap-3 text-fg-muted"><span class="grid size-6 shrink-0 place-items-center rounded-full border border-border-strong text-xs font-semibold">3</span><span>You approve it in <a class="text-primary underline" routerLink="/business">Business and voice</a></span></li>
+        <li class="flex gap-3 text-fg-muted"><span class="grid size-6 shrink-0 place-items-center rounded-full border border-border-strong text-xs font-semibold">4</span>Ask for your first post or page</li>
+      </ol>
+      <div class="mt-4 grid gap-2 rounded-xl bg-primary-soft p-4 text-sm text-primary-soft-fg" data-testid="how-it-works">
+        <p class="font-semibold">Every time, the same three steps</p>
+        <ol class="grid gap-1 sm:grid-cols-3">
+          <li><b>1.</b> Your AI writes a draft</li>
+          <li><b>2.</b> You check it</li>
+          <li><b>3.</b> You approve it, then it is live</li>
+        </ol>
+        <p>Nothing goes live by itself. Everything that waits for you is in <a class="font-semibold underline" routerLink="/approvals">Approvals</a>.</p>
+      </div>
+      <p class="mt-3 text-sm text-fg-muted" data-testid="reconnect-note">
+        <b class="text-fg">After a Pagewell update:</b> your AI app keeps its list of tools from the day you connected. If your AI says a
+        tool is missing, remove this site in your AI app and add it again, with the same steps as the first time.
+      </p>
+    </section>
+
+    <section pwPanel class="mb-4" aria-labelledby="ai-ask">
+      <h2 id="ai-ask" class="font-semibold">More things to ask</h2>
+      <p class="mb-3 text-sm text-fg-muted">Copy one and say it to your AI.</p>
+      <ul class="grid gap-2 sm:grid-cols-3" data-testid="asks">
+        @for (ask of asks; track ask.text) {
+          <li class="flex items-center gap-3 rounded-lg bg-subtle p-3">
+            <div class="min-w-0 flex-1">
+              <pw-badge>{{ ask.tag }}</pw-badge>
+              <p class="mt-1 text-sm font-medium">{{ ask.text }}</p>
+            </div>
+            <button pwButton variant="secondary" size="sm" [attr.aria-label]="'Copy: ' + ask.text" (click)="copy(ask.text, ask.text)">{{ copied() === ask.text ? "Copied" : "Copy" }}</button>
+          </li>
+        }
+      </ul>
+      @if (copyFailed() && copyFailed() !== firstAsk) {
+        <p role="alert" class="mt-2 text-sm text-danger" data-testid="copy-failed-ask">Your browser did not allow copying. Select the text and copy it by hand.</p>
+      }
+    </section>
+
+    <p class="mb-4 text-center"><button class="pw-press text-sm text-primary underline hover:no-underline" data-testid="add-another" (click)="addAnother.set(true)">Connect another AI</button></p>
+  }
+}
+
+@if (!store.connected() || addAnother()) {
+  <section pwPanel class="mb-4 grid gap-3" aria-labelledby="ai-pick">
+    <h2 id="ai-pick" class="flex items-center gap-2 font-semibold"><span class="grid size-6 place-items-center rounded-full bg-primary-soft text-xs text-primary-soft-fg">1</span>Which AI do you use?</h2>
+    <div class="grid gap-2 md:grid-cols-3">
+      @for (a of apps; track a.id) {
+        <button type="button" [attr.data-testid]="'app-' + a.id" [attr.aria-pressed]="picked() === a.id" (click)="picked.set(a.id)"
+          class="pw-press flex min-h-14 items-center gap-3 rounded-xl border p-3 text-start"
+          [class]="picked() === a.id ? 'border-2 border-primary bg-primary-soft' : 'border-border bg-surface hover:border-border-strong hover:bg-hover'">
+          <span class="min-w-0 flex-1">
+            <span class="block font-semibold">{{ a.name }}</span>
+            <span class="block text-xs text-fg-muted">{{ a.where }}</span>
+          </span>
+          <pw-badge [tone]="fitTone[a.fit]">{{ a.chip }}</pw-badge>
+        </button>
+      }
+    </div>
+    <p class="text-xs text-fg-muted">Checked on {{ checkedOn }}. AI apps change their menus often.</p>
+  </section>
+
+  <section pwPanel class="mb-4 grid gap-3" aria-labelledby="ai-add">
+    <h2 id="ai-add" class="flex items-center gap-2 font-semibold"><span class="grid size-6 place-items-center rounded-full bg-primary-soft text-xs text-primary-soft-fg">2</span>Add your site in {{ app().name }}</h2>
+    @if (app().note; as note) {
+      <div class="rounded-lg bg-warning-soft p-3 text-sm text-warning-soft-fg" data-testid="app-note">
+        <b class="block">{{ note.title }}</b>{{ note.text }}
+      </div>
+    }
+    <div class="flex flex-wrap items-center gap-2">
+      <code class="min-w-0 flex-1 break-all rounded-lg border border-border-strong bg-muted px-3 py-2" data-testid="mcp-url" dir="ltr">{{ store.mcpUrl }}</code>
+      <button pwButton data-testid="copy" (click)="copy('link', store.mcpUrl)">{{ copied() === "link" ? "Copied" : "Copy link" }}</button>
+    </div>
+    @if (copyFailed() === "link") {
+      <p role="alert" class="text-sm text-danger" data-testid="copy-failed-link">Your browser did not allow copying. Select the text and copy it by hand.</p>
+    }
+    <ol class="grid gap-2 text-sm" data-testid="steps">
+      @for (step of app().steps; track step; let i = $index) {
+        <li class="flex gap-2"><span class="grid size-6 shrink-0 place-items-center rounded-full border border-border-strong text-xs font-semibold text-fg-muted">{{ i + 1 }}</span>{{ step }}</li>
+      }
+    </ol>
+    <p class="text-sm text-fg-muted" data-testid="app-use">{{ app().use }}</p>
+  </section>
+
+  <section pwPanel class="mb-4 grid gap-3" aria-labelledby="ai-sign-in">
+    <h2 id="ai-sign-in" class="flex items-center gap-2 font-semibold"><span class="grid size-6 place-items-center rounded-full bg-primary-soft text-xs text-primary-soft-fg">3</span>Sign in and tap Allow</h2>
+    @if (store.waiting()) {
+      <div class="flex items-center gap-3 rounded-xl bg-ai-soft p-3 text-sm text-ai-soft-fg" role="status" data-testid="waiting">
+        <span class="size-2.5 shrink-0 animate-pulse rounded-full bg-ai"></span>
+        <span><b class="block">Waiting for your AI…</b>This page changes by itself when your AI signs in.</span>
+      </div>
+    } @else if (!store.connected()) {
+      <button pwButton variant="secondary" data-testid="check-again" (click)="store.waitForFirst()">I signed in, check again</button>
+    }
+    <div>
+      <button pwButton variant="secondary" size="sm" data-testid="test" [busy]="store.check() === 'checking'" (click)="store.test()">Test the connection</button>
+      @switch (store.check()) {
+        @case ("checking") { <p class="mt-2 text-sm" role="status">Checking…</p> }
+        @case ("ok") { <p class="mt-3 rounded-lg bg-success-soft p-3 text-sm text-success-soft-fg" role="status" data-testid="check-ok">This site is ready for AI apps.</p> }
+        @case ("failed") {
+          <p class="mt-3 rounded-lg bg-danger-soft p-3 text-sm text-danger-soft-fg" role="alert" data-testid="check-failed">
+            Your AI app cannot reach this site. Make sure nothing (a firewall, or Cloudflare Access) blocks
+            <code dir="ltr">/mcp</code>, <code dir="ltr">/oauth/*</code> and <code dir="ltr">/.well-known/*</code> on this
+            address, then try again.
+          </p>
+        }
+      }
+    </div>
+  </section>
+}
+
+<div class="flex items-start gap-3 rounded-xl bg-ai-soft p-4 text-sm text-ai-soft-fg" data-testid="drafts-only">
+  <pw-icon name="lock" class="mt-0.5 size-5" />
+  <p>
+    <b>Your AI only makes drafts.</b> It never publishes, deletes or changes settings. Disconnect it any time in
+    <a class="underline" routerLink="/account">My account</a>.
+  </p>
+</div>

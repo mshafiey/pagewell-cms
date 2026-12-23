@@ -34,13 +34,17 @@ function pluginPageBlock(raw: unknown): Block[] {
 /**
  * The blocks of a live page that a visitor sees: they pass the core schema, or their plugin's, and are
  * not hidden. With every photo they show, for one media query. Whether a plugin is on is the theme's
- * part: an off plugin's sections have no template (`themeWithBlocks`).
+ * part: an off plugin's sections have no template (`themeWithBlocks`). `withHidden`: only for the editor,
+ * which shows a hidden section greyed out, so a person can bring it back.
  */
-export function pageBlocks(raw: readonly unknown[]): { blocks: Block[]; mediaIds: string[] } {
+export function pageBlocks(
+  raw: readonly unknown[],
+  { withHidden = false } = {},
+): { blocks: Block[]; mediaIds: string[] } {
   const blocks = raw.flatMap((b) => {
     const parsed = BlockSchema.safeParse(b);
     const found = parsed.success ? [parsed.data] : pluginPageBlock(b);
-    return found.filter((block) => !block.hidden);
+    return withHidden ? found : found.filter((block) => !block.hidden);
   });
   return { blocks, mediaIds: blocks.flatMap(blockMediaIds) };
 }

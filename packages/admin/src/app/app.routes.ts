@@ -30,12 +30,23 @@ export const routes: Routes = [
     title: "Connect an AI app",
   },
   { path: "setup", loadComponent: () => import("./sign-in/setup").then((m) => m.Setup), title: "Set up" },
+  // `editorUrl` of the AI's website tools. It fills the screen: no menu beside it.
+  {
+    path: "edit",
+    canActivate: [signedIn],
+    loadComponent: () => import("./features/edit/edit-page").then((m) => m.EditPage),
+    title: "Edit my website",
+  },
   {
     path: "",
     canActivate: [signedIn],
     loadComponent: () => import("./shell/shell").then((m) => m.Shell),
     children: [
-      { path: "", loadComponent: () => import("./shell/home").then((m) => m.Home), title: "Pagewell admin" },
+      {
+        path: "",
+        loadComponent: () => import("./features/dashboard/dashboard").then((m) => m.Dashboard),
+        title: "Pagewell admin",
+      },
       {
         path: "pages",
         loadComponent: () => import("./pages/pages-list").then((m) => m.PagesList),
@@ -79,26 +90,19 @@ export const routes: Routes = [
         canDeactivate: [keepsUnsaved],
         title: "Edit item",
       },
-      // `editorUrl` of the AI's website tools.
-      {
-        path: "edit",
-        loadComponent: () => import("./website/website").then((m) => m.Website),
-        canDeactivate: [keepsUnsaved],
-        title: "Edit my website",
-      },
       {
         path: "photos",
-        loadComponent: () => import("./media/photos").then((m) => m.Photos),
+        loadComponent: () => import("./features/media/media-library").then((m) => m.MediaLibrary),
         title: "Photos",
       },
       {
         path: "posts",
-        loadComponent: () => import("./posts/posts-list").then((m) => m.PostsList),
+        loadComponent: () => import("./features/posts/post-list").then((m) => m.PostList),
         title: "Posts",
       },
       {
         path: "posts/new",
-        loadComponent: () => import("./posts/post-edit").then((m) => m.PostEdit),
+        loadComponent: () => import("./features/posts/post-editor").then((m) => m.PostEditor),
         canDeactivate: [keepsUnsaved],
         title: "New post",
       },
@@ -110,7 +114,7 @@ export const routes: Routes = [
       },
       {
         path: "posts/:id",
-        loadComponent: () => import("./posts/post-edit").then((m) => m.PostEdit),
+        loadComponent: () => import("./features/posts/post-editor").then((m) => m.PostEditor),
         canDeactivate: [keepsUnsaved],
         title: "Edit post",
       },
@@ -121,30 +125,50 @@ export const routes: Routes = [
       },
       {
         path: "approvals",
-        loadComponent: () => import("./approvals/approvals").then((m) => m.Approvals),
+        loadComponent: () => import("./features/approvals/approvals-page").then((m) => m.ApprovalsPage),
         title: "Approvals",
       },
-      // The AI's link to one waiting item (`?item=post:<id>`): the list shows them all.
-      { path: "approvals/review", redirectTo: "approvals" },
+      // Also the AI's link to one waiting item (`?item=post:<id>`).
+      {
+        path: "approvals/review",
+        loadComponent: () => import("./features/approvals/review-page").then((m) => m.ReviewPage),
+        title: "Review",
+      },
       {
         path: "messages",
-        loadComponent: () => import("./messages/messages").then((m) => m.Messages),
+        loadComponent: () => import("./features/messages/messages-page").then((m) => m.MessagesPage),
         title: "Messages",
       },
       {
         path: "business",
-        loadComponent: () => import("./business/business").then((m) => m.Business),
+        loadComponent: () => import("./features/business/business-page").then((m) => m.BusinessPage),
         title: "Business and voice",
       },
       {
-        path: "business/edit",
-        loadComponent: () => import("./business/business-edit").then((m) => m.BusinessEdit),
-        canDeactivate: [keepsUnsaved],
-        title: "Change Business and voice",
+        path: "lists",
+        loadComponent: () => import("./features/lists/lists-page").then((m) => m.ListsPage),
+        title: "Lists",
+      },
+      {
+        path: "connect-ai",
+        loadComponent: () => import("./features/connect-ai/connect-ai-page").then((m) => m.ConnectAiPage),
+        title: "Connect your AI",
+      },
+      {
+        path: "get-found",
+        canActivate: [onlyFor(mayManageSettings)],
+        loadComponent: () => import("./features/seo/get-found-page").then((m) => m.GetFoundPage),
+        title: "Get found",
+      },
+      {
+        path: "activity",
+        canActivate: [onlyFor(mayManageSettings)],
+        loadComponent: () => import("./features/audit/audit-page").then((m) => m.AuditPage),
+        title: "Activity log",
       },
       {
         path: "settings",
-        loadComponent: () => import("./settings/settings").then((m) => m.SettingsHub),
+        loadComponent: () => import("./features/settings/settings-hub").then((m) => m.SettingsHub),
         title: "Settings",
       },
       {
@@ -164,16 +188,14 @@ export const routes: Routes = [
       {
         path: "settings/categories",
         canActivate: [onlyFor(mayOrganise)],
-        loadComponent: () => import("./topics/topics").then((m) => m.Topics),
-        canDeactivate: [keepsUnsaved],
-        title: "Categories and tags",
+        loadComponent: () => import("./features/taxonomy/taxonomy-page").then((m) => m.TaxonomyPage),
+        title: "Categories",
       },
       {
         path: "settings/old-addresses",
         canActivate: [onlyFor(mayOrganise)],
-        loadComponent: () => import("./redirects/redirects").then((m) => m.Redirects),
-        canDeactivate: [keepsUnsaved],
-        title: "Old addresses",
+        loadComponent: () => import("./features/redirects/redirects-page").then((m) => m.RedirectsPage),
+        title: "Redirects",
       },
       {
         path: "settings/search",
@@ -185,9 +207,9 @@ export const routes: Routes = [
       {
         path: "settings/people",
         canActivate: [onlyFor(mayManageSettings)],
-        loadComponent: () => import("./people/people").then((m) => m.People),
+        loadComponent: () => import("./features/users/users-page").then((m) => m.UsersPage),
         canDeactivate: [keepsUnsaved],
-        title: "People",
+        title: "Team",
       },
       // The security emails link here.
       {

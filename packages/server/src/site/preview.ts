@@ -101,7 +101,7 @@ export async function drawSitePreview(
   const { page, seen, lists } = preview;
   const { locale } = query;
   const isFront = !page || page.isHome;
-  const { blocks, mediaIds } = pageBlocks(page?.blocks ?? []);
+  const { blocks, mediaIds } = pageBlocks(page?.blocks ?? [], { withHidden: true });
   const rows = rowsOf(preview);
   const { site } = await buildSiteView(deps, locale, rows, { origin: "", pick: true, extraMedia: mediaIds });
   const seo: Seo = {

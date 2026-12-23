@@ -97,3 +97,4 @@ Each lasting design choice has one short record here (ADR 0001). Copy
 | [0091](0091-commands-for-the-sites-of-a-repo.md)            | Commands for the sites of a repo                              | proposed |
 | [0092](0092-several-sites-in-one-account.md)                | Several sites in one Cloudflare account, with own domains     | proposed |
 | [0094](0094-the-look-of-the-admin.md)                       | The look of the admin                                         | proposed |
+| [0095](0095-the-screens-of-the-first-pagewell.md)           | The screens of the first Pagewell in the admin                | accepted |

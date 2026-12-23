@@ -1,0 +1,49 @@
+<div role="toolbar" aria-label="Editor" class="z-10 flex flex-wrap items-center gap-1.5 border-b border-border bg-surface p-2 min-[700px]:gap-2 min-[700px]:px-3.5 min-[700px]:py-2.5">
+  <a pwButton variant="secondary" routerLink="/" aria-label="Admin" class="max-[699px]:order-3"><pw-icon name="grid" class="size-5" /><span class="hidden min-[700px]:inline">Admin</span></a>
+  <button pwButton variant="secondary" type="button" [pwMenuTrigger]="pageMenu" aria-label="Pages" class="max-[699px]:px-3">
+    <pw-icon name="pages" class="size-5" /><bdi class="max-w-13 truncate min-[700px]:max-w-36">{{ pageName() }}</bdi><pw-icon name="down" class="size-4" />
+  </button>
+  <ng-template #pageMenu>
+    <div pwMenu class="max-h-[70vh] overflow-y-auto">
+      @if (!hasHome()) { <button pwMenuItem (triggered)="openPage.emit('front')">{{ frontPage }}</button> }
+      @for (p of store.pages(); track p.id) {
+        <button pwMenuItem (triggered)="openPage.emit(p.id)"><bdi>{{ store.nameOf(p) }}</bdi></button>
+      }
+      <button pwMenuItem (triggered)="website.emit()"><pw-icon name="grid" class="size-4" />Your website: pages, posts, content</button>
+      @if (liveHref(); as href) {
+        <a pwMenuItem [href]="href" target="_blank" rel="noopener"><pw-icon name="external" class="size-4" />View live site</a>
+      }
+    </div>
+  </ng-template>
+  <button pwButton variant="secondary" type="button" aria-label="Undo" class="max-[699px]:px-3" [disabled]="!draft.last() || running().is()" [busy]="running().is('undo')" (click)="undo.emit()">
+    <pw-icon name="undo" class="size-5" /><span class="hidden min-[1060px]:inline">Undo</span>
+  </button>
+  <button pwIconButton variant="secondary" type="button" label="Redo" [disabled]="!draft.next() || running().is()" (click)="redo.emit()"><pw-icon name="redo" /></button>
+  <span class="hidden flex-1 min-[700px]:block"></span>
+  <span role="status" class="hidden text-[13px] whitespace-nowrap text-fg-muted min-[1480px]:inline">{{ draft.waiting() ? "Test preview, not live yet" : "Same as the live website" }}</span>
+  @if (draft.draft()?.canApply) {
+    <button pwButton type="button" [disabled]="draft.waiting() === 0 || running().is()" [busy]="running().is('apply')" class="max-[699px]:order-2" [attr.aria-label]="draft.applyLabel()" (click)="apply.emit()">
+      <span class="min-[700px]:hidden">Apply</span><span class="hidden min-[700px]:inline">{{ draft.applyLabel() }}</span>
+    </button>
+  }
+  @if (languages().length > 1) {
+    <div role="group" aria-label="Language" class="max-[699px]:order-3 {{ segment }}">
+      @for (l of languages(); track l) {
+        <button type="button" class="pw-press {{ segmentButton }}" [attr.aria-pressed]="l === store.locale()" [attr.aria-label]="languageLabel(l)" [lang]="l" (click)="language.emit(l)">{{ languageShort(l) }}</button>
+      }
+    </div>
+  }
+  <div role="group" aria-label="Screen" class="max-[699px]:order-3 {{ segment }}">
+    @for (d of devices; track d.id) {
+      <button type="button" class="pw-press {{ segmentButton }}" [attr.aria-pressed]="d.id === device()" [attr.aria-label]="d.label" (click)="device.set(d.id)">
+        <pw-icon [name]="d.id" class="size-5" /><span class="hidden min-[1560px]:inline">{{ d.label }}</span>
+      </button>
+    }
+  </div>
+  <button pwButton variant="secondary" type="button" aria-label="Brand and theme" class="max-[699px]:order-1 max-[699px]:px-3" [disabled]="!editing()" (click)="colours.emit()">
+    <pw-icon name="palette" class="size-5" /><span class="hidden min-[700px]:inline">Brand<span class="hidden min-[1060px]:inline"> and theme</span></span>
+  </button>
+  <button pwButton type="button" [variant]="editing() ? 'secondary' : 'primary'" aria-label="See as visitor" class="max-[699px]:order-1 max-[699px]:ms-auto max-[699px]:px-3" [attr.aria-pressed]="!editing()" (click)="look.emit()">
+    <pw-icon name="eye" class="size-5" /><span class="hidden min-[1560px]:inline">See as visitor</span>
+  </button>
+</div>

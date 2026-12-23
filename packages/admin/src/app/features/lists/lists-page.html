@@ -1,0 +1,67 @@
+<pw-page-header title="Lists" description="Prices, opening hours, people and more. Change them here once.">
+  <a pwButton variant="secondary" routerLink="/edit">Edit my website</a>
+  <button pwButton variant="secondary" [disabled]="!canUndo()" [busy]="running.is('undo')" (click)="undo()">Undo</button>
+  @if (preview.draft()?.canApply) {
+    <button pwButton [disabled]="preview.waiting() === 0 || running.is()" [busy]="running.is('apply')" (click)="apply()">{{ preview.applyLabel() }}</button>
+  }
+</pw-page-header>
+<pw-explainer id="lists">
+  <p>Your business information, like prices or opening hours. Change it here once, and every page that shows it changes too.</p>
+  <p>Changes wait in a test preview. Visitors see them after “Apply to website”.</p>
+</pw-explainer>
+@if (failure(); as err) { <p role="alert" class="mb-3 text-danger">{{ err }}</p> }
+@if (preview.draft()?.canApply === false && preview.waiting() > 0) {
+  <p class="mb-3 text-sm text-fg-muted">Your changes wait in the test preview. An owner or admin applies them.</p>
+}
+
+<div class="mb-4 flex flex-wrap gap-2" role="group" aria-label="Kind of list">
+  @for (k of kinds; track k) {
+    <button pwButton size="sm" [variant]="kind() === k ? 'primary' : 'secondary'" [attr.aria-pressed]="kind() === k" (click)="show(k)">
+      {{ kindLabels[k].name }} <span class="text-xs tabular-nums">{{ count(k) || "none" }}</span>
+    </button>
+  }
+</div>
+
+@if (store.lists()) {
+  @if (head(); as list) {
+    <div class="mb-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-3" role="group" aria-label="Lists of this kind">
+      @for (l of ofKind(); track l.id) {
+        <button type="button" class="pw-press rounded-xl border bg-surface p-3 text-start" [class]="l.id === list.id ? 'border-primary ring-1 ring-primary' : 'border-border'" [attr.aria-pressed]="l.id === list.id" (click)="show(l.type, l.id)">
+          <b class="block truncate"><bdi>{{ nameOf(l) }}</bdi></b>
+          <span class="text-sm text-fg-muted">{{ l.off ? "Turned off" : text.entries(l.entries) }}</span>
+        </button>
+      }
+      <button pwButton variant="secondary" [disabled]="running.is()" (click)="newList()">{{ labels().newList }}</button>
+    </div>
+
+    <section pwPanel aria-labelledby="list-title">
+      <div class="mb-3 flex flex-wrap items-start justify-between gap-3">
+        <div class="min-w-0">
+          <h2 id="list-title" class="text-lg font-semibold"><bdi>{{ nameOf(list) }}</bdi></h2>
+          @if (list.off) { <pw-badge tone="warning">Turned off. Visitors don’t see it.</pw-badge> }
+          @else { <p class="text-sm text-fg-muted">{{ text.shownOn(places(list)) }}</p> }
+        </div>
+        <button pwButton [disabled]="running.is() || !open()" (click)="editEntry(list, null)">{{ labels().add }}</button>
+      </div>
+      <div class="mb-4 flex flex-wrap gap-2">
+        <button pwButton size="sm" variant="secondary" [disabled]="running.is() || !open()" (click)="rename(list)">Change name and text</button>
+        @if (shownOn(list); as shown) {
+          <a pwButton size="sm" variant="secondary" routerLink="/edit" [queryParams]="{ page: shown.page }">Show it in the editor</a>
+        }
+        <button pwButton size="sm" variant="secondary" [disabled]="running.is()" [busy]="running.is('copy')" (click)="copyList(list)">Make a copy</button>
+        <button pwButton size="sm" variant="secondary" [disabled]="running.is() || !open()" (click)="turn(list)">{{ list.off ? "Turn on" : "Turn off" }}</button>
+        <button pwButton size="sm" variant="ghost" class="text-danger" [disabled]="running.is() || !open()" (click)="removeList(list)">Delete list</button>
+      </div>
+      @if (open(); as data) {
+        <pw-list-entries [listId]="list.id" [list]="data" [busy]="running.is()" (edit)="editEntry(list, $event)" (hide)="hideEntry(list, $event)" (copy)="copyEntry(list, $event)" (moved)="moveEntry(list, $event)" (remove)="removeEntry(list, $event)" />
+      } @else { <p class="text-fg-muted">Loading…</p> }
+      <pw-list-ask [list]="list" />
+    </section>
+  } @else {
+    <section pwPanel>
+      <pw-empty-state [title]="labels().none" icon="list" description="Make one, give it a name, then add its entries.">
+        <button pwButton (click)="newList()">{{ labels().newList }}</button>
+      </pw-empty-state>
+    </section>
+  }
+} @else if (!failure()) { <p class="text-fg-muted">Loading…</p> }

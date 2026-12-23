@@ -1,0 +1,86 @@
+<div class="space-y-4 sm:space-y-6">
+  <pw-page-header title="Your site" description="Four parts work together. You write content, pages show it, the menu links the pages, and one look styles them all.">
+    <a routerLink="/posts/new" class="pw-press inline-flex min-h-11 items-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-fg hover:bg-primary-hover">
+      <pw-icon name="plus" class="size-4" />Write a post
+    </a>
+  </pw-page-header>
+  @if (role() === "owner") { <pw-sample-site class="base block" (changed)="site.load(); load()" /> }
+  @if (store.failed()) { <p role="alert" class="text-sm text-danger">Could not load your site. Try again in a moment.</p> }
+
+  <ol class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4" data-testid="parts" aria-label="How your site works">
+    @for (p of parts(); track p.name; let i = $index) {
+      <li>
+        <a pwPanel [routerLink]="p.link" class="pw-press flex h-full flex-col gap-3 hover:bg-muted">
+          <span class="flex items-center gap-3">
+            <pw-tile [tint]="p.tint"><pw-icon [name]="p.icon" class="size-5" /></pw-tile>
+            <span class="flex flex-col">
+              <span class="font-semibold"><span class="text-fg-muted">{{ i + 1 }}.</span> {{ p.name }}</span>
+              <span class="text-xs text-fg-muted">{{ p.what }}</span>
+            </span>
+          </span>
+          @if (p.summary) { <span class="text-sm font-semibold">{{ p.summary }}</span> }
+          <span class="mt-auto text-sm font-semibold text-primary">{{ p.go }} →</span>
+        </a>
+      </li>
+    }
+  </ol>
+
+  <div class="grid gap-4 sm:gap-6 lg:grid-cols-3">
+    <section pwPanel aria-labelledby="dash-waiting" class="min-w-0 space-y-3 lg:col-span-2">
+      <h2 id="dash-waiting" class="text-lg font-semibold">Waiting for you</h2>
+      @if (approvals.count(); as count) {
+        <a routerLink="/approvals" data-testid="approvals"
+          class="pw-press flex min-h-11 items-center gap-3 rounded-lg bg-primary-soft p-3 text-primary-soft-fg hover:opacity-90">
+          <pw-tile tint="violet" size="sm"><pw-icon name="sparkle" class="size-4" /></pw-tile>
+          <span class="min-w-0 flex-1">
+            <span class="block font-semibold">Approvals</span>
+            <span class="text-xs">{{ count === "0" ? "Nothing waits for your OK." : count + " waiting for your OK. Nothing is live before you say yes." }}</span>
+          </span>
+          <span class="text-sm font-semibold">Open →</span>
+        </a>
+      }
+      @if (store.drafts(); as drafts) {
+        @if (lastDraft(); as d) {
+          <a [routerLink]="['/posts', d.id]" data-testid="continue"
+            class="pw-press flex min-h-11 items-center gap-3 rounded-lg bg-muted p-3 hover:bg-tint-indigo">
+            <pw-tile tint="amber" size="sm"><pw-icon name="file" class="size-4" /></pw-tile>
+            <span class="min-w-0 flex-1">
+              <span class="block truncate font-medium" dir="auto">{{ title(d) }}</span>
+              <span class="text-xs text-fg-muted">{{ plural(draftCount(), "draft") }} · last edited {{ when(d.updatedAt) }}</span>
+            </span>
+            <span class="text-sm font-semibold text-primary-hover">Open →</span>
+          </a>
+        } @else {
+          <pw-empty-state icon="sparkle" tint="amber" title="No drafts yet" description="Start a new post and it shows up here." />
+        }
+      }
+      @if (store.activity() && store.drafts()) {
+        <ul class="space-y-2" data-testid="ai-drafts" aria-label="Drafts from AI">
+          @for (d of store.aiDrafts(); track d.id) {
+            <li>
+              <a [routerLink]="['/posts', d.id]" class="pw-press flex min-h-11 items-center gap-3 rounded-lg bg-muted p-3 hover:bg-tint-violet">
+                <pw-tile tint="violet" size="sm"><pw-icon name="sparkle" class="size-4" /></pw-tile>
+                <span class="min-w-0 flex-1">
+                  <span class="block truncate font-medium" dir="auto">{{ title(d) }}</span>
+                  <span class="text-xs text-fg-muted">Draft from AI. Check it before it goes live.</span>
+                </span>
+                <span class="text-sm font-semibold text-primary-hover">Review →</span>
+              </a>
+            </li>
+          } @empty {
+            <li class="text-sm text-fg-muted">
+              Nothing to review. <a routerLink="/connect-ai" class="font-medium text-primary hover:underline">Connect your AI assistant</a> to draft posts for you.
+            </li>
+          }
+        </ul>
+      }
+      <a routerLink="/settings" class="flex items-center gap-2 pt-1 text-xs text-fg-muted hover:underline">
+        <pw-icon name="grid" class="size-4" />Apps on your site · change in Settings
+      </a>
+    </section>
+
+    @if (store.activity(); as activity) {
+      @if (activity.length) { <pw-dash-activity [entries]="activity" class="min-w-0" /> }
+    }
+  </div>
+</div>

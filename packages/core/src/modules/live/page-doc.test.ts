@@ -28,6 +28,13 @@ describe("pageBlocks", () => {
     expect(blocks).toEqual([]);
     expect(mediaIds).toEqual([]);
   });
+
+  it("keeps hidden blocks only for the editor, which brings them back", () => {
+    const hidden = { id: B, type: "hero", hidden: true, data: { heading: "Hidden", mediaId: M1 } };
+    const { blocks, mediaIds } = pageBlocks([hidden], { withHidden: true });
+    expect(blocks).toMatchObject([{ type: "hero", hidden: true }]);
+    expect(mediaIds).toEqual([M1]);
+  });
 });
 
 describe("bodyMediaIds", () => {
