@@ -62,6 +62,9 @@ export type FormBody = { json: unknown; files: readonly ArrayBuffer[] };
 /** A visitor form with its guards wrapped in; the server adds the size cap, Origin and captcha checks. */
 export type InstalledPublicForm = {
   name: string;
+  /** Whether the form is open, and the fields that are off, given the plugin's parsed settings (ADR 0043, ADR 0089). */
+  isOpen(pluginSettings: unknown): boolean;
+  offFields(pluginSettings: unknown): string[];
   maxBytes: number;
   /** With photos: the most photo bytes one entry may add to the body, and who may see them. */
   photos?: {
