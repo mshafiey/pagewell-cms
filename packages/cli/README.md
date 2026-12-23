@@ -30,8 +30,8 @@ The new site is a project for platform `node` without any content:
 2. `npx pagewell import weekly-0.json --media <folder>`.
 
 Accounts are never imported. What an author wrote stays theirs when the new site has an active account with the same
-username or email before the import; all other work becomes the owner's. People are added with the admin API
-(`/api/admin/users`, see [@pagewell/server](../server/README.md)).
+username or email before the import; all other work becomes the owner's. You invite people in the admin
+under **Settings**, **People**.
 
 Everything is checked first: with one problem nothing is written and all problems are listed. Ids, addresses, dates and
 statuses stay; content of a plugin that is not in `pagewell.config.ts` is skipped with a note.
