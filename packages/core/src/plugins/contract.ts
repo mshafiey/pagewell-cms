@@ -317,6 +317,11 @@ export type PluginPublicForm<I> = {
    * like a path that does not exist (404) and stores nothing. Without it the form is open while the plugin is on.
    */
   enabledBy?: string;
+  /**
+   * Optional fields that follow a boolean field of the plugin's `settings`, e.g. `{ email: "askEmail" }`.
+   * While it is false an entry with that field is refused and nothing is stored (ADR 0089).
+   */
+  fieldsEnabledBy?: { readonly [K in keyof I as undefined extends I[K] ? K : never]?: string };
   /** Entries one sender may leave per hour, 1 to `FORM_LIMIT_PER_HOUR` (the default). */
   perHour?: number;
   /** Photos a visitor may send with an entry (ADR 0051). The table then has a `photos TEXT` column. */

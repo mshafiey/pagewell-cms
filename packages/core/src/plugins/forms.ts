@@ -18,6 +18,7 @@ import {
   readPhoto,
   storePhotos,
 } from "./form-photos.js";
+import { fieldSwitches, formSwitch, refuseOffFields } from "./form-switches.js";
 import { checkInbox, hasColumn, needInbox } from "./inbox.js";
 import { inboxRoutes } from "./inbox-routes.js";
 import type { InstalledPublicForm } from "./installed.js";
@@ -179,23 +180,13 @@ function checkPerHour(id: string, name: string, perHour: number) {
   }
 }
 
-/**
- * The form's switch: true when it has none, else the named boolean of the plugin's settings. Checked at
- * start, so a typo in the field name fails the start instead of closing the form for good.
- */
-function formSwitch(c: Collector, form: PluginPublicForm<unknown>): (pluginSettings: unknown) => boolean {
-  const { id, settings } = c.plugin;
-  const key = form.enabledBy;
-  if (key === undefined) return () => true;
-  const defaults = settings?.safeParse({});
-  const value = defaults?.success ? (defaults.data as Record<string, unknown>)[key] : undefined;
-  if (typeof value !== "boolean") {
-    fail(id, `form ${form.name}: enabledBy must name a boolean field of the plugin's settings`);
-  }
-  return (pluginSettings) => (pluginSettings as Record<string, unknown> | null)?.[key] === true;
-}
-
-type Store = { photos?: FormPhotos; status?: string; perHour: number; isOpen: (own: unknown) => boolean };
+type Store = {
+  photos?: FormPhotos;
+  status?: string;
+  perHour: number;
+  isOpen: (own: unknown) => boolean;
+  offFields: (own: unknown) => string[];
+};
 
 /** One entry from a visitor; see `forms` for the order of the checks. */
 async function submitEntry<I>(
@@ -211,6 +202,7 @@ async function submitEntry<I>(
   if (!isPluginOn(settings.plugins, plugin.id) || !store.isOpen(own)) throw offPluginRoute();
   const body = await call.readBody();
   const envelope = parseOrThrow(PluginFormSubmitSchema, body.json, "Invalid input");
+  refuseOffFields(envelope.fields, store.offFields(own));
   const fields = parseOrThrow(form.fields, envelope.fields, "Invalid input");
   refuseMarkup(fields);
   const photos = checkPhotos(body.files, store.photos);
@@ -235,9 +227,9 @@ async function submitEntry<I>(
 
 /**
  * `forms.public`: a visitor form that reuses the core form path. Order: plugin on and form switched on
- * (one settings query), body shape, the plugin's fields, no markup, the photos (count, size, type),
- * Origin and captcha, the trap field, the form's hourly limit (one entry counts once, photos or not),
- * then the photos in the plugin's storage and one row in its table.
+ * (one settings query), body shape, no switched-off field, the plugin's fields, no markup, the photos
+ * (count, size, type), Origin and captcha, the trap field, the form's hourly limit (one entry counts once,
+ * photos or not), then the photos in the plugin's storage and one row in its table.
  */
 export function forms(c: Collector): PluginContext["forms"] {
   const { plugin } = c;
@@ -248,6 +240,7 @@ export function forms(c: Collector): PluginContext["forms"] {
       checkForm(c, form.name, form.table, maxBytes);
       checkPerHour(plugin.id, form.name, perHour);
       const isOpen = formSwitch(c, form);
+      const offFields = fieldSwitches(c, form.name, form.fieldsEnabledBy);
       const photos = checkFormPhotos(c, form);
       const inbox = checkInbox(c, form);
       const store: FormStore<I> = {
@@ -283,7 +276,7 @@ export function forms(c: Collector): PluginContext["forms"] {
           submitEntry(
             c,
             form,
-            { ...(photos && { photos }), ...(status && { status }), perHour, isOpen },
+            { ...(photos && { photos }), ...(status && { status }), perHour, isOpen, offFields },
             call,
           ),
       });
