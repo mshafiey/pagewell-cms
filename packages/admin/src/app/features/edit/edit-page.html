@@ -1,0 +1,45 @@
+<h1 class="sr-only">Edit my website</h1>
+<pw-edit-bar [pageName]="store.pageName()" [running]="steps.running" [(device)]="device" [editing]="editing()"
+  (openPage)="open($event)" (language)="language($event)" (undo)="steps.undo()" (redo)="steps.redo()" (apply)="steps.apply()" (look)="look()" (colours)="choose({ address: siteAddress, nth: 0 })" (website)="choose({ address: websiteAddress, nth: 0 })" />
+<pw-ai-bar [running]="steps.running" (throwAway)="steps.throwAway()" />
+
+<main #stage tabindex="0" aria-label="Your website" class="relative min-h-0 flex-1 overflow-auto overscroll-contain px-2 pt-2.5 pb-10 min-[700px]:px-4.5 min-[700px]:pt-5.5 min-[700px]:pb-15" [class]="part() ? 'max-[699px]:pb-[54vh] max-[699px]:scroll-pb-[54vh]' : ''" (scroll)="canvas()?.measure()">
+  @if (steps.failure() ?? store.trouble(); as text) { <p role="alert" class="mb-3 text-center text-danger">{{ text }}</p> }
+  @if (store.problem(); as text) {
+    @if (store.notInLanguage()) {
+      <pw-empty-state [title]="text" icon="pages" [description]="notInLanguage">
+        <button pwButton type="button" (click)="partEdit.addLanguage()">Write this page in this language</button>
+        <button pwButton variant="secondary" type="button" (click)="open('front')">Open the front page</button>
+      </pw-empty-state>
+    } @else {
+      <pw-empty-state [title]="text" icon="pages"><button pwButton type="button" (click)="open('front')">Open the front page</button></pw-empty-state>
+    }
+  }
+  @if (store.preview(); as page) {
+    <div class="mx-auto w-fit overflow-hidden rounded-2xl" [class]="device() === 'phone' ? 'min-[700px]:rounded-[34px] min-[700px]:border-[9px] min-[700px]:border-[#24222c]' : ''">
+      <pw-edit-canvas (add)="sections.add($event)" [html]="page.html" [width]="width()" [scale]="scale()" [editing]="editing()" [chosen]="chosen()"
+        [reachOf]="reachOf" [emptyNote]="emptyNote" [wordsOf]="partEdit.wordsAt" (choose)="choose($event)" (typed)="partEdit.typeWords($event)" (typing)="partEdit.typing($event)" (follow)="follow($event)" (key)="onFrameKey($event)" (placed)="placed.set($event)" />
+    </div>
+  } @else if (!store.problem()) {
+    <p role="status" class="py-20 text-center text-fg-muted">Loading your website</p>
+  }
+</main>
+
+@if (part(); as info) {
+  <div #tag aria-hidden="true" class="pointer-events-none fixed z-20 flex h-[30px] items-center rounded-lg px-2.5 text-[13px] font-semibold whitespace-nowrap text-white" [style.background]="colours[info.reach]"
+    [style.visibility]="tagAt() ? 'visible' : 'hidden'" [style.inset-inline-start.px]="tagAt()?.left" [style.top.px]="tagAt()?.top">{{ info.name }}</div>
+  <section #card aria-label="Change this part" class="fixed z-30 flex flex-col bg-surface shadow-2xl ring-1 ring-black/5 max-[699px]:inset-x-0 max-[699px]:bottom-0 max-[699px]:max-h-[52vh] max-[699px]:rounded-t-[22px] min-[700px]:max-h-[min(540px,78vh)] min-[700px]:w-[404px] min-[700px]:rounded-[22px]"
+    [style.inset-inline-start.px]="cardAt()?.left" [style.top.px]="cardAt()?.top">
+    <pw-part-card [part]="info" [around]="around()" (choose)="choose({ address: $event, nth: 0 })" (closed)="close()">
+      @if (chosen()?.address === websiteAddress) {
+        <pw-website-tabs (openPage)="open($event)" />
+      } @else if (partEdit.source().site; as site) {
+        <pw-look-tabs [part]="site" [locale]="store.locale()" />
+      } @else if (partEdit.source().section; as section) {
+        <pw-section-tabs [section]="section" />
+      } @else {
+      <pw-part-tabs [locale]="store.locale()" [name]="info.name" [onPage]="!!partEdit.source().words && !partEdit.source().words?.doc" (openPage)="open($event.page, $event.locale)" />
+      }
+    </pw-part-card>
+  </section>
+}

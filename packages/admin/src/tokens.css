@@ -1,0 +1,176 @@
+/*
+ * Admin design tokens, style "D" (phase 13, ADR 0087; first set ADR 0053). Components use these (through
+ * the Tailwind theme in styles.css), never raw colors. Light is the default; dark follows `data-theme="dark"`.
+ * Style D: soft blue page glow, floating white panels (22px, 1px ring shadow), Ocean blue primary buttons
+ * (phase 16, contrast AA: white on #2563eb 5.2, #1e40af on #eaf1ff 7.7); violet (`--pw-ai*`) marks AI things only. Tints colour icon tiles on cards: `--pw-tint-<name>` (tile) and `-fg` (icon).
+ */
+:root {
+  /* Phone floating bottom menu: 56px dock + 14px gap + safe area; the editor format bar sits above it. */
+  --pw-tabbar-h: calc(4.375rem + env(safe-area-inset-bottom));
+  --pw-bg: #f4f5f8;
+  --pw-glow: radial-gradient(900px 420px at 70% -10%, #dfe9fe 0%, rgb(223 233 254 / 0) 70%);
+  --pw-surface: #ffffff;
+  --pw-subtle: #f7f6fa;
+  --pw-muted: #efedf5;
+  --pw-hover: #f1eff7;
+  --pw-fg: #16151f;
+  --pw-fg-muted: #5d5a72;
+  --pw-fg-faint: #6b6880;
+  --pw-border: rgb(28 27 46 / 0.1);
+  --pw-border-strong: rgb(28 27 46 / 0.2);
+  --pw-ring: #2563eb;
+  --pw-backdrop: rgb(22 21 31 / 0.35);
+
+  --pw-primary: #2563eb;
+  --pw-primary-hover: #1d4ed8;
+  --pw-primary-fg: #ffffff;
+  --pw-primary-soft: #eaf1ff;
+  --pw-primary-soft-fg: #1e40af;
+  --pw-accent: #2563eb;
+  /* Violet marks AI things only (Draft, Note for my AI), phase 16. */
+  --pw-ai: #6d28d9;
+  --pw-ai-soft: #f1ebff;
+  --pw-ai-soft-fg: #6d28d9;
+  --pw-gradient-brand: linear-gradient(135deg, #2563eb, #1d4ed8);
+  --pw-gradient-hero: linear-gradient(120deg, #eaf1ff 0%, #eef4ff 55%, #f2f6ff 100%);
+
+  --pw-danger: #c62828;
+  --pw-danger-hover: #a31f1f;
+  --pw-danger-fg: #ffffff;
+  --pw-danger-soft: #fdecec;
+  --pw-danger-soft-fg: #9b1c1c;
+
+  /* The editor (31.10): where a part comes from. Page = primary. */
+  --pw-every: #a94a08;
+  --pw-every-soft: #fff0e2;
+  --pw-content: #0f766e;
+  --pw-content-soft: #e0f5f1;
+
+  /* The code dialog (32.9a): dark in both modes, like the prototype; contrast on #0d1117 is 6.2 or more. */
+  --pw-code-bg: #0d1117;
+  --pw-code-bar: #21262d;
+  --pw-code-line: #30363d;
+  --pw-code-fg: #e6edf3;
+  --pw-code-tag: #7ee787;
+  --pw-code-attr: #79c0ff;
+  --pw-code-str: #a5d6ff;
+  --pw-code-data: #ffa657;
+  --pw-code-note: #8b949e;
+  --pw-code-prop: #d2a8ff;
+
+  --pw-success-soft: #e7f6ec;
+  --pw-success-soft-fg: #17663a;
+  --pw-warning-soft: #fef3e2;
+  --pw-warning-soft-fg: #8a4b0b;
+  --pw-info-soft: #e0eeff;
+  --pw-info-soft-fg: #1a4fa0;
+
+  --pw-tint-indigo: #e8eafd;
+  --pw-tint-indigo-fg: #3b4bd8;
+  --pw-tint-blue: #e0eeff;
+  --pw-tint-blue-fg: #1f6fd1;
+  --pw-tint-violet: #f0e7fe;
+  --pw-tint-violet-fg: #7c3aed;
+  --pw-tint-pink: #fde7f1;
+  --pw-tint-pink-fg: #c2337a;
+  --pw-tint-amber: #fef1d6;
+  --pw-tint-amber-fg: #a34a08;
+  --pw-tint-teal: #ddf5f0;
+  --pw-tint-teal-fg: #0f8a74;
+  --pw-tint-cyan: #ddf3fa;
+  --pw-tint-cyan-fg: #0e7ea6;
+  --pw-tint-green: #e3f6e5;
+  --pw-tint-green-fg: #2f8a3a;
+  --pw-tint-orange: #ffe9dc;
+  --pw-tint-orange-fg: #c2560f;
+  --pw-tint-grey: #eeeef1;
+  --pw-tint-grey-fg: #52525b;
+
+  /* `rounded-xl` is the 22px floating panel. */
+  --pw-radius-sm: 0.5rem;
+  --pw-radius-md: 0.75rem;
+  --pw-radius-lg: 0.875rem;
+  --pw-radius-xl: 1.375rem;
+  /* `shadow-sm` is the panel ring (1px line + soft drop), used instead of a border. */
+  --pw-shadow-sm: 0 0 0 1px rgb(28 27 46 / 0.08), 0 1px 2px rgb(28 27 46 / 0.04);
+  --pw-shadow-md: 0 0 0 1px rgb(28 27 46 / 0.08), 0 6px 16px rgb(28 27 46 / 0.08);
+  --pw-shadow-lg: 0 0 0 1px rgb(28 27 46 / 0.08), 0 10px 30px rgb(28 27 46 / 0.12);
+  --pw-shadow-brand: 0 10px 24px rgb(37 99 235 / 0.35);
+  --pw-spacing: 0.25rem;
+  /* Geist (declared in styles.css), then system fonts; Farsi falls back to installed Arabic-script fonts. */
+  --pw-font-sans:
+    Geist, Inter, ui-sans-serif, system-ui, "Segoe UI", Tahoma, Roboto, "Noto Sans Arabic", sans-serif;
+}
+
+[data-theme="dark"] {
+  --pw-bg: #121118;
+  --pw-glow: radial-gradient(900px 420px at 70% -10%, #1b2a4a 0%, rgb(27 42 74 / 0) 70%);
+  --pw-surface: #1b1a23;
+  --pw-subtle: #201f29;
+  --pw-muted: #26252f;
+  --pw-hover: #2a2934;
+  --pw-fg: #f4f3f8;
+  --pw-fg-muted: #bdbace;
+  --pw-fg-faint: #a29fb5;
+  --pw-border: rgb(255 255 255 / 0.1);
+  --pw-border-strong: rgb(255 255 255 / 0.2);
+  --pw-ring: #60a5fa;
+  --pw-backdrop: rgb(0 0 0 / 0.6);
+
+  --pw-primary: #60a5fa;
+  --pw-primary-hover: #93c5fd;
+  --pw-primary-fg: #0b1220;
+  --pw-primary-soft: #172554;
+  --pw-primary-soft-fg: #bfdbfe;
+  --pw-accent: #60a5fa;
+  --pw-ai: #c4a6fb;
+  --pw-ai-soft: #2b1f47;
+  --pw-ai-soft-fg: #c4a6fb;
+  --pw-gradient-brand: linear-gradient(135deg, #2563eb, #1d4ed8);
+  --pw-gradient-hero: linear-gradient(120deg, #15203a 0%, #17223d 55%, #1a2440 100%);
+
+  --pw-danger: #f05252;
+  --pw-danger-hover: #f47272;
+  --pw-danger-fg: #0f1014;
+  --pw-danger-soft: #3a1b1d;
+  --pw-danger-soft-fg: #fbb4b4;
+
+  --pw-every: #ffb27a;
+  --pw-every-soft: #3a2413;
+  --pw-content: #7fd8cc;
+  --pw-content-soft: #12302d;
+
+  --pw-success-soft: #16301f;
+  --pw-success-soft-fg: #8fdcaa;
+  --pw-warning-soft: #33250f;
+  --pw-warning-soft-fg: #f5c77e;
+  --pw-info-soft: #172741;
+  --pw-info-soft-fg: #9cc3f7;
+
+  --pw-tint-indigo: #232850;
+  --pw-tint-indigo-fg: #aab4f8;
+  --pw-tint-blue: #172741;
+  --pw-tint-blue-fg: #8dbdf5;
+  --pw-tint-violet: #2b1f47;
+  --pw-tint-violet-fg: #c4a6fb;
+  --pw-tint-pink: #3a1a2b;
+  --pw-tint-pink-fg: #f4a3c9;
+  --pw-tint-amber: #33250f;
+  --pw-tint-amber-fg: #f5c77e;
+  --pw-tint-teal: #12302b;
+  --pw-tint-teal-fg: #7fdcc9;
+  --pw-tint-cyan: #112c36;
+  --pw-tint-cyan-fg: #85d3ef;
+  --pw-tint-green: #16301f;
+  --pw-tint-green-fg: #8fdcaa;
+  --pw-tint-orange: #36210f;
+  --pw-tint-orange-fg: #f8b88b;
+  --pw-tint-grey: #26272f;
+  --pw-tint-grey-fg: #c4c4cc;
+
+  --pw-shadow-sm: 0 0 0 1px rgb(255 255 255 / 0.08), 0 1px 2px rgb(0 0 0 / 0.3);
+  --pw-shadow-md: 0 0 0 1px rgb(255 255 255 / 0.08), 0 6px 16px rgb(0 0 0 / 0.4);
+  --pw-shadow-lg: 0 0 0 1px rgb(255 255 255 / 0.08), 0 10px 30px rgb(0 0 0 / 0.5);
+  --pw-shadow-brand: 0 10px 24px rgb(37 99 235 / 0.45);
+  color-scheme: dark;
+}

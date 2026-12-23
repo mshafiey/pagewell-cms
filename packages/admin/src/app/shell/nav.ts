@@ -1,7 +1,7 @@
 import type { PluginInfo } from "@pagewell/schemas";
 import { inboxLinks, screenLinks, settingsApps } from "../apps/apps.api";
 import { mayManageSettings, mayOrganise, mayReadMessages } from "../core/roles";
-import { settingsLinks } from "../settings/settings-links";
+import { settingsGroups } from "../settings/settings-links";
 import type { IconName } from "../shared/icon";
 
 /** One line of the menu. `exact`: it is not the current one on the screens below its address. */
@@ -49,35 +49,29 @@ export const mainNav = (role: Role, apps: PluginInfo[]): NavGroup[] => [
     items: [
       { path: "/posts", label: "Posts", icon: "file" },
       ...allowed(
-        [{ path: "/settings/categories", label: "Categories and tags", icon: "tag", may: mayOrganise }],
+        [{ path: "/settings/categories", label: "Categories", icon: "tag", may: mayOrganise }],
         role,
       ),
       { path: "/photos", label: "Photos", icon: "photo" },
+      { path: "/lists", label: "Lists", icon: "list" },
       ...appScreens(apps),
     ],
   },
   {
     label: "Site",
     items: [
-      { path: "/edit", label: "Edit my website", icon: "palette" },
-      { path: "/pages", label: "Pages", icon: "layout" },
-      ...allowed(
-        [
-          { path: "/settings/menus", label: "Menus", icon: "lines", may: mayOrganise },
-          { path: "/apps", label: "Apps", icon: "grid", exact: true, may: mayManageSettings },
-        ],
-        role,
-      ),
+      { path: "/edit", label: "Edit my website", icon: "pen" },
+      ...allowed([{ path: "/apps", label: "Apps", icon: "grid", exact: true, may: mayManageSettings }], role),
       ...appSettings(apps),
       ...allowed(
         [
           {
-            path: "/settings/search",
-            label: "Search engines and AI",
+            path: "/get-found",
+            label: "Get found",
             icon: "search",
             may: mayManageSettings,
           },
-          { path: "/settings/old-addresses", label: "Old addresses", icon: "redirect", may: mayOrganise },
+          { path: "/settings/old-addresses", label: "Redirects", icon: "redirect", may: mayOrganise },
         ],
         role,
       ),
@@ -88,17 +82,19 @@ export const mainNav = (role: Role, apps: PluginInfo[]): NavGroup[] => [
 
 /** The quieter links at the foot of the menu. */
 export const systemNav = (role: Role, apps: PluginInfo[]): NavItem[] => [
+  { path: "/connect-ai", label: "Connect your AI", icon: "sparkle" },
+  ...allowed([{ path: "/settings/people", label: "Team", icon: "users", may: mayManageSettings }], role),
   ...allowed([{ path: "/messages", label: "Messages", icon: "mail", may: mayReadMessages }], role),
   ...appInboxes(apps),
   ...allowed(
     [
-      { path: "/settings/people", label: "People", icon: "users", may: mayManageSettings },
+      { path: "/activity", label: "Activity log", icon: "clock", may: mayManageSettings },
       {
         path: "/settings",
         label: "Settings",
         icon: "gear",
         exact: true,
-        may: (r) => settingsLinks(r).length > 0,
+        may: (r) => settingsGroups(r).length > 0,
       },
     ],
     role,

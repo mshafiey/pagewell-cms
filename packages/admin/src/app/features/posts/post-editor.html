@@ -1,0 +1,96 @@
+<div class="pw-kit">
+<div class="mb-4 flex flex-wrap items-center gap-2">
+  <a routerLink="/posts" class="me-auto inline-flex min-h-11 items-center gap-1 text-sm font-medium text-fg-muted hover:text-fg">
+    <pw-icon name="back" class="size-4 rtl:rotate-180" /> Posts
+  </a>
+  @if (post(); as p) {
+    <pw-badge class="lg:hidden" [tone]="tones[p.status]">{{ labels[p.status] }}</pw-badge>
+  }
+  <span class="text-sm text-fg-muted" aria-live="polite">{{ saveState() }}</span>
+  <button #settingsButton pwButton variant="secondary" class="lg:hidden" aria-haspopup="dialog" [attr.aria-expanded]="sheet()" (click)="sheet.set(true)">
+    <pw-icon name="gear" class="size-4" /> Post settings
+  </button>
+  @if (!post()?.trashedAt && canChange()) {
+    <button pwButton [variant]="post() ? 'secondary' : 'primary'" [busy]="running.is('save')" (click)="save()">{{ post()?.status === "published" ? "Save changes" : "Save draft" }}</button>
+  }
+  @if (post(); as p) {
+    @if (p.trashedAt) {
+      <pw-badge tone="warning">In the trash</pw-badge>
+    } @else if (!canPublish()) {
+      <!-- An author sends it to review in the side panel. -->
+    } @else if (p.status === "published") {
+      <button pwButton variant="secondary" [busy]="running.is('draft')" (click)="move('draft')">Unpublish</button>
+    } @else {
+      <button pwButton [busy]="running.is('published')" (click)="move('published')"><pw-icon name="sparkle" class="size-4" /> Publish</button>
+    }
+  }
+</div>
+
+<h1 class="sr-only">{{ post() ? "Edit post" : "New post" }}</h1>
+
+@if (post()?.trashedAt) {
+  <pw-trashed-note kind="post" [busy]="trashes.running.is('restore:' + post()?.id)" (restore)="untrash()" />
+}
+@if (post(); as p) {
+  <pw-review-note [status]="p.status" [note]="p.reviewNote" kind="post" [sending]="running.is('send-back')" (sendBack)="sendBack($event)" />
+}
+
+@if (!canChange()) { <p class="mb-4 text-sm text-fg-muted">You can read this post, but you cannot change it.</p> }
+<div [attr.inert]="canChange() ? null : ''" class="lg:grid lg:grid-cols-[minmax(0,1fr)_21rem] lg:items-start lg:gap-8">
+  <pw-tabs [tabs]="langTabs()" [(selected)]="locale" class="min-w-0 pb-16 lg:pb-0">
+    <!-- One-item loop on purpose: a new language gets a fresh editor (no undo history across languages). -->
+    @for (l of [loc()]; track l) {
+      <section [attr.aria-label]="l" [attr.lang]="l" [attr.dir]="dir(l)" class="mx-auto max-w-[72ch]">
+        <textarea
+          aria-label="Title"
+          dir="auto"
+          rows="1"
+          placeholder="Post title"
+          class="field-sizing-content w-full resize-none overflow-hidden bg-transparent text-3xl font-bold leading-tight text-fg outline-none placeholder:text-fg-faint lg:text-4xl"
+          [value]="draft()[l].title"
+          (input)="edit(l, 'title', $any($event.target).value)"
+        ></textarea>
+        <pw-rich-text-editor class="mt-4" [value]="draft()[l].body" (changed)="edit(l, 'body', $event)" />
+      </section>
+    }
+  </pw-tabs>
+
+  @if (sheet()) {
+    <button type="button" class="pw-backdrop fixed inset-0 z-30 lg:hidden" aria-label="Close post settings" (click)="closeSheet()"></button>
+  }
+  <aside
+    aria-label="Post settings"
+    [class]="panelClass()"
+    [attr.role]="sheet() ? 'dialog' : null"
+    [attr.aria-modal]="sheet() || null"
+    [cdkTrapFocus]="sheet()"
+    [cdkTrapFocusAutoCapture]="true"
+  >
+    <div class="flex items-center justify-between lg:hidden">
+      <h2 class="flex items-center gap-2 font-semibold"><pw-icon name="gear" class="size-4" /> Post settings</h2>
+      <button pwButton variant="ghost" size="sm" (click)="closeSheet()">Done</button>
+    </div>
+    @if (post(); as p) {
+      <section [class]="card" aria-label="Status">
+        <pw-post-status [post]="p" [running]="running" (move)="move($event)" (schedule)="schedule($event)" (restore)="restore($event)" />
+        @if (!p.trashedAt) {
+          <button pwButton variant="ghost" class="mt-3 text-danger" type="button" [busy]="trashes.running.is('trash:' + p.id)" (click)="trash()">Move to trash</button>
+        }
+      </section>
+    }
+    <section [class]="card" aria-label="Details">
+      <pw-post-details [meta]="meta()" (changed)="editMeta($event)" />
+    </section>
+    <section [class]="card" [attr.aria-label]="'Search and sharing (' + loc() + ')'">
+      <p class="mb-3 text-xs font-medium text-fg-muted">For {{ langLabels[loc()] }}</p>
+      <pw-post-seo [t]="draft()[loc()]" [siteUrl]="siteUrl" (changed)="editSeo($event)" />
+    </section>
+  </aside>
+</div>
+</div>
+@if (post(); as p) {
+  <pw-post-fields-link [postId]="p.id" />
+  @if (canChange() && !p.trashedAt && (p.status === "draft" || p.status === "in_review")) {
+    <pw-preview-links class="mt-6 block" [target]="{ kind: 'post', id: p.id }" [locales]="localesOf(p)" />
+  }
+}

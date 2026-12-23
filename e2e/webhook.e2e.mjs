@@ -79,7 +79,7 @@ test("an editor sees only their own screens under Settings, and the address of t
   const me = await env.api("GET", "auth/me");
   await page.route("**/api/admin/auth/me", (route) => route.fulfill({ json: { ...me, role: "editor" } }));
   await page.goto(`${env.origin}/admin/`);
-  await page.getByRole("link", { name: "Approvals" }).waitFor();
+  await page.getByRole("link", { name: "Approvals" }).first().waitFor();
   await page.goto(`${env.origin}/admin/webhook`);
   await page.getByRole("main").getByRole("link", { name: "Menus" }).waitFor();
   assert.equal(await page.getByRole("link", { name: "Webhook" }).count(), 0);

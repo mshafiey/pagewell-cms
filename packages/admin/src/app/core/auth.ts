@@ -22,6 +22,8 @@ export class Auth {
   readonly methods = signal<SecondFactor[]>([]);
 
   private rechecking = false;
+  /** Who used this open page before, also after they signed out. */
+  private last: string | null = null;
 
   constructor() {
     this.api.onUnauthorized = () => {
@@ -32,12 +34,25 @@ export class Auth {
   /** True when a session exists. Only a 401 means "not signed in"; other errors are thrown. */
   async check(): Promise<boolean> {
     try {
-      this.user.set(await this.api.get<CurrentUser>("auth/me"));
+      const me = await this.api.get<CurrentUser>("auth/me");
+      if (this.last && this.last !== me.userId) return this.startOver();
+      this.last = me.userId;
+      this.user.set(me);
       return true;
     } catch (err) {
       if (err instanceof ApiError && err.status === 401) return false;
       throw err;
     }
+  }
+
+  /**
+   * Somebody else signed in: the screens still hold what they read for the last person, so the page loads
+   * again and forgets it all. Never answers, so nothing is drawn for the new person before that.
+   */
+  private startOver(): Promise<never> {
+    this.user.set(null);
+    location.assign(document.baseURI);
+    return new Promise(() => {});
   }
 
   /** True = signed in. False = the second factor is needed (`ticket` is set). `captchaToken`: from `pw-captcha`. */

@@ -18,7 +18,7 @@ const otherBrowser = async () => (await env.page.context().browser().newContext(
 test("the owner invites a person, who chooses a password and sees only their screens", async () => {
   const { page, origin } = env;
   await page.goto(`${origin}/admin/settings`);
-  await page.getByRole("main").getByRole("link", { name: "People" }).click();
+  await page.getByRole("main").getByRole("link", { name: /^Team/ }).click();
   await page.getByLabel("Name", { exact: true }).fill("Sam Lee");
   await page.getByLabel("Username").fill("S!");
   await button("Invite").click();
@@ -48,26 +48,31 @@ test("the owner invites a person, who chooses a password and sees only their scr
 test("the owner changes a role, removes the access and gives it back", async () => {
   const { page, origin } = env;
   await page.goto(`${origin}/admin/settings/people`);
-  await button("Change the role of Sam Lee").click();
-  await page.getByLabel("What Sam Lee may do").selectOption("editor");
-  await button("Save").click();
-  await page.getByText("Saved.").waitFor();
+  const row = page.getByRole("row", { name: /Sam Lee/ });
+  const answered = page.waitForResponse((r) => r.url().endsWith("/role"));
+  await page.getByLabel("Role of Sam Lee").selectOption("editor");
+  await answered;
   assert.equal((await people()).find((p) => p.username === "sam.lee").role, "editor");
-  await button("Remove the access of Sam Lee").click();
-  await button("Yes, remove their access").click();
-  await page.getByText("They cannot sign in any more.").waitFor();
+  await row.getByRole("button", { name: "Deactivate" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Deactivate" }).click();
+  await row.getByText("disabled").waitFor();
   assert.equal((await people()).find((p) => p.username === "sam.lee").status, "disabled");
-  await button("Give access back to Sam Lee").click();
-  await page.getByText("They can sign in again.").waitFor();
-  assert.equal(await button("Remove the access of Site Owner").count(), 0, "never oneself");
+  await row.getByRole("button", { name: "Turn on again" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Turn on again" }).click();
+  await row.getByText("active").waitFor();
+  const own = page.getByRole("row", { name: /Site Owner/ });
+  assert.equal(await own.getByRole("button", { name: "Deactivate" }).count(), 0, "never oneself");
 });
 
 test("an owner makes a password link, and a half-typed invite stays", async () => {
   const { page } = env;
   const link = await otherBrowser();
   await page.getByLabel("Name", { exact: true }).fill("Kim");
-  await button("New password link for Sam Lee").click();
-  await button("Yes, make the link").click();
+  await page
+    .getByRole("row", { name: /Sam Lee/ })
+    .getByRole("button", { name: "New password link" })
+    .click();
+  await button("Make the link").click();
   await link.goto(await page.getByRole("textbox", { name: "Link", exact: true }).inputValue());
   assert.equal(await page.getByLabel("Name", { exact: true }).inputValue(), "Kim");
   await page.getByLabel("Name", { exact: true }).fill("");

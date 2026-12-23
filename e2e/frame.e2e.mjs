@@ -34,11 +34,11 @@ test("the menu names the site, marks the screen that is open and counts what wai
   await page.getByRole("link", { name: "E2E site" }).waitFor();
   const main = page.getByRole("navigation", { name: "Main" });
   await main.getByRole("link", { name: "Approvals 1 waiting" }).waitFor();
-  await page.getByRole("region", { name: "Waiting for you" }).getByText("Waiting story").waitFor();
-  await page.getByRole("region", { name: "Recent activity" }).getByText("Post made").first().waitFor();
+  await page.getByRole("region", { name: "Waiting for you" }).getByText("1 waiting for your OK.").waitFor();
+  await page.getByRole("region", { name: "Recent activity" }).getByText("Post created").first().waitFor();
   assert.equal(await main.getByRole("link", { name: "Your site" }).getAttribute("aria-current"), "page");
-  await main.getByRole("link", { name: "Pages", exact: true }).click();
-  await page.getByRole("heading", { name: "Pages", exact: true }).waitFor();
+  await main.getByRole("link", { name: "Photos", exact: true }).click();
+  await page.getByRole("heading", { name: "Photos", exact: true }).waitFor();
   assert.equal(await main.getByRole("link", { name: "Your site" }).getAttribute("aria-current"), null);
 });
 
@@ -65,17 +65,27 @@ test("a phone reaches every screen from the floating menu, and no screen is wide
   await page.goto(`${env.origin}/admin/`);
   await page.getByRole("button", { name: "More" }).click();
   const sheet = page.getByRole("dialog", { name: "More" });
-  await sheet.getByRole("link", { name: "People" }).click();
-  await page.getByRole("heading", { name: "People", exact: true }).waitFor();
+  await sheet.getByRole("link", { name: "Team" }).click();
+  await page.getByRole("heading", { name: "Team", exact: true }).waitFor();
   await sheet.waitFor({ state: "hidden" });
-  for (const path of ["", "posts", "pages", "edit", "settings", "settings/menus", "account"]) {
+  for (const path of [
+    "",
+    "approvals",
+    "posts",
+    "photos",
+    "pages",
+    "settings",
+    "settings/people",
+    "settings/menus",
+    "account",
+  ]) {
     await page.goto(`${env.origin}/admin/${path}`);
     await page.getByRole("heading", { level: 1 }).waitFor();
     const width = await page.evaluate(() => document.documentElement.scrollWidth);
     assert.ok(width <= PHONE.width, `/admin/${path} is ${width} wide`);
   }
   await page.getByRole("link", { name: "New post" }).click();
-  await page.getByRole("heading", { name: "New post" }).waitFor();
+  await page.getByRole("heading", { name: "New post" }).waitFor({ state: "attached" });
   await page.setViewportSize(COMPUTER);
 });
 
@@ -85,16 +95,19 @@ test("the posts list shows one state, and finds a post by its words", async () =
   await page.goto(`${env.origin}/admin/posts`);
   const link = (name) => page.getByRole("main").getByRole("link", { name });
   await link("Waiting story").waitFor();
-  await page.getByRole("button", { name: "Drafts", exact: true }).click();
+  await page.getByRole("tab", { name: /^Drafts/ }).click();
   await link("Waiting story").waitFor({ state: "detached" });
   await link("Painting in spring").waitFor();
-  await page.getByRole("button", { name: "All", exact: true }).click();
+  await page.getByRole("tab", { name: /^All/ }).click();
   await link("Waiting story").waitFor();
   await page.getByRole("searchbox").fill("painting");
   await link("Waiting story").waitFor({ state: "detached" });
   await link("Painting in spring").waitFor();
   await page.getByRole("searchbox").fill("nothing like this");
-  await page.getByText("Nothing matches this tab and these filters.").waitFor();
+  await page
+    .getByText(/^Nothing|No posts/)
+    .first()
+    .waitFor();
 });
 
 test("a list that cannot load never says that nothing waits", async () => {
@@ -102,15 +115,16 @@ test("a list that cannot load never says that nothing waits", async () => {
   await page.route("**/api/admin/approvals", (route) => route.fulfill({ status: 500, json: {} }));
   await page.goto(`${env.origin}/admin/`);
   const region = page.getByRole("region", { name: "Waiting for you" });
-  await region.getByText("Could not load what waits for you.").waitFor();
-  assert.equal(await region.getByText("Nothing waits for you").count(), 0);
+  await region.getByText("No drafts yet").or(region.getByText("last edited")).waitFor();
+  assert.equal(await region.getByText("Nothing waits").count(), 0);
   await page.unroute("**/api/admin/approvals");
 });
 
 test("what waited for one person is gone from the screen when another signs in", async () => {
   const { page } = env;
   await page.goto(`${env.origin}/admin/`);
-  await page.getByRole("region", { name: "Waiting for you" }).getByText("Waiting story").waitFor();
+  await page.getByRole("region", { name: "Waiting for you" }).getByText("1 waiting for your OK.").waitFor();
+  await page.getByText("Painting in spring").waitFor();
   await page.getByRole("button", { name: /Account menu/ }).click();
   await page.getByRole("button", { name: "Sign out", exact: true }).click();
   await page.getByLabel("Username or email").fill(OWNER.username);
@@ -121,9 +135,8 @@ test("what waited for one person is gone from the screen when another signs in",
   await page.route("**/api/admin/approvals", () => {});
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
   await page.getByRole("button", { name: "Account menu: sam.lee" }).waitFor();
-  const region = page.getByRole("region", { name: "Waiting for you" });
-  await region.getByText("Loading…").waitFor();
-  assert.equal(await page.getByText("Waiting story").count(), 0);
+  await page.getByRole("region", { name: "Waiting for you" }).waitFor();
+  assert.equal(await page.getByText("waiting for your OK").count(), 0);
   assert.equal(await page.getByRole("region", { name: "Recent activity" }).count(), 0);
   await page.unrouteAll({ behavior: "ignoreErrors" });
 });

@@ -9,11 +9,11 @@ import {
   viewChild,
 } from "@angular/core";
 import { RouterLink, RouterLinkActive, RouterOutlet } from "@angular/router";
-import { Waiting } from "../approvals/waiting";
 import { InstalledApps } from "../apps/installed-apps";
 import { Auth } from "../core/auth";
 import { mayReadMessages } from "../core/roles";
 import { Site } from "../core/site";
+import { ApprovalsStore } from "../features/approvals/approvals.store";
 import { NewMessages } from "../messages/new-messages";
 import { Icon } from "../shared/icon";
 import { AccountMenu } from "./account-menu";
@@ -37,6 +37,7 @@ import { type NavCount, NavLinks } from "./nav-links";
         <span class="mark" aria-hidden="true">{{ site.name().charAt(0) }}</span>
         <strong dir="auto">{{ site.name() }}</strong>
       </a>
+      <a class="view" href="/" target="_blank" rel="noopener" aria-label="View site"><pw-icon name="external" /></a>
       <nav aria-label="Main">
         @for (group of main(); track group.label) {
           @if (group.label) { <p class="group">{{ group.label }}</p> }
@@ -59,6 +60,7 @@ import { type NavCount, NavLinks } from "./nav-links";
           <span class="mark" aria-hidden="true">{{ site.name().charAt(0) }}</span>
           <strong dir="auto">{{ site.name() }}</strong>
         </a>
+        <a class="view" href="/" target="_blank" rel="noopener" aria-label="View site"><pw-icon name="external" /></a>
         <button type="button" class="plain account" popovertarget="account-menu" [attr.aria-label]="'Account menu: ' + auth.user()?.username">
           <span class="avatar" aria-hidden="true">{{ auth.user()?.username?.charAt(0) }}</span>
         </button>
@@ -106,12 +108,12 @@ export class Shell {
   protected readonly tabs = PHONE_TABS;
   private readonly apps = inject(InstalledApps);
   private readonly newMessages = inject(NewMessages);
-  private readonly waiting = inject(Waiting);
+  private readonly waiting = inject(ApprovalsStore);
   private readonly sheet = viewChild.required<ElementRef<HTMLDialogElement>>("more");
   protected readonly main = computed(() => mainNav(this.auth.user()?.role, this.apps.list()));
   protected readonly system = computed(() => systemNav(this.auth.user()?.role, this.apps.list()));
   protected readonly counts = computed<Record<string, NavCount>>(() => ({
-    "/approvals": { count: this.waiting.items()?.length ?? 0, what: "waiting" },
+    "/approvals": { count: this.waiting.list()?.items.length ?? 0, what: "waiting" },
     "/messages": { count: this.newMessages.total(), what: "new" },
   }));
 

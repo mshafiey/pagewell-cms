@@ -1,0 +1,63 @@
+<pw-page-header title="Business and voice" description="What your business is and how it sounds. Your AI reads it before it writes." />
+
+<pw-explainer id="business">
+  <p>A short page about your business: what you sell, who comes, and how you talk.</p>
+  <p><b>Why?</b> Your AI reads it before it writes. So your posts and pages sound like you and get the facts right.</p>
+  <p><b>Who writes it?</b> Your AI, after a few questions. You check it and change what you like.</p>
+  <p><b>Is it public?</b> No. Visitors never see it. It is only for your AI, and only you approve it.</p>
+</pw-explainer>
+
+@if (store.error(); as err) { <p role="alert" class="mb-3 rounded-lg bg-danger-soft p-3 text-danger-soft-fg">{{ err }}</p> }
+
+@if (locales().length > 1 && state() !== "empty") {
+  <div class="mb-4"><pw-segmented label="Language" [options]="localeOptions()" [selected]="locale()" (selectedChange)="setLocale($event)" /></div>
+}
+
+@switch (state()) {
+  @case ("loading") { <p class="text-fg-muted">Loading…</p> }
+  @case ("empty") { <pw-business-empty (manual)="manual.set(true)" /> }
+  @case ("draft") {
+    @if (view(); as v) {
+      <div class="grid gap-4">
+        <pw-business-draft [view]="v" [locale]="locale()" [canManage]="canManage()" [running]="running" (approve)="approve()" (discard)="discard()" (editFirst)="editingDraft.set(!editingDraft())" />
+        @if (editingDraft() && v.draft) {
+          <h2 class="font-semibold">Edit the draft, then approve</h2>
+          <pw-business-cards [profile]="v.draft" [locale]="locale()" [canEdit]="canManage()" [showEmpty]="true" (edit)="editPart($event, true)" />
+        }
+      </div>
+    }
+  }
+  @case ("view") {
+    @if (view(); as v) {
+      <div class="grid gap-4">
+        <div class="flex flex-wrap items-center gap-3">
+          <pw-badge tone="success">In use</pw-badge>
+          <p class="grow text-sm text-fg-muted">Your AI reads this before it writes.</p>
+          @if (canManage()) {
+            <button pwButton variant="ai" (click)="writeNote()">Note for my AI</button>
+          }
+        </div>
+        <pw-business-cards [profile]="v.live" [locale]="locale()" [canEdit]="canManage()" [showEmpty]="manual()" (edit)="editPart($event, false)" />
+        <section class="grid gap-2" aria-labelledby="docs-title">
+          <h2 id="docs-title" class="font-semibold">Your documents</h2>
+          @if (v.live.documents.length === 0) {
+            <p class="text-sm text-fg-muted">None yet. Give your AI a price list or a menu; it saves the text here.</p>
+          }
+          <ul class="grid gap-2 sm:grid-cols-2">
+            @for (d of v.live.documents; track d.title) {
+              <li class="flex items-center gap-2 rounded-lg bg-surface p-3 shadow-sm">
+                <span dir="auto" class="grow font-medium">{{ d.title }}</span>
+                <small class="text-fg-muted">{{ d.text.length }} characters</small>
+                @if (canManage()) { <button pwButton size="sm" variant="ghost" (click)="removeDocument(d.title)">Remove</button> }
+              </li>
+            }
+          </ul>
+        </section>
+      </div>
+    }
+  }
+}
+
+@if (canManage() && state() !== "loading") {
+  <div class="mt-4"><pw-business-notes [notes]="store.notes()" [done]="store.doneNotes()" (add)="writeNote()" (markDone)="markNoteDone($event)" (showDone)="showDoneNotes()" (remove)="removeNote($event)" /></div>
+}

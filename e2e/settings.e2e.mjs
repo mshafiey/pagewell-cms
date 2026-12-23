@@ -24,7 +24,7 @@ async function open(screen) {
 
 test("the owner changes the name and contact data in each language, and another person's change stays", async () => {
   const { page } = env;
-  await open("Name and languages");
+  await open(/^Site and languages/);
   const persian = page.getByRole("region", { name: "Persian" });
   await page.getByRole("region", { name: "English" }).getByLabel("Phone").fill("+49 30 123456");
   await persian.getByLabel("Name").fill("");
@@ -47,7 +47,7 @@ test("the owner changes the name and contact data in each language, and another 
 
 test("the owner adds a language, turns one off and changes the main one; leaving with unsaved words asks", async () => {
   const { page } = env;
-  await open("Name and languages");
+  await open(/^Site and languages/);
   await page.getByRole("checkbox", { name: "German" }).check();
   await page.getByText("German starts empty").waitFor();
   assert.equal(
@@ -74,7 +74,7 @@ test("the owner adds a language, turns one off and changes the main one; leaving
 
 test("the owner pastes the line from Google and closes the site for AI assistants", async () => {
   const { page } = env;
-  await open("Search engines and AI");
+  await open(/^Connections/);
   await page.getByLabel("Google Search Console").fill("no code!");
   await button("Save").click();
   await page.getByText("This is not a code.").waitFor();
@@ -91,7 +91,7 @@ test("the owner pastes the line from Google and closes the site for AI assistant
 
 test("the copy is one export file with the content and no passwords", async () => {
   const { page } = env;
-  await open("Download a copy");
+  await open(/^Export/);
   const downloading = page.waitForEvent("download");
   await button("Download the copy").click();
   const download = await downloading;
@@ -104,7 +104,7 @@ test("the copy is one export file with the content and no passwords", async () =
 
 test("a session that ended leads to sign in, also with unsaved words", async () => {
   const { page } = env;
-  await open("Name and languages");
+  await open(/^Site and languages/);
   await page.getByLabel("Slogan").first().fill("Too late");
   await page.context().clearCookies();
   await button("Save").click();

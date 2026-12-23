@@ -12,7 +12,7 @@ export function postHelpers(env) {
 
   async function open(id) {
     await env.page.goto(`${env.origin}/admin/posts/${id}`);
-    const area = env.page.getByRole("textbox", { name: "Text", exact: true }).first();
+    const area = env.page.getByLabel("Post body");
     await area.waitFor();
     return area;
   }
@@ -20,8 +20,11 @@ export function postHelpers(env) {
   const saved = async (id) => (await env.api("GET", `posts/${id}`)).translations[0].body.content;
 
   async function save() {
-    await env.page.getByRole("button", { name: "Save", exact: true }).click();
-    await env.page.getByText("Saved.", { exact: true }).waitFor();
+    const button = env.page.getByRole("button", { name: /^Save (draft|changes)$/ });
+    const answered = env.page.waitForResponse((r) => r.request().method() === "PUT" && r.ok());
+    await button.click();
+    await answered;
+    await env.page.getByText("Saved", { exact: true }).first().waitFor();
   }
 
   return { makePost, open, saved, save };
