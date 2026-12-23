@@ -52,7 +52,7 @@ describe("exportSitePart", () => {
 describe("runWeeklyBackup", () => {
   it("writes the export to the week's slot without secrets, and records it", async () => {
     const result = await runWeeklyBackup(t.deps);
-    expect(result).toEqual({ key: backupKey(T0), media: 0, audit: 0 });
+    expect(result).toEqual({ key: backupKey(T0) });
     const stored = t.storage.files.get(result.key);
     expect(stored?.http.contentType).toBe("application/json");
     const data = JSON.parse(new TextDecoder().decode(stored?.body)) as SiteExport;

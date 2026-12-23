@@ -1,9 +1,8 @@
 import type { ExportPart, MediaVariantWidth, SiteExport, SiteExportPart } from "@pagewell/schemas";
 import type { Actor } from "../../actor.js";
 import type { Deps } from "../../deps.js";
-import { purgeOldAudit, recordAudit } from "../audit/audit.service.js";
+import { recordAudit } from "../audit/audit.service.js";
 import { allKeys } from "../media/media.rules.js";
-import { purgeDeletedMedia } from "../media/media.service.js";
 import { requireHumanPermission } from "../site-changed.js";
 import { EXPORT_PART_NAMES, readExportPart } from "./backup.repo.js";
 
@@ -41,15 +40,17 @@ export function backupKey(nowIso: string): string {
   return `backups/weekly-${week % BACKUP_SLOTS}.json`;
 }
 
-/** System job (weekly): writes the whole export to storage, then purges old media and audit rows. */
-export async function runWeeklyBackup(deps: Deps): Promise<{ key: string; media: number; audit: number }> {
+/**
+ * System job (weekly): writes the whole export to storage, one select per table and one audit row
+ * (about 25 queries). The purges of old media and audit rows are weekly jobs of their own, so each
+ * job run stays under the query budget (ADR 0085).
+ */
+export async function runWeeklyBackup(deps: Deps): Promise<{ key: string }> {
   const parts = await Promise.all(EXPORT_PART_NAMES.map((part) => readPart(deps, part)));
   const data = joinExportParts(parts, deps.clock.now());
   const key = backupKey(data.exportedAt);
   const body = new TextEncoder().encode(JSON.stringify(data));
   await deps.storage.put(key, body.buffer as ArrayBuffer, { contentType: "application/json" });
-  const media = await purgeDeletedMedia(deps);
-  const audit = await purgeOldAudit(deps);
-  await recordAudit(deps, null, { action: "site.backup", targetType: "site", meta: { key, media, audit } });
-  return { key, media, audit };
+  await recordAudit(deps, null, { action: "site.backup", targetType: "site", meta: { key } });
+  return { key };
 }

@@ -16,7 +16,8 @@ const server = createServer({
 // Per request: the adapter's platform and the caller's address.
 const response = await server.fetch(request, { platform, clientIp });
 
-// Every 5 minutes (`JOBS_EVERY_MINUTES`): scheduled posts, search index, weekly backup and clean-ups.
+// Every 5 minutes (`JOBS_EVERY_MINUTES`): scheduled posts, search index, webhook; once a week, one weekly job
+// per quiet run (backup, clean-ups), so a run stays under 50 queries (ADR 0085).
 await server.runJobs(platform);
 ```
 

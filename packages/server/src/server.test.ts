@@ -39,7 +39,7 @@ describe("createServer: one host", () => {
 });
 
 describe("runJobs", () => {
-  it("publishes due posts on every run and the weekly jobs once a week", async () => {
+  it("publishes due posts on every run and the weekly jobs once a week, one per quiet run", async () => {
     const site = await testSite(["en"]);
     const { platform, deps, owner } = site;
     const post = await createPost(deps, owner, {
@@ -51,14 +51,27 @@ describe("runJobs", () => {
     platform.clock.advance(120_000);
     const server = createServer();
     const first = await server.runJobs(platform);
-    expect(first.failed).toEqual([]);
-    expect(first.ran).toContain("weekly backup");
+    expect(first).toEqual({
+      ran: ["publish due content", "rebuild search index", "send webhooks"],
+      failed: [],
+    });
     expect((await site.call("GET", "/en/later/")).status).toBe(200);
+    const weekly = [];
+    for (let run = 0; run < 4; run++) weekly.push((await server.runJobs(platform)).ran.slice(3));
+    expect(weekly).toEqual([
+      ["weekly backup"],
+      ["purge old trash"],
+      ["purge old audit"],
+      ["purge deleted media"],
+    ]);
     expect(await platform.kv.get(WEEKLY_KEY)).not.toBeNull();
-    const second = await server.runJobs(platform);
-    expect(second.ran).toEqual(["publish due content", "rebuild search index", "send webhooks"]);
+    expect((await server.runJobs(platform)).ran).toEqual([
+      "publish due content",
+      "rebuild search index",
+      "send webhooks",
+    ]);
     platform.clock.advance(8 * 24 * 3600 * 1000);
-    expect((await server.runJobs(platform)).ran).toContain("purge old trash");
+    expect((await server.runJobs(platform)).ran).toContain("weekly backup");
   });
 
   it("puts plugin hooks on the jobs' bus: a scheduled post going live reaches them", async () => {
@@ -86,15 +99,20 @@ describe("runJobs", () => {
     expect(seen).toEqual([post.id]);
   });
 
-  it("keeps going when one job fails", async () => {
+  it("starts the weekly round again an hour later when a core weekly job fails", async () => {
     const site = await testSite(["en"]);
     await addPost(site, "en", "hello");
     const broken = {
       ...site.platform,
       storage: { ...site.platform.storage, put: () => Promise.reject(new Error("disk full")) },
     };
-    const report = await createServer().runJobs(broken);
+    const server = createServer();
+    await server.runJobs(broken); // the search index takes the new post
+    const report = await server.runJobs(broken);
     expect(report.failed).toEqual(["weekly backup"]);
-    expect(report.ran).toContain("purge old audit");
+    expect(report.ran).toContain("send webhooks");
+    expect((await server.runJobs(site.platform)).ran).not.toContain("purge old trash");
+    site.platform.clock.advance(3601 * 1000);
+    expect((await server.runJobs(site.platform)).ran).toContain("weekly backup");
   });
 });
