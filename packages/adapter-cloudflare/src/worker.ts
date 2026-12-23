@@ -1,6 +1,7 @@
 import { createLogger } from "@pagewell/core";
 import { coreMigrations, type Db, pendingMigrations } from "@pagewell/core/db";
 import { createPluginRegistry, type PluginDefinition, type PluginRegistry } from "@pagewell/core/plugins";
+import type { Platform } from "@pagewell/core/ports";
 import { createServer, type ServerOptions, serveStatic, TURNSTILE_ORIGIN } from "@pagewell/server";
 import { bindingAssets } from "./assets.js";
 import type { ExecutionContext, ScheduledController } from "./bindings.js";
@@ -26,6 +27,16 @@ const IP = /^[0-9a-fA-F.:]{2,45}$/;
 export function clientIpOf(request: Request): string | undefined {
   const ip = request.headers.get("cf-connecting-ip")?.trim();
   return ip && IP.test(ip) ? ip : undefined;
+}
+
+/**
+ * A local site has no bot check. A deployed Worker whose `PUBLIC_URL` was left on localhost would run
+ * like one in front of everybody, so a local site answers on this computer's own addresses only.
+ */
+function refuseLocalOnTheWeb(request: Request, { config }: Platform): void {
+  const { hostname } = new URL(request.url);
+  if (config.env !== "local" || hostname === "localhost" || hostname === "127.0.0.1") return;
+  throw new Error("PUBLIC_URL is a localhost address, but this request came to another one: set the site's");
 }
 
 // The answer when the Worker's settings or database are not ready; the reason goes to the log only.
@@ -76,6 +87,7 @@ export function createWorker(options: WorkerOptions = {}): PagewellWorker {
       let platform: ReturnType<typeof platformOf>;
       try {
         platform = platformOf(env, ctx);
+        refuseLocalOnTheWeb(request, platform);
       } catch (error) {
         log.error("settings are missing or wrong", { error });
         return notSetUp();

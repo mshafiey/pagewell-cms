@@ -58,6 +58,14 @@ describe("createWorker on local bindings", () => {
     expect(lines.join("\n")).toContain("PAGEWELL_SECRET is missing");
   });
 
+  it("refuses a request from the web when PUBLIC_URL was left on localhost", async () => {
+    const { worker, site, lines } = await start();
+    for (const url of ["https://site.example/", "https://site.example/api/admin/auth/me"]) {
+      expect((await worker.fetch(new Request(url), site.env, site.ctx)).status).toBe(503);
+    }
+    expect(lines.join("\n")).toContain("PUBLIC_URL is a localhost address");
+  });
+
   it("runs the background jobs on a cron run", async () => {
     const { worker, site } = await start();
     await expect(
