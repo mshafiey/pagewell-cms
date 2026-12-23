@@ -94,13 +94,13 @@ describe("pagewell import", () => {
     await expect(pagewell(dir, "import", "a", "b")).rejects.toMatchObject({ code: 2 });
   });
 
-  it("needs the owner account first, and platform node", async () => {
+  it("needs the owner account first, and takes no Cloudflare target on Node", async () => {
     const old = await oldSite();
     const p = await tempProject();
     removes.push(p.remove);
     await expect(pagewell(p.dir, "import", old.file)).rejects.toThrow(/setup-link/);
-    const cloud = await tempProject('export default { platform: "cloudflare" };\n');
-    removes.push(cloud.remove);
-    await expect(pagewell(cloud.dir, "import", old.file)).rejects.toThrow(/platform "node"/);
+    await expect(pagewell(p.dir, "import", old.file, "--remote")).rejects.toMatchObject({
+      ...{ code: 2, message: expect.stringMatching(/for a site on Cloudflare/) },
+    });
   });
 });

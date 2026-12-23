@@ -21,7 +21,9 @@ import { checkSettings } from "./restore.settings.js";
 
 /** A site with a row in any of these is not empty. The owner account and the settings of a new site do not count. */
 const NOT_EMPTY = [...CONTENT_TABLES, "themes", "business_profile", "form_messages", "site_draft"];
-const isEmpty = sql.raw(`NOT (${NOT_EMPTY.map((t) => `EXISTS (SELECT 1 FROM ${t})`).join(" OR ")})`);
+/** SQL that is 1 on an empty site: also the guard of an import another tool writes (the CLI, for Cloudflare). */
+export const SITE_IS_EMPTY = `NOT (${NOT_EMPTY.map((t) => `EXISTS (SELECT 1 FROM ${t})`).join(" OR ")})`;
+const isEmpty = sql.raw(SITE_IS_EMPTY);
 
 export type SiteImport =
   /** Nothing was written. Every problem of the file, in plain words. */

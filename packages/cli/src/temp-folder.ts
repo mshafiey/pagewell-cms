@@ -7,7 +7,7 @@ const SIGNALS = ["SIGINT", "SIGTERM"] as const;
 
 /**
  * Runs `task` with a private folder that is gone afterwards, also after Ctrl-C or a stop signal: it can hold people's
- * names and email addresses.
+ * names, messages and email addresses.
  */
 export async function withTempFolder<T>(task: (folder: string) => Promise<T>): Promise<T> {
   const folder = await mkdtemp(join(tmpdir(), "pagewell-"));

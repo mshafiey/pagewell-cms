@@ -90,8 +90,9 @@ export { completeSetup, createSetupLink, hasActiveOwner } from "./modules/auth/s
 export { confirmTotp, enrollTotp, verifyTotpLogin } from "./modules/auth/totp.service.js";
 export { afterFirstFactor, secondFactors, userFromTicket } from "./modules/auth/two-factor.js";
 export { type AuthUser, requireActiveUser } from "./modules/auth/users.js";
+export { IMPORT_TABLES } from "./modules/backup/backup.repo.js";
 export { BACKUP_SLOTS, backupKey, exportSitePart, runWeeklyBackup } from "./modules/backup/backup.service.js";
-export { importSite, type SiteImport } from "./modules/backup/restore.service.js";
+export { importSite, SITE_IS_EMPTY, type SiteImport } from "./modules/backup/restore.service.js";
 export { type AiFacts, isProfileEmpty, loadAiFacts } from "./modules/business/ai-facts.js";
 export {
   addAiNote,
@@ -268,6 +269,7 @@ export {
 } from "./modules/sandbox/sandbox.service.js";
 export { indexEntity, registerSearchIndex } from "./modules/search/search.index.js";
 export { INDEX_VERSION, REBUILD_PER_RUN, rebuildSearchIndex } from "./modules/search/search.rebuild.js";
+export { SEARCH_STATE_KEYS } from "./modules/search/search.repo.js";
 export {
   type SearchHit,
   type SearchQuery,
