@@ -3,6 +3,12 @@ import { type CanActivateFn, Router } from "@angular/router";
 import { Auth } from "./auth";
 import { safeReturnUrl } from "./return-url";
 
+/** Sends people whose role may not use a settings screen to the list of the ones they may; the server checks every call. */
+export const onlyFor =
+  (may: (role: string | undefined) => boolean): CanActivateFn =>
+  () =>
+    may(inject(Auth).user()?.role) || inject(Router).createUrlTree(["/settings"]);
+
 /** Lets signed-in people in; everyone else goes to sign in, and comes back only to the consent page. */
 export const signedIn: CanActivateFn = async (_route, state) => {
   const auth = inject(Auth);

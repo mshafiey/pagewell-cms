@@ -1,5 +1,6 @@
 import type { Routes } from "@angular/router";
-import { signedIn } from "./core/auth.guard";
+import { onlyFor, signedIn } from "./core/auth.guard";
+import { mayManageSettings } from "./core/roles";
 import { keepsUnsaved } from "./core/unsaved.guard";
 
 export const routes: Routes = [
@@ -129,7 +130,33 @@ export const routes: Routes = [
         title: "Change Business and voice",
       },
       {
+        path: "settings",
+        loadComponent: () => import("./settings/settings").then((m) => m.SettingsHub),
+        title: "Settings",
+      },
+      {
+        path: "settings/site",
+        canActivate: [onlyFor(mayManageSettings)],
+        loadComponent: () => import("./settings/site-details").then((m) => m.SiteDetails),
+        canDeactivate: [keepsUnsaved],
+        title: "Name and languages",
+      },
+      {
+        path: "settings/search",
+        canActivate: [onlyFor(mayManageSettings)],
+        loadComponent: () => import("./settings/search-and-ai").then((m) => m.SearchAndAi),
+        canDeactivate: [keepsUnsaved],
+        title: "Search engines and AI",
+      },
+      {
+        path: "settings/copy",
+        canActivate: [onlyFor(mayManageSettings)],
+        loadComponent: () => import("./settings/site-copy").then((m) => m.SiteCopy),
+        title: "Download a copy",
+      },
+      {
         path: "webhook",
+        canActivate: [onlyFor(mayManageSettings)],
         loadComponent: () => import("./webhook/webhook").then((m) => m.Webhook),
         title: "Webhook",
       },

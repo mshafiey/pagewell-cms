@@ -9,9 +9,9 @@ import { type McpTool, tool } from "../tool.js";
 export const SEO_FIXES: Readonly<Record<SeoGapKind, string>> = {
   nothing_published: "Nothing is published yet. Help the owner write a first post or page draft.",
   ai_search_off:
-    "AI answer tools may not read the site. Only the owner turns this on in the admin panel; say what it does and let them decide.",
+    "AI answer tools may not read the site. Only the owner or an admin turns this on, in the admin panel under Settings, Search engines and AI; say what it does and let them decide.",
   no_ownership_code:
-    "No Google or Bing ownership code is set. The owner gets one from Google Search Console or Bing Webmaster Tools and saves it in the admin panel. You cannot set it.",
+    "No Google or Bing ownership code is set. The owner gets one from Google Search Console or Bing Webmaster Tools and saves it in the admin panel under Settings, Search engines and AI. You cannot set it.",
   missing_description:
     "Write a search description (seoDescription, at most 160 characters) per item and language: for a live post send it with propose_change, for a draft with update_draft_post, for a page with change_website.",
   long_without_summary:

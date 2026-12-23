@@ -7,6 +7,7 @@ import { moveContent, trashContent } from "../content/content.api";
 import { type Move, mayScheduleOrTrash, movesFor, scheduleAt } from "../content/content-moves";
 import { Api, errorMessage } from "../core/api";
 import { Auth } from "../core/auth";
+import { dateAndTime } from "../core/dates";
 import { localeName } from "../core/locale-name";
 import { readLocales } from "../core/site-locales";
 import { STATUS_LABEL } from "../core/status";
@@ -121,7 +122,7 @@ export class PostEdit implements HoldsWork {
     mayScheduleOrTrash(this.post()?.status ?? "draft", this.user()?.role),
   );
   protected readonly scheduleAt = scheduleAt;
-  protected readonly when = (iso: string) => new Date(iso).toLocaleString(document.documentElement.lang);
+  protected readonly when = dateAndTime;
   protected readonly saveLabel = computed(() =>
     this.post()?.status === "published" ? "Save and update the website" : "Save",
   );

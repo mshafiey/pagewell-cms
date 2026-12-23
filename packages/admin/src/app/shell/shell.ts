@@ -5,6 +5,7 @@ import { InstalledApps } from "../apps/installed-apps";
 import { Auth } from "../core/auth";
 import { mayManageSettings, mayReadMessages } from "../core/roles";
 import { NewMessages } from "../messages/new-messages";
+import { settingsLinks } from "../settings/settings-links";
 
 /** The signed-in frame: the top bar with the menu (with the apps' screens and settings) and sign out, and the current screen. */
 @Component({
@@ -30,6 +31,17 @@ import { NewMessages } from "../messages/new-messages";
     }
     nav a.active {
       font-weight: 700;
+    }
+    header strong {
+      margin-inline-end: auto;
+    }
+    /* On a phone the menu gets its own full row under the name and "Sign out". */
+    @media (max-width: 48rem) {
+      nav {
+        order: 1;
+        flex-basis: 100%;
+        gap: 0.5rem 1rem;
+      }
     }
     main {
       max-inline-size: 60rem;
@@ -62,7 +74,9 @@ import { NewMessages } from "../messages/new-messages";
         }
         @if (mayManageSettings(auth.user()?.role)) {
           <a routerLink="/apps" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">Apps</a>
-          <a routerLink="/webhook" routerLinkActive="active">Webhook</a>
+        }
+        @if (settingsLinks(auth.user()?.role).length) {
+          <a routerLink="/settings" routerLinkActive="active">Settings</a>
         }
       </nav>
       <span class="muted">{{ auth.user()?.username }}</span>
@@ -76,6 +90,7 @@ export class Shell {
   protected readonly mayManageSettings = mayManageSettings;
   protected readonly mayReadMessages = mayReadMessages;
   protected readonly newMessages = inject(NewMessages);
+  protected readonly settingsLinks = settingsLinks;
   private readonly apps = inject(InstalledApps);
   /** The screens, inboxes and settings of the apps that are on. */
   protected readonly screens = computed(() => screenLinks(this.apps.list()));

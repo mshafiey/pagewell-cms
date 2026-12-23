@@ -55,6 +55,10 @@ a {
   padding: 1.25rem;
 }
 
+.card > h2:first-child {
+  margin-block-start: 0;
+}
+
 .stack > * + * {
   margin-block-start: 0.9rem;
 }

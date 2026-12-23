@@ -1,5 +1,7 @@
 import { ChangeDetectionStrategy, Component, inject, type OnInit, signal } from "@angular/core";
+import { RouterLink } from "@angular/router";
 import { Api, ApiError, errorMessage } from "../core/api";
+import { dateAndTime } from "../core/dates";
 import {
   readWebhook,
   removeWebhook,
@@ -18,6 +20,7 @@ type Confirm = "rotate" | "remove" | "change";
  */
 @Component({
   selector: "pw-webhook",
+  imports: [RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
     .address {
@@ -28,6 +31,7 @@ type Confirm = "rotate" | "remove" | "change";
     }
   `,
   template: `
+    <p><a routerLink="/settings">← Settings</a></p>
     <h1>Webhook</h1>
     <p class="muted">Tells one other system when a post, page or app item goes live, changes while live
       or leaves the site. Each message is signed, so the other system can check that it is from here.</p>
@@ -107,7 +111,7 @@ export class Webhook implements OnInit {
   protected readonly notice = signal("");
   protected readonly error = signal("");
 
-  protected readonly when = (iso: string) => new Date(iso).toLocaleString(document.documentElement.lang);
+  protected readonly when = dateAndTime;
 
   ngOnInit(): void {
     void this.run(async () => {
