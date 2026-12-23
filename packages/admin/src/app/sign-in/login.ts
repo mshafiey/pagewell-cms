@@ -1,12 +1,13 @@
 import { ChangeDetectionStrategy, Component, inject, signal, viewChild } from "@angular/core";
 import { ActivatedRoute, Router, RouterLink } from "@angular/router";
-import { errorMessage } from "../core/api";
+import { Api, errorMessage } from "../core/api";
 import { Auth } from "../core/auth";
+import { askPasskey } from "../core/passkeys";
 import { safeReturnUrl } from "../core/return-url";
 import { AuthCard } from "./auth-card";
 import { Captcha } from "./captcha";
 
-/** Sign in with the login name (or email) and password, then the authenticator code when the account has one. */
+/** Sign in with the login name (or email) and password, then the authenticator code or the passkey when the account has one. */
 @Component({
   selector: "pw-login",
   imports: [AuthCard, Captcha, RouterLink],
@@ -14,15 +15,19 @@ import { Captcha } from "./captcha";
   template: `
     <pw-auth-card title="Sign in">
       @if (auth.ticket()) {
-        <form class="stack" (submit)="$event.preventDefault(); sendCode()">
-          <label class="field">Code from your authenticator app
-            <input name="code" inputmode="numeric" autocomplete="one-time-code" (input)="code.set(value($event))" />
-          </label>
-          <div class="row">
+        @if (auth.methods().includes("passkey")) {
+          <button type="button" [disabled]="busy()" (click)="usePasskey()">Use your passkey</button>
+        }
+        @if (auth.methods().includes("totp")) {
+          <form class="stack" (submit)="$event.preventDefault(); sendCode()">
+            <label class="field">Code from your authenticator app
+              <input name="code" autocomplete="one-time-code" (input)="code.set(value($event))" />
+            </label>
+            <p class="muted">Lost your phone? Type one of your backup codes.</p>
             <button type="submit" [disabled]="busy() || !code()">Continue</button>
-            <button type="button" class="secondary" (click)="auth.ticket.set(null)">Start over</button>
-          </div>
-        </form>
+          </form>
+        }
+        <button type="button" class="secondary" (click)="auth.ticket.set(null)">Start over</button>
       } @else {
         <form class="stack" (submit)="$event.preventDefault(); signIn()">
           <label class="field">Username or email
@@ -42,6 +47,7 @@ import { Captcha } from "./captcha";
 })
 export class Login {
   protected readonly auth = inject(Auth);
+  private readonly api = inject(Api);
   private readonly router = inject(Router);
   private readonly next = safeReturnUrl(inject(ActivatedRoute).snapshot.queryParamMap.get("next"));
   protected readonly login = signal("");
@@ -64,7 +70,18 @@ export class Login {
   }
 
   protected sendCode(): Promise<void> {
-    return this.run(() => this.auth.loginWithCode(this.code().trim()), "That code did not work.");
+    return this.run(
+      () => this.auth.secondFactor("auth/totp/login", { code: this.code().trim() }),
+      "That code did not work.",
+    );
+  }
+
+  protected usePasskey(): Promise<void> {
+    const prove = async () => {
+      const proof = await askPasskey(this.api, this.auth.ticket());
+      return this.auth.secondFactor("auth/passkey/login/verify", proof);
+    };
+    return this.run(prove, "The passkey did not work. Try again.");
   }
 
   private async run(step: () => Promise<boolean>, failure: string): Promise<void> {

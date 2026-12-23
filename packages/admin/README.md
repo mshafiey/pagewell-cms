@@ -11,7 +11,9 @@ cookie. It never imports core (ADR 0028).
 | Path                            | Screen                                                                                                                |
 | ------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
 | `/admin/setup#token=…`          | First owner from the one-time setup link; recovery codes shown once                                                   |
-| `/admin/login`                  | Password, then the authenticator code when the account has one                                                        |
+| `/admin/login`                  | Password, then the authenticator code or the passkey when the account has one                                         |
+| `/admin/login/link`             | The page of a one-time sign-in link                                                                                   |
+| `/admin/login/set-password`     | The page of an invite link and a reset link                                                                           |
 | `/admin/login/recovery`         | A new password with a recovery code                                                                                   |
 | `/admin/`                       | Home; the owner sets up an empty site here (name, languages, own pages or a sample) and stops the sample              |
 | `/admin/edit`                   | Edit my website: what changed, what is missing, the preview, change the sections by hand, Apply, undo, go back        |
@@ -32,6 +34,8 @@ cookie. It never imports core (ADR 0028).
 | `/admin/settings/categories`    | Categories (one under another) and tags, with their names in each language                                            |
 | `/admin/settings/old-addresses` | Where visitors of an old address are sent now (redirects)                                                             |
 | `/admin/settings/search`        | Ownership codes of Google and Bing; what AI may read                                                                  |
+| `/admin/settings/people`        | Invite people, their roles, remove access and give it back                                                            |
+| `/admin/account`                | My account, for every role: name, password, authenticator app, passkeys, recovery codes, sessions, AI apps            |
 | `/admin/settings/copy`          | Download everything in one `pagewell-export` file                                                                     |
 | `/admin/webhook`                | The signed webhook: address, secret shown once, new secret, remove                                                    |
 

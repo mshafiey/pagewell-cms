@@ -11,6 +11,7 @@ describe("the screens under Settings", () => {
       "/settings/categories",
       "/settings/old-addresses",
       "/settings/search",
+      "/settings/people",
       "/settings/copy",
       "/webhook",
     ]);

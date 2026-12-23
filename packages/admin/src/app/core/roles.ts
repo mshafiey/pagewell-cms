@@ -1,4 +1,4 @@
-/** Whether the role manages the site's settings: hides links and buttons only, the server checks every call. */
+/** Whether the role manages the site's settings and people: hides links and buttons only, the server checks every call. */
 export const mayManageSettings = (role: string | undefined): boolean => role === "owner" || role === "admin";
 
 /** Whether the role may change menus, categories, tags and redirects: hides screens only, the server checks every call. */

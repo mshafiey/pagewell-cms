@@ -9,6 +9,14 @@ export const onlyFor =
   () =>
     may(inject(Auth).user()?.role) || inject(Router).createUrlTree(["/settings"]);
 
+/** For the pages of one-time links: anybody may open them, and they then know who is signed in here (`SignedInNote`). */
+export const knowsWho: CanActivateFn = async () => {
+  await inject(Auth)
+    .check()
+    .catch(() => false);
+  return true;
+};
+
 /** Lets signed-in people in; everyone else goes to sign in, and comes back only to the consent page. */
 export const signedIn: CanActivateFn = async (_route, state) => {
   const auth = inject(Auth);
