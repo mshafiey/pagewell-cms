@@ -41,6 +41,7 @@ async function signIn(password) {
 
 test("a person changes their name and password in My account", async () => {
   const { page } = env;
+  await page.getByRole("button", { name: /Account menu/ }).click();
   await page.getByRole("link", { name: "My account" }).click();
   await page.getByLabel("Name on your posts").fill("The Owner");
   await button("Save your name").click();
@@ -75,7 +76,7 @@ test("an authenticator app is asked for at sign-in, and a wrong code signs nobod
   await signIn(NEW_PASSWORD);
   await page.getByLabel("Code from your authenticator app").fill(backup);
   await button("Continue").click();
-  await page.getByRole("heading", { name: `Welcome, ${OWNER.username}` }).waitFor();
+  await page.getByRole("button", { name: `Account menu: ${OWNER.username}` }).waitFor();
 });
 
 test("a passkey is added, works as the second step, and is removed with the password", async () => {
@@ -86,16 +87,19 @@ test("a passkey is added, works as the second step, and is removed with the pass
   await cdp.send("WebAuthn.addVirtualAuthenticator", {
     options: { ...options, hasUserVerification: true, isUserVerified: true },
   });
+  await page.getByRole("button", { name: /Account menu/ }).click();
   await page.getByRole("link", { name: "My account" }).click();
   await page.getByLabel("Name of the new passkey").fill("My laptop");
   await button("Add a passkey").click();
   await button("Remove My laptop").waitFor();
 
+  await page.getByRole("button", { name: /Account menu/ }).click();
   await button("Sign out").click();
   await signIn(NEW_PASSWORD);
   await button("Use your passkey").click();
-  await page.getByRole("heading", { name: `Welcome, ${OWNER.username}` }).waitFor();
+  await page.getByRole("button", { name: `Account menu: ${OWNER.username}` }).waitFor();
 
+  await page.getByRole("button", { name: /Account menu/ }).click();
   await page.getByRole("link", { name: "My account" }).click();
   await button("Remove My laptop").click();
   await page.getByLabel("Your password", { exact: true }).fill(NEW_PASSWORD);

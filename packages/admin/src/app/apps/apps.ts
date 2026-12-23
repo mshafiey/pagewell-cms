@@ -2,13 +2,14 @@ import { ChangeDetectionStrategy, Component, inject, type OnInit, signal } from 
 import { RouterLink } from "@angular/router";
 import type { PluginInfo } from "@pagewell/schemas";
 import { Api, errorMessage } from "../core/api";
+import { EmptyState } from "../shared/empty-state";
 import { turnApp } from "./apps.api";
 import { InstalledApps } from "./installed-apps";
 
 /** The apps of this site: what each one is, and turning it on or off (owners and admins). */
 @Component({
   selector: "pw-apps",
-  imports: [RouterLink],
+  imports: [RouterLink, EmptyState],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <h1>Apps</h1>
@@ -18,7 +19,7 @@ import { InstalledApps } from "./installed-apps";
     <div class="stack">
       @for (app of apps.list(); track app.id) {
         <section class="card stack" [attr.aria-label]="app.about.name">
-          <h2>{{ app.about.name }} <small class="muted">{{ app.status === "off" ? "Off" : "On" }}</small></h2>
+          <h2>{{ app.about.name }} <small class="badge {{ app.status }}">{{ app.status === "off" ? "Off" : "On" }}</small></h2>
           <p>{{ app.about.what }}</p>
           <p class="muted">Adds: {{ app.about.adds }}</p>
           @if (app.status === "off") {
@@ -40,7 +41,7 @@ import { InstalledApps } from "./installed-apps";
           }
         </section>
       } @empty {
-        @if (loaded()) { <p>No apps are installed on this site.</p> }
+        @if (loaded()) { <pw-empty-state icon="grid" title="No apps are installed on this site." /> }
       }
     </div>
   `,

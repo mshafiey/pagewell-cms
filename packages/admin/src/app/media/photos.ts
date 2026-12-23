@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from "@angular/core";
 import { MEDIA_MIME_TYPES, type Media } from "@pagewell/schemas";
 import { Api, errorMessage } from "../core/api";
+import { EmptyState } from "../shared/empty-state";
 import { listMedia, thumbnailUrl, uploadFile } from "./media.api";
 
 /**
@@ -9,14 +10,23 @@ import { listMedia, thumbnailUrl, uploadFile } from "./media.api";
  */
 @Component({
   selector: "pw-photos",
+  imports: [EmptyState],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
+    label {
+      max-inline-size: 32rem;
+      margin-block-end: 1.25rem;
+    }
     ul {
       list-style: none;
       padding: 0;
       display: grid;
       gap: 1rem;
       grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr));
+    }
+    li.card {
+      overflow: hidden;
+      padding: 0;
     }
     img {
       inline-size: 100%;
@@ -26,11 +36,14 @@ import { listMedia, thumbnailUrl, uploadFile } from "./media.api";
     }
     .name {
       overflow-wrap: anywhere;
-      margin-block-start: 0.4rem;
+      margin: 0;
+      padding: 0.625rem 0.75rem;
+      font-size: 0.8125rem;
     }
   `,
   template: `
     <h1>Photos</h1>
+    <p class="muted">Every photo and PDF of your website.</p>
     <label class="field">
       Upload photos or PDFs
       <input type="file" multiple [accept]="accept" [disabled]="busy()" (change)="upload($event)" />
@@ -40,7 +53,7 @@ import { listMedia, thumbnailUrl, uploadFile } from "./media.api";
     @if (items() === null && errors().length === 0) {
       <p class="muted">Loading…</p>
     } @else if (items()?.length === 0) {
-      <p class="muted">This site has no photos yet.</p>
+      <pw-empty-state icon="photo" tint="pink" title="This site has no photos yet." />
     }
     <ul>
       @for (media of items(); track media.id) {

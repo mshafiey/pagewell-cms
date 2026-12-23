@@ -19,7 +19,7 @@ const live = async (path) => (await env.page.request.get(`${env.origin}${path}`)
 async function open(screen) {
   await env.page.goto(`${env.origin}/admin/`);
   await env.page.getByRole("link", { name: "Settings", exact: true }).click();
-  await env.page.getByRole("link", { name: screen }).click();
+  await env.page.getByRole("main").getByRole("link", { name: screen }).click();
 }
 
 test("the owner changes the name and contact data in each language, and another person's change stays", async () => {
@@ -59,7 +59,7 @@ test("the owner adds a language, turns one off and changes the main one; leaving
   await page.getByLabel("Main language").selectOption("de");
 
   const asked = page.waitForEvent("dialog").then((dialog) => dialog.dismiss());
-  await page.getByRole("link", { name: "Posts" }).click();
+  await page.getByRole("link", { name: "Posts", exact: true }).click();
   await asked;
   await button("Save").click();
   await saved();

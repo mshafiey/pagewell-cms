@@ -19,7 +19,7 @@ const menuOf = async (key, locale) =>
 
 async function open(screen) {
   await env.page.goto(`${env.origin}/admin/settings`);
-  await env.page.getByRole("link", { name: screen }).click();
+  await env.page.getByRole("main").getByRole("link", { name: screen }).click();
 }
 
 test("the owner makes a category under another one and a tag, renames one and deletes one", async () => {

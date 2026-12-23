@@ -26,7 +26,7 @@ const list = async (query) => (await env.api("GET", `messages?${query}`)).items;
 test("a contact message is read as plain text and marked done, and the menu counts the new ones", async () => {
   const { page } = env;
   await page.goto(`${env.origin}/admin/`);
-  await menu("Messages (3)").click();
+  await menu("Messages 3 new").click();
   await button("Contact messages (2 new)").waitFor();
   await button("First Visitor").click();
   const message = page.getByRole("region", { name: "Message" });
@@ -36,7 +36,7 @@ test("a contact message is read as plain text and marked done, and the menu coun
   assert.deepEqual(links, ["mailto:visitor@example.com"], "the address in the visitor's text is no link");
 
   await button("Mark as Done").click();
-  await menu("Messages (2)").waitFor();
+  await menu("Messages 2 new").waitFor();
   assert.equal(await button("First Visitor").count(), 0, "it left the list of new ones");
   await button("Done").click();
   await button("First Visitor").waitFor();

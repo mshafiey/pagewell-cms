@@ -3,14 +3,15 @@ import type { InboxEntry, PluginInbox } from "@pagewell/schemas";
 import { Api, errorMessage } from "../core/api";
 import { EntryRows } from "../inbox/entry-rows";
 import { EntryTable } from "../inbox/entry-table";
-import { Tabs } from "../inbox/tabs";
+import { EmptyState } from "../shared/empty-state";
+import { Tabs } from "../shared/filter-tabs";
 import { inboxLinks, inboxPhotoUrl, listApps, listInbox, makeInboxPost, setInboxStatus } from "./apps.api";
 import { entryRows, entryTitle, statusLabel } from "./inbox-view";
 
 /** A form inbox of an app (ADR 0050): entries by status, one opened with its fields, its status and "make a post draft". */
 @Component({
   selector: "pw-inbox",
-  imports: [EntryRows, EntryTable, Tabs],
+  imports: [EmptyState, EntryRows, EntryTable, Tabs],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
     .photos {
@@ -72,7 +73,7 @@ import { entryRows, entryTitle, statusLabel } from "./inbox-view";
       } @else if (next()) {
         <button type="button" class="secondary" (click)="load()">Show more</button>
       } @else if (list().length === 0 && !error()) {
-        <p class="muted">Nothing here.</p>
+        <pw-empty-state icon="mail" title="Nothing here." />
       }
     } @else if (!error()) {
       <p class="muted">Loading…</p>

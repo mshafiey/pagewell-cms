@@ -1,5 +1,6 @@
-import { ChangeDetectionStrategy, Component } from "@angular/core";
+import { ChangeDetectionStrategy, Component, inject } from "@angular/core";
 import { RouterOutlet } from "@angular/router";
+import { ColorMode } from "./core/color-mode";
 
 @Component({
   selector: "pw-root",
@@ -7,4 +8,7 @@ import { RouterOutlet } from "@angular/router";
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: "<router-outlet />",
 })
-export class App {}
+export class App {
+  /** Light or dark from the first screen on, before anybody signs in. */
+  protected readonly colors = inject(ColorMode);
+}

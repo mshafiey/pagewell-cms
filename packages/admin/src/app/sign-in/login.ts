@@ -13,7 +13,7 @@ import { Captcha } from "./captcha";
   imports: [AuthCard, Captcha, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <pw-auth-card title="Sign in">
+    <pw-auth-card title="Sign in" icon="user" tint="indigo">
       @if (auth.ticket()) {
         @if (auth.methods().includes("passkey")) {
           <button type="button" [disabled]="busy()" (click)="usePasskey()">Use your passkey</button>

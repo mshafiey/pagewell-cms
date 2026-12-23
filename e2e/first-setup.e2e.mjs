@@ -38,6 +38,6 @@ test("a new owner names the site and picks its languages, and visitors get it", 
   assert.match(await live.text(), /Example Works/);
 
   await page.reload();
-  await page.getByText("You are signed in").waitFor();
+  await page.getByRole("heading", { name: "Waiting for you" }).waitFor();
   assert.equal(await page.getByText("Set up your website").count(), 0, "a site with content is left alone");
 });

@@ -12,7 +12,7 @@ import { RecoveryCodes } from "./recovery-codes";
   imports: [AuthCard, RecoveryCodes],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <pw-auth-card title="Set up the owner account">
+    <pw-auth-card title="Set up the owner account" icon="sparkle" tint="blue">
       @if (codes(); as codes) {
         <pw-recovery-codes [codes]="codes" (done)="continue()" />
       } @else if (!token) {

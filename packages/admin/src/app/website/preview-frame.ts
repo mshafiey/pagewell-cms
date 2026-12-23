@@ -13,6 +13,9 @@ const LOOK_ONLY =
   selector: "pw-preview-frame",
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
+    :host {
+      display: block;
+    }
     iframe {
       display: block;
       inline-size: 100%;

@@ -22,12 +22,13 @@ test("the setup link makes the owner, shows the recovery codes once and signs in
   codes = await list.getByRole("listitem").allTextContents();
   assert.equal(codes.length, 10);
   await page.getByRole("button", { name: "I saved them, continue" }).click();
-  await page.getByRole("heading", { name: `Welcome, ${OWNER.username}` }).waitFor();
+  await page.getByRole("button", { name: `Account menu: ${OWNER.username}` }).waitFor();
 });
 
 test("signing out leads to sign in, and the password signs in again", async () => {
   const { page } = env;
-  await page.getByRole("button", { name: "Sign out" }).click();
+  await page.getByRole("button", { name: /Account menu/ }).click();
+  await page.getByRole("button", { name: "Sign out", exact: true }).click();
   await page.getByRole("heading", { name: "Sign in" }).waitFor();
   await page.getByLabel("Username or email").fill(OWNER.username);
   await page.getByLabel("Password").fill("a wrong password for sure");
@@ -35,12 +36,13 @@ test("signing out leads to sign in, and the password signs in again", async () =
   await page.getByRole("alert").waitFor();
   await page.getByLabel("Password").fill(OWNER.password);
   await page.getByRole("button", { name: "Sign in" }).click();
-  await page.getByRole("heading", { name: `Welcome, ${OWNER.username}` }).waitFor();
+  await page.getByRole("button", { name: `Account menu: ${OWNER.username}` }).waitFor();
 });
 
 test("a signed-out visitor of an admin page is sent to sign in", async () => {
   const { page } = env;
-  await page.getByRole("button", { name: "Sign out" }).click();
+  await page.getByRole("button", { name: /Account menu/ }).click();
+  await page.getByRole("button", { name: "Sign out", exact: true }).click();
   await page.getByRole("heading", { name: "Sign in" }).waitFor();
   await page.goto(`${env.origin}/admin/`);
   await page.getByRole("heading", { name: "Sign in" }).waitFor();
@@ -56,5 +58,5 @@ test("a recovery code sets a new password and signs in", async () => {
   await page.getByRole("button", { name: "Set the new password" }).click();
   await page.getByText("You have 9 recovery codes left.").waitFor();
   await page.getByRole("button", { name: "Continue" }).click();
-  await page.getByRole("heading", { name: `Welcome, ${OWNER.username}` }).waitFor();
+  await page.getByRole("button", { name: `Account menu: ${OWNER.username}` }).waitFor();
 });

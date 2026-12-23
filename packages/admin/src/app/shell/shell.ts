@@ -1,113 +1,138 @@
-import { ChangeDetectionStrategy, Component, computed, inject } from "@angular/core";
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  type ElementRef,
+  effect,
+  inject,
+  untracked,
+  viewChild,
+} from "@angular/core";
 import { RouterLink, RouterLinkActive, RouterOutlet } from "@angular/router";
-import { inboxLinks, screenLinks, settingsApps } from "../apps/apps.api";
+import { Waiting } from "../approvals/waiting";
 import { InstalledApps } from "../apps/installed-apps";
 import { Auth } from "../core/auth";
-import { mayManageSettings, mayReadMessages } from "../core/roles";
+import { mayReadMessages } from "../core/roles";
+import { Site } from "../core/site";
 import { NewMessages } from "../messages/new-messages";
-import { settingsLinks } from "../settings/settings-links";
+import { Icon } from "../shared/icon";
+import { AccountMenu } from "./account-menu";
+import { mainNav, PHONE_TABS, systemNav } from "./nav";
+import { type NavCount, NavLinks } from "./nav-links";
 
-/** The signed-in frame: the top bar with the menu (with the apps' screens and settings) and sign out, and the current screen. */
+/**
+ * The signed-in frame around the current screen. A computer has the floating menu on the left; a phone has
+ * the site's name on top, a floating menu below with a button for a new post, and every screen under "More".
+ */
 @Component({
   selector: "pw-shell",
-  imports: [RouterOutlet, RouterLink, RouterLinkActive],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, AccountMenu, Icon, NavLinks],
   // Somebody else may have signed in from another tab: all tabs share one session.
   host: { "(window:focus)": "auth.check().catch(ignore)" },
   changeDetection: ChangeDetectionStrategy.OnPush,
-  styles: `
-    header {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 1rem;
-      align-items: center;
-      padding-block: 0.6rem;
-      padding-inline: 1rem;
-      background: var(--surface);
-      border-block-end: 1px solid var(--border);
-    }
-    nav {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 1rem;
-      flex: 1;
-    }
-    nav a.active {
-      font-weight: 700;
-    }
-    header strong {
-      margin-inline-end: auto;
-    }
-    /* On a phone the menu gets its own full row under the name and "Sign out". */
-    @media (max-width: 48rem) {
-      nav {
-        order: 1;
-        flex-basis: 100%;
-        gap: 0.5rem 1rem;
-      }
-    }
-    main {
-      max-inline-size: 60rem;
-      margin-inline: auto;
-      padding: 1rem;
-    }
-  `,
+  styleUrl: "./shell.css",
   template: `
-    <header>
-      <strong>Pagewell</strong>
+    <aside>
+      <a class="site" routerLink="/">
+        <span class="mark" aria-hidden="true">{{ site.name().charAt(0) }}</span>
+        <strong dir="auto">{{ site.name() }}</strong>
+      </a>
       <nav aria-label="Main">
-        <a routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">Home</a>
-        <a routerLink="/edit" routerLinkActive="active">Edit my website</a>
-        <a routerLink="/pages" routerLinkActive="active">Pages</a>
-        <a routerLink="/posts" routerLinkActive="active">Posts</a>
-        <a routerLink="/photos" routerLinkActive="active">Photos</a>
-        <a routerLink="/approvals" routerLinkActive="active">Approvals</a>
-        @if (mayReadMessages(auth.user()?.role)) {
-          <a routerLink="/messages" routerLinkActive="active">Messages{{ newMessages.total() ? " (" + newMessages.total() + ")" : "" }}</a>
-        }
-        <a routerLink="/business" routerLinkActive="active">Business and voice</a>
-        @for (link of screens(); track link.plugin + "/" + link.screen.name) {
-          <a [routerLink]="['/apps', link.plugin, link.screen.name]" routerLinkActive="active">{{ link.screen.label }}</a>
-        }
-        @for (link of inboxes(); track link.plugin + "/" + link.inbox.name) {
-          <a [routerLink]="['/apps', link.plugin, 'inbox', link.inbox.name]" routerLinkActive="active">{{ link.inbox.label }}</a>
-        }
-        @for (app of settings(); track app.id) {
-          <a [routerLink]="['/apps', app.id, 'settings']" routerLinkActive="active">{{ app.about.name }} settings</a>
-        }
-        @if (mayManageSettings(auth.user()?.role)) {
-          <a routerLink="/apps" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">Apps</a>
-        }
-        @if (settingsLinks(auth.user()?.role).length) {
-          <a routerLink="/settings" routerLinkActive="active">Settings</a>
+        @for (group of main(); track group.label) {
+          @if (group.label) { <p class="group">{{ group.label }}</p> }
+          <pw-nav-links [items]="group.items" [counts]="counts()" />
         }
       </nav>
-      <a routerLink="/account" [title]="auth.user()?.username">My account</a>
-      <button type="button" class="secondary" (click)="signOut()">Sign out</button>
-    </header>
-    <main><router-outlet /></main>
+      <nav aria-label="System" class="system">
+        <pw-nav-links class="quiet" [items]="system()" [counts]="counts()" />
+      </nav>
+      <button type="button" class="plain account" popovertarget="account-menu" [attr.aria-label]="'Account menu: ' + auth.user()?.username">
+        <span class="avatar" aria-hidden="true">{{ auth.user()?.username?.charAt(0) }}</span>
+        <span class="who"><b>{{ auth.user()?.username }}</b><small>{{ auth.user()?.role }}</small></span>
+        <pw-icon name="chevrons" />
+      </button>
+    </aside>
+
+    <div class="page">
+      <header>
+        <a class="site" routerLink="/">
+          <span class="mark" aria-hidden="true">{{ site.name().charAt(0) }}</span>
+          <strong dir="auto">{{ site.name() }}</strong>
+        </a>
+        <button type="button" class="plain account" popovertarget="account-menu" [attr.aria-label]="'Account menu: ' + auth.user()?.username">
+          <span class="avatar" aria-hidden="true">{{ auth.user()?.username?.charAt(0) }}</span>
+        </button>
+      </header>
+      <main><router-outlet /></main>
+    </div>
+
+    <nav aria-label="Tabs" class="dock">
+      <div>
+        @for (tab of tabs; track tab.path) {
+          <a class="press" [routerLink]="tab.path" routerLinkActive="active" #link="routerLinkActive" [routerLinkActiveOptions]="{ exact: !!tab.exact }" ariaCurrentWhenActive="page" [attr.aria-label]="tab.label">
+            <pw-icon [name]="tab.icon" />
+            @if (link.isActive) { <span>{{ tab.label }}</span> }
+          </a>
+        }
+        <button type="button" class="plain" aria-label="More" (click)="openMore()"><pw-icon name="grid" /></button>
+      </div>
+      <a class="new press" routerLink="/posts/new" aria-label="New post"><pw-icon name="plus" /></a>
+    </nav>
+
+    <dialog #more aria-labelledby="more-title" (click)="closeMore($event)">
+      <div class="sheet">
+        <div class="top">
+          <h2 id="more-title">More</h2>
+          <button type="button" class="plain" aria-label="Close" (click)="more.close()"><pw-icon name="close" /></button>
+        </div>
+        <nav aria-label="All screens">
+          @for (group of main(); track group.label) {
+            @if (group.label) { <p class="group">{{ group.label }}</p> }
+            <pw-nav-links [items]="group.items" [counts]="counts()" />
+          }
+          <p class="group">System</p>
+          <pw-nav-links [items]="system()" [counts]="counts()" />
+        </nav>
+      </div>
+    </dialog>
+
+    <pw-account-menu />
   `,
 })
 export class Shell {
   protected readonly auth = inject(Auth);
   protected readonly ignore = () => false;
-  protected readonly mayManageSettings = mayManageSettings;
-  protected readonly mayReadMessages = mayReadMessages;
-  protected readonly newMessages = inject(NewMessages);
-  protected readonly settingsLinks = settingsLinks;
+  protected readonly site = inject(Site);
+  protected readonly tabs = PHONE_TABS;
   private readonly apps = inject(InstalledApps);
-  /** The screens, inboxes and settings of the apps that are on. */
-  protected readonly screens = computed(() => screenLinks(this.apps.list()));
-  protected readonly settings = computed(() => settingsApps(this.apps.list()));
-  protected readonly inboxes = computed(() => inboxLinks(this.apps.list()));
+  private readonly newMessages = inject(NewMessages);
+  private readonly waiting = inject(Waiting);
+  private readonly sheet = viewChild.required<ElementRef<HTMLDialogElement>>("more");
+  protected readonly main = computed(() => mainNav(this.auth.user()?.role, this.apps.list()));
+  protected readonly system = computed(() => systemNav(this.auth.user()?.role, this.apps.list()));
+  protected readonly counts = computed<Record<string, NavCount>>(() => ({
+    "/approvals": { count: this.waiting.items()?.length ?? 0, what: "waiting" },
+    "/messages": { count: this.newMessages.total(), what: "new" },
+  }));
 
   constructor() {
-    // The menu works without the apps' links if they cannot load.
+    void this.site.load();
+    // Again when somebody else signed in from another tab: the list belongs to one person.
+    effect(() => {
+      if (this.auth.user()?.userId) untracked(() => void this.waiting.load());
+    });
+    // The menu works without the apps' links and without the numbers if they cannot load.
     this.apps.load().catch(() => {});
-    // Nor does it need the number of new messages.
     if (mayReadMessages(this.auth.user()?.role)) this.newMessages.load().catch(() => {});
   }
 
-  protected signOut(): void {
-    void this.auth.signOut();
+  protected openMore(): void {
+    this.sheet().nativeElement.showModal();
+  }
+
+  /** A click on a link or beside the sheet closes it. */
+  protected closeMore(event: Event): void {
+    const sheet = this.sheet().nativeElement;
+    if (event.target === sheet || (event.target as Element).closest("a")) sheet.close();
   }
 }

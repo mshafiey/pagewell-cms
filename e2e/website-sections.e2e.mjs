@@ -170,7 +170,7 @@ test("words typed while the AI changed the same page are kept, and leaving asks 
   await form().getByText("Words by hand").waitFor();
 
   env.page.once("dialog", (dialog) => dialog.dismiss());
-  await env.page.getByRole("link", { name: "Posts" }).click();
+  await env.page.getByRole("link", { name: "Posts", exact: true }).click();
   await button("Save to the preview").click();
   await env.page.getByText("Saved to the preview.").waitFor();
   const { data } = (await page.blocks(0))[1];

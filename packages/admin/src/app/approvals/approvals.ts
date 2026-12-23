@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject, signal } from "@angular/core";
+import { ChangeDetectionStrategy, Component, effect, inject, signal, untracked } from "@angular/core";
 import { RouterLink } from "@angular/router";
 import type { ApprovalItem } from "@pagewell/schemas";
 import { listApps } from "../apps/apps.api";
@@ -6,9 +6,11 @@ import { Api, ApiError, errorMessage } from "../core/api";
 import { HomeNote } from "../pages/home-note";
 import { type HomePage, makeHomePage, readHomePage } from "../pages/pages.api";
 import { postFieldsApps } from "../posts/post-fields.api";
+import { EmptyState } from "../shared/empty-state";
 import { ApprovalChanges } from "./approval-changes";
 import { approveRequest, canAnswer, listApprovals, sendBackRequest } from "./approvals.api";
 import { PagePreview } from "./page-preview";
+import { Waiting } from "./waiting";
 
 const KIND: Record<ApprovalItem["type"], string> = {
   post: "Post",
@@ -20,7 +22,7 @@ const KIND: Record<ApprovalItem["type"], string> = {
 /** Everything that waits for this person: approve makes it live, send back returns it with a reason. */
 @Component({
   selector: "pw-approvals",
-  imports: [ApprovalChanges, HomeNote, PagePreview, RouterLink],
+  imports: [ApprovalChanges, EmptyState, HomeNote, PagePreview, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
     ul {
@@ -37,12 +39,12 @@ const KIND: Record<ApprovalItem["type"], string> = {
     @if (items() === null && !error()) {
       <p class="muted">Loading…</p>
     } @else if (items()?.length === 0) {
-      <p class="muted">Nothing waits for you.</p>
+      <pw-empty-state icon="check" tint="green" title="Nothing waits for you." hint="What your AI assistant or your team sends for approval shows up here." />
     }
     <ul class="stack">
       @for (item of items(); track item.type + item.id) {
         <li class="card stack" [attr.aria-label]="item.title">
-          <p class="muted">{{ kind[item.type] }}{{ item.byAi ? " from your AI assistant" : "" }}</p>
+          <p class="row"><span class="badge">{{ kind[item.type] }}</span>@if (item.byAi) { <span class="badge ai">from your AI assistant</span> }</p>
           <h2>{{ item.title }}</h2>
           @if (item.note) { <p>“{{ item.note }}”</p> }
           @if (item.type === "post") { <p><a [routerLink]="['/posts', item.id]">Open the post</a></p> }
@@ -77,6 +79,7 @@ const KIND: Record<ApprovalItem["type"], string> = {
 })
 export class Approvals {
   private readonly api = inject(Api);
+  private readonly waiting = inject(Waiting);
   protected readonly kind = KIND;
   protected readonly canAnswer = canAnswer;
   protected readonly items = signal<ApprovalItem[] | null>(null);
@@ -92,6 +95,11 @@ export class Approvals {
 
   constructor() {
     void this.load();
+    // The menu and the home screen show the same items.
+    effect(() => {
+      const items = this.items();
+      if (items) untracked(() => this.waiting.set(items));
+    });
     void listApps(this.api).then(
       (apps) => this.postFields.set(postFieldsApps(apps).length > 0),
       () => this.postFields.set(false),

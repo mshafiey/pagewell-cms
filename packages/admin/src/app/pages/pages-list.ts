@@ -6,35 +6,28 @@ import { Auth } from "../core/auth";
 import { localeName } from "../core/locale-name";
 import { mayPublish } from "../core/roles";
 import { STATUS_LABEL } from "../core/status";
+import { EmptyState } from "../shared/empty-state";
 import { listPages } from "./pages.api";
 
 /** Every page of the site with its state; a page opens in the edit screen. */
 @Component({
   selector: "pw-pages-list",
-  imports: [RouterLink],
+  imports: [RouterLink, EmptyState],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  styles: `
-    table {
-      inline-size: 100%;
-      border-collapse: collapse;
-    }
-    th,
-    td {
-      text-align: start;
-      padding-block: 0.5rem;
-      padding-inline-end: 1rem;
-      border-block-end: 1px solid var(--border);
-    }
-  `,
   template: `
-    <h1>Pages</h1>
-    @if (mayPublish) { <p><a routerLink="/pages/trash">Trash</a></p> }
+    <div class="head">
+      <div>
+        <h1>Pages</h1>
+        <p class="muted">Every page of your website, built from sections.</p>
+      </div>
+      @if (mayPublish) { <a class="button secondary" routerLink="/pages/trash">Trash</a> }
+    </div>
     @if (error()) {
       <p role="alert" class="error">{{ error() }}</p>
     } @else if (pages() === null) {
       <p class="muted">Loading…</p>
     } @else if (pages()?.length === 0) {
-      <p class="muted">This site has no pages yet.</p>
+      <pw-empty-state icon="layout" tint="green" title="This site has no pages yet." />
     } @else {
       <table class="card">
         <thead><tr><th>Title</th><th>State</th><th>Languages</th></tr></thead>
@@ -42,8 +35,8 @@ import { listPages } from "./pages.api";
           @for (page of pages(); track page.id) {
             <tr>
               <td><a [routerLink]="['/pages', page.id]">{{ page.translations[0]?.title }}</a></td>
-              <td>{{ status[page.status] }}{{ page.isHome ? ", home page" : "" }}</td>
-              <td>{{ languages(page) }}</td>
+              <td data-label="State"><span class="row"><span class="badge {{ page.status }}">{{ status[page.status] }}</span>@if (page.isHome) { <span class="badge home">home page</span> }</span></td>
+              <td data-label="Languages">{{ languages(page) }}</td>
             </tr>
           }
         </tbody>

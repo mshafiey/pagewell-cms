@@ -1,57 +1,206 @@
-/* Global styles of the admin. Logical properties only (inline/block), so right-to-left works too. */
+/*
+ * Global styles of the admin: the design of the first Pagewell (ADR 0094). Soft blue page glow, floating
+ * white panels, blue buttons; violet marks AI things only. Light and dark follow `data-theme` on <html>.
+ * Logical properties only (inline/block), so right-to-left works too. A rule for a bare element is in
+ * `:where()`, so the styles of a component win over it.
+ */
+@font-face {
+  font-family: Geist;
+  src:
+    local("Geist"),
+    local("Geist Variable"),
+    url("/fonts/geist.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+}
+
 :root {
-  color-scheme: light dark;
-  --bg: #f6f7f9;
-  --surface: #fff;
-  --fg: #1c2230;
-  --muted: #5b6475;
-  --border: #d9dde5;
-  --primary: #3b4fd8;
-  --on-primary: #fff;
-  --danger: #b42318;
-  --ok: #067647;
-  --radius: 0.6rem;
-  font-family: system-ui, sans-serif;
+  color-scheme: light;
+  --bg: #f4f5f8;
+  --glow: radial-gradient(900px 420px at 70% -10%, #dfe9fe 0%, rgb(223 233 254 / 0) 70%);
+  --surface: #ffffff;
+  --subtle: #f7f6fa;
+  --soft: #efedf5;
+  --hover: #f1eff7;
+  --fg: #16151f;
+  --muted: #5d5a72;
+  --fg-faint: #6b6880;
+  --border: rgb(28 27 46 / 0.1);
+  --border-strong: rgb(28 27 46 / 0.2);
+  --ring: #2563eb;
+  --backdrop: rgb(22 21 31 / 0.35);
+  --primary: #2563eb;
+  --primary-hover: #1d4ed8;
+  --primary-fg: #ffffff;
+  --primary-soft: #eaf1ff;
+  --primary-soft-fg: #1e40af;
+  --ai: #6d28d9;
+  --ai-soft: #f1ebff;
+  --ai-soft-fg: #6d28d9;
+  --brand-gradient: linear-gradient(135deg, #2563eb, #1d4ed8);
+  --hero-gradient: linear-gradient(120deg, #eaf1ff 0%, #eef4ff 55%, #f2f6ff 100%);
+  --danger: #c62828;
+  --danger-hover: #a31f1f;
+  --danger-fg: #ffffff;
+  --danger-soft: #fdecec;
+  --danger-soft-fg: #9b1c1c;
+  --success-soft: #e7f6ec;
+  --success-soft-fg: #17663a;
+  --warning-soft: #fef3e2;
+  --warning-soft-fg: #8a4b0b;
+  --tint-indigo: #e8eafd;
+  --tint-indigo-fg: #3b4bd8;
+  --tint-blue: #e0eeff;
+  --tint-blue-fg: #1f6fd1;
+  --tint-violet: #f0e7fe;
+  --tint-violet-fg: #7c3aed;
+  --tint-pink: #fde7f1;
+  --tint-pink-fg: #c2337a;
+  --tint-amber: #fef1d6;
+  --tint-amber-fg: #a34a08;
+  --tint-teal: #ddf5f0;
+  --tint-teal-fg: #0f8a74;
+  --tint-green: #e3f6e5;
+  --tint-green-fg: #2f8a3a;
+  --tint-grey: #eeeef1;
+  --tint-grey-fg: #52525b;
+  --radius-sm: 0.5rem;
+  --radius-md: 0.75rem;
+  --radius-lg: 0.875rem;
+  --radius-xl: 1.375rem;
+  --shadow-sm: 0 0 0 1px rgb(28 27 46 / 0.08), 0 1px 2px rgb(28 27 46 / 0.04);
+  --shadow-md: 0 0 0 1px rgb(28 27 46 / 0.08), 0 6px 16px rgb(28 27 46 / 0.08);
+  --shadow-lg: 0 0 0 1px rgb(28 27 46 / 0.08), 0 10px 30px rgb(28 27 46 / 0.12);
+  --shadow-brand: 0 10px 24px rgb(37 99 235 / 0.35);
+  --ok: var(--success-soft-fg);
+  --radius: var(--radius-lg);
+  font-family:
+    Geist, Inter, ui-sans-serif, system-ui, "Segoe UI", Tahoma, Roboto, "Noto Sans Arabic", sans-serif;
   line-height: 1.5;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #12151c;
-    --surface: #1b2029;
-    --fg: #e8ebf1;
-    --muted: #a3abba;
-    --border: #2f3644;
-    --primary: #8d9bff;
-    --on-primary: #10131a;
-    --danger: #ff8a80;
-    --ok: #6fd3a2;
-  }
+[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #121118;
+  --glow: radial-gradient(900px 420px at 70% -10%, #1b2a4a 0%, rgb(27 42 74 / 0) 70%);
+  --surface: #1b1a23;
+  --subtle: #201f29;
+  --soft: #26252f;
+  --hover: #2a2934;
+  --fg: #f4f3f8;
+  --muted: #bdbace;
+  --fg-faint: #a29fb5;
+  --border: rgb(255 255 255 / 0.1);
+  --border-strong: rgb(255 255 255 / 0.2);
+  --ring: #60a5fa;
+  --backdrop: rgb(0 0 0 / 0.6);
+  --primary: #60a5fa;
+  --primary-hover: #93c5fd;
+  --primary-fg: #0b1220;
+  --primary-soft: #172554;
+  --primary-soft-fg: #bfdbfe;
+  --ai: #c4a6fb;
+  --ai-soft: #2b1f47;
+  --ai-soft-fg: #c4a6fb;
+  --brand-gradient: linear-gradient(135deg, #2563eb, #1d4ed8);
+  --hero-gradient: linear-gradient(120deg, #15203a 0%, #17223d 55%, #1a2440 100%);
+  --danger: #f05252;
+  --danger-hover: #f47272;
+  --danger-fg: #0f1014;
+  --danger-soft: #3a1b1d;
+  --danger-soft-fg: #fbb4b4;
+  --success-soft: #16301f;
+  --success-soft-fg: #8fdcaa;
+  --warning-soft: #33250f;
+  --warning-soft-fg: #f5c77e;
+  --tint-indigo: #232850;
+  --tint-indigo-fg: #aab4f8;
+  --tint-blue: #172741;
+  --tint-blue-fg: #8dbdf5;
+  --tint-violet: #2b1f47;
+  --tint-violet-fg: #c4a6fb;
+  --tint-pink: #3a1a2b;
+  --tint-pink-fg: #f4a3c9;
+  --tint-amber: #33250f;
+  --tint-amber-fg: #f5c77e;
+  --tint-teal: #12302b;
+  --tint-teal-fg: #7fdcc9;
+  --tint-green: #16301f;
+  --tint-green-fg: #8fdcaa;
+  --tint-grey: #26272f;
+  --tint-grey-fg: #c4c4cc;
+  --shadow-sm: 0 0 0 1px rgb(255 255 255 / 0.08), 0 1px 2px rgb(0 0 0 / 0.3);
+  --shadow-md: 0 0 0 1px rgb(255 255 255 / 0.08), 0 6px 16px rgb(0 0 0 / 0.4);
+  --shadow-lg: 0 0 0 1px rgb(255 255 255 / 0.08), 0 10px 30px rgb(0 0 0 / 0.5);
+  --shadow-brand: 0 10px 24px rgb(37 99 235 / 0.45);
 }
 
-* {
+*,
+::before,
+::after {
   box-sizing: border-box;
 }
 
 body {
   margin: 0;
-  background: var(--bg);
+  background: var(--glow) no-repeat var(--bg);
   color: var(--fg);
+  font-size: 0.875rem;
+  -webkit-font-smoothing: antialiased;
 }
 
-h1 {
+:where(h1) {
   font-size: 1.5rem;
-  margin-block: 0 1rem;
+  font-weight: 700;
+  line-height: 1.33;
+  letter-spacing: -0.025em;
+  margin-block: 0 1.25rem;
 }
 
-a {
+/* The line under a title that says what the screen is for. */
+:where(h1:has(+ .muted)) {
+  margin-block-end: 0.25rem;
+}
+
+:where(h1 + .muted) {
+  margin-block: 0 1.25rem;
+}
+
+:where(h2) {
+  font-size: 1.125rem;
+  font-weight: 600;
+  line-height: 1.55;
+}
+
+:where(h3, h4) {
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+:where(a) {
   color: var(--primary);
+  font-weight: 500;
+  text-decoration: none;
 }
 
+:where(a:hover) {
+  text-decoration: underline;
+}
+
+:where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+:where(summary, label:has(input:is([type="checkbox"], [type="radio"]))) {
+  cursor: pointer;
+}
+
+/* The floating panel of every block of content. */
 .card {
   background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-sm);
   padding: 1.25rem;
 }
 
@@ -60,47 +209,91 @@ a {
 }
 
 .stack > * + * {
-  margin-block-start: 0.9rem;
+  margin-block-start: 1rem;
+}
+
+/* A line of text or a form is easier to read when it is not as wide as the screen. */
+main .card.stack,
+main form,
+main fieldset {
+  max-inline-size: 48rem;
 }
 
 label.field {
   display: block;
-  font-weight: 600;
-  font-size: 0.9rem;
+  font-weight: 500;
 }
 
-.field input,
-.field textarea,
-.field select {
-  display: block;
-  inline-size: 100%;
-  margin-block-start: 0.3rem;
-  padding-block: 0.5rem;
-  padding-inline: 0.7rem;
-  border: 1px solid var(--border);
+:where(input:not([type="checkbox"], [type="radio"]), textarea, select) {
+  min-block-size: 2.75rem;
+  padding-inline: 0.75rem;
+  border: 1px solid var(--border-strong);
   border-radius: var(--radius);
   background: var(--surface);
   color: var(--fg);
+  box-shadow: var(--shadow-sm);
   font: inherit;
   font-weight: 400;
 }
 
+:where(.field) :where(input, textarea, select) {
+  display: block;
+  inline-size: 100%;
+  margin-block-start: 0.375rem;
+}
+
+:where(.field) :where(textarea) {
+  min-block-size: 7rem;
+  padding-block: 0.625rem;
+}
+
+:where(.field) :where(input[type="file"]) {
+  padding-block: 0.6rem;
+}
+
+:where(input, textarea)::placeholder {
+  color: var(--muted);
+}
+
+:where(input[type="checkbox"], input[type="radio"]) {
+  accent-color: var(--primary);
+}
+
 .field input[type="checkbox"] {
   display: inline;
-  inline-size: auto;
+  inline-size: 1rem;
+  block-size: 1rem;
+  margin: 0;
+  margin-inline-end: 0.35rem;
+  vertical-align: -0.15rem;
 }
 
-fieldset {
+/* A group of fields with its name inside the panel, not on its line. */
+:where(fieldset) {
   min-inline-size: 0;
   margin-inline: 0;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  padding: 1rem;
+  border: 0;
+  border-radius: var(--radius-xl);
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+  padding: 1.25rem;
 }
 
-legend {
+:where(.card fieldset, fieldset fieldset) {
+  border-radius: var(--radius-lg);
+  background: var(--subtle);
+}
+
+:where(legend) {
+  float: inline-start;
+  inline-size: 100%;
+  padding: 0;
+  margin-block-end: 0.75rem;
   font-weight: 600;
-  font-size: 0.9rem;
+}
+
+:where(legend + *) {
+  clear: both;
 }
 
 /* A tick or a radio button with its words beside it, tall enough for a thumb. */
@@ -111,31 +304,65 @@ legend {
   padding-block: 0.3rem;
 }
 
-button {
-  padding-block: 0.5rem;
+/* Every button; `plain` is one that a component draws itself. `button` makes a link look like one. */
+:where(button:not(.plain), .button) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-block-size: 2.75rem;
+  padding-block: 0.25rem;
   padding-inline: 1rem;
-  border: 1px solid var(--primary);
-  border-radius: var(--radius);
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
   background: var(--primary);
-  color: var(--on-primary);
+  color: var(--primary-fg);
   font: inherit;
   font-weight: 600;
+  text-decoration: none;
+}
+
+:where(button:not(.plain), .button):hover {
+  background: var(--primary-hover);
+  text-decoration: none;
+}
+
+:where(button.secondary, .button.secondary) {
+  border-color: var(--border-strong);
+  background: var(--surface);
+  color: var(--fg);
+  box-shadow: 0 1px 0 var(--border-strong);
+}
+
+:where(button.secondary, .button.secondary):hover {
+  background: var(--hover);
+}
+
+:where(button.plain) {
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+}
+
+:where(button) {
   cursor: pointer;
 }
 
-button.secondary {
-  background: transparent;
-  color: var(--primary);
+/* Clickable things feel clickable. */
+:where(button, .button, .press):active:not(:disabled) {
+  translate: 0 1px;
+  filter: brightness(0.96);
 }
 
-button:disabled {
-  opacity: 0.55;
-  cursor: default;
+:where(button):disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
 }
 
 .muted {
   color: var(--muted);
-  font-size: 0.9rem;
 }
 
 .error {
@@ -146,15 +373,34 @@ button:disabled {
   color: var(--ok);
 }
 
-/* A card with one entry per line. */
+p.ok[role="status"],
+p.error[role="alert"] {
+  inline-size: fit-content;
+  max-inline-size: 48rem;
+  padding-block: 0.6rem;
+  padding-inline: 0.875rem;
+  border-radius: var(--radius-md);
+}
+
+p.ok[role="status"] {
+  background: var(--success-soft);
+}
+
+p.error[role="alert"] {
+  background: var(--danger-soft);
+  color: var(--danger-soft-fg);
+}
+
+/* A panel with one entry per line. */
 .card.list {
   list-style: none;
   margin-inline: 0;
-  padding-block: 0;
+  padding: 0;
+  max-inline-size: 48rem;
 }
 
 .list > li {
-  padding-block: 0.8rem;
+  padding: 0.875rem 1.25rem;
 }
 
 .list > li + li {
@@ -164,6 +410,181 @@ button:disabled {
 .row {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.6rem;
+  gap: 0.5rem;
   align-items: center;
+}
+
+/* The line under the last entry of a list would double the edge of its panel. */
+main li:last-child {
+  border-block-end: 0;
+}
+
+/* The top of a screen: what it is, and its main button at the end of the line. */
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1.5rem;
+  align-items: center;
+  justify-content: space-between;
+  margin-block-end: 1.25rem;
+}
+
+.head > div > :is(h1, p) {
+  margin-block-end: 0;
+}
+
+/* A table in a panel; on a phone each row is a panel, with the name of the column before each value. */
+:where(table) {
+  inline-size: 100%;
+  border-collapse: collapse;
+}
+
+:where(th, td) {
+  padding: 0.75rem;
+  border-block-end: 1px solid var(--border);
+  text-align: start;
+}
+
+:where(th) {
+  padding-block: 0.625rem;
+  color: var(--fg-faint);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+:where(tbody tr):hover {
+  background: var(--hover);
+}
+
+:where(td) :where(a) {
+  color: var(--fg);
+}
+
+:where(td) :where(a):hover {
+  color: var(--primary);
+}
+
+table.card {
+  overflow: hidden;
+  padding: 0;
+}
+
+table.card :where(th, td):first-child {
+  padding-inline-start: 1.25rem;
+}
+
+.card :where(tbody tr:last-child td) {
+  border-block-end: 0;
+}
+
+@media (max-width: 40rem) {
+  .card {
+    padding: 1rem;
+  }
+
+  :where(h1) {
+    font-size: 1.25rem;
+  }
+
+  /* Smaller text makes a phone zoom into the field. */
+  :where(input, textarea, select) {
+    font-size: 1rem;
+  }
+
+  table.card,
+  table.card tbody,
+  table.card tr {
+    display: block;
+  }
+
+  table.card {
+    overflow: visible;
+    background: none;
+    box-shadow: none;
+  }
+
+  table.card thead {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  table.card tr {
+    padding: 0.75rem;
+    border-radius: var(--radius-xl);
+    background: var(--surface);
+    box-shadow: var(--shadow-sm);
+  }
+
+  table.card tr + tr {
+    margin-block-start: 0.75rem;
+  }
+
+  table.card td,
+  table.card td:first-child {
+    display: flex;
+    gap: 0.75rem;
+    justify-content: space-between;
+    padding: 0.25rem 0;
+    border: 0;
+    overflow-wrap: anywhere;
+  }
+
+  table.card td[data-label]::before {
+    content: attr(data-label);
+    color: var(--fg-faint);
+    font-size: 0.75rem;
+  }
+}
+
+/* A small word for a state. */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.125rem 0.625rem;
+  border-radius: 99rem;
+  background: var(--soft);
+  color: var(--muted);
+  font-size: 0.75rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.badge.published,
+.badge.on {
+  background: var(--success-soft);
+  color: var(--success-soft-fg);
+}
+
+.badge.in_review {
+  background: var(--warning-soft);
+  color: var(--warning-soft-fg);
+}
+
+.badge.scheduled,
+.badge.home {
+  background: var(--primary-soft);
+  color: var(--primary-soft-fg);
+}
+
+.badge.ai {
+  background: var(--ai-soft);
+  color: var(--ai-soft-fg);
+}
+
+.sr-only {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :where(button, .button, .press):active:not(:disabled) {
+    translate: none;
+  }
 }
