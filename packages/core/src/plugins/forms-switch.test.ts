@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { updateSettings } from "../modules/settings/settings.service.js";
 import { createTestDeps, type TestDeps } from "../testing/index.js";
 import type { FormStore, Parser, PluginDefinition, PluginPublicForm } from "./contract.js";
+import { listFormEntries } from "./forms.js";
 import { migratePlugins } from "./migrations.js";
 import { owner, titled, withSetup } from "./plugins.test-utils.js";
 import { createPluginRegistry } from "./registry.js";
@@ -106,6 +107,75 @@ describe("a form switched by a plugin setting", () => {
     expect(() => createPluginRegistry([switchPlugin("text", { enabledBy: "label" })])).toThrow(/enabledBy/);
     const { settings: _, ...bare } = switchPlugin("bare", { enabledBy: "formOn" });
     expect(() => createPluginRegistry([bare])).toThrow(/enabledBy/);
+  });
+});
+
+describe("a form field switched by a plugin setting", () => {
+  type Note = { title: string; email?: string };
+  /** Drops what it does not know, so only core can refuse a switched-off field. */
+  const note: Parser<Note> = {
+    safeParse(v) {
+      const { title, email } = v as Note;
+      return { success: true, data: { title, ...(email !== undefined && { email }) } };
+    },
+  };
+  const asks = (id: string, email: string): PluginDefinition => ({
+    ...withSetup(id, (ctx) => {
+      stores.set(
+        id,
+        ctx.forms.public({ name: "note", fields: note, table: `${id}_inbox`, fieldsEnabledBy: { email } }),
+      );
+    }),
+    migrations: [{ id: "0001_inbox", sql: TABLE(id) }],
+    settings: switches,
+  });
+  const asking = createPluginRegistry([asks("asky", "formOn")]);
+  const setAsk = (t: TestDeps, formOn: boolean) =>
+    updateSettings(t.deps, owner, { plugins: { asky: "on" }, pluginSettings: { asky: { formOn } } });
+  const send = (t: TestDeps, fields: Note) =>
+    asking[0]?.publicForms[0]?.submit({
+      readBody: async () => ({ json: { fields, captchaToken: "x" }, files: [] }),
+      deps: t.deps,
+      storage: t.storage,
+      human: async () => ({ ip: "198.51.100.7" }),
+    });
+  const withEmail = { title: "Hi", email: "reader@example.com" };
+
+  async function askSite(formOn: boolean) {
+    const t = await createTestDeps();
+    await migratePlugins(t.deps.db, asking);
+    await setAsk(t, formOn);
+    return t;
+  }
+
+  it("refuses an entry with the field while the setting is off, names it and stores nothing", async () => {
+    const t = await askSite(false);
+    await expect(send(t, withEmail)).rejects.toMatchObject({
+      code: "validation",
+      fields: { email: [expect.any(String)] },
+    });
+    expect(await rows(t, "asky_inbox")).toBe(0);
+  });
+
+  it("takes an entry without the field while the setting is off", async () => {
+    const t = await askSite(false);
+    await send(t, { title: "Hi" });
+    expect(await rows(t, "asky_inbox")).toBe(1);
+  });
+
+  it("follows a change of the setting, and keeps earlier entries readable", async () => {
+    const t = await askSite(true);
+    await send(t, withEmail);
+    await setAsk(t, false);
+    await expect(send(t, withEmail)).rejects.toMatchObject({ code: "validation" });
+    const entries = await listFormEntries(t.deps, stores.get("asky") as FormStore);
+    expect(entries.map((e) => e.data)).toEqual([withEmail]);
+  });
+
+  it("refuses at start a switch that is not a boolean setting", () => {
+    for (const key of ["typo", "label"]) {
+      expect(() => createPluginRegistry([asks("bad", key)])).toThrow(/fieldsEnabledBy\.email/);
+    }
   });
 });
 

@@ -244,6 +244,9 @@ it is false the form is a 404 and stores nothing, and `form.isOpen(call.settings
 page whether to show it. `perHour: 3` lowers the entries one sender may leave an hour (1 to 5, the core
 limit). The start fails for a field that is not a boolean setting or a `perHour` out of range.
 
+`fieldsEnabledBy: { email: "tipAskEmail" }` does the same for one optional field (ADR 0089): while the
+setting is false, an entry with that field is refused and nothing is stored. Leave the input out of the page then.
+
 ### A form on an item page
 
 An item page's `view` may return `form` (ADR 0087): the `name` of one of your forms, its `inputs` (`text`,
