@@ -26,6 +26,9 @@ Option 3.
   Worker has it, no route catches it, and it has no A, AAAA or CNAME record. It never removes one.
 - **The bot check** gets the new address added. That is the only thing the setup changes.
 - **The rate limits** of a site have numbers made from its name.
+- **The region** of a new database and bucket is the variable `PAGEWELL_REGION`, set by `site add` from the time zone of the
+  owner's computer or `--region`. Without it Cloudflare makes them near the machine of the workflow, often in another part of the
+  world than the owner. A part that is there never moves.
 - **The token:** when the repo has the secret `CLOUDFLARE_API_TOKEN`, `site add` asks for none and all sites use it. A site
   with its own token in its Environment uses that. GitHub gives a job the repo's secret when the Environment has none.
 

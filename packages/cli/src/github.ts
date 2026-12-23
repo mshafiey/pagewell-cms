@@ -28,6 +28,8 @@ export const SITE_VARIABLE = "PAGEWELL_SITE";
 
 /** The variable with the site's own domain. Not `PAGEWELL_DOMAIN`: every Environment would inherit that of the repo. */
 const DOMAIN_VARIABLE = "PAGEWELL_SITE_DOMAIN";
+/** Where new parts of the site are kept. The repo can set it for all its sites. */
+const REGION_VARIABLE = "PAGEWELL_REGION";
 const TOKEN_SECRET = "CLOUDFLARE_API_TOKEN";
 
 /** Whether the repo has a token for all its sites: they are then in one Cloudflare account. */
@@ -105,7 +107,11 @@ export async function saveSite(
   gh: Gh,
   repo: string,
   name: string,
-  { token, domain }: { token?: string | undefined; domain?: string | undefined },
+  {
+    token,
+    domain,
+    region,
+  }: { token?: string | undefined; domain?: string | undefined; region?: string | undefined },
 ): Promise<void> {
   const path = `${environments(repo)}/${name}`;
   const rulesPath = `${path}/deployment-branch-policies`;
@@ -129,5 +135,6 @@ export async function saveSite(
     );
   if (token) await gh(["secret", "set", TOKEN_SECRET, ...scope], token);
   if (domain) await saveDomain(gh, repo, name, domain);
+  if (region) await gh(["variable", "set", REGION_VARIABLE, ...scope, "--body", region]);
   await mark(name);
 }

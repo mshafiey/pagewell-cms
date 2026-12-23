@@ -37,6 +37,15 @@ describe("prepareParts", () => {
     ]);
   });
 
+  it("keeps the database and the photos in the region of the site", async () => {
+    const { prepare, made } = account();
+    await prepare({ region: "weur" });
+    expect(made.slice(0, 2)).toEqual([
+      [`${ACCOUNT}/d1/database`, { name: NAME, primary_location_hint: "weur" }],
+      [`${ACCOUNT}/r2/buckets`, { name: "site-media", locationHint: "weur" }],
+    ]);
+  });
+
   it("makes nothing the second time and keeps the sign-in secret", async () => {
     const { prepare, made } = account(FULL);
     const live = await prepare();

@@ -15,14 +15,21 @@ import {
 } from "./github.js";
 import { firstLoginLink, type GoLive, goLive } from "./go-live-run.js";
 import { type Ask, askInTerminal } from "./prompt.js";
+import { checkRegion, regionHere } from "./region.js";
 import type { Out } from "./site.js";
 
 // `pagewell site …`: the sites of one repo, each a GitHub Environment (ADR 0091), alone in a Cloudflare
 // account or next to others (ADR 0092).
 
-export type SiteCommand = { action?: string; site?: string; domain?: string; all?: boolean };
+export type SiteCommand = { action?: string; site?: string; domain?: string; region?: string; all?: boolean };
 /** What reaches outside; tests pass their own. */
-export type SiteTools = { gh?: Gh; ask?: Ask; fetcher?: typeof fetch; wait?: GoLive["wait"] };
+export type SiteTools = {
+  gh?: Gh;
+  ask?: Ask;
+  fetcher?: typeof fetch;
+  timeZone?: string;
+  wait?: GoLive["wait"];
+};
 
 type Sites = { on: GoLive; names: string[]; out: Out };
 
@@ -54,7 +61,9 @@ async function askToken(name: string, repo: string, domain: string | undefined, 
   return token;
 }
 
-async function add(sites: Sites, site: string, domain: string | undefined, tools: SiteTools) {
+type Place = { domain?: string | undefined; region?: string | undefined };
+
+async function add(sites: Sites, site: string, { domain, region }: Place, tools: SiteTools) {
   const { ask = askInTerminal } = tools;
   const { on, out } = sites;
   await checkFree(on.gh, on.repo, site);
@@ -63,11 +72,12 @@ async function add(sites: Sites, site: string, domain: string | undefined, tools
   // GitHub shows no secret, so the account of a shared token is checked in "go live", before anything is made.
   if (shared)
     out(`Site:    ${domain ? `https://${domain}` : `${site} on workers.dev`}\nAccount: of the repo's token`);
+  out(`Region:  ${region ?? "chosen by Cloudflare"} (it cannot be changed later; other one: --region)`);
   out(`Repo:    ${on.repo}`);
   const answer = await ask("Save this site on GitHub and put it online now? (y/N) ");
   if (!/^y(es)?$/i.test(answer)) throw new CliError(1, "Stopped. Nothing was changed.");
 
-  await saveSite(on.gh, on.repo, site, { token, domain });
+  await saveSite(on.gh, on.repo, site, { token, domain, region });
   out(`${site}: saved. Next time: pagewell site deploy ${site}`);
   await deploy(sites, [site]);
   await login(sites, site);
@@ -88,7 +98,7 @@ async function changeDomain(sites: Sites, site: string, domain: string) {
 }
 
 /** The site the command is for, "" for `list` and `--all`; wrong use stops here. */
-function checkedName({ action = "", site, domain, all }: SiteCommand): string {
+function checkedName({ action = "", site, domain, region, all }: SiteCommand): string {
   if (!["add", "domain", "list", "deploy", "login"].includes(action))
     throw new CliError(
       2,
@@ -97,7 +107,9 @@ function checkedName({ action = "", site, domain, all }: SiteCommand): string {
   if (action === "domain" && !domain) throw new CliError(2, "Use: pagewell site domain <name> <domain>");
   if (domain && action !== "add" && action !== "domain")
     throw new CliError(2, "--domain is for: pagewell site add <name>");
+  if (region && action !== "add") throw new CliError(2, "--region is for: pagewell site add <name>");
   if (domain) checkDomainName(domain);
+  if (region) checkRegion(region);
   if (all && (action !== "deploy" || site)) throw new CliError(2, "--all is for: pagewell site deploy --all");
   return action === "list" || all ? "" : nameOf(site, action);
 }
@@ -106,10 +118,16 @@ function checkedName({ action = "", site, domain, all }: SiteCommand): string {
 export async function siteCommand(
   dir: string,
   out: Out,
-  { action = "", site, domain, all = false }: SiteCommand,
+  { action = "", site, domain, region, all = false }: SiteCommand,
   tools: SiteTools = {},
 ): Promise<number> {
-  const name = checkedName({ action, all, ...(site && { site }), ...(domain && { domain }) });
+  const name = checkedName({
+    action,
+    all,
+    ...(site && { site }),
+    ...(domain && { domain }),
+    ...(region && { region }),
+  });
   const { platform } = (await loadProjectConfig(dir)).config;
   if (platform !== "cloudflare")
     throw new CliError(1, `pagewell site is for platform "cloudflare"; this project runs on "${platform}".`);
@@ -118,7 +136,8 @@ export async function siteCommand(
   const repo = await ownRepo(gh);
   const on = { gh, repo, ...(tools.wait && { wait: tools.wait }) };
   const sites: Sites = { on, names: await siteNames(gh, repo), out };
-  if (action === "add") await add(sites, name, domain, tools);
+  if (action === "add")
+    await add(sites, name, { domain, region: region ?? regionHere(tools.timeZone) }, tools);
   else if (action === "domain") await changeDomain(sites, known(sites, name), domain ?? "");
   else if (action === "login") await login(sites, known(sites, name));
   else if (action === "deploy") await deploy(sites, all ? sites.names : [known(sites, name)]);
