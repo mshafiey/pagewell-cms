@@ -17,6 +17,11 @@ The `pagewell` command for a Pagewell project (made by `create-pagewell`). It re
 `--debug` shows the stack of an unexpected error. Exit codes: 0 done, 1 could not do it (the
 message says why and what to run), 2 wrong use.
 
+On Cloudflare, `setup-link` and `reset-owner` work from the project folder on your computer, through the project's
+Wrangler: `--remote` is your live site (sign in with `npx wrangler login` first), `--local` the copy that `npm run dev`
+serves. The link opens `PUBLIC_URL` of the Wrangler config, or `http://localhost:8787` with `--local`. Only the hash of
+its token goes to the database, and `PAGEWELL_SECRET` is not needed.
+
 ## Import a site
 
 The file is a weekly backup: the background jobs of every site write one a week to its storage, as

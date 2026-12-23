@@ -1,7 +1,7 @@
 {
   "name": "@pagewell/cli",
   "version": "0.0.0",
-  "description": "The pagewell command: dev, start, doctor, migrate, jobs run, import and the one-time setup and owner reset links, for a site on Node.",
+  "description": "The pagewell command: dev, start, doctor, migrate, jobs run, import and the one-time setup and owner reset links, for a site on Node; build and both links for one on Cloudflare.",
   "license": "AGPL-3.0-only",
   "type": "module",
   "bin": {
@@ -45,7 +45,11 @@
     "@pagewell/server": "workspace:*",
     "zod": "4.6.7"
   },
+  "devDependencies": {
+    "@pagewell/adapter-cloudflare": "workspace:*",
+    "wrangler": "4.176.0"
+  },
   "pagewell": {
-    "gzipBudget": 15400
+    "gzipBudget": 21200
   }
 }

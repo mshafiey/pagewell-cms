@@ -1,8 +1,8 @@
 import { completeSetup, createSetupLink } from "@pagewell/core";
 import { afterEach, describe, expect, it } from "vitest";
 import { lines, TEST_SECRET, tempProject } from "./cli.test-utils.js";
+import { resetOwner, setupLink } from "./owner-links.js";
 import { openSite } from "./site.js";
-import { resetOwner, setupLink } from "./tasks.js";
 
 let remove = async () => {};
 afterEach(() => remove());
@@ -32,7 +32,7 @@ describe("reset-owner", () => {
 
   it("refuses a username that is not an active owner", async () => {
     const dir = await projectWithOwner();
-    await expect(resetOwner(dir, LOCAL, lines().out, "someone")).rejects.toThrow(
+    await expect(resetOwner(dir, LOCAL, lines().out, { username: "someone" })).rejects.toThrow(
       "No active owner with this username",
     );
   });

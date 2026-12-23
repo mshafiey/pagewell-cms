@@ -115,7 +115,8 @@ npx pagewell setup-link    # the first time: the link to make the owner account
 ```
 
 **On Cloudflare instead** (Workers, D1 and R2, in the free plan): make the project in step 1 with
-`--platform cloudflare`. Its `README.md` has the steps to go live.
+`--platform cloudflare`. Its `README.md` has the steps to go live; the link to make the owner account comes from
+`npx pagewell setup-link --remote`.
 
 Start the live site with an empty data folder, not with the one from your computer: a password from your computer
 does not work with another secret. To take content along, see `pagewell import` in the

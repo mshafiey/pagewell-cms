@@ -10,7 +10,8 @@ npm run dev
 ```
 
 It writes `public/` and `migrations/`, applies the migrations to a local D1 database and starts
-`wrangler dev` on `http://localhost:8787`. Open the admin at `/admin`. Connect your AI assistant to
+`wrangler dev` on `http://localhost:8787`. The first time, run `npx pagewell setup-link --local` in a second terminal and
+open its link to make the owner account. Then open the admin at `/admin`. Connect your AI assistant to
 `/mcp`: it can write drafts, and you publish them in the admin.
 
 ## Deploy
@@ -26,6 +27,9 @@ Cloudflare account (`npx wrangler login`):
    `npx wrangler secret put PAGEWELL_SECRET` and `npx wrangler secret put TURNSTILE_SECRET_KEY`.
 
 Then `npm run deploy` builds, applies pending migrations to D1 and deploys the Worker.
+
+After the first deploy, `npx pagewell setup-link --remote` prints a one-time link to make the owner account on your live
+site. Open it within 30 minutes. Lost the password later? `npx pagewell reset-owner --remote`.
 
 | Name                   | Kind   | Required | What it is                                                         |
 | ---------------------- | ------ | -------- | ------------------------------------------------------------------ |

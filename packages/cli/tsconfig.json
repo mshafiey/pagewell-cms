@@ -13,6 +13,7 @@
     { "path": "../samples" },
     { "path": "../server" },
     { "path": "../adapter-node" },
+    { "path": "../adapter-cloudflare" },
     { "path": "../assets" }
   ]
 }

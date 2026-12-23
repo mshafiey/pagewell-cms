@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { lines, TEST_SECRET, tempProject } from "./cli.test-utils.js";
-import { jobsRun, migrate, publicOrigin, setupLink } from "./tasks.js";
+import { setupLink } from "./owner-links.js";
+import { jobsRun, migrate, publicOrigin } from "./tasks.js";
 
 let remove = async () => {};
 afterEach(() => remove());
