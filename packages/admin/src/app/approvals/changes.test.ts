@@ -54,6 +54,24 @@ describe("what an item changes", () => {
     });
   });
 
+  it("names what a menu links to in the language of the menu", async () => {
+    const names = (en: string, fa: string) => [
+      { locale: "en", title: en, name: en },
+      { locale: "fa", title: fa, name: fa },
+    ];
+    const items = [
+      { label: "1", target: { kind: "page", id: A }, children: [] },
+      { label: "2", target: { kind: "category", id: B }, children: [] },
+    ];
+    const { api } = fakeApi({
+      [`pages/${A}`]: { translations: names("Welcome", "خوش آمدید") },
+      categories: [{ id: B, parentId: null, translations: names("Trips", "سفرها") }],
+    });
+    const data = { menuId: A, key: "main", locale: "fa", before: [], items };
+    const { languages } = await readChanges(api, suggestion("menu", data));
+    expect(languages[0]?.changes[0]?.after).toEqual(["1 → page: خوش آمدید", "2 → category: سفرها"]);
+  });
+
   it("shows everything a new category holds, per language", () => {
     const parent = {
       id: B,

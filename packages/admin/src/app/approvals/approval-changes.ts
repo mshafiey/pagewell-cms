@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from "@angular/core";
 import type { ApprovalItem } from "@pagewell/schemas";
 import { Api, errorMessage } from "../core/api";
+import { localeName } from "../core/locale-name";
 import { type Changes, readChanges } from "./changes";
 
 /** What one waiting item changes, before and after. `version` is set once the person can read it. */
@@ -35,7 +36,7 @@ import { type Changes, readChanges } from "./changes";
       @if (all.changedAt) { <p>This was changed after it was sent for approval.</p> }
       @for (language of all.languages; track language.locale) {
         @if (language.changes.length) {
-          <h3>{{ language.locale }}</h3>
+          <h3>{{ name(language.locale) }}</h3>
           <div dir="auto">
             @for (change of language.changes; track $index) {
               <h4 dir="ltr">{{ change.label }}</h4>
@@ -71,6 +72,7 @@ export class ApprovalChanges {
     const shown = this.changes();
     return shown && !shown.old ? shown.updatedAt : null;
   });
+  protected readonly name = (locale: string) => localeName(locale);
   protected readonly busy = signal(false);
   protected readonly error = signal("");
 
