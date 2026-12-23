@@ -63,7 +63,11 @@ describe("createWorker on local bindings", () => {
     for (const url of ["https://site.example/", "https://site.example/api/admin/auth/me"]) {
       expect((await worker.fetch(new Request(url), site.env, site.ctx)).status).toBe(503);
     }
-    expect(lines.join("\n")).toContain("PUBLIC_URL is a localhost address");
+    expect(lines.join("\n")).toContain("set it to the site's https address");
+    for (const host of ["127.0.0.1", "[::1]"]) {
+      const local = new Request(`http://${host}:8787/api/admin/health`);
+      expect((await worker.fetch(local, site.env, site.ctx)).status).toBe(200);
+    }
   });
 
   it("runs the background jobs on a cron run", async () => {
