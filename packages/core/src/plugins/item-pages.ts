@@ -23,8 +23,13 @@ export const RESERVED_BASES = new Set([
 const MAX_PER_PAGE = 50;
 export const DEFAULT_PER_PAGE = 12;
 
-/** A content type with public pages, and the plugin it belongs to. */
-export type ItemPageEntry = { pluginId: string; type: ContentType; page: PluginItemPage<unknown> };
+/** A content type with public pages, the plugin it belongs to and the names of its visitor forms. */
+export type ItemPageEntry = {
+  pluginId: string;
+  type: ContentType;
+  page: PluginItemPage<unknown>;
+  forms: readonly string[];
+};
 
 /** True while a type's pages are in the sitemap: always, unless the plugin said why not (ADR 0058). */
 export const inSitemap = (page: PluginItemPage<unknown>): boolean =>
@@ -67,7 +72,9 @@ export function checkItemPage(pluginId: string, page: PluginItemPage<unknown>): 
 /** Every content type with public pages, in config order. */
 export const itemPages = (registry: PluginRegistry): ItemPageEntry[] =>
   registry.flatMap((p) =>
-    p.contentTypes.flatMap((type) => (type.page ? [{ pluginId: p.id, type, page: type.page }] : [])),
+    p.contentTypes.flatMap((type) =>
+      type.page ? [{ pluginId: p.id, type, page: type.page, forms: p.publicForms.map((f) => f.name) }] : [],
+    ),
   );
 
 /** Two content types (of one plugin or two) cannot share an address. A start error, never a request. */

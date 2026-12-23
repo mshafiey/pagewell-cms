@@ -8,6 +8,12 @@ export { pageColours, SETS } from "./page/palette.js";
 export { type Mark, mark, markPhoto, placeMarks, plain } from "./page/pick.js";
 export { editorExtras, hiddenIds, sectionWrapper, withFirstAdd } from "./page/pick-page.js";
 export { PLATFORM_TEMPLATES, platformData } from "./page/platform.js";
+export {
+  PLUGIN_FORM_INPUTS_MAX,
+  type PluginFormInput,
+  type PluginFormView,
+  pluginFormHtml,
+} from "./page/plugin-form.js";
 export { type LiveTheme, type PageKind, renderPage, renderUnderConstruction } from "./page/render.js";
 export {
   categoryRouteData,

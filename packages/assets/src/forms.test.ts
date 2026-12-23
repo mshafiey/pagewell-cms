@@ -8,6 +8,7 @@ const FORMS_JS = readFileSync(join(ASSETS_DIR, "forms.js"), "utf8");
 type Submit = (e: { preventDefault: () => void }) => void;
 type Field = {
   value: string;
+  name?: string;
   type?: string;
   checked?: boolean;
   getAttribute?: (name: string) => string | null;
@@ -28,6 +29,7 @@ function fakeForm(attrs: Record<string, string>, fields: Record<string, Field>, 
     querySelector: (sel: string) => {
       if (sel === ".pb-msg") return msg;
       if (sel === ".pb-ts") return {};
+      if (sel.startsWith(".hp ")) return fields.trap ?? null;
       if (sel.startsWith("button")) return button;
       if (sel.startsWith("textarea")) return fields.message ?? null;
       return fields[/name="([a-z]+)"/.exec(sel)?.[1] ?? ""] ?? null;
@@ -51,6 +53,12 @@ function run(form: object) {
   return fetch;
 }
 
+/** A plugin form input: its field key in data-field, its own name prefixed (as core draws it). */
+const plugin = (key: string, over: Omit<Field, "getAttribute">): Field => ({
+  ...over,
+  name: `field-${key}`,
+  getAttribute: (name: string) => (name === "data-field" ? key : null),
+});
 const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
 const field = (value: string): Field => ({ value });
 
@@ -129,5 +137,57 @@ describe("forms.js", () => {
     f.submit()?.({ preventDefault() {} });
     const [, init] = fetch.mock.calls[0] as unknown as [string, { body: string }];
     expect(JSON.parse(init.body).message).toBe("Booking\nDay: Monday");
+  });
+
+  it("sends a plugin form's fields to its own address: no empty input, a tick as true", async () => {
+    const inputs: Field[] = [
+      plugin("artwork", { value: "dawn" }),
+      plugin("name", { value: " Sam " }),
+      plugin("phone", { value: "" }),
+      plugin("consent", { value: "true", type: "checkbox", checked: true }),
+      plugin("news", { value: "true", type: "checkbox", checked: false }),
+    ];
+    const attrs = {
+      "data-pw-form": "plugin",
+      "data-site-key": "key",
+      action: "/api/public/plugins/gallery/forms/enquiry",
+    };
+    const f = fakeForm(attrs, { website: field("") }, inputs);
+    const fetch = run(f.form);
+    await flush();
+    f.submit()?.({ preventDefault() {} });
+    const [url, init] = fetch.mock.calls[0] as unknown as [string, { body: string }];
+    expect(url).toBe("/api/public/plugins/gallery/forms/enquiry");
+    expect(JSON.parse(init.body)).toEqual({
+      fields: { artwork: "dawn", name: "Sam", consent: true },
+      captchaToken: "tok",
+      website: "",
+    });
+  });
+
+  it("never sends a plugin form to an address that is not a plugin form's", async () => {
+    const attrs = { "data-pw-form": "plugin", "data-site-key": "key", action: "https://other.example/x" };
+    const f = fakeForm({ ...attrs, "data-error": "Could not send" }, {}, []);
+    const fetch = run(f.form);
+    await flush();
+    f.submit()?.({ preventDefault() {} });
+    expect(fetch).not.toHaveBeenCalled();
+    expect(f.msg.textContent).toBe("Could not send");
+  });
+
+  it("reads the trap field from its own box, never a plugin field of the same name", async () => {
+    const attrs = {
+      "data-pw-form": "plugin",
+      "data-site-key": "key",
+      action: "/api/public/plugins/p/forms/f",
+    };
+    const f = fakeForm(attrs, { trap: field("bot text") }, [
+      plugin("website", { value: "https://shop.example" }),
+    ]);
+    const fetch = run(f.form);
+    await flush();
+    f.submit()?.({ preventDefault() {} });
+    const [, init] = fetch.mock.calls[0] as unknown as [string, { body: string }];
+    expect(JSON.parse(init.body).website).toBe("bot text");
   });
 });
