@@ -51,6 +51,21 @@ export class EditStore {
     this.pages.set(await this.pagesStore.inPreview());
   }
 
+  /** The shown page's id. A site without a front page gets an empty one first: a section needs a page to be on. */
+  async pageForSections(): Promise<string | undefined> {
+    const page = this.preview()?.page;
+    if (page !== "front") return page;
+    try {
+      await firstValueFrom(this.api.post<{ id: string }>("pages/home", {}));
+      await Promise.all([this.refresh(), this.loadPages()]);
+    } catch (err: unknown) {
+      this.trouble.set(apiErrorMessage(err, "The front page could not be made. Try again."));
+      return undefined;
+    }
+    const made = this.preview()?.page;
+    return made === "front" ? undefined : made;
+  }
+
   async show(page: string, locale: Locale): Promise<void> {
     this.page.set(page);
     this.locale.set(locale);

@@ -40,7 +40,7 @@ const desk = definePlugin({
 let env;
 before(async () => {
   env = await startSite({ plugins: createPluginRegistry([desk]) });
-  await env.signedInOwner();
+  await env.signedInSite();
   await env.api("PUT", "plugins/desk", { on: true });
 });
 after(() => env?.close());

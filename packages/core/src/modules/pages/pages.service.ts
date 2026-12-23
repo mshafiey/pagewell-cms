@@ -58,12 +58,15 @@ export async function getPage(deps: Deps, actor: Actor, id: string): Promise<Pag
   return getLive(deps, id);
 }
 
-/** `publish` is for the first setup only (people with publish rights): the page goes live in the same write. */
+/**
+ * `publish` is for the first pages of a site only (people with publish rights): the page goes live in the same write.
+ * `home`: as the home page of a site that has none.
+ */
 export async function createPage(
   deps: Deps,
   actor: Actor,
   input: CreatePageInput,
-  opts: { publish?: boolean } = {},
+  opts: { publish?: boolean; home?: boolean } = {},
 ): Promise<Page> {
   requirePermission(actor, "pages:create");
   if (opts.publish) requirePermission(actor, "pages:publish");
@@ -74,7 +77,7 @@ export async function createPage(
     id: deps.ids.newId(),
     status: opts.publish ? "published" : "draft",
     authorId: actor.userId,
-    isHome: false,
+    isHome: opts.publish === true && opts.home === true,
     publishAt: null,
     publishedAt: opts.publish ? now : null,
     createdAt: now,

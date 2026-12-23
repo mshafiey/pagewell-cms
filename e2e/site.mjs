@@ -6,7 +6,7 @@ import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { startNode } from "../packages/adapter-node/dist/index.js";
-import { settings } from "../packages/core/dist/db/index.js";
+import { pages, settings } from "../packages/core/dist/db/index.js";
 import { createDeps, createSetupLink, requestLoginLink } from "../packages/core/dist/index.js";
 
 export const { chromium } = createRequire(import.meta.url)("playwright");
@@ -98,6 +98,10 @@ export async function startSite(server = {}) {
         .insert(settings)
         .values({ key: "construction", updatedAt: "", ...set })
         .onConflictDoUpdate({ target: settings.key, set });
+    },
+    /** As a site that was set up before the setup made a front page. */
+    async withoutFrontPage() {
+      await createDeps(site.platform, "e2e").db.update(pages).set({ isHome: false });
     },
     async close() {
       await browser.close();

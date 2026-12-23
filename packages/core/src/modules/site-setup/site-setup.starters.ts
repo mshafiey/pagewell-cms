@@ -32,16 +32,16 @@ const contact: StarterPage = {
   },
 };
 
+/** The front page: empty, ready for its first section. Every new site gets one. */
+export const HOME: StarterPage = {
+  key: "home",
+  t: { en: named("Home"), fa: named("خانه"), de: named("Startseite") },
+};
+
 export const STARTERS: Record<SiteType, StarterPage[]> = {
   blog: [about],
   company: [services, about, contact],
 };
-
-/** "Home" in the main menu, before the starting pages. */
-export const HOME_LABEL = { en: "Home", fa: "خانه", de: "Startseite" } as const satisfies Record<
-  Locale,
-  string
->;
 
 /** The page's address in one language, from its title. */
 export const starterSlug = (text: PageText, locale: Locale) => slugify(text.title, locale);

@@ -22,6 +22,8 @@ test("the setup link makes the owner, shows the recovery codes once and signs in
   codes = await list.getByRole("listitem").allTextContents();
   assert.equal(codes.length, 10);
   await page.getByRole("button", { name: "I saved them, continue" }).click();
+  // The site is empty, so its setup comes first.
+  await page.getByRole("link", { name: "Skip for now" }).click();
   await page.getByRole("button", { name: `Account menu: ${OWNER.username}` }).waitFor();
 });
 

@@ -19,6 +19,7 @@ const appState = async () => (await env.api("GET", "plugins")).items[0].status;
 test("the owner turns an app on and off, and the menu follows at once", async () => {
   const { page } = env;
   await page.goto(`${env.origin}/admin/`);
+  await link("Skip for now").click();
   await link("Apps").click();
   await page.getByText("See how many people visit your site").waitFor();
   assert.equal(await link("Visitor numbers settings").count(), 0);
@@ -42,11 +43,13 @@ test("the owner turns an app on and off, and the menu follows at once", async ()
 test("the owner sets up an empty site with a sample on Home, loads the other one and stops it", async () => {
   const { page } = env;
   await page.goto(`${env.origin}/admin/`);
-  await page.getByLabel("Name of your website").fill("Sample first");
-  await page.getByLabel("Personal site or blog").check();
-  await page.getByLabel("A sample website to look around").check();
-  await button("Set up my website").click();
-  await status("The sample is loaded.");
+  await link("Set up my website").click();
+  await page.getByLabel("Site name").fill("Sample first");
+  await button("Continue").click();
+  await page.getByRole("radio", { name: /Blog or personal/ }).click();
+  await button("Continue").click();
+  await page.getByRole("switch", { name: /Start with a sample website/ }).click();
+  await button("Go to my site").click();
   await page.getByText("Visitors see the sample “Personal blog”.").waitFor();
   assert.notEqual((await env.api("GET", "posts")).items.length, 0);
 
@@ -63,8 +66,9 @@ test("the owner sets up an empty site with a sample on Home, loads the other one
   await button("Yes, stop the sample").click();
   await status("The sample is gone and the site is empty.");
   assert.equal((await env.api("GET", "posts")).items.length, 0);
-  await button("Set up my website").waitFor();
-  assert.equal(await page.getByLabel("Name of your website").inputValue(), "Sample first", "the name stays");
+  await link("Set up my website").click();
+  await page.waitForFunction(() => document.querySelector("input")?.value === "Sample first");
+  await link("Skip for now").click();
 });
 
 test("a sample stopped in another tab: the refusal shows, and so does the site as it is now", async () => {
@@ -75,7 +79,7 @@ test("a sample stopped in another tab: the refusal shows, and so does the site a
   await env.api("POST", "sandbox/stop");
   await button("Yes, stop the sample").click();
   await page.getByRole("alert").getByText("No sample site is on").waitFor();
-  await button("Set up my website").waitFor();
+  await link("Set up my website").waitFor();
 });
 
 test("an editor sees neither the Apps link nor the setup", async () => {

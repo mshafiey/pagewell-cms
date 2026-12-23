@@ -57,8 +57,12 @@ export const sectionWrapper =
     return `${index === 0 ? add("") : ""}${frame}${add(id)}`;
   };
 
-/** A page without sections still gets its first "+ Add section" button, at the top of the page. */
-export const withFirstAdd = (page: string) => page.replace("<body>", `<body>${add("")}`);
+/** A page without sections still gets its first "+ Add section" button: large, where the sections will be. */
+export function withFirstAdd(page: string): string {
+  const first = add("").replace('class="pw-add"', 'class="pw-add pw-first"');
+  const main = /<main\b[^<>]*>/.exec(page)?.[0] ?? "<body>";
+  return page.replace(main, () => `${main}${first}`);
+}
 
 /** The kinds of section that hold one photo of their own (`mediaId`). */
 const WITH_PHOTO = new Set(

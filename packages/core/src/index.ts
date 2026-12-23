@@ -334,6 +334,7 @@ export {
 } from "./modules/site-draft/theme.service.js";
 export { changeWebsite, getWebsiteMap } from "./modules/site-draft/website.service.js";
 export { checkWebsite } from "./modules/site-draft/website-check.service.js";
+export { ensureFrontPage } from "./modules/site-setup/front-page.service.js";
 export { type StartSamples, setupSite } from "./modules/site-setup/site-setup.service.js";
 export {
   assertSlugsFree,
