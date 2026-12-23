@@ -1,3 +1,4 @@
+import { PhotoIdSchema } from "@pagewell/schemas";
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
 import { faq } from "./faq-example.test-utils.js";
@@ -20,6 +21,31 @@ describe("screenFields", () => {
       { key: "featured", label: "Featured", kind: "checkbox" },
       { key: "section", label: "Section", kind: "choice", choices: ["Local", "World"] },
     ]);
+  });
+
+  it("makes a photo from a PhotoIdSchema, also in a group, and keeps a plain id a text", () => {
+    const fields = z.strictObject({
+      cover: PhotoIdSchema.optional().meta({ title: "Cover photo" }),
+      artistId: z.string().regex(/^[0-9A-Z]{26}$/),
+      back: z.strictObject({ photo: PhotoIdSchema, caption: z.string().max(80) }).optional(),
+    });
+    expect(screenFields(fields)).toEqual([
+      { key: "cover", label: "Cover photo", kind: "photo" },
+      { key: "artistId", label: "Artist id", kind: "text" },
+      {
+        key: "back",
+        label: "Back",
+        kind: "group",
+        fields: [
+          { key: "photo", label: "Photo", kind: "photo" },
+          { key: "caption", label: "Caption", kind: "text", maxLength: 80 },
+        ],
+      },
+    ]);
+  });
+
+  it("refuses a list of photos", () => {
+    expect(() => screenFields(z.strictObject({ photos: z.array(PhotoIdSchema) }))).toThrow(/"photos"/);
   });
 
   it("makes a list of text, a list of choices and a group from lists and an object", () => {

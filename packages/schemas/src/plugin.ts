@@ -43,11 +43,17 @@ const SCREEN_FIELD_KEY = z.string().regex(/^[a-zA-Z][a-zA-Z0-9]{0,39}$/, "Invali
 const SCREEN_CHOICES = z.array(requiredText(60)).min(1).max(30);
 const SCREEN_MAX_LENGTH = z.number().int().positive().max(100_000);
 
+/**
+ * A media id that a schema screen draws as a photo: a person picks one from the media library or
+ * uploads one (ADR 0086). Only a mark for `screenFields`; it checks like any id.
+ */
+export const PhotoIdSchema = IdSchema.meta({ input: "photo" });
+
 /** An input that holds one value: the only kinds a `group` may hold. */
 export const PluginScreenFlatFieldSchema = z.strictObject({
   key: SCREEN_FIELD_KEY,
   label: requiredText(60),
-  kind: z.enum(["text", "textarea", "number", "checkbox", "choice"]),
+  kind: z.enum(["text", "textarea", "number", "checkbox", "choice", "photo"]),
   choices: SCREEN_CHOICES.optional(),
   maxLength: SCREEN_MAX_LENGTH.optional(),
 });
@@ -55,7 +61,7 @@ export type PluginScreenFlatField = z.infer<typeof PluginScreenFlatFieldSchema>;
 
 /**
  * One input of a schema screen's edit form: `text` (one line), `textarea`, `number`, `checkbox`,
- * `choice` (one of `choices`), `list` (several values of kind `item`, at most `maxItems`; a list of
+ * `choice` (one of `choices`), `photo` (a media id, picked or uploaded from the media library), `list` (several values of kind `item`, at most `maxItems`; a list of
  * `choice` items picks from `choices`) or `group` (an object drawn as its own one-value `fields`).
  * Lists of objects and groups in groups are not drawn. The plugin's Zod schema still checks every
  * save; this only draws the form.
@@ -63,7 +69,7 @@ export type PluginScreenFlatField = z.infer<typeof PluginScreenFlatFieldSchema>;
 export const PluginScreenFieldSchema = z.strictObject({
   key: SCREEN_FIELD_KEY,
   label: requiredText(60),
-  kind: z.enum(["text", "textarea", "number", "checkbox", "choice", "list", "group"]),
+  kind: z.enum(["text", "textarea", "number", "checkbox", "choice", "photo", "list", "group"]),
   choices: SCREEN_CHOICES.optional(),
   maxLength: SCREEN_MAX_LENGTH.optional(),
   item: z.enum(["text", "number", "choice"]).optional(),

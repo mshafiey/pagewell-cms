@@ -15,6 +15,8 @@ type JsonProperty = {
   properties?: Record<string, JsonProperty>;
   title?: unknown;
   description?: unknown;
+  /** `"photo"` from `PhotoIdSchema`: a media id. */
+  input?: unknown;
 };
 
 /** Text that may be longer than this gets a box with several lines. */
@@ -31,6 +33,7 @@ const labelOf = (key: string) => {
 type FlatKind = Pick<PluginScreenFlatField, "kind" | "choices" | "maxLength">;
 
 function flatKindOf(prop: JsonProperty): FlatKind | undefined {
+  if (prop.input === "photo" && prop.type === "string") return { kind: "photo" };
   if (Array.isArray(prop.enum) && prop.enum.every((v) => typeof v === "string")) {
     return { kind: "choice", choices: prop.enum as string[] };
   }
@@ -49,7 +52,7 @@ function flatKindOf(prop: JsonProperty): FlatKind | undefined {
 /** A list of plain values: each entry is text, a number or one of a few choices. */
 function listOf(prop: JsonProperty): Omit<PluginScreenField, "key" | "label"> | undefined {
   const entry = prop.items ? flatKindOf(prop.items) : undefined;
-  if (!entry || entry.kind === "checkbox") return undefined;
+  if (!entry || entry.kind === "checkbox" || entry.kind === "photo") return undefined;
   const max = typeof prop.maxItems === "number" && prop.maxItems <= 100 ? prop.maxItems : undefined;
   return {
     kind: "list",
@@ -61,7 +64,7 @@ function listOf(prop: JsonProperty): Omit<PluginScreenField, "key" | "label"> | 
 
 const cannotDraw = (key: string) =>
   new Error(
-    `screenFields: the admin form cannot draw the field "${key}" (text, number, yes/no, a choice, a list of those, or an object of those only)`,
+    `screenFields: the admin form cannot draw the field "${key}" (text, number, yes/no, a choice, a photo, a list of text, numbers or choices, or an object of those only)`,
   );
 
 function fieldOf(key: string, prop: JsonProperty, label: string): PluginScreenField {
@@ -87,7 +90,8 @@ function flatFields(properties: Record<string, JsonProperty>, parent: string): P
 
 /**
  * The form fields of a schema screen, made from the content type's Zod object: strings become text
- * inputs (long ones a text box), numbers number inputs, booleans checkboxes, string enums a choice.
+ * inputs (long ones a text box), numbers number inputs, booleans checkboxes, string enums a choice,
+ * and a `PhotoIdSchema` a photo (picked or uploaded from the media library).
  * A list of those becomes a `list` (one entry per line, or a tick per choice), and an object of
  * them a `group` of inputs. The label is `labels[key]`, else the schema's `.meta({ title })` or
  * `.describe()`, else the key. Lists of objects and objects in objects are refused: give such a
