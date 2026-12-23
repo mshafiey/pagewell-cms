@@ -63,6 +63,14 @@ test("a site without a front page gets one with its first section", async () => 
   const { page } = env;
   await page.setViewportSize({ width: 1440, height: 900 });
   await env.withoutFrontPage();
+  await page.goto(`${env.origin}/admin/edit`);
+  const add = page
+    .frameLocator('iframe[title="Your website"]')
+    .getByRole("button", { name: "+ Add section" });
+  await add.click();
+  await page.getByRole("dialog").getByRole("button", { name: "Cancel" }).click();
+  const { items } = await env.api("GET", "pages?limit=50");
+  assert.equal(items.filter((p) => p.isHome).length, 0, "nothing is made for a cancelled choice");
   assert.equal((await blocks()).length, 0);
   await addSection("Hello again");
   assert.equal((await blocks()).length, 1);

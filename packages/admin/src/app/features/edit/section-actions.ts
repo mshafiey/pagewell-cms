@@ -25,10 +25,11 @@ export class SectionActions {
 
   /** "+ Add section" after the section `after` ("" = the top of the page). */
   async add(after: string): Promise<void> {
-    const page = await this.edit.pageForSections();
-    if (!page) return;
     const picked = await this.pick("Add a section");
     if (!picked) return;
+    // Only now: a missing front page is made for a section, never for a cancelled choice.
+    const page = await this.edit.pageForSections();
+    if (!page) return;
     const { id, changes, section } = this.made(picked);
     const add: SiteChange = { op: "add_section", page, ...section, after: after || null };
     // Nothing may be chosen yet: the page is changed as the preview saw it.

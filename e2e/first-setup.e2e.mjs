@@ -43,3 +43,29 @@ test("a new owner names the site and picks its languages, and visitors get it", 
   await page.getByRole("heading", { name: "Waiting for you" }).waitFor();
   assert.equal(await page.getByText("Set up your website").count(), 0, "a site with content is left alone");
 });
+
+test("languages chosen before the site's settings arrive stay chosen", async () => {
+  const late = await startSite();
+  try {
+    await late.signedInOwner();
+    const { page } = late;
+    let answer = () => {};
+    const waits = new Promise((resolve) => {
+      answer = resolve;
+    });
+    await page.route("**/api/admin/settings", async (route) => {
+      await waits;
+      await route.continue();
+    });
+    await page.goto(`${late.origin}/admin/welcome`);
+    const persian = page.getByRole("button", { name: "فارسی", exact: true });
+    await persian.click();
+    const arrived = page.waitForResponse("**/api/admin/settings");
+    answer();
+    await (await arrived).finished();
+    await page.getByLabel("Site name").fill("Example Works");
+    assert.equal(await persian.getAttribute("aria-pressed"), "true");
+  } finally {
+    await late.close();
+  }
+});

@@ -53,13 +53,20 @@ export class WelcomePage {
   protected readonly rows = computed(() => summary(this.answers()));
   protected readonly menu = computed(() => menuOf(this.answers().type));
 
+  /** The owner chose languages: an answer of the server that comes late does not change them. */
+  private choseLocales = false;
+
   constructor() {
     // Start from what the site has: its languages, and its name once somebody gave one.
     readSettings(inject(Api)).then(
       ({ version, settings, locales }) => {
         const main = settings.siteName.find((n) => n.locale === settings.defaultLocale)?.name;
         const name = version === "default" ? "" : (main ?? "");
-        this.answers.update((a) => ({ ...a, name: a.name || name, locales }));
+        this.answers.update((a) => ({
+          ...a,
+          name: a.name || name,
+          locales: this.choseLocales ? a.locales : locales,
+        }));
       },
       () => undefined, // The questions work without it.
     );
@@ -70,6 +77,7 @@ export class WelcomePage {
   }
 
   protected toggleLocale(id: Locale): void {
+    this.choseLocales = true;
     this.set("locales", toggleLocale(this.answers().locales, id));
   }
 

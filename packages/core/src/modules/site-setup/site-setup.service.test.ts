@@ -98,13 +98,17 @@ describe("the front page", () => {
     expect(await homes()).toHaveLength(1);
   });
 
-  it("is made for a site without one, also when another page has its address", async () => {
-    const translations = [{ locale: "en" as const, title: "Other", slug: "home", blocks: [] }];
-    await createPage(t.deps, owner, { translations }, { publish: true });
+  it("is made for a site without one, also when other pages have its address", async () => {
+    for (const slug of ["home", "home-2"]) {
+      const translations = [{ locale: "en" as const, title: "Other", slug, blocks: [] }];
+      await createPage(t.deps, owner, { translations }, { publish: true });
+    }
+    t.queries.length = 0;
     const { id } = await ensureFrontPage(t.deps, owner);
     const [home] = await homes();
     expect(home?.id).toBe(id);
-    expect(home?.translations.find((x) => x.locale === "en")?.slug).toBe("home-2");
+    expect(home?.translations.find((x) => x.locale === "en")?.slug).toBe("home-3");
+    expect(t.queries.length).toBeLessThan(50);
   });
 
   it("is made only by who may publish", async () => {
