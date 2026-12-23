@@ -53,8 +53,8 @@ export async function cloudflareSetup(
   out: Out,
   options: { secretsFile?: string; fetcher?: typeof fetch } = {},
 ): Promise<number> {
-  const { GITHUB_REPOSITORY: repo, GITHUB_ENV: nextSteps } = env;
-  if (env.GITHUB_ACTIONS !== "true" || !repo || !nextSteps)
+  const { GITHUB_REPOSITORY: repo, GITHUB_ENV: githubEnv } = env;
+  if (env.GITHUB_ACTIONS !== "true" || !repo || !githubEnv)
     throw new CliError(1, "cloudflare-setup runs only in the GitHub workflow go live. See README.md.");
   if (!options.secretsFile) throw new CliError(2, "Name the file for the secrets: --secrets-file <path>");
   const token = env.CLOUDFLARE_API_TOKEN?.trim();
@@ -74,7 +74,7 @@ export async function cloudflareSetup(
   writeFileSync(file, liveConfig(config, live, repo));
   writeFileSync(options.secretsFile, JSON.stringify(live.secrets), { mode: 0o600, flag: "wx" });
   // Wrangler asks which account to use when the token opens more than one.
-  appendFileSync(nextSteps, `CLOUDFLARE_ACCOUNT_ID=${live.accountId}\nSITE_URL=${live.publicUrl}\n`);
+  appendFileSync(githubEnv, `CLOUDFLARE_ACCOUNT_ID=${live.accountId}\nSITE_URL=${live.publicUrl}\n`);
   out(`Ready: ${live.publicUrl}`);
   return 0;
 }

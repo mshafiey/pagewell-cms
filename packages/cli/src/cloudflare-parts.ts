@@ -1,5 +1,5 @@
 import { randomBytes } from "node:crypto";
-import { type Cloudflare, findOne } from "./cloudflare-api.js";
+import { type Cloudflare, getOrNull } from "./cloudflare-api.js";
 import { CliError } from "./config.js";
 
 /** What a deploy needs and git does not have. */
@@ -34,12 +34,26 @@ async function accountOf(cf: Cloudflare, wanted: string | undefined): Promise<st
   );
 }
 
+const PAGE = 100;
+
+/** The part with this name in a list of Cloudflare. A full page can hide it, and a second one would be made. */
+async function findIn<T>(cf: Cloudflare, path: string, isIt: (part: T) => boolean): Promise<T | undefined> {
+  const parts = await cf<T[]>(`${path}?per_page=${PAGE}`);
+  const found = parts.find(isIt);
+  if (!found && parts.length >= PAGE)
+    throw new CliError(
+      1,
+      `The account has ${PAGE} or more of ${path}: this site's part may be further down.`,
+    );
+  return found;
+}
+
 type Widget = { sitekey: string; name: string; secret?: string };
 
 /** The bot check of sign-in and forms, only for this address. */
 async function botCheckOf(cf: Cloudflare, account: string, name: string, host: string) {
   const widgets = `${account}/challenges/widgets`;
-  const found = (await cf<Widget[]>(`${widgets}?per_page=100`)).find((widget) => widget.name === name);
+  const found = await findIn<Widget>(cf, widgets, (widget) => widget.name === name);
   const { sitekey, secret } = found
     ? await cf<Widget>(`${widgets}/${found.sitekey}`)
     : await cf<Widget>(widgets, { name, domains: [host], mode: "managed" });
@@ -55,7 +69,7 @@ type Binding = { name: string; text?: string };
  */
 async function hasSignInSecret(cf: Cloudflare, account: string, { name, repo }: Site): Promise<boolean> {
   const worker = `${account}/workers/scripts/${name}`;
-  const settings = await findOne<{ bindings: Binding[] }>(cf, `${worker}/settings`);
+  const settings = await getOrNull<{ bindings: Binding[] }>(cf, `${worker}/settings`);
   if (!settings) return false;
   if (settings.bindings.find((binding) => binding.name === "SITE_REPO")?.text !== repo)
     throw new CliError(
@@ -74,7 +88,7 @@ export async function prepareParts(cf: Cloudflare, site: Site): Promise<Live> {
   const { name } = site;
   const accountId = await accountOf(cf, site.wantedAccount);
   const account = `/accounts/${accountId}`;
-  const free = await findOne<{ subdomain: string }>(cf, `${account}/workers/subdomain`);
+  const free = await getOrNull<{ subdomain: string }>(cf, `${account}/workers/subdomain`);
   if (!free?.subdomain)
     throw new CliError(1, "Open Workers & Pages once in the Cloudflare dashboard, then run this again.");
   const host = `${name}.${free.subdomain}.workers.dev`;
@@ -95,14 +109,18 @@ export async function prepareParts(cf: Cloudflare, site: Site): Promise<Live> {
 
   const stores = `${account}/storage/kv/namespaces`;
   const store =
-    (await cf<{ id: string; title: string }[]>(`${stores}?per_page=100`)).find((s) => s.title === name) ??
+    (await findIn<{ id: string; title: string }>(cf, stores, (s) => s.title === name)) ??
     (await cf<{ id: string }>(stores, { title: name }));
 
   const { siteKey, secret } = await botCheckOf(cf, account, name, host);
   const secrets: Record<string, string> = { TURNSTILE_SECRET_KEY: secret };
   if (!hasSecret) secrets.PAGEWELL_SECRET = randomBytes(32).toString("base64url");
   return {
-    ...{ accountId, databaseId: database.uuid, kvId: store.id },
-    ...{ publicUrl: `https://${host}`, siteKey, secrets },
+    accountId,
+    databaseId: database.uuid,
+    kvId: store.id,
+    publicUrl: `https://${host}`,
+    siteKey,
+    secrets,
   };
 }

@@ -67,6 +67,16 @@ describe("prepareParts", () => {
     expect(made).toEqual([]);
   });
 
+  it("stops at a full list: the part may be further down, and a second one would be made", async () => {
+    const full = Array.from({ length: 100 }, (_, i) => ({ id: `kv${i}`, title: `other-${i}` }));
+    const stores = `${ACCOUNT}/storage/kv/namespaces`;
+    const { prepare, made } = account({ ...FULL, [stores]: full });
+    await expect(prepare()).rejects.toThrow("100 or more");
+    expect(made).toEqual([]);
+    const withOurs = [...full.slice(1), { id: "kv", title: NAME }];
+    expect((await account({ ...FULL, [stores]: withOurs }).prepare()).kvId).toBe("kv");
+  });
+
   it("names the right that the token needs when it opens no account", async () => {
     await expect(account({ "/accounts": [] }).prepare()).rejects.toThrow("Account Settings: Read");
   });

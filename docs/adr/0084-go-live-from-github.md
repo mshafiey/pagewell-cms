@@ -34,6 +34,7 @@ Option 2, and C for sites from git.
   workflow, where the checkout is thrown away.
 - **The only secret in GitHub is `CLOUDFLARE_API_TOKEN`.** `PAGEWELL_SECRET` is random, made at the first deploy, and lives
   on Cloudflare only. When the command cannot see whether it is there, it stops: a new one would end every password.
+  A later deploy does not send it: `wrangler deploy --secrets-file` keeps the secrets that are not in the file (4.176.0).
 - **The Worker keeps the name of its repo** (`SITE_REPO`). The command stops when a Worker of that name has another one
   or none. The bucket must be `<name>-media`, so a renamed site never gets the photos of the old one.
 - **The workflow** is started by hand, by the owner of the repo, from `main`, in a private repo. `first login` prints the
@@ -70,6 +71,10 @@ site, and the `wrangler.jsonc` of the template with its empty values.
 - Whoever can push to a site's repo can use the token. The owner stays the only one with write access, and each
   Cloudflare account gets a token of its own.
 - The owner check compares two user names, so a repo of a GitHub organization cannot use the workflow yet.
+- The log shows the first login link to everyone who can read the repo. So the owner adds no other people to it until the
+  owner account exists.
+- The site's name must be new in the account: a database, bucket or KV namespace that has it already is taken as the
+  site's own. Only the Worker says whose it is.
 - The address is `<name>.<account>.workers.dev`. The workflow does not know an own domain yet.
 - A site that was deployed by hand has no `SITE_REPO`, and a renamed repo has the old one: the workflow refuses both until
   the owner sets this variable of the Worker in the dashboard.

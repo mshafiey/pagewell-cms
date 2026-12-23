@@ -35,6 +35,16 @@ jobs:
     env:
       WRANGLER_SEND_METRICS: "false"
     steps:
+      # Any other word would skip both steps below and look like a success.
+      - name: Know the action
+        working-directory: .
+        env:
+          ACTION: ${{ inputs.action }}
+        run: |
+          case "$ACTION" in
+            deploy | "first login") ;;
+            *) echo "The action must be deploy or first login."; exit 1 ;;
+          esac
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false

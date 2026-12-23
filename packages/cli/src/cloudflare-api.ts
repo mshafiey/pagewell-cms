@@ -36,7 +36,7 @@ export function cloudflareApi(token: string, fetcher: typeof fetch = fetch): Clo
 }
 
 /** What Cloudflare has under this path, or null when it is not there. Any other failure stops, also "not allowed". */
-export async function findOne<T>(cf: Cloudflare, path: string): Promise<T | null> {
+export async function getOrNull<T>(cf: Cloudflare, path: string): Promise<T | null> {
   try {
     return await cf<T>(path);
   } catch (error) {

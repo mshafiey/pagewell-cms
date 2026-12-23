@@ -33,6 +33,8 @@
       "Bash(npx pagewell *reset-owner*)",
       "Bash(npx pagewell cloudflare-setup*)",
       "Bash(gh workflow *)",
+      "Bash(gh run rerun*)",
+      "Bash(gh api *dispatches*)",
       "Bash(gh secret *)",
       "Edit(./.github/workflows/**)",
       "Bash(env)",

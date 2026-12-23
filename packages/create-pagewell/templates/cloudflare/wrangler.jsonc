@@ -14,7 +14,8 @@
     "html_handling": "none",
     "run_worker_first": ["/*", "!/fonts/*", "!/ui.js", "!/forms.js"]
   },
-  // Make it with `wrangler d1 create {{name}}` and put its id here. `npm run build` writes the migrations.
+  // Make it with `wrangler d1 create {{name}}` and put its id here, or leave it as it is for the workflow "go live".
+  // `npm run build` writes the migrations.
   "d1_databases": [
     {
       "binding": "DB",
@@ -23,9 +24,9 @@
       "migrations_dir": "migrations"
     }
   ],
-  // Make it with `wrangler r2 bucket create {{name}}-media`.
+  // Make it with `wrangler r2 bucket create {{name}}-media`; the workflow "go live" makes it by itself.
   "r2_buckets": [{ "binding": "MEDIA", "bucket_name": "{{name}}-media" }],
-  // Make it with `wrangler kv namespace create KV` and put its id here.
+  // Make it with `wrangler kv namespace create KV` and put its id here, or leave it as it is for "go live".
   "kv_namespaces": [{ "binding": "KV", "id": "00000000000000000000000000000000" }],
   // One binding per rule of Pagewell's rate limits, with the same numbers. `namespace_id` must be
   // unique in your Cloudflare account.
@@ -39,6 +40,6 @@
   ],
   // The background jobs, every 5 minutes.
   "triggers": { "crons": ["*/5 * * * *"] },
-  // Public settings only. On this computer, `.dev.vars` overrides them.
+  // Public settings only. On this computer, `.dev.vars` overrides them. Leave them as they are for "go live".
   "vars": { "PUBLIC_URL": "https://example.com", "TURNSTILE_SITE_KEY": "" }
 }
