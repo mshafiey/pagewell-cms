@@ -21,6 +21,8 @@ export type Wrangler = {
 
 /** The parts of the config used here: Wrangler belongs to the project, so its types are not at hand. */
 export type WranglerConfig = {
+  name?: string;
+  r2_buckets: { binding: string; bucket_name?: string }[];
   vars: Record<string, unknown>;
   dev: { port?: number };
 };

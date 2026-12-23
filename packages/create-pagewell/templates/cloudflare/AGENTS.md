@@ -18,6 +18,7 @@ These rules are strict. When a task needs something they forbid, stop and ask th
 | `npx pagewell reset-owner …` | A link to set a new owner password                  | No: the person runs it |
 | `npm install <package>`      | Adds a dependency                                   | Ask the person first   |
 | `npm run deploy`, any deploy | Puts the site online                                | Ask the person first   |
+| The GitHub workflow go live  | Puts the site online, or shows the owner's link     | No: the person runs it |
 
 ## Where things go
 
@@ -40,6 +41,7 @@ These rules are strict. When a task needs something they forbid, stop and ask th
   database and media) directly. Use the admin or MCP.
 - Publish, unpublish, delete content or change site settings. MCP allows drafts only, by design;
   never look for a way around that.
+- Start the workflow `go live`, change a file in `.github/workflows/`, or use the Cloudflare token.
 - Deploy, install or remove packages, or change `platform` without the person saying yes.
 - Store or show raw HTML from users.
 

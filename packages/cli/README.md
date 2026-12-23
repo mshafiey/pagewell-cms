@@ -22,6 +22,12 @@ Wrangler: `--remote` is your live site (sign in with `npx wrangler login` first)
 serves. The link opens `PUBLIC_URL` of the Wrangler config, or `http://localhost:8787` with `--local`. Only the hash of
 its token goes to the database, and `PAGEWELL_SECRET` is not needed.
 
+`pagewell cloudflare-setup --secrets-file <path>` is a step of the GitHub workflow "go live" and refuses to run anywhere
+else (ADR 0084). It finds the site's D1 database, R2 bucket, KV namespace and Turnstile widget by the name in
+`wrangler.jsonc`, makes only what is missing, and fills in `wrangler.jsonc` for `wrangler deploy`. The file gets the
+Worker's secrets; `PAGEWELL_SECRET` is in it only while the Worker has none. It reads `CLOUDFLARE_API_TOKEN` from the
+environment and prints only the address of the site.
+
 ## Import a site
 
 The file is a weekly backup: the background jobs of every site write one a week to its storage, as
