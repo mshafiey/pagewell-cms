@@ -13,6 +13,8 @@ export {
 } from "../modules/items/items.public.js";
 export {
   getItem,
+  getItems,
+  ITEMS_BY_ID_MAX,
   ITEMS_LIST_MAX,
   listItems,
   publishItem,

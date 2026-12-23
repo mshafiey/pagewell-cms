@@ -355,6 +355,10 @@ check. Without `baseRevision` the call takes the draft as it is now. Each save a
 `updatedAt`; use the one in the answer for your next call. An MCP tool that edits items should take
 `baseRevision` in its input, so the AI never overwrites a person's edit.
 
+To check many items before one step (the works of a collection), read them with `getItems(deps, actor, type,
+ids)`: one query for up to `ITEMS_BY_ID_MAX` (90) ids, in the order given, without the trash, other types and
+unknown ids. A loop of `getItem` is one query per item and can pass the 50 queries of a Cloudflare request.
+
 ## Items: your own rules
 
 A content type can refuse a publish and keep fields that only your code writes. Core applies both to every save and
@@ -575,6 +579,7 @@ key, password or token that grants access. Plugin code gets no server secret eit
 | ----------------------------------------------------------------------- | -------------------------------------------------------- |
 | `definePlugin` and contract types                                       | The plugin definition and what `setup(ctx)` may register |
 | `saveItemDraft`, `publishItem`, `unpublishItem`, `getItem`, `listItems` | Items of the plugin's content types in the core store    |
+| `getItems`                                                              | Up to 90 items by id in one query (ADR 0088)             |
 | `trashItem`, `restoreItem`, `deleteItemForever`, `listTrashedItems`     | Their trash, for people with the `publish` permission    |
 | `listItemRevisions`, `restoreItemRevision`                              | The older versions of an item                            |
 | `listFormEntries`                                                       | The newest entries of a visitor form                     |

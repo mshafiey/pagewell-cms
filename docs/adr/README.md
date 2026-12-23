@@ -91,3 +91,4 @@ Each lasting design choice has one short record here (ADR 0001). Copy
 | [0085](0085-jobs-under-the-query-budget.md)                 | Every jobs run stays under the query budget                   | accepted |
 | [0086](0086-photo-fields-on-schema-screens.md)              | Photo fields on schema screens                                | accepted |
 | [0087](0087-plugin-form-on-an-item-page.md)                 | A plugin's visitor form on its item page                      | accepted |
+| [0088](0088-read-items-by-id.md)                            | Read many items by id in one query                            | accepted |
