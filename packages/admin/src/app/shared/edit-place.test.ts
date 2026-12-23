@@ -1,5 +1,13 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { editStart, lastEditPlace, rememberEditPlace } from "./edit-place";
+
+// Node 22 has no storage of its own; the browser does.
+const kept = new Map<string, string>();
+vi.stubGlobal("sessionStorage", {
+  getItem: (key: string) => kept.get(key) ?? null,
+  setItem: (key: string, value: string) => void kept.set(key, value),
+  clear: () => kept.clear(),
+});
 
 describe("the editor's last place (31.24 S9)", () => {
   afterEach(() => sessionStorage.clear());
