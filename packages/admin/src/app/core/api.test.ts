@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { Api, ApiError, errorMessage, problemLines } from "./api";
+import { Api, ApiError, errorMessage, problemLines, problemOf } from "./api";
 
 const json = (status: number, body: unknown) =>
   new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
@@ -37,6 +37,17 @@ describe("Api", () => {
     const refused = await new Api(async () => json(400, { error })).post("x").catch((err: unknown) => err);
     expect(problemLines(refused, () => "Name")).toEqual(["Name: Required"]);
     expect(problemLines(new TypeError("offline"), () => "Name")).toEqual([]);
+  });
+
+  it("finds the first problem of one field or of a part of it", () => {
+    const refused = new ApiError(400, "validation", "Invalid input", {
+      "locales.0": ["Unknown language"],
+      name: ["Required", "Short"],
+    });
+    expect(problemOf(refused, "name")).toBe("Required");
+    expect(problemOf(refused, "locales")).toBe("Unknown language");
+    expect(problemOf(refused, "local")).toBe("");
+    expect(problemOf(new TypeError("offline"), "name")).toBe("");
   });
 
   it("calls onUnauthorized on a 401", async () => {

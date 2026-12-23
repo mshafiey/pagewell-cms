@@ -86,11 +86,11 @@ export async function startSandbox(
 /** The sample of each site type the first setup offers. */
 const PRESET_OF: Record<SiteType, PresetId> = { blog: "personal", company: "company" };
 
-/** The sample starter for `setupSite`: loads the site type's sample, from `source`. */
+/** The sample starter for `setupSite`: loads the site type's sample and the plugins' samples, from `source`. */
 export const sampleStarter =
-  (source: SampleSource): StartSamples =>
+  (source: SampleSource, plugins: PluginSamples = NO_PLUGIN_SAMPLES): StartSamples =>
   async (deps, actor, type) => {
-    await startSandbox(deps, actor, PRESET_OF[type], source);
+    await startSandbox(deps, actor, PRESET_OF[type], source, plugins);
   };
 
 /** Replaces the sample with another template's sample (and the plugins' samples again). */

@@ -13,7 +13,7 @@ cookie. It never imports core (ADR 0028).
 | `/admin/setup#token=…`  | First owner from the one-time setup link; recovery codes shown once                                                   |
 | `/admin/login`          | Password, then the authenticator code when the account has one                                                        |
 | `/admin/login/recovery` | A new password with a recovery code                                                                                   |
-| `/admin/`               | Home; on an empty site the owner starts, changes or stops a sample site here                                          |
+| `/admin/`               | Home; the owner sets up an empty site here (name, languages, own pages or a sample) and stops the sample              |
 | `/admin/edit`           | Edit my website: what changed, what is missing, the preview, change the sections by hand, Apply, undo, go back        |
 | `/admin/pages`          | Every page with its state; the home page is marked                                                                    |
 | `/admin/pages/:id`      | Title, address and search summary of a page; publish, take offline, "Make this the home page"                         |

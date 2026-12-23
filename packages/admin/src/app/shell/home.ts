@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, inject } from "@angular/core";
 import { Auth } from "../core/auth";
 import { SampleSite } from "../sample/sample-site";
 
-/** The first screen after sign-in; the owner of an empty site can try a sample site here. */
+/** The first screen after sign-in; the owner of an empty site sets it up here. */
 @Component({
   selector: "pw-home",
   imports: [SampleSite],

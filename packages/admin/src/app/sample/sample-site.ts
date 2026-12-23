@@ -1,56 +1,48 @@
 import { ChangeDetectionStrategy, Component, inject, type OnInit, signal } from "@angular/core";
 import type { PresetId, SandboxView } from "@pagewell/schemas";
 import { Api, errorMessage } from "../core/api";
+import { SiteSetup } from "../site-setup/site-setup";
 import { changeSample, loadSample, readSample, stopSample } from "./sample.api";
 
 const NAMES: Record<PresetId, string> = { personal: "Personal blog", company: "Company" };
 
 /**
- * The sample site, for the owner: start one on an empty site, load another one, stop it. Shows nothing
- * on a site with real content. Each of the three deletes or replaces something, so each asks first.
+ * How the owner starts: the first setup on an empty site; while the sample site is on, load another one or
+ * stop it. Shows nothing on a site with real content. Both sample actions delete content, so each asks first.
  */
 @Component({
   selector: "pw-sample-site",
+  imports: [SiteSetup],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (view(); as sample) {
-      @if (sample.active || sample.canStart) {
+      @if (sample.canStart) {
+        <pw-site-setup (done)="setUp($event)" />
+      } @else if (sample.active) {
         <section class="card stack" aria-labelledby="sample-title">
-          @if (sample.active) {
-            <h2 id="sample-title">The sample site is on</h2>
-            <p>Visitors see the sample “{{ names[sample.preset!] }}”. You and your AI cannot add your own content until you stop it.</p>
-          } @else {
-            <h2 id="sample-title">Try a sample site</h2>
-            <p>Your site is empty. Fill it with made-up content to look around. Visitors see it too, and you stop
-              it here when you want to start your own site.</p>
-          }
+          <h2 id="sample-title">The sample site is on</h2>
+          <p>Visitors see the sample “{{ names[sample.preset!] }}”. You and your AI cannot add your own content until you stop it.</p>
           @if (confirm(); as next) {
-            @if (sample.active) {
-              <p><strong>This removes all content on the site,</strong> also what you or your AI changed in the
-                sample: posts, pages, menus, lists, categories, tags, app items, redirects, the sample photos,
-                preview links, and the website design with its drafts and older versions.</p>
-              <p>The sample’s Business and voice goes too, with any draft that waits there, unless you saved or
-                approved your own.</p>
-            }
+            <p><strong>This removes all content on the site,</strong> also what you or your AI changed in the
+              sample: posts, pages, menus, lists, categories, tags, app items, redirects, the sample photos,
+              preview links, and the website design with its drafts and older versions.</p>
+            <p>The sample’s Business and voice goes too, with any draft that waits there, unless you saved or
+              approved your own.</p>
             @if (next === "stop") {
               <p>The look, logo, opening hours and time zone go back to the standard ones.</p>
             } @else {
-              <p>The sample’s look, logo, opening hours and time zone replace the ones you have now.
-                @if (!sample.active) { A website design you made before is deleted when you stop the sample. }</p>
+              <p>The sample’s look, logo, opening hours and time zone replace the ones you have now.</p>
             }
-            <p>You cannot undo this.
-              @if (sample.active) { These stay: the people, the site’s name and languages, your apps and their
-                settings, your own photos, and messages from visitors. }</p>
+            <p>You cannot undo this. These stay: the people, the site’s name and languages, your apps and their
+              settings, your own photos, and messages from visitors.</p>
             <div class="row">
               <button type="button" [disabled]="busy()" (click)="run(next)">Yes, {{ next === "stop" ? "stop" : "load" }} the sample</button>
               <button type="button" class="secondary" (click)="confirm.set(null)">Cancel</button>
             </div>
           } @else {
-            @if (sample.active) {
-              <p class="muted">Turned an app on or off? Load the sample again to see the app’s own sample.</p>
-            }
+            <p class="muted">Turned an app on or off? Load the sample again to see the app’s own sample.</p>
             <div class="row">
-              @if (sample.active) { <button type="button" (click)="confirm.set('stop')">Stop the sample</button> }
+              <button type="button" (click)="confirm.set('stop')">Stop the sample</button>
               @for (preset of sample.presets; track preset) {
                 <button type="button" class="secondary" (click)="confirm.set(preset)">{{ preset === sample.preset ? "Load it again" : "Load “" + names[preset] + "”" }}</button>
               }
@@ -74,6 +66,20 @@ export class SampleSite implements OnInit {
   protected readonly error = signal("");
 
   ngOnInit(): void {
+    this.load();
+  }
+
+  /** The setup is done: the sample's own card, or what comes next. */
+  protected setUp(samples: boolean): void {
+    this.load();
+    this.notice.set(
+      samples
+        ? "The sample is loaded."
+        : "Your website is set up. Next: tell your AI about your business under Business and voice, and choose the look under Edit my website.",
+    );
+  }
+
+  private load(): void {
     readSample(this.api).then(
       (view) => this.view.set(view),
       (err) => this.error.set(errorMessage(err, "Could not check for a sample site.")),
@@ -81,12 +87,11 @@ export class SampleSite implements OnInit {
   }
 
   protected async run(next: PresetId | "stop"): Promise<void> {
-    const active = !!this.view()?.active;
     this.busy.set(true);
     this.notice.set("");
     this.error.set("");
     const { view, error } = await changeSample(this.api, () =>
-      next === "stop" ? stopSample(this.api) : loadSample(this.api, next, active),
+      next === "stop" ? stopSample(this.api) : loadSample(this.api, next),
     );
     this.view.set(view);
     if (error)

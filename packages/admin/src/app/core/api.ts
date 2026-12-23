@@ -26,6 +26,14 @@ export const problemLines = (err: unknown, placeOf: (path: string) => string): s
     [placeOf(path), messages[0]].filter(Boolean).join(": "),
   );
 
+/** The first problem the server found in this place of what was sent (`slug`), or in a part of it (`slug.0`). */
+export function problemOf(err: unknown, place: string): string {
+  const found = Object.entries(err instanceof ApiError ? err.fields : {}).find(
+    ([path]) => path === place || path.startsWith(`${place}.`),
+  );
+  return found?.[1][0] ?? "";
+}
+
 async function toApiError(response: Response): Promise<ApiError> {
   const body = (await response.json().catch(() => ({}))) as ErrorBody;
   const code = typeof body.error?.code === "string" ? body.error.code : "error";
