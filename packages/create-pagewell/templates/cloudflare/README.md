@@ -37,6 +37,9 @@ namespace of the same name.
    | Workers R2 Storage | Edit  |
    | Turnstile          | Edit  |
 
+   For an own domain, which must be in the same account, add three rights of the kind **Zone** for it: Zone Read, DNS
+   Read and Workers Routes Edit.
+
 3. In the repo on GitHub, open **Settings → Secrets and variables → Actions → New repository secret**. Name it
    `CLOUDFLARE_API_TOKEN` and paste the token there. Never paste it in a file or a chat.
 4. Open **Actions → go live → Run workflow** with `deploy`. It makes the database, the bucket, the KV namespace and the
@@ -47,23 +50,30 @@ namespace of the same name.
 Run `deploy` again after every change on `main`. The workflow fills in `wrangler.jsonc` for each run, so leave its empty
 ids as they are. Whoever can push to this repo can use the token: keep that to yourself.
 
+## Your own domain
+
+In the repo on GitHub, open **Settings → Secrets and variables → Actions → Variables**, add `PAGEWELL_DOMAIN` with your
+domain, like `example.com`, and run `deploy` again. The workflow stops when another website uses that domain.
+
 ## Several sites from this repo
 
-The same code can run several sites, each in its own Cloudflare account. This needs a terminal, the
-[GitHub command `gh`](https://cli.github.com) signed in as the owner of the repo, and GitHub Pro or Team. Do not save the
-repository secret of step 3 above. For each site, do steps 1 and 2 in its account, then run:
+The same code can run several sites, in one Cloudflare account or each in its own. This needs a terminal, the
+[GitHub command `gh`](https://cli.github.com) signed in as the owner of the repo, and GitHub Pro or Team. For
+sites in one account, do steps 1 to 3 above once. For sites with their own accounts, skip step 3 and do steps 1 and 2 in
+each account. Then run for each site:
 
 ```sh
-npx pagewell site add <name>
+npx pagewell site add <name> --domain <domain>
 ```
 
-It asks for the token, checks the account, puts the site online and shows the link for its owner account.
+Without `--domain` it gets a free address. The command asks for the token if the repo has none, checks the account, puts the site online and shows the link for its owner account.
 
-| Command                           | What it does                                                  |
-| --------------------------------- | ------------------------------------------------------------- |
-| `npx pagewell site list`          | The sites of this repo                                        |
-| `npx pagewell site deploy <name>` | Puts `main` online for one site; `--all`: for all, one by one |
-| `npx pagewell site login <name>`  | A new link for the owner account, while the site has none     |
+| Command                                    | What it does                                                  |
+| ------------------------------------------ | ------------------------------------------------------------- |
+| `npx pagewell site domain <name> <domain>` | Gives a site its own domain                                   |
+| `npx pagewell site list`                   | The sites of this repo                                        |
+| `npx pagewell site deploy <name>`          | Puts `main` online for one site; `--all`: for all, one by one |
+| `npx pagewell site login <name>`           | A new link for the owner account, while the site has none     |
 
 ## Deploy from your computer
 

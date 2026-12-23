@@ -4,8 +4,8 @@ const API = "https://api.cloudflare.com/client/v4";
 
 type Answer = { success: boolean; result: unknown; errors?: { code: number; message?: string }[] };
 
-/** One request to Cloudflare's API: a GET, or a POST with `body`. */
-export type Cloudflare = <T>(path: string, body?: object) => Promise<T>;
+/** One request to Cloudflare's API: a GET, or a POST (or `method`) with `body`. */
+export type Cloudflare = <T>(path: string, body?: object, method?: "POST" | "PUT") => Promise<T>;
 
 export class CloudflareError extends CliError {
   constructor(
@@ -18,8 +18,8 @@ export class CloudflareError extends CliError {
 
 /** The token stays inside and is in no message. */
 export function cloudflareApi(token: string, fetcher: typeof fetch = fetch): Cloudflare {
-  return async <T>(path: string, body?: object) => {
-    const method = body ? "POST" : "GET";
+  return async <T>(path: string, body?: object, write: "POST" | "PUT" = "POST") => {
+    const method = body ? write : "GET";
     const res = await fetcher(`${API}${path}`, {
       method,
       headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },

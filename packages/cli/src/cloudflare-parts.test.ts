@@ -1,6 +1,15 @@
 import { describe, expect, it } from "vitest";
 import { cloudflareApi } from "./cloudflare-api.js";
-import { ACCOUNT, FULL, fakeAccount, NAME, REPO, WORKER, workerOf } from "./cloudflare-api.test-utils.js";
+import {
+  ACCOUNT,
+  DOMAIN,
+  FULL,
+  fakeAccount,
+  NAME,
+  REPO,
+  WORKER,
+  workerOf,
+} from "./cloudflare-api.test-utils.js";
 import { prepareParts } from "./cloudflare-parts.js";
 
 const SITE = { name: NAME, repo: REPO };
@@ -75,6 +84,24 @@ describe("prepareParts", () => {
     expect(made).toEqual([]);
     const withOurs = [...full.slice(1), { id: "kv", title: NAME }];
     expect((await account({ ...FULL, [stores]: withOurs }).prepare()).kvId).toBe("kv");
+  });
+
+  it("adds a new domain to the bot check that is there, and changes nothing else", async () => {
+    const widget = {
+      [`${ACCOUNT}/challenges/widgets/key`]: { sitekey: "key", secret: "secret", domains: ["old"] },
+    };
+    const { prepare, made } = account({ ...FULL, ...DOMAIN, ...widget });
+    expect((await prepare({ domain: "shop.test" })).publicUrl).toBe("https://shop.test");
+    expect(made).toEqual([
+      [`${ACCOUNT}/challenges/widgets/key`, { name: NAME, mode: "managed", domains: ["old", "shop.test"] }],
+    ]);
+  });
+
+  it("makes nothing when the domain is in use", async () => {
+    const used = { [`${ACCOUNT}/workers/domains`]: [{ hostname: "shop.test", service: "live-shop" }] };
+    const { prepare, made } = account({ ...DOMAIN, ...used });
+    await expect(prepare({ domain: "shop.test" })).rejects.toThrow('belongs to the Worker "live-shop"');
+    expect(made).toEqual([]);
   });
 
   it("names the right that the token needs when it opens no account", async () => {

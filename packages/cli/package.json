@@ -50,6 +50,6 @@
     "wrangler": "4.176.0"
   },
   "pagewell": {
-    "gzipBudget": 31500
+    "gzipBudget": 34000
   }
 }

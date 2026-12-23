@@ -1,5 +1,6 @@
 import { randomBytes } from "node:crypto";
 import { type Cloudflare, getOrNull } from "./cloudflare-api.js";
+import { checkDomain } from "./cloudflare-domain.js";
 import { CliError } from "./config.js";
 
 /** What a deploy needs and git does not have. */
@@ -14,7 +15,13 @@ export type Live = {
 };
 
 /** `repo`: the GitHub repository. The Worker keeps it as `SITE_REPO`, which says whose site it is. */
-export type Site = { name: string; repo: string; wantedAccount?: string | undefined };
+export type Site = {
+  name: string;
+  repo: string;
+  /** The site's own domain in the same account; without it the free `workers.dev` address. */
+  domain?: string | undefined;
+  wantedAccount?: string | undefined;
+};
 
 export const bucketOf = (name: string) => `${name}-media`;
 
@@ -51,15 +58,18 @@ async function findIn<T>(cf: Cloudflare, path: string, isIt: (part: T) => boolea
   return found;
 }
 
-type Widget = { sitekey: string; name: string; secret?: string };
+type Widget = { sitekey: string; name: string; secret?: string; domains?: string[]; mode?: string };
 
-/** The bot check of sign-in and forms, only for this address. */
+/** The bot check of sign-in and forms, only for this address. One that is there gets a new address added. */
 async function botCheckOf(cf: Cloudflare, account: string, name: string, host: string) {
   const widgets = `${account}/challenges/widgets`;
   const found = await findIn<Widget>(cf, widgets, (widget) => widget.name === name);
-  const { sitekey, secret } = found
+  const widget = found
     ? await cf<Widget>(`${widgets}/${found.sitekey}`)
     : await cf<Widget>(widgets, { name, domains: [host], mode: "managed" });
+  const { sitekey, secret, domains = [host], mode = "managed" } = widget;
+  if (!domains.includes(host))
+    await cf(`${widgets}/${sitekey}`, { name, mode, domains: [...domains, host] }, "PUT");
   if (!secret) throw new CliError(1, "Cloudflare gave no secret for the Turnstile widget.");
   return { siteKey: sitekey, secret };
 }
@@ -83,14 +93,15 @@ async function hasSignInSecret(cf: Cloudflare, account: string, { name, repo }: 
   return secrets.some((secret) => secret.name === "PAGEWELL_SECRET");
 }
 
-/** The account of the token and the site's free address in it. */
-async function placeOf(cf: Cloudflare, { name, wantedAccount }: Site) {
+/** The account of the token and the site's address in it: its own domain, when that is free, or `workers.dev`. */
+async function placeOf(cf: Cloudflare, { name, domain, wantedAccount }: Site) {
   const { id, name: accountName = id } = await accountOf(cf, wantedAccount);
   const account = `/accounts/${id}`;
   const free = await getOrNull<{ subdomain: string }>(cf, `${account}/workers/subdomain`);
   if (!free?.subdomain)
     throw new CliError(1, "Open Workers & Pages once in the Cloudflare dashboard, then run this again.");
-  return { accountId: id, accountName, account, host: `${name}.${free.subdomain}.workers.dev` };
+  if (domain) await checkDomain(cf, { accountId: id, worker: name, domain });
+  return { accountId: id, accountName, account, host: domain || `${name}.${free.subdomain}.workers.dev` };
 }
 
 /**
@@ -107,7 +118,7 @@ export async function checkAccount(cf: Cloudflare, site: Site) {
 
 /**
  * Finds the parts of the site in the owner's account by its name and makes the missing ones: the database, the bucket,
- * the key-value store and the bot check. Changes and deletes nothing that is there.
+ * the key-value store and the bot check. Deletes nothing, and changes only the addresses of the bot check.
  */
 export async function prepareParts(cf: Cloudflare, site: Site): Promise<Live> {
   const { name } = site;

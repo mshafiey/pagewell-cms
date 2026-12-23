@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { appendFileSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { cloudflareApi } from "./cloudflare-api.js";
@@ -28,7 +29,8 @@ export function checkSiteName(site: string) {
 
 /**
  * The config of the repo for one of its sites (ADR 0090): the Worker, the database and the bucket get the site's name.
- * They must have the repo's `base` name before, so a name chosen by hand is never replaced.
+ * They must have the repo's `base` name before, so a name chosen by hand is never replaced. The rate limits get numbers
+ * of the site: with the same ones, sites in one account would count each other's visitors.
  */
 export function configFor(text: string, base: string, site: string): string {
   checkSiteName(site);
@@ -38,10 +40,24 @@ export function configFor(text: string, base: string, site: string): string {
     `"bucket_name": "${bucketOf(name)}"`,
   ];
   const wanted = names(site);
-  return names(base).reduce((config, old, i) => {
+  const named = names(base).reduce((config, old, i) => {
     if (config.split(old).length !== 2) throw new CliError(1, `${CONFIG} must have this once: ${old}`);
     return config.replace(old, () => wanted[i] ?? old);
   }, text);
+  // 7 hex digits and 4 decimal ones: always a whole number that JavaScript keeps exactly.
+  const ofSite = Number.parseInt(createHash("sha256").update(site).digest("hex").slice(0, 7), 16) + 1;
+  return named.replace(/"namespace_id": "(\d{4})"/g, (_, id) => `"namespace_id": "${ofSite}${id}"`);
+}
+
+/** The config with the site's own domain, which Wrangler connects at the deploy. */
+export function withDomain(text: string, name: string, domain: string): string {
+  if (/"routes?"\s*:/.test(text))
+    throw new CliError(
+      1,
+      `${CONFIG} has routes already. Remove them: the domain comes from PAGEWELL_DOMAIN.`,
+    );
+  const route = JSON.stringify({ pattern: domain, custom_domain: true });
+  return text.replace(`"name": "${name}"`, () => `"name": "${name}",\n  "routes": [${route}]`);
 }
 
 /** What the template's config has in place of the live values. */
@@ -77,7 +93,7 @@ export async function cloudflareSetup(
   dir: string,
   env: Env,
   out: Out,
-  options: { secretsFile?: string; site?: string; fetcher?: typeof fetch } = {},
+  options: { secretsFile?: string; site?: string; domain?: string; fetcher?: typeof fetch } = {},
 ): Promise<number> {
   const { GITHUB_REPOSITORY: repo, GITHUB_ENV: githubEnv } = env;
   if (env.GITHUB_ACTIONS !== "true" || !repo || !githubEnv)
@@ -95,8 +111,10 @@ export async function cloudflareSetup(
   const base = siteName(await projectWrangler(dir, "remote").config());
   const file = join(dir, CONFIG);
   const ofRepo = emptyConfig(readFileSync(file, "utf8"));
-  const config = options.site ? configFor(ofRepo, base, options.site) : ofRepo;
-  const site = { name: options.site || base, repo, wantedAccount: env.CLOUDFLARE_ACCOUNT_ID?.trim() };
+  const ofSite = options.site ? configFor(ofRepo, base, options.site) : ofRepo;
+  const { domain } = options;
+  const site = { name: options.site || base, repo, domain, wantedAccount: env.CLOUDFLARE_ACCOUNT_ID?.trim() };
+  const config = domain ? withDomain(ofSite, site.name, domain) : ofSite;
   const live = await prepareParts(cloudflareApi(token, options.fetcher), site);
   writeFileSync(file, liveConfig(config, live, repo));
   writeFileSync(options.secretsFile, JSON.stringify(live.secrets), { mode: 0o600, flag: "wx" });

@@ -26,6 +26,22 @@ export const projectGh =
 /** The variable that says an Environment is a site; "go live" checks it (ADR 0090). */
 export const SITE_VARIABLE = "PAGEWELL_SITE";
 
+/** The variable with the site's own domain; "go live" connects it (ADR 0092). */
+const DOMAIN_VARIABLE = "PAGEWELL_DOMAIN";
+const TOKEN_SECRET = "CLOUDFLARE_API_TOKEN";
+
+/** Whether the repo has a token for all its sites: they are then in one Cloudflare account. */
+export async function hasSharedToken(gh: Gh, repo: string): Promise<boolean> {
+  const secrets = JSON.parse(await gh(["secret", "list", "--repo", repo, "--json", "name"])) as {
+    name: string;
+  }[];
+  return secrets.some(({ name }) => name === TOKEN_SECRET);
+}
+
+export async function saveDomain(gh: Gh, repo: string, site: string, domain: string): Promise<void> {
+  await gh(["variable", "set", DOMAIN_VARIABLE, "--env", site, "--repo", repo, "--body", domain]);
+}
+
 /** The private repo of this project. "Go live" runs only for its owner, so the signed-in person must be that one. */
 export async function ownRepo(gh: Gh): Promise<string> {
   const answer = await gh(["repo", "view", "--json", "nameWithOwner,isPrivate"]);
@@ -81,10 +97,16 @@ export async function checkFree(gh: Gh, repo: string, site: string): Promise<voi
 type Rules = { branch_policies: { name: string; type?: string }[] };
 
 /**
- * Makes the Environment of a site, which only the branch `main` may use, and saves the token in it. Its mark is first
+ * Makes the Environment of a site, which only the branch `main` may use, and saves its token in it, if it
+ * has one of its own. Its mark is first
  * `UNFINISHED` and gets the name last: until then "go live" refuses the site, and `site add` can run again.
  */
-export async function saveSite(gh: Gh, repo: string, name: string, token: string): Promise<void> {
+export async function saveSite(
+  gh: Gh,
+  repo: string,
+  name: string,
+  { token, domain }: { token?: string | undefined; domain?: string | undefined },
+): Promise<void> {
   const path = `${environments(repo)}/${name}`;
   const rulesPath = `${path}/deployment-branch-policies`;
   const policy = { deployment_branch_policy: { protected_branches: false, custom_branch_policies: true } };
@@ -105,6 +127,7 @@ export async function saveSite(gh: Gh, repo: string, name: string, token: string
       1,
       `The Environment ${name} of ${repo} must allow the branch main only. Correct it there.`,
     );
-  await gh(["secret", "set", "CLOUDFLARE_API_TOKEN", ...scope], token);
+  if (token) await gh(["secret", "set", TOKEN_SECRET, ...scope], token);
+  if (domain) await saveDomain(gh, repo, name, domain);
   await mark(name);
 }
