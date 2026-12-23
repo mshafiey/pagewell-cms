@@ -5,10 +5,12 @@ import { dev } from "./dev.js";
 import { doctor } from "./doctor.js";
 import { type Env, readEnv } from "./env.js";
 import { importCommand } from "./import.js";
+import { resetOwner, setupLink } from "./owner-links.js";
 import type { Out } from "./site.js";
 import { start } from "./start.js";
 import { stopOnSignal } from "./stop.js";
-import { jobsRun, migrate, resetOwner, setupLink } from "./tasks.js";
+import { jobsRun, migrate } from "./tasks.js";
+import type { Target } from "./wrangler.js";
 
 export const USAGE = `Usage: pagewell <command> [options]
 
@@ -24,7 +26,8 @@ Commands:
                      With --media alone: add files that are still missing
   setup-link         Print a new one-time link to make the owner account, while there is none
   reset-owner [--username <name>]
-                     Print a one-time link to set a new owner password (needs access to the host)
+                     Print a one-time link to set a new owner password (needs access to the host).
+                     Cloudflare: both take --remote (your live site) or --local (the copy on this computer)
 
 Settings come from the environment and, except for start, the project's .env file: run doctor to see which.`;
 
@@ -33,8 +36,12 @@ const OPTIONS = {
   json: { type: "boolean" },
   username: { type: "string" },
   media: { type: "string" },
+  local: { type: "boolean" },
+  remote: { type: "boolean" },
   help: { type: "boolean", short: "h" },
 } as const;
+
+const LINK_COMMANDS = ["setup-link", "reset-owner"];
 
 export type Command = {
   name: string;
@@ -44,7 +51,18 @@ export type Command = {
   /** `import`: the export file and the folder with its media files. */
   file?: string;
   media?: string;
+  /** `setup-link` and `reset-owner` on Cloudflare: the site the link is for. */
+  target?: Target;
 };
+
+/** The site that `--local` or `--remote` names. Any other command would quietly work on this computer. */
+function targetOf(flags: { local?: boolean; remote?: boolean }, command: string): Target | undefined {
+  if (!flags.local && !flags.remote) return undefined;
+  if (flags.local && flags.remote) throw new CliError(2, "Use --local or --remote, not both.");
+  if (!LINK_COMMANDS.includes(command))
+    throw new CliError(2, "--local and --remote are for setup-link and reset-owner only.");
+  return flags.local ? "local" : "remote";
+}
 
 /** Reads the arguments; throws a `CliError` (exit 2) on wrong use. */
 export function parseCommand(argv: readonly string[]): Command | "help" {
@@ -58,11 +76,13 @@ export function parseCommand(argv: readonly string[]): Command | "help" {
   if (values.help || positionals.length === 0) return "help";
   // Only `import` takes a file; every other command is its words.
   const [first, file, ...more] = positionals;
+  const target = targetOf(values, positionals.join(" "));
   const isImport = first === "import" && more.length === 0;
   return {
     name: isImport ? "import" : positionals.join(" "),
     ...(isImport && file && { file }),
     ...(values.media && { media: values.media }),
+    ...(target && { target }),
     json: values.json ?? false,
     ...(values.port && { port: values.port }),
     ...(values.username && { username: values.username }),
@@ -102,9 +122,9 @@ export async function run(
     case "import":
       return importCommand(dir, env, out, command);
     case "setup-link":
-      return setupLink(dir, env, out);
+      return setupLink(dir, env, out, command.target);
     case "reset-owner":
-      return resetOwner(dir, env, out, command.username);
+      return resetOwner(dir, env, out, command);
     default:
       throw new CliError(2, `Unknown command "${command.name}".\n\n${USAGE}`);
   }

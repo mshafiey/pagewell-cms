@@ -27,7 +27,10 @@
       "Read(./.wrangler/**)",
       "Edit(./.wrangler/**)",
       "Bash(npx wrangler secret *)",
-      "Bash(npx wrangler d1 execute * --remote*)",
+      "Bash(npx wrangler *--remote*)",
+      "Bash(npx pagewell *--remote*)",
+      "Bash(npx pagewell *setup-link*)",
+      "Bash(npx pagewell *reset-owner*)",
       "Bash(env)",
       "Bash(printenv *)",
       "Bash(printenv)"

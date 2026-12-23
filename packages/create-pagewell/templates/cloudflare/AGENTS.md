@@ -14,6 +14,8 @@ These rules are strict. When a task needs something they forbid, stop and ask th
 | `npm run build`              | Writes `public/` and new migration files            | Yes                    |
 | `npx wrangler secret put …`  | Sets a secret on Cloudflare                         | No: the person runs it |
 | `npx wrangler d1 … --remote` | Reads or changes the live database                  | No                     |
+| `npx pagewell setup-link …`  | A one-time link to make the owner account           | No: the person runs it |
+| `npx pagewell reset-owner …` | A link to set a new owner password                  | No: the person runs it |
 | `npm install <package>`      | Adds a dependency                                   | Ask the person first   |
 | `npm run deploy`, any deploy | Puts the site online                                | Ask the person first   |
 
