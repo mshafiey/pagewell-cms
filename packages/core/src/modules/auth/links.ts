@@ -17,6 +17,8 @@ const MINUTE = 60 * 1000;
 export const LINK_LIFETIME_MS: Record<LinkPurpose, number> = {
   login: 15 * MINUTE,
   reset: 15 * MINUTE,
+  // Passed on by hand, so it lasts longer than an emailed one.
+  owner_reset: 24 * 60 * MINUTE,
   host_reset: 15 * MINUTE,
   external: 10 * MINUTE,
   setup: 30 * MINUTE,
@@ -28,6 +30,7 @@ const PAGE: Record<LinkPurpose, string> = {
   external: "/admin/login/link",
   invite: "/admin/login/set-password",
   reset: "/admin/login/set-password",
+  owner_reset: "/admin/login/set-password",
   host_reset: "/admin/login/set-password",
   setup: "/admin/setup",
 };
@@ -76,12 +79,12 @@ export async function issueLink(
  * `beforeUse` runs first and may throw (for example a bad new password), so the link survives a
  * typo. The row is then deleted (`DELETE … RETURNING`): two parallel requests cannot both pass.
  */
-export async function consumeLink(
+export async function consumeLink<P extends UserLinkPurpose>(
   deps: Deps,
   token: string,
-  purposes: readonly UserLinkPurpose[],
+  purposes: readonly P[],
   beforeUse?: (user: LinkUser) => void,
-): Promise<LinkUser & { purpose: UserLinkPurpose }> {
+): Promise<LinkUser & { purpose: P }> {
   const [link] = await deps.db
     .select({
       id: loginLinks.id,
@@ -93,9 +96,8 @@ export async function consumeLink(
     .innerJoin(users, and(eq(users.id, loginLinks.userId), eq(users.status, "active")))
     .where(eq(loginLinks.tokenHash, await sha256Hex(token)))
     .limit(1);
-  const purpose = link?.purpose;
-  if (!link || purpose === undefined || purpose === "setup" || !purposes.includes(purpose))
-    throw invalidLink();
+  const purpose = purposes.find((wanted) => wanted === link?.purpose);
+  if (!link || !purpose) throw invalidLink();
   if (link.expiresAt <= deps.clock.now()) throw invalidLink();
   beforeUse?.(link.user);
   const used = await deps.db
@@ -112,4 +114,10 @@ export async function consumeLink(
  */
 export async function deleteUserLinks(deps: Deps, userId: string): Promise<void> {
   await deps.db.delete(loginLinks).where(eq(loginLinks.userId, userId));
+}
+
+/** Ends the open invite of one person, or of everybody: whoever made an invite may still have it. */
+export async function endInvites(deps: Deps, userId?: string): Promise<void> {
+  const invites = eq(loginLinks.purpose, "invite");
+  await deps.db.delete(loginLinks).where(userId ? and(invites, eq(loginLinks.userId, userId)) : invites);
 }

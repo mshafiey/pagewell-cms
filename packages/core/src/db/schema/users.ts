@@ -116,7 +116,7 @@ export const userPasswords = sqliteTable("user_passwords", {
 });
 
 /**
- * One-time links: sign-in, invite and reset by email; the hosting reset; the first-owner setup
+ * One-time links: sign-in, invite and reset by email; the reset an owner or the hosting makes; the first-owner setup
  * link; and the external sign-in link a plugin asks for. Only the SHA-256 of the token is stored;
  * using a link deletes its row (`DELETE … RETURNING`, so one use). A setup link has no user yet.
  */
@@ -126,7 +126,7 @@ export const loginLinks = sqliteTable(
     id: id(),
     userId: text("user_id").references(() => users.id, { onDelete: "cascade" }),
     purpose: text("purpose", {
-      enum: ["login", "invite", "reset", "host_reset", "setup", "external"],
+      enum: ["login", "invite", "reset", "owner_reset", "host_reset", "setup", "external"],
     }).notNull(),
     tokenHash: text("token_hash").notNull().unique(),
     createdAt: createdAt(),

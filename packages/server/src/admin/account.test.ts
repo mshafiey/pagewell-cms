@@ -98,6 +98,28 @@ describe("admin API: people, settings and audit", () => {
     expect((await call("GET", "/api/admin/users", { cookie })).status).toBe(403);
   });
 
+  it("counts new people and repeated invites together", async () => {
+    const { platform, call, owner } = await withOwner();
+    const keys: string[] = [];
+    const limit = platform.rateLimit.limit;
+    platform.rateLimit.limit = (rule, key) => {
+      keys.push(key);
+      return limit(rule, key);
+    };
+    const body = { username: "sam", displayName: "Sam", role: "editor" };
+    const res = await call("POST", "/api/admin/users", { cookie: owner.cookie, body });
+    const { user } = (await res.json()) as { user: { id: string } };
+    await call("POST", `/api/admin/users/${user.id}/invite`, { cookie: owner.cookie });
+    expect(keys.filter((key) => key.startsWith("invite:"))).toHaveLength(2);
+  });
+
+  it("gives access to other people only in a recent sign-in", async () => {
+    const { platform, call, owner } = await withOwner();
+    platform.clock.advance(60 * 60 * 1000);
+    const body = { username: "sam", displayName: "Sam", role: "editor" };
+    expect((await call("POST", "/api/admin/users", { cookie: owner.cookie, body })).status).toBe(403);
+  });
+
   it("lists people for the owner", async () => {
     const { call, owner } = await withOwner();
     const res = await call("GET", "/api/admin/users", { cookie: owner.cookie });

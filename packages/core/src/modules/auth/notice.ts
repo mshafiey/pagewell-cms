@@ -6,7 +6,12 @@ import type { Deps } from "../../deps.js";
 /** The audit action of every password reset (ADR 0018). */
 export const RESET_ACTION = "auth.password_reset";
 
-const RESET_METHODS: readonly string[] = ["email_link", "recovery_code", "hosting"] satisfies ResetMethod[];
+const RESET_METHODS: readonly string[] = [
+  "email_link",
+  "recovery_code",
+  "owner_link",
+  "hosting",
+] satisfies ResetMethod[];
 
 /**
  * The newest reset since the person's last sign-in, or null. Read before the sign-in is saved, so
