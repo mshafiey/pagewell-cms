@@ -84,8 +84,11 @@ function checkBlockForm(
       if (!own.isOpen(settings)) return null;
       const off = new Set(own.offFields(settings));
       const hidden = Object.entries(view.hidden ?? {}).filter(([name]) => !off.has(name));
+      const { photos, ...rest } = view;
       return {
-        ...view,
+        ...rest,
+        // Core would refuse photos of a form without them.
+        ...(own.photos && photos && { photos }),
         inputs: view.inputs.filter(({ name }) => !off.has(name)),
         hidden: Object.fromEntries(hidden),
       };

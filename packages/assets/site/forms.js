@@ -74,6 +74,7 @@
   function fieldsOf(form) {
     const fields = {};
     form.querySelectorAll("[data-field]").forEach((el) => {
+      if (el.closest?.("[hidden]")) return; // "Send without my name"
       const key = el.getAttribute("data-field");
       if (el.type === "checkbox") {
         if (el.checked) fields[key] = true;
@@ -93,6 +94,33 @@
     const body = { email: get("email"), locale: get("locale"), captchaToken: token, website: trap(form) };
     if (form.getAttribute("data-pw-form") === "newsletter") return body;
     return { ...body, name: get("name"), message: message(form) };
+  }
+
+  /** "Send without my name" hides the inputs about the person; a sent form shows them again. */
+  function anonymous(form) {
+    const tick = form.querySelector(".pb-anon input");
+    const show = () => {
+      if (tick) form.querySelector(".pb-who").hidden = tick.checked;
+    };
+    if (tick) tick.addEventListener("change", show);
+    return show;
+  }
+
+  /** The visitor's photos; null when they are too many or too large. */
+  function photosOf(form) {
+    const input = form.querySelector('input[name="photo"]');
+    const files = [...(input?.files ?? [])];
+    const most = Number(input?.dataset.maxBytes) || Number.POSITIVE_INFINITY;
+    return files.length > Number(input?.dataset.max ?? 0) || files.some((f) => f.size > most) ? null : files;
+  }
+
+  /** JSON; with photos a multipart body whose `payload` is that JSON. The browser then sets the content type. */
+  function requestOf(json, photos) {
+    if (!photos.length) return { headers: { "content-type": "application/json" }, body: json };
+    const body = new FormData();
+    body.set("payload", json);
+    for (const photo of photos) body.append("photo", photo);
+    return { body };
   }
 
   /** A plugin form posts to its own address, made by the server; anything but a plugin form path: none. */
@@ -117,19 +145,21 @@
     const off = form.getAttribute("data-no-check") === "1";
     if (!key && !off) return notSetUp(form, say);
     const ts = off ? NO_CHECK : challenge(form, key);
+    const showWho = anonymous(form);
     form.addEventListener("submit", (e) => {
       e.preventDefault();
       const address = addressOf(form);
-      if (!ts.token() || !address) return say(form.getAttribute("data-error"), true);
+      const photos = photosOf(form);
+      if (!ts.token() || !address || !photos) return say(form.getAttribute("data-error"), true);
       button.disabled = true;
       fetch(address, {
         method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify(bodyOf(form, ts.token())),
+        ...requestOf(JSON.stringify(bodyOf(form, ts.token())), photos),
       })
         .then((r) => {
           if (!r.ok) throw new Error(String(r.status));
           form.reset();
+          showWho();
           say(form.getAttribute("data-thanks"), false);
         })
         .catch(() => say(form.getAttribute("data-error"), true))

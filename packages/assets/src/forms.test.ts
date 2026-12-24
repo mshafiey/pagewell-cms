@@ -190,4 +190,39 @@ describe("forms.js", () => {
     const [, init] = fetch.mock.calls[0] as unknown as [string, { body: string }];
     expect(JSON.parse(init.body).website).toBe("bot text");
   });
+
+  describe("photos and the tick for no name", () => {
+    const attrs = {
+      "data-pw-form": "plugin",
+      "data-site-key": "key",
+      "data-error": "Could not send",
+      action: "/api/public/plugins/p/forms/f",
+    };
+    /** A photo input that takes two photos of ten bytes. */
+    const photos = (...sizes: number[]) =>
+      ({
+        files: sizes.map((n) => new File(["x".repeat(n)], "p.jpg")),
+        dataset: { max: "2", maxBytes: "10" },
+      }) as unknown as Field;
+
+    it("sends photos beside the JSON, and lets the browser set the content type", async () => {
+      const f = fakeForm(attrs, { photo: photos(3, 4) }, [plugin("what", { value: "News" })]);
+      const fetch = run(f.form);
+      await flush();
+      f.submit()?.({ preventDefault() {} });
+      const [, init] = fetch.mock.calls[0] as unknown as [string, { body: FormData; headers?: object }];
+      expect(init.headers).toBeUndefined();
+      expect(JSON.parse(String(init.body.get("payload"))).fields).toEqual({ what: "News" });
+      expect(init.body.getAll("photo")).toHaveLength(2);
+    });
+
+    it.each([[[1, 1, 1]], [[11]]])("does not send too many or too large photos (%j)", async (sizes) => {
+      const f = fakeForm(attrs, { photo: photos(...sizes) }, []);
+      const fetch = run(f.form);
+      await flush();
+      f.submit()?.({ preventDefault() {} });
+      expect(fetch).not.toHaveBeenCalled();
+      expect(f.msg.textContent).toBe("Could not send");
+    });
+  });
 });
