@@ -3,6 +3,7 @@
 export {
   BLOCK_LOAD_READS,
   BLOCK_POSTS_MAX,
+  type BlockFormCall,
   type BlockLoadCall,
   type BlockPost,
   type BlockReader,

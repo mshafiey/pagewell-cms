@@ -264,6 +264,8 @@ export function forms(c: Collector): PluginContext["forms"] {
       const status = inbox?.statuses[0];
       plugin.publicForms.push({
         name: form.name,
+        isOpen,
+        offFields,
         maxBytes,
         ...(photos && {
           photos: {

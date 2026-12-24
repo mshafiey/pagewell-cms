@@ -61,8 +61,41 @@ function checkLoad(
   return { load: run, adds: load.adds };
 }
 
+const FORM_ADDS = "formHtml: the form visitors send, drawn by the server";
+
+/**
+ * The block's `form` as the page asks for it. The plugin's own forms are looked up at draw time, so a block may
+ * be added before its form. A closed form shows nothing and a switched-off field is left out: core would refuse both.
+ */
+function checkBlockForm(
+  { plugin }: Collector,
+  kind: string,
+  form: PluginBlock["form"],
+): Pick<PluginBlockEntry, "form"> {
+  if (form === undefined) return {};
+  if (typeof form !== "function") fail(plugin.id, `block ${kind}: form is not a function`);
+  return {
+    form(call) {
+      const view = form(call);
+      if (!view) return null;
+      const own = plugin.publicForms.find(({ name }) => name === view.name);
+      if (!own) throw new Error(`No form of this plugin: ${view.name}`);
+      const settings = plugin.settings && call.settings(plugin.settings);
+      if (!own.isOpen(settings)) return null;
+      const off = new Set(own.offFields(settings));
+      const hidden = Object.entries(view.hidden ?? {}).filter(([name]) => !off.has(name));
+      return {
+        ...view,
+        inputs: view.inputs.filter(({ name }) => !off.has(name)),
+        hidden: Object.fromEntries(hidden),
+      };
+    },
+  };
+}
+
 /** `blocks.add`: a section kind `<plugin id>-<name>`, checked at start like a theme file. */
-export function blocks({ plugin, claim }: Collector): PluginContext["blocks"] {
+export function blocks(c: Collector): PluginContext["blocks"] {
+  const { plugin, claim } = c;
   return {
     add(block) {
       const kind = `${plugin.id}-${block.name}`;
@@ -74,6 +107,8 @@ export function blocks({ plugin, claim }: Collector): PluginContext["blocks"] {
       const sample = checkSample(block.fields, block.sample);
       if (!sample) fail(plugin.id, `block ${kind}: the sample does not pass the block's fields`);
       const load = checkLoad(plugin.id, kind, block.load);
+      const form = checkBlockForm(c, kind, block.form);
+      const adds = [load.adds, form.form && FORM_ADDS].filter(Boolean).join("; ");
       const css = block.css ?? "";
       checkLook(plugin.id, `section-${kind}`, block.template, css);
       claim(`block ${block.name}`);
@@ -87,6 +122,8 @@ export function blocks({ plugin, claim }: Collector): PluginContext["blocks"] {
         template: block.template,
         css,
         ...load,
+        ...form,
+        ...(adds && { adds }),
       });
     },
   };

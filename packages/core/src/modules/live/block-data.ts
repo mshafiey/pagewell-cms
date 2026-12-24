@@ -1,6 +1,7 @@
 import {
   isDrawn,
   itemFields,
+  pluginFormHtml,
   postData,
   type SectionMore,
   type SiteView,
@@ -116,6 +117,29 @@ const isRecord = (v: unknown): v is Record<string, unknown> =>
 
 type LoadDeps = ReadDeps & { log?: Logger };
 
+/** The visitor forms of the drawn plugin sections, by section id (ADR 0093). A form that fails is left out. */
+function sectionForms({ log }: LoadDeps, site: SiteView, blocks: readonly Block[]): Map<string, string> {
+  const { ctx, settings } = site;
+  const forms = new Map<string, string>();
+  for (const block of blocks) {
+    const entry = pluginBlock(block.type);
+    if (!entry?.form || !isDrawn(site, block) || !isPluginOn(settings.plugins, entry.pluginId)) continue;
+    const { pluginId } = entry;
+    try {
+      const view = entry.form({
+        data: block.data,
+        locale: ctx.locale,
+        settings: (schema) => pluginSettingsIn(settings, pluginId, schema),
+      });
+      const html = view && pluginFormHtml(view, `/api/public/plugins/${pluginId}/forms/${view.name}`, ctx);
+      if (html) forms.set(block.id, html);
+    } catch (e) {
+      log?.warn("block.form_failed", { kind: block.type, error: String(e) });
+    }
+  }
+  return forms;
+}
+
 /** What each drawn section of a plugin that is on loads, by section id; in page order, so the first sections get the reads. */
 async function runLoaders(deps: LoadDeps, site: SiteView, blocks: readonly Block[]) {
   const loaded = new Map<string, Record<string, unknown>>();
@@ -146,7 +170,8 @@ async function runLoaders(deps: LoadDeps, site: SiteView, blocks: readonly Block
 
 /**
  * What the plugin sections of a page load, ready for the theme: the loaders' data with the rules of a
- * plugin item view, and the photos of every `mediaId` in it (one query). No loader: no query.
+ * plugin item view, the photos of every `mediaId` in it (one query), and core's own drawing of their
+ * forms, which no loader can replace. No loader: no query.
  */
 export async function pluginBlockData(
   deps: LoadDeps,
@@ -154,9 +179,12 @@ export async function pluginBlockData(
   blocks: readonly Block[],
 ): Promise<SectionMore> {
   const loaded = await runLoaders(deps, site, blocks);
-  if (loaded.size === 0) return loaded;
+  const forms = sectionForms(deps, site, blocks);
+  if (loaded.size === 0 && forms.size === 0) return loaded;
   const ids = viewMediaIds([...loaded.values()]).filter((id) => !site.ctx.media[id]);
   const media = { ...site.ctx.media, ...(ids.length > 0 && (await loadMedia(deps, site.ctx.locale, ids))) };
   const page = { locale: site.ctx.locale, media };
-  return new Map([...loaded].map(([id, data]) => [id, itemFields(data, page)]));
+  const more = new Map([...loaded].map(([id, data]) => [id, itemFields(data, page)]));
+  for (const [id, formHtml] of forms) more.set(id, { ...more.get(id), formHtml });
+  return more;
 }
