@@ -37,7 +37,7 @@ test("a signed-out person signs in, comes back to the request and allows the app
   await env.api("POST", "auth/logout");
   await page.goto(authorizeUrl("first"));
   await page.getByRole("heading", { name: "Sign in" }).waitFor();
-  await page.getByLabel("Username or email").fill(OWNER.username);
+  await page.getByLabel("Email or username").fill(OWNER.username);
   await page.getByLabel("Password").fill(OWNER.password);
   await page.getByRole("button", { name: "Sign in" }).click();
   await page.getByRole("heading", { name: "Connect an AI app" }).waitFor();

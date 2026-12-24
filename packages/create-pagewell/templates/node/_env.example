@@ -8,6 +8,14 @@ TURNSTILE_SITE_KEY=
 TURNSTILE_SECRET_KEY=
 # Required for `pagewell start`: the header your reverse proxy sets to the visitor's address, or none.
 PAGEWELL_PROXY_HEADER=
+# Optional: sign-in and reset links by email. The key of Brevo or of Resend, and the sender.
+BREVO_API_KEY=
+RESEND_API_KEY=
+EMAIL_FROM=
+# Optional: "resend" uses Resend although a Brevo key is there.
+EMAIL_PROVIDER=
+# Optional: the first owner's address, to get the setup link by email.
+OWNER_EMAIL=
 # Optional. Default 3000.
 PORT=
 # Optional. Database, media and backups. Default ./data

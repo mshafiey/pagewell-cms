@@ -93,12 +93,20 @@ Then `npm run deploy` builds, applies pending migrations to D1 and deploys the W
 After the first deploy, `npx pagewell setup-link --remote` prints a one-time link to make the owner account on your live
 site. Open it within 30 minutes. Lost the password later? `npx pagewell reset-owner --remote`.
 
-| Name                   | Kind   | Required | What it is                                                         |
-| ---------------------- | ------ | -------- | ------------------------------------------------------------------ |
-| `PAGEWELL_SECRET`      | secret | yes      | 32+ random bytes, e.g. `openssl rand -base64 32`; keep it the same |
-| `TURNSTILE_SECRET_KEY` | secret | yes      | The secret key of your Cloudflare Turnstile widget                 |
-| `PUBLIC_URL`           | var    | yes      | The site's https address, e.g. `https://example.com`               |
-| `TURNSTILE_SITE_KEY`   | var    | yes      | The site key of the same Turnstile widget                          |
+| Name                   | Kind   | Required | What it is                                                                                            |
+| ---------------------- | ------ | -------- | ----------------------------------------------------------------------------------------------------- |
+| `PAGEWELL_SECRET`      | secret | yes      | 32+ random bytes, e.g. `openssl rand -base64 32`; keep it the same                                    |
+| `TURNSTILE_SECRET_KEY` | secret | yes      | The secret key of your Cloudflare Turnstile widget                                                    |
+| `PUBLIC_URL`           | var    | yes      | The site's https address, e.g. `https://example.com`                                                  |
+| `TURNSTILE_SITE_KEY`   | var    | yes      | The site key of the same Turnstile widget                                                             |
+| `BREVO_API_KEY`        | secret | no       | Sends sign-in and reset links with [Brevo](https://www.brevo.com)                                     |
+| `RESEND_API_KEY`       | secret | no       | Sends them with [Resend](https://resend.com) instead                                                  |
+| `EMAIL_FROM`           | secret | no       | The sender, e.g. `My site <no-reply@example.com>`; your provider must know this address or its domain |
+| `EMAIL_PROVIDER`       | secret | no       | `resend`: use Resend although a Brevo key is there                                                    |
+| `OWNER_EMAIL`          | secret | no       | The first owner's address: `/admin/setup` can then email the setup link                               |
+
+Without an email key and `EMAIL_FROM`, the sign-in screen offers no email links; passwords, recovery codes and
+`reset-owner` work the same. Set these with `npx wrangler secret put <NAME>`, so a deploy keeps them.
 
 Until every required setting is there, or while a migration is pending, the site answers
 "not set up yet" and the Worker's log says why (names only, never a value).

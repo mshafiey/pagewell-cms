@@ -127,7 +127,7 @@ test("what waited for one person is gone from the screen when another signs in",
   await page.getByText("Painting in spring").waitFor();
   await page.getByRole("button", { name: /Account menu/ }).click();
   await page.getByRole("button", { name: "Sign out", exact: true }).click();
-  await page.getByLabel("Username or email").fill(OWNER.username);
+  await page.getByLabel("Email or username").fill(OWNER.username);
   await page.getByLabel("Password").fill(OWNER.password);
   // The next person: their own list does not answer yet.
   const me = { userId: "somebody-else", username: "sam.lee", email: null, role: "author" };

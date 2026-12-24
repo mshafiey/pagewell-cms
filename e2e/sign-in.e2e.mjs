@@ -32,7 +32,7 @@ test("signing out leads to sign in, and the password signs in again", async () =
   await page.getByRole("button", { name: /Account menu/ }).click();
   await page.getByRole("button", { name: "Sign out", exact: true }).click();
   await page.getByRole("heading", { name: "Sign in" }).waitFor();
-  await page.getByLabel("Username or email").fill(OWNER.username);
+  await page.getByLabel("Email or username").fill(OWNER.username);
   await page.getByLabel("Password").fill("a wrong password for sure");
   await page.getByRole("button", { name: "Sign in" }).click();
   await page.getByRole("alert").waitFor();
@@ -54,11 +54,21 @@ test("a recovery code sets a new password and signs in", async () => {
   const { page } = env;
   await page.getByRole("link", { name: /recovery code/ }).click();
   await page.getByRole("heading", { name: "Use a recovery code" }).waitFor();
-  await page.getByLabel("Username or email").fill(OWNER.username);
+  await page.getByLabel("Email or username").fill(OWNER.username);
   await page.getByLabel("Recovery code").fill(codes[0]);
   await page.getByLabel("New password").fill("a brand new owner password");
   await page.getByRole("button", { name: "Set the new password" }).click();
   await page.getByText("You have 9 recovery codes left.").waitFor();
   await page.getByRole("button", { name: "Continue" }).click();
   await page.getByRole("button", { name: `Account menu: ${OWNER.username}` }).waitFor();
+});
+
+test("a site without an email provider offers no email links", async () => {
+  const { page } = env;
+  await page.getByRole("button", { name: /Account menu/ }).click();
+  await page.getByRole("button", { name: "Sign out", exact: true }).click();
+  await page.getByRole("link", { name: /recovery code/ }).waitFor();
+  assert.equal(await page.getByRole("button", { name: "Email me a sign-in link" }).count(), 0);
+  await page.getByRole("link", { name: /First time/ }).click();
+  await page.getByText("Open the setup link the server printed").waitFor();
 });

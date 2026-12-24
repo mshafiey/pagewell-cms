@@ -13,6 +13,7 @@ import {
   type Platform,
   systemClock,
 } from "@pagewell/core/ports";
+import { noEmail } from "@pagewell/server";
 import { diskAssets } from "./assets.js";
 import { type NodeBackground, nodeBackground } from "./background.js";
 import { guardedFetch } from "./fetch.js";
@@ -46,8 +47,6 @@ const consoleSink: LogSink = (level, line) =>
 
 // Local development only: a site that runs in production must name a real check.
 const offCaptcha: Captcha = { verify: async () => true };
-
-const noEmail: EmailSender = { outbox: [], send: async () => false };
 
 function pickCaptcha(config: CoreConfig, captcha: Captcha | undefined): Captcha {
   if (captcha) return captcha;

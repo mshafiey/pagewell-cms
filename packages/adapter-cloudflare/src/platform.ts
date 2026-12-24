@@ -11,7 +11,7 @@ import {
   type Platform,
   systemClock,
 } from "@pagewell/core/ports";
-import { turnstileCaptcha } from "@pagewell/server";
+import { emailSenderFrom, turnstileCaptcha } from "@pagewell/server";
 import { bindingAssets } from "./assets.js";
 import type { EdgeCache, ExecutionContext } from "./bindings.js";
 import { d1Db } from "./d1.js";
@@ -23,7 +23,7 @@ import { r2Storage } from "./r2.js";
 import { bindingRateLimiter } from "./rate-limit.js";
 
 export type CloudflarePlatformOptions = {
-  /** Sends sign-in and reset emails. Missing: no email is sent (setup and recovery work without). */
+  /** Sends sign-in and reset emails. Default: Brevo or Resend from the Worker's settings, else none. */
   email?: EmailSender;
   /** The page cache. Default: the edge cache of the data center (`caches.default`). */
   cache?: EdgeCache;
@@ -35,8 +35,6 @@ const consoleSink: LogSink = (level, line) => (level === "info" ? console.log(li
 
 // Local development only (`wrangler dev`): a site in production must have Turnstile keys.
 const offCaptcha: Captcha = { verify: async () => true };
-
-const noEmail: EmailSender = { outbox: [], send: async () => false };
 
 function pickCaptcha(config: CoreConfig, env: CloudflareEnv): Captcha {
   const keys = turnstileKeysOf(env);
@@ -78,7 +76,7 @@ export function createCloudflarePlatform(
     background: waitUntilBackground(ctx, log),
     rateLimit: bindingRateLimiter(env),
     captcha: pickCaptcha(config, env),
-    email: options.email ?? noEmail,
+    email: options.email ?? emailSenderFrom(env, log),
     fetch: workerFetch(),
     assets: bindingAssets(env.ASSETS),
     clock: systemClock,

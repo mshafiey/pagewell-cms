@@ -32,6 +32,15 @@ export const ENV_VARS: readonly Setting[] = [
   { name: "PORT", required: false, about: "default 3000" },
   { name: "HOST", required: false, about: "address start listens on; default 127.0.0.1" },
   { name: "PAGEWELL_DATA_DIR", required: false, about: "database and media; default ./data" },
+  {
+    name: "EMAIL_FROM",
+    required: false,
+    about: "sender of sign-in emails, like Site <no-reply@example.com>",
+  },
+  { name: "BREVO_API_KEY", required: false, about: "sends those emails with Brevo" },
+  { name: "RESEND_API_KEY", required: false, about: "sends them with Resend instead" },
+  { name: "EMAIL_PROVIDER", required: false, about: "resend: use Resend although a Brevo key is there" },
+  { name: "OWNER_EMAIL", required: false, about: "the first owner's address, to email the setup link" },
 ];
 
 /**
@@ -119,6 +128,12 @@ export function siteSettings(
   const adminOrigin = production
     ? (env.PUBLIC_URL as string).trim().replace(/\/$/, "")
     : `http://localhost:${port}`;
-  const config: CoreConfig = { env: production ? "production" : "local", adminOrigin, authSecret };
+  const ownerEmail = env.OWNER_EMAIL?.trim();
+  const config: CoreConfig = {
+    env: production ? "production" : "local",
+    adminOrigin,
+    authSecret,
+    ...(ownerEmail && { ownerEmail }),
+  };
   return { config, dataDir, port, notes };
 }

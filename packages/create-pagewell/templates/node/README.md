@@ -28,8 +28,14 @@ Set these environment variables on the host (never commit them):
 | `HOST`                  | no       | The address it listens on. Default `127.0.0.1`: only this machine                                                             |
 | `PORT`                  | no       | Default `3000`                                                                                                                |
 | `PAGEWELL_DATA_DIR`     | no       | Database, media and backups. Default `./data`; back it up                                                                     |
+| `BREVO_API_KEY`         | no       | Sends sign-in and reset links with [Brevo](https://www.brevo.com)                                                             |
+| `RESEND_API_KEY`        | no       | Sends them with [Resend](https://resend.com) instead                                                                          |
+| `EMAIL_FROM`            | no       | The sender, e.g. `My site <no-reply@example.com>`; your provider must know this address or its domain                         |
+| `EMAIL_PROVIDER`        | no       | `resend`: use Resend although a Brevo key is there                                                                            |
+| `OWNER_EMAIL`           | no       | The first owner's address: `/admin/setup` can then email the setup link                                                       |
 
-`npx pagewell doctor` checks them: it prints only `set` or `missing`, never a value.
+`npx pagewell doctor` checks them: it prints only `set` or `missing`, never a value. Without an email key and `EMAIL_FROM`, the
+sign-in screen offers no email links; passwords, recovery codes and `reset-owner` work the same.
 
 Then run `npm start` (`pagewell start`). It applies pending database migrations and serves plain http on
 `PORT`, so put a reverse proxy with https in front. It takes its settings from the environment only: your

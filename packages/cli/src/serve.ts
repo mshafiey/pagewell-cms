@@ -1,8 +1,10 @@
 import { join } from "node:path";
 import { type NodeOptions, type NodeSite, startNode } from "@pagewell/adapter-node";
 import { ASSETS_DIR } from "@pagewell/assets";
+import type { LogSink } from "@pagewell/core/ports";
+import { emailSenderFrom } from "@pagewell/server";
 import { CliError } from "./config.js";
-import type { SiteSettings } from "./env.js";
+import type { Env, SiteSettings } from "./env.js";
 
 /** What the caller of `dev` and `start` may choose besides the settings. */
 export type ServeOptions = {
@@ -22,10 +24,13 @@ function assetsDirOf(dir: string, option: string | null | undefined) {
   return [join(dir, "assets"), ASSETS_DIR];
 }
 
+const toStderr: LogSink = (_level, line) => process.stderr.write(`${line}\n`);
+
 /** Serves the project in `dir`. `portHelp` follows "Port <n> is in use." */
 export async function serveProject(
   dir: string,
   settings: SiteSettings,
+  env: Env,
   options: ServeOptions,
   node: Pick<NodeOptions, "hostname" | "captcha" | "proxyHeader" | "server">,
   portHelp: string,
@@ -34,6 +39,7 @@ export async function serveProject(
   try {
     return await startNode(settings.config, {
       ...node,
+      email: emailSenderFrom(env, toStderr),
       dataDir: settings.dataDir,
       port: settings.port,
       ...(assetsDir && { assetsDir }),

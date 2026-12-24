@@ -67,7 +67,7 @@ describe("sign-in on a production Cloudflare site", () => {
     fakeSiteverify();
     const call = await productionSite();
     const config = await call("GET", "/api/admin/auth/login-config");
-    expect(await config.json()).toEqual({ captchaSiteKey: "test-site-key" });
+    expect(await config.json()).toEqual({ captchaSiteKey: "test-site-key", email: false, setupEmail: false });
     const csp = (await call("GET", "/admin/")).headers.get("content-security-policy") ?? "";
     expect(csp).toContain(`script-src 'self' ${TURNSTILE_ORIGIN};`);
     expect(csp).toContain(`frame-src 'self' ${TURNSTILE_ORIGIN};`);

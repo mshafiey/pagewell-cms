@@ -16,6 +16,12 @@ describe("coreConfigOf", () => {
     );
   });
 
+  it("passes the owner's address on when it is set", () => {
+    const settings = { PUBLIC_URL: "https://example.com", PAGEWELL_SECRET: SECRET };
+    expect(coreConfigOf(env({ ...settings, OWNER_EMAIL: " o@x.test " })).ownerEmail).toBe("o@x.test");
+    expect(coreConfigOf(env({ ...settings, OWNER_EMAIL: " " }))).not.toHaveProperty("ownerEmail");
+  });
+
   it("names a missing setting without printing any value", () => {
     expect(() => coreConfigOf(env({ PAGEWELL_SECRET: SECRET }))).toThrow(/^PUBLIC_URL is missing/);
     expect(() => coreConfigOf(env({ PUBLIC_URL: "https://example.com" }))).toThrow(

@@ -30,6 +30,11 @@ export type CoreConfig = {
    * sets it in the adapter's config; it wins over the stored plugin states.
    */
   allowedPlugins?: readonly string[];
+  /**
+   * Where the first owner may ask for the setup link by email. The operator sets it, never a request.
+   * Missing: the link comes from the command line only.
+   */
+  ownerEmail?: string;
 };
 
 /** The shortest server secret core accepts (32 random bytes encode to more than this). */

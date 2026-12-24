@@ -46,7 +46,7 @@ describe("admin API: HTTP rules", () => {
     const { call } = await setup();
     const res = await call("GET", "/api/admin/auth/login-config", { origin: null });
     expect(res.status).toBe(200);
-    expect(await res.json()).toEqual({ captchaSiteKey: null });
+    expect(await res.json()).toEqual({ captchaSiteKey: null, email: true, setupEmail: false });
   });
 
   it("refuses a body over the limit before reading it", async () => {
