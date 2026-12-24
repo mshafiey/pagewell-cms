@@ -12,10 +12,9 @@ describe("the screens under Settings", () => {
       "/settings/menus",
       "/apps",
       "/get-found",
-      "/settings/search",
+      "/settings/connections",
       "/connect-ai",
       "/activity",
-      "/settings/copy",
       "/webhook",
     ]);
     expect(paths("admin")).toEqual(paths("owner"));

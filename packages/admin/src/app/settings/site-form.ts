@@ -4,13 +4,15 @@ import type { SiteSettings } from "../core/site-locales";
 import { ALL_LOCALES } from "../site-setup/languages";
 
 type TextKey = "name" | "slogan" | "address" | "phone";
-type SiteText = { key: TextKey; label: string; max: number };
+type SiteText = { key: Exclude<TextKey, "name">; label: string; hint: string; max: number };
+
+export const SITE_NAME_MAX = 100;
+const FOOT = "Shown next to contact forms, and at the bottom of the site if its look has a place for it.";
 
 export const SITE_TEXTS: readonly SiteText[] = [
-  { key: "name", label: "Name", max: 100 },
-  { key: "slogan", label: "Slogan: what you do, in one line", max: 160 },
-  { key: "address", label: "Address", max: 160 },
-  { key: "phone", label: "Phone", max: 40 },
+  { key: "slogan", label: "Slogan", hint: "Your motto in one line.", max: 160 },
+  { key: "address", label: "Address", hint: FOOT, max: 160 },
+  { key: "phone", label: "Phone", hint: FOOT, max: 40 },
 ];
 
 /** What the person types: the texts under `<language>.<text>`, and the languages with the main one first. */
@@ -18,9 +20,15 @@ export type SiteForm = { locales: Locale[]; texts: Record<string, string> };
 
 export const placeOf = (locale: Locale, key: TextKey) => `${locale}.${key}`;
 
-export function siteForm({ settings, locales }: SiteSettings): SiteForm {
+/** The site's name in each language. */
+export const namesForm = ({ settings, locales }: SiteSettings): SiteForm => ({
+  locales,
+  texts: Object.fromEntries(settings.siteName.map(({ locale, name }) => [placeOf(locale, "name"), name])),
+});
+
+/** Slogan, address and phone in each language. */
+export function textsForm({ settings, locales }: SiteSettings): SiteForm {
   const texts: Record<string, string> = {};
-  for (const { locale, name } of settings.siteName) texts[placeOf(locale, "name")] = name;
   for (const { locale, ...others } of settings.siteTexts ?? []) {
     for (const [key, value] of Object.entries(others)) texts[placeOf(locale, key as TextKey)] = value ?? "";
   }
@@ -56,18 +64,23 @@ export function onTopOf(now: SiteForm, before: SiteForm, form: SiteForm): SiteFo
 export const missingNames = (form: SiteForm): string[] =>
   form.locales.map((l) => placeOf(l, "name")).filter((place) => !form.texts[place]?.trim());
 
-/** The settings to save. Texts of a language that is off stay stored, so they are back when it is on again. */
-export function siteInput({ locales, texts }: SiteForm): UpdateSettingsInput {
-  const filled = (locale: Locale, key: TextKey) => texts[placeOf(locale, key)]?.trim();
+/** The names and languages to save. The name of a language that is off stays stored, for when it is on again. */
+export function namesInput({ locales, texts }: SiteForm): UpdateSettingsInput {
   const siteName = ALL_LOCALES.flatMap((locale) => {
-    const name = filled(locale, "name");
+    const name = texts[placeOf(locale, "name")]?.trim();
     return name ? [{ locale, name }] : [];
   });
+  return { siteName, locales, ...(locales[0] && { defaultLocale: locales[0] }) };
+}
+
+/** The texts to save, without the empty ones. Those of a language that is off stay stored. */
+export function textsInput({ texts }: SiteForm): UpdateSettingsInput {
+  const filled = (locale: Locale, key: TextKey) => texts[placeOf(locale, key)]?.trim();
   const siteTexts = ALL_LOCALES.flatMap((locale) => {
-    const keys = (["slogan", "address", "phone"] as const).filter((key) => filled(locale, key));
+    const keys = SITE_TEXTS.map((text) => text.key).filter((key) => filled(locale, key));
     return keys.length ? [{ locale, ...Object.fromEntries(keys.map((k) => [k, filled(locale, k)])) }] : [];
   });
-  return { siteName, siteTexts, locales, ...(locales[0] && { defaultLocale: locales[0] }) };
+  return { siteTexts };
 }
 
 /** The first problem of each text the server refused, under its place in the form. */

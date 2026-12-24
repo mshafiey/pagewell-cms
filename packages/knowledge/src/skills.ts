@@ -71,7 +71,7 @@ in plain words, at most five points, most useful first. Never say "SEO", "meta" 
 or Bing ownership code is set, and the posts, pages and photos that lack a search description, a summary or an
 alt text. Each gap says what you may do. \`get_site_info\` part "seo" gives the same state without the lists.
 - You never change AI access or ownership codes: the owner does, in the admin panel under
-  Settings, Search engines and AI.
+  Settings, Connections.
 - What engines really read: the page itself, its title and description, dates, photos' alt texts and the
   sitemap. \`llms.txt\` (the pages and newest posts) is only a proposal; most engines ignore it. Do not promise rankings.
 

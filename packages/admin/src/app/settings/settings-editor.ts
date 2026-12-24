@@ -42,9 +42,29 @@ export class SettingsEditor<Form> {
     }, "Could not load the settings. Reload the page.");
   }
 
-  change(form: Form): void {
-    this.form.set(form);
+  /** `next` gets the form as it is now, not as the screen last drew it: two quick changes both count. */
+  change(next: (form: Form) => Form): void {
+    this.form.update((form) => form && next(form));
     this.notice.set("");
+  }
+
+  patch(change: Partial<Form>): void {
+    this.change((form) => ({ ...form, ...change }));
+  }
+
+  /** Forgets the messages of the last save. */
+  clear(): void {
+    this.notice.set("");
+    this.error.set("");
+    this.problems.set({});
+  }
+
+  /** After a save elsewhere: the settings as they are now, with what this person typed on top. */
+  async readAgain(): Promise<void> {
+    const now = this.rules.fill(await readSettings(this.api));
+    const [before, form] = [this.stored(), this.form()];
+    this.stored.set(now);
+    this.form.set(before && form ? this.rules.onTopOf(now, before, form) : now);
   }
 
   refuse(problems: Record<string, string>): void {

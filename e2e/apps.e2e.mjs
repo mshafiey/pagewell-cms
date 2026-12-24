@@ -24,20 +24,36 @@ test("the owner turns an app on and off, and the menu follows at once", async ()
   await page.getByText("See how many people visit your site").waitFor();
   assert.equal(await link("Visitor numbers settings").count(), 0);
 
-  await button("Turn on").click();
-  await status("Visitor numbers is on.");
+  const app = page.getByRole("switch", { name: "Visitor numbers" });
+  await app.click();
+  await page.getByText("1 of 1 is on.").waitFor();
   await link("Visitor numbers settings").waitFor();
   assert.equal(await appState(), "on");
 
-  await button("Turn off").click();
+  await app.click();
   await page.getByText("Nothing is deleted.").waitFor();
-  await button("Cancel").click();
+  await button("Keep it on").click();
+  await page.getByText("1 of 1 is on.").waitFor();
   assert.equal(await appState(), "on", "not changed before the confirmation");
+  await app.click();
   await button("Turn off").click();
-  await button("Yes, turn it off").click();
-  await status("Visitor numbers is off.");
   await link("Visitor numbers settings").waitFor({ state: "detached" });
   assert.equal(await appState(), "off");
+});
+
+test("Connections turns the statistics on with the site's id, and refuses a wrong one", async () => {
+  const { page } = env;
+  await page.goto(`${env.origin}/admin/settings/connections`);
+  await page.getByLabel("Service").selectOption("ga4");
+  await page.getByLabel("Measurement ID").fill("nonsense");
+  await button("Save statistics").click();
+  await page.getByText("Invalid measurement id").waitFor();
+  await page.getByLabel("Measurement ID").fill("G-ABC123XYZ9");
+  await button("Save statistics").click();
+  await status("Saved. Visitors see it right away.");
+  assert.equal(await appState(), "on");
+  const { values } = await env.api("GET", "plugins/analytics/settings");
+  assert.deepEqual([values.provider, values.measurementId], ["ga4", "G-ABC123XYZ9"]);
 });
 
 test("the owner sets up an empty site with a sample on Home, loads the other one and stops it", async () => {
