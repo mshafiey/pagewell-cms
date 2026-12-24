@@ -198,6 +198,28 @@ load: {
 The result joins the section's fields with the item-view rules (text escaped, links checked, a `mediaId`
 gets its `photo`). `adds` tells the AI's design tools which fields the loader fills in.
 
+### A form in a section
+
+A block may show one of the plugin's visitor forms on any page (ADR 0093). `form` returns the same view as
+[a form on an item page](#a-form-on-an-item-page), and the template prints `{{formHtml}}`:
+
+```ts
+form: ({ locale }) => ({
+  name: "tip",
+  inputs: [
+    { name: "what", label: WORDS[locale].what, kind: "textarea", required: true },
+    { name: "email", label: WORDS[locale].email, kind: "email" },
+  ],
+  hidden: { locale },
+  button: WORDS[locale].send,
+  thanks: WORDS[locale].thanks,
+  error: WORDS[locale].error,
+}),
+```
+
+It gets the section's `data`, the page's `locale` and `settings`. Return `null` for no form. While the form's
+`enabledBy` setting is off the section has no form, and a field whose `fieldsEnabledBy` setting is off is left out.
+
 ## Themes
 
 `ctx.themes.add({ name, theme, description })` ships a whole theme, checked at start like any theme

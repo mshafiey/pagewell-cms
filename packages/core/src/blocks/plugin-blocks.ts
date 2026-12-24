@@ -1,3 +1,4 @@
+import type { PluginFormView } from "@pagewell/render";
 import type { BlockEnvelope } from "@pagewell/schemas";
 import type { BlockLoadCall } from "../modules/live/block-data.js";
 
@@ -26,7 +27,9 @@ export type PluginBlockEntry = {
   css: string;
   /** Reads published content when the section is drawn (ADR 0047). */
   load?: (call: BlockLoadCall<unknown>) => Promise<unknown>;
-  /** One line for the AI: the fields the loader adds to the section. Set with `load`. */
+  /** The visitor form the section shows now, without its switched-off fields (ADR 0093). */
+  form?: (call: Omit<BlockLoadCall<unknown>, "read">) => PluginFormView | null;
+  /** One line for the AI: what the loader and the form add to the section. Set with `load` or `form`. */
   adds?: string;
 };
 

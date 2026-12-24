@@ -40,6 +40,7 @@ export type { PluginPermission } from "../permissions/permissions.js";
 export { themeWithBlocks } from "./blocks.js";
 export { pluginPrefix } from "./context.js";
 export {
+  type BlockFormCall,
   type ContentType,
   definePlugin,
   type FormStore,

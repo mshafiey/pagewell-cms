@@ -277,7 +277,16 @@ export type PluginBlock<T = unknown> = {
     adds: string;
     run(call: BlockLoadCall<T>): Promise<Record<string, unknown>>;
   };
+  /**
+   * One of the plugin's visitor forms in the section, drawn by core as `formHtml` (ADR 0093): the template
+   * prints `{{formHtml}}`. `null`, or a form its settings closed: no form. Core leaves out a field whose
+   * `fieldsEnabledBy` setting is off.
+   */
+  form?(call: BlockFormCall<T>): PluginFormView | null;
 };
+
+/** What a block's `form` gets: the section's own data, the page's language and the plugin's settings. */
+export type BlockFormCall<T> = Omit<BlockLoadCall<T>, "read">;
 
 /** A whole theme a plugin ships (`themes.add`). */
 export type PluginTheme = { readonly id: string; readonly theme: Theme; readonly description?: string };
