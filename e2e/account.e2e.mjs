@@ -34,7 +34,7 @@ function appCode(key) {
 
 async function signIn(password) {
   const { page } = env;
-  await page.getByLabel("Username or email").fill(OWNER.username);
+  await page.getByLabel("Email or username").fill(OWNER.username);
   await page.getByLabel("Password").fill(password);
   await button("Sign in").click();
 }
@@ -74,8 +74,8 @@ test("an authenticator app is asked for at sign-in, and a wrong code signs nobod
   await button("Sign out everywhere").click();
   await button("Yes, sign out everywhere").click();
   await signIn(NEW_PASSWORD);
-  await page.getByLabel("Code from your authenticator app").fill(backup);
-  await button("Continue").click();
+  await page.getByLabel("Authenticator or backup code").fill(backup);
+  await button("Sign in with code").click();
   await page.getByRole("button", { name: `Account menu: ${OWNER.username}` }).waitFor();
 });
 
@@ -96,7 +96,7 @@ test("a passkey is added, works as the second step, and is removed with the pass
   await page.getByRole("button", { name: /Account menu/ }).click();
   await button("Sign out").click();
   await signIn(NEW_PASSWORD);
-  await button("Use your passkey").click();
+  await button("Use a passkey").click();
   await page.getByRole("button", { name: `Account menu: ${OWNER.username}` }).waitFor();
 
   await page.getByRole("button", { name: /Account menu/ }).click();

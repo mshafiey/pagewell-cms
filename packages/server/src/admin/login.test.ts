@@ -214,4 +214,29 @@ describe("admin API: recovery and links", () => {
     await platform.background.settle();
     expect(platform.email.outbox).toHaveLength(0);
   });
+
+  it("emails the setup link to the address in the settings after the answer, and never says so", async () => {
+    const platform = await createTestPlatform({ config: { ownerEmail: "owner@example.test" } });
+    const call = clientFor(app, platform);
+    const body = { captchaToken: "pass", email: "stranger@example.test" };
+    const res = await call("POST", "/api/admin/auth/setup/link", { body });
+    expect(res.status).toBe(202);
+    expect(await res.json()).toEqual({ sent: true });
+    await platform.background.settle();
+    expect(platform.email.outbox.map((m) => m.to)).toEqual(["owner@example.test"]);
+    await setUpOwner(call, platform);
+    expect(await (await call("POST", "/api/admin/auth/setup/link", { body })).json()).toEqual({ sent: true });
+    await platform.background.settle();
+    expect(platform.email.outbox).toHaveLength(1);
+  });
+
+  it("sends no setup email without a passed bot check", async () => {
+    const platform = await createTestPlatform({ config: { ownerEmail: "owner@example.test" } });
+    const res = await clientFor(app, platform)("POST", "/api/admin/auth/setup/link", {
+      body: { captchaToken: "a refused token" },
+    });
+    expect(res.status).toBe(400);
+    await platform.background.settle();
+    expect(platform.email.outbox).toHaveLength(0);
+  });
 });

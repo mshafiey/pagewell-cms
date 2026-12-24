@@ -122,12 +122,23 @@ describe("start", () => {
     const { site, base } = await started();
     await makeOwner(site, base);
     const config = await fetch(`${base}/api/admin/auth/login-config`);
-    expect(await config.json()).toEqual({ captchaSiteKey: "test-site-key" });
+    expect(await config.json()).toEqual({ captchaSiteKey: "test-site-key", email: false, setupEmail: false });
     const login = { login: OWNER.username, password: OWNER.password };
     expect((await post(base, "login", { ...login, captchaToken: "none" })).status).toBe(400);
     const signedIn = await post(base, "login", { ...login, captchaToken: SOLVED });
     expect(signedIn.status).toBe(200);
     expect(signedIn.headers.get("set-cookie")).toContain("__Host-pw_session=");
+  });
+
+  it("offers email links once an email provider and the owner's address are set", async () => {
+    const { base, printed } = await started({
+      RESEND_API_KEY: "test-only-resend-key",
+      EMAIL_FROM: "Site <no-reply@site.example>",
+      OWNER_EMAIL: "owner@site.example",
+    });
+    const config = await fetch(`${base}/api/admin/auth/login-config`);
+    expect(await config.json()).toMatchObject({ email: true, setupEmail: true });
+    expect(printed.text()).not.toContain("test-only-resend-key");
   });
 
   it("listens on this machine only, or on the address in HOST, and prints it", async () => {

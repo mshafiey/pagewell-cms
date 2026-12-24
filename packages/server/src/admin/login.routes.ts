@@ -1,6 +1,7 @@
 import {
   afterFirstFactor,
   completeSetup,
+  emailSetupLink,
   type LoginMethod,
   loginWithPassword,
   requestLoginLink,
@@ -9,9 +10,12 @@ import {
   setPasswordWithLink,
   signInWithLink,
 } from "@pagewell/core";
+import type { Platform } from "@pagewell/core/ports";
 import {
+  CaptchaInputSchema,
   EmailRequestInputSchema,
   LinkTokenInputSchema,
+  type LoginConfig,
   LoginInputSchema,
   RecoveryResetInputSchema,
   SetPasswordInputSchema,
@@ -50,12 +54,17 @@ async function finishLogin(c: Context<ServerEnv>, userId: string, method: LoginM
 
 const SENT = { sent: true } as const;
 
+/** What the sign-in screens need to know before anybody signed in. */
+const loginConfig = ({ captcha, email, config }: Platform): LoginConfig => ({
+  captchaSiteKey: captcha.siteKey ?? null,
+  email: !email.off,
+  setupEmail: !email.off && Boolean(config.ownerEmail),
+});
+
 export const loginRoutes: Hono<ServerEnv> = new Hono<ServerEnv>()
   // The same public value for everyone: browsers may keep it for 5 minutes.
   .get("/login-config", (c) =>
-    c.json({ captchaSiteKey: c.env.platform.captcha.siteKey ?? null }, 200, {
-      "cache-control": "public, max-age=300",
-    }),
+    c.json(loginConfig(c.env.platform), 200, { "cache-control": "public, max-age=300" }),
   )
   .post("/login", validate("json", LoginInputSchema), async (c) => {
     const { login, password, captchaToken } = c.req.valid("json");
@@ -93,6 +102,12 @@ export const loginRoutes: Hono<ServerEnv> = new Hono<ServerEnv>()
     await limitAccount(c, login);
     const { userId, codesLeft } = await resetWithRecoveryCode(c.get("deps"), { login, code, password });
     return finishLogin(c, userId, "password", { codesLeft });
+  })
+  // The email goes to the address in the operator's settings, never to one from the request.
+  .post("/setup/link", validate("json", CaptchaInputSchema), async (c) => {
+    await checkHuman(c, c.req.valid("json").captchaToken);
+    afterResponse(c, () => emailSetupLink(c.get("deps"), c.env.platform.email));
+    return c.json(SENT, 202);
   })
   // The link token is the proof (no captcha). The codes are shown once: this answer is the only copy.
   .post("/setup", validate("json", SetupInputSchema), async (c) => {

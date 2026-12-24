@@ -28,12 +28,17 @@ export function freePort() {
   });
 }
 
-/** A fresh site with an empty database, the browser, and helpers. Call `close()` after. `server`: options like its plugins. */
-export async function startSite(server = {}) {
+/** A fresh site with an empty database, the browser, and helpers. Call `close()` after. `server`: options like its plugins; `node`: like `email`; `ownerEmail`: a setting of the site. */
+export async function startSite(server = {}, { ownerEmail, ...node } = {}) {
   const dir = await mkdtemp(join(tmpdir(), "pw-e2e-"));
   const port = await freePort();
   const origin = `http://localhost:${port}`;
-  const config = { env: "local", adminOrigin: origin, authSecret: "e2e-secret-0123456789-abcdefghijkl" };
+  const config = {
+    env: "local",
+    adminOrigin: origin,
+    authSecret: "e2e-secret-0123456789-abcdefghijkl",
+    ownerEmail,
+  };
   const site = await startNode(config, {
     dataDir: dir,
     port,
@@ -42,6 +47,7 @@ export async function startSite(server = {}) {
     assetsDir: join(import.meta.dirname, "../packages/assets/site"),
     log: () => {},
     server,
+    ...node,
   });
   const browser = await chromium.launch();
   const page = await browser.newPage();

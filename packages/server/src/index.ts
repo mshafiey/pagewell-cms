@@ -1,4 +1,5 @@
 export { type AdminOptions, createAdminApp, MAX_JSON_BYTES } from "./admin/app.js";
+export { EMAIL_SETTINGS, emailSenderFrom, noEmail } from "./email.js";
 export type { PublicEnv, RequestInfo, ServerEnv } from "./env.js";
 export { JOBS_EVERY_MINUTES, type JobsReport, runJobs, WEEKLY_KEY } from "./jobs.js";
 export { createPublicApp, type PublicOptions } from "./public/app.js";

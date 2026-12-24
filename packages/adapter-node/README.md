@@ -20,18 +20,18 @@ With your own `captcha`, name the origin of its script in `server.public.captcha
 
 ## What it builds
 
-| Port            | On Node                                                                                         |
-| --------------- | ----------------------------------------------------------------------------------------------- |
-| `Db`            | `node:sqlite` file `<dataDir>/pagewell.db` (WAL, foreign keys, busy timeout), migrated at start |
-| `Storage`       | `diskStorage(dataDir)`: one file per key plus `.meta.json`; only `isStorageKey` keys            |
-| `Kv`            | `adapter_kv` table in the same SQLite file                                                      |
-| `PageCache`     | `lruPageCache()`: in memory, at most 2000 pages and 64 MiB                                      |
-| `Background`    | Promise set, drained by `close()`                                                               |
-| `RateLimiter`   | Core's `memoryRateLimiter` (one process)                                                        |
-| `OutgoingFetch` | `guardedFetch()`: https only, public addresses only after DNS, never follows a redirect         |
-| `Assets`        | `diskAssets(assetsDir)`: `samples/`, `ui.js`, `forms.js`, `favicon.svg`, `fonts/`               |
-| `Captcha`       | Given in options; required in `production`, off elsewhere                                       |
-| `EmailSender`   | Given in options; none by default (setup and recovery need no email)                            |
+| Port            | On Node                                                                                                |
+| --------------- | ------------------------------------------------------------------------------------------------------ |
+| `Db`            | `node:sqlite` file `<dataDir>/pagewell.db` (WAL, foreign keys, busy timeout), migrated at start        |
+| `Storage`       | `diskStorage(dataDir)`: one file per key plus `.meta.json`; only `isStorageKey` keys                   |
+| `Kv`            | `adapter_kv` table in the same SQLite file                                                             |
+| `PageCache`     | `lruPageCache()`: in memory, at most 2000 pages and 64 MiB                                             |
+| `Background`    | Promise set, drained by `close()`                                                                      |
+| `RateLimiter`   | Core's `memoryRateLimiter` (one process)                                                               |
+| `OutgoingFetch` | `guardedFetch()`: https only, public addresses only after DNS, never follows a redirect                |
+| `Assets`        | `diskAssets(assetsDir)`: `samples/`, `ui.js`, `forms.js`, `favicon.svg`, `fonts/`                      |
+| `Captcha`       | Given in options; required in `production`, off elsewhere                                              |
+| `EmailSender`   | Given in options (`emailSenderFrom` of the server); none by default (setup and recovery need no email) |
 
 The admin app comes from the installed `@pagewell/admin` (`adminDir` sets another folder, `null`
 turns it off): its hashed files with a one-year cache, and its page for every other `/admin/*`

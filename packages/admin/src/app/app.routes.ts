@@ -7,6 +7,11 @@ import { firstVisitGuard, newSiteGuard } from "./features/welcome/welcome.guard"
 export const routes: Routes = [
   { path: "login", loadComponent: () => import("./sign-in/login").then((m) => m.Login), title: "Sign in" },
   {
+    path: "login/forgot",
+    loadComponent: () => import("./sign-in/forgot").then((m) => m.Forgot),
+    title: "Forgot password?",
+  },
+  {
     path: "login/recovery",
     loadComponent: () => import("./sign-in/recovery").then((m) => m.Recovery),
     title: "Use a recovery code",

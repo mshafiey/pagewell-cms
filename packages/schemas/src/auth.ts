@@ -39,6 +39,18 @@ export const LoginInputSchema = z.object({
 });
 export type LoginInput = z.infer<typeof LoginInputSchema>;
 
+/** What the sign-in screens ask before anybody signed in. The same answer for everyone. */
+export type LoginConfig = {
+  captchaSiteKey: string | null;
+  /** The site can send email: sign-in and reset links are offered. */
+  email: boolean;
+  /** The first owner can have the setup link sent to the address in the site's settings. */
+  setupEmail: boolean;
+};
+
+/** A request whose only input is the bot check. */
+export const CaptchaInputSchema = z.object({ captchaToken: CaptchaTokenSchema });
+
 /** "Email me a sign-in link" and "Forgot password?": the answer never says whether the email is known. */
 export const EmailRequestInputSchema = z.object({ email: EmailSchema, captchaToken: CaptchaTokenSchema });
 export type EmailRequestInput = z.infer<typeof EmailRequestInputSchema>;

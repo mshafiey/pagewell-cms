@@ -11,7 +11,9 @@ cookie. It never imports core (ADR 0028).
 | Path                            | Screen                                                                                                                |
 | ------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
 | `/admin/setup#token=…`          | First owner from the one-time setup link; recovery codes shown once                                                   |
-| `/admin/login`                  | Password, then the authenticator code or the passkey when the account has one                                         |
+| `/admin/login`                  | Password or a link by email, then the authenticator code or the passkey when the account has one                      |
+| `/admin/setup`                  | Without a link: "Send me the setup link", when the site has the owner's address                                       |
+| `/admin/login/forgot`           | Asks for a reset link by email                                                                                        |
 | `/admin/login/link`             | The page of a one-time sign-in link                                                                                   |
 | `/admin/login/set-password`     | The page of an invite link and a reset link                                                                           |
 | `/admin/login/recovery`         | A new password with a recovery code                                                                                   |

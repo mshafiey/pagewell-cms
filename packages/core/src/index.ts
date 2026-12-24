@@ -86,7 +86,12 @@ export {
   revokeSession,
   type SessionMeta,
 } from "./modules/auth/sessions.service.js";
-export { completeSetup, createSetupLink, hasActiveOwner } from "./modules/auth/setup.service.js";
+export {
+  completeSetup,
+  createSetupLink,
+  emailSetupLink,
+  hasActiveOwner,
+} from "./modules/auth/setup.service.js";
 export { confirmTotp, enrollTotp, verifyTotpLogin } from "./modules/auth/totp.service.js";
 export { afterFirstFactor, secondFactors, userFromTicket } from "./modules/auth/two-factor.js";
 export { type AuthUser, requireActiveUser } from "./modules/auth/users.js";

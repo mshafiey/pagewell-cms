@@ -82,7 +82,7 @@
     "drizzle-orm": "0.45.4"
   },
   "pagewell": {
-    "gzipBudget": 362000
+    "gzipBudget": 362500
   },
   "devDependencies": {
     "drizzle-kit": "0.31.11"

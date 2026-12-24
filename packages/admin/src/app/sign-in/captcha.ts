@@ -9,7 +9,7 @@ import {
   signal,
   viewChild,
 } from "@angular/core";
-import { Api } from "../core/api";
+import { SignInOptions } from "../core/sign-in-options";
 import { loadTurnstile, NO_CAPTCHA, type TurnstileApi } from "../core/turnstile";
 
 /**
@@ -21,11 +21,11 @@ import { loadTurnstile, NO_CAPTCHA, type TurnstileApi } from "../core/turnstile"
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div #box></div>
-    @if (failed()) { <p role="alert" class="error">The bot check did not load. Reload the page.</p> }
+    @if (failed()) { <p role="alert" class="text-sm text-danger">The bot check did not load. Reload the page.</p> }
   `,
 })
 export class Captcha implements OnInit, OnDestroy {
-  private readonly api = inject(Api);
+  private readonly options = inject(SignInOptions);
   private readonly box = viewChild.required<ElementRef<HTMLElement>>("box");
   readonly token = output<string>();
   protected readonly failed = signal(false);
@@ -33,7 +33,7 @@ export class Captcha implements OnInit, OnDestroy {
 
   async ngOnInit(): Promise<void> {
     try {
-      const { captchaSiteKey } = await this.api.get<{ captchaSiteKey: string | null }>("auth/login-config");
+      const { captchaSiteKey } = await this.options.get();
       if (!captchaSiteKey) return this.token.emit(NO_CAPTCHA);
       const api = await loadTurnstile();
       const id = api.render(this.box().nativeElement, {

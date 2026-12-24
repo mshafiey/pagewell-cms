@@ -25,16 +25,19 @@ export default createWorker({ plugins: config.plugins ?? [] });
 | `OutgoingFetch` | `workerFetch()`: https only, no bare IP address, no private name, never follows a redirect                  |
 | `Assets`        | `bindingAssets(ASSETS)`: the static assets folder (`public/`), the admin app under `admin/`                 |
 | `Captcha`       | `turnstileCaptcha` from `TURNSTILE_SITE_KEY` and `TURNSTILE_SECRET_KEY`; required in production             |
+| `EmailSender`   | `emailSenderFrom`: Brevo or Resend by the key that is set; none without one                                 |
 | `clientIp`      | `CF-Connecting-IP`                                                                                          |
 
 ## Settings
 
-| Name                   | Kind   | What it is                                                |
-| ---------------------- | ------ | --------------------------------------------------------- |
-| `PAGEWELL_SECRET`      | secret | 32+ random bytes (`wrangler secret put PAGEWELL_SECRET`)  |
-| `TURNSTILE_SECRET_KEY` | secret | Turnstile's secret key                                    |
-| `PUBLIC_URL`           | var    | The site's https address; `http://localhost:8787` locally |
-| `TURNSTILE_SITE_KEY`   | var    | Turnstile's site key                                      |
+| Name                                                              | Kind   | What it is                                                |
+| ----------------------------------------------------------------- | ------ | --------------------------------------------------------- |
+| `PAGEWELL_SECRET`                                                 | secret | 32+ random bytes (`wrangler secret put PAGEWELL_SECRET`)  |
+| `TURNSTILE_SECRET_KEY`                                            | secret | Turnstile's secret key                                    |
+| `PUBLIC_URL`                                                      | var    | The site's https address; `http://localhost:8787` locally |
+| `TURNSTILE_SITE_KEY`                                              | var    | Turnstile's site key                                      |
+| `BREVO_API_KEY`, `RESEND_API_KEY`, `EMAIL_FROM`, `EMAIL_PROVIDER` | secret | Optional: email links (ADR 0096)                          |
+| `OWNER_EMAIL`                                                     | secret | Optional: where the first setup link may be emailed       |
 
 While a setting is missing or a migration is pending, every request gets 503 "not set up yet";
 the Worker's log names what is missing, never a value.

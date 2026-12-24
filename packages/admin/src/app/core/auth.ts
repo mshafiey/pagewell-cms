@@ -8,7 +8,13 @@ export type CurrentUser = { userId: string; username: string; email: string | nu
 type LoginResult =
   { status: "signed_in"; userId: string } | { status: "two_factor"; ticket: string; methods: SecondFactor[] };
 
-export type SetupInput = { token: string; username: string; displayName: string; password: string };
+export type SetupInput = {
+  token: string;
+  username: string;
+  displayName: string;
+  password: string;
+  email?: string;
+};
 
 /** Who is signed in. The session cookie is the truth; this mirrors `GET auth/me`. */
 @Injectable({ providedIn: "root" })
@@ -65,10 +71,19 @@ export class Auth {
     return this.passed(await this.api.post<LoginResult>(path, proof));
   }
 
-  /** The second factor, sent with the ticket to the sign-in address of its kind. */
+  /** Asks for a link by email. The answer is the same for every address. */
+  async requestEmail(kind: "link" | "password/forgot", email: string, captchaToken: string): Promise<void> {
+    await this.api.post(`auth/${kind}`, { email, captchaToken });
+  }
+
+  /** Asks to send the setup link to the owner address in the site's settings. */
+  async requestSetup(captchaToken: string): Promise<void> {
+    await this.api.post("auth/setup/link", { captchaToken });
+  }
+
+  /** The second factor, sent with the ticket to the sign-in address of its kind. The sign-in screen drops the used ticket. */
   async secondFactor(path: string, proof: object): Promise<boolean> {
     await this.api.post(path, { ...proof, ticket: this.ticket() });
-    this.ticket.set(null);
     return this.confirmed();
   }
 

@@ -66,6 +66,7 @@ export async function start(dir: string, env: Env, out: Out, options: ServeOptio
   const site = await serveProject(
     dir,
     settings,
+    env,
     options,
     {
       hostname: value("HOST") || "127.0.0.1",

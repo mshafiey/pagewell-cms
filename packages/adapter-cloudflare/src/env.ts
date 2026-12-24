@@ -1,4 +1,5 @@
 import type { CoreConfig } from "@pagewell/core/ports";
+import { EMAIL_SETTINGS } from "@pagewell/server";
 import type { D1Database, Fetcher, KVNamespace, R2Bucket } from "./bindings.js";
 
 /**
@@ -18,6 +19,8 @@ export type CloudflareEnv = {
   TURNSTILE_SITE_KEY?: string;
   /** Secret: Turnstile's secret key. */
   TURNSTILE_SECRET_KEY?: string;
+  /** Secret or var, optional: the owner's address, for the setup link by email. */
+  OWNER_EMAIL?: string;
   readonly [binding: string]: unknown;
 };
 
@@ -25,6 +28,8 @@ export type CloudflareEnv = {
 export const CLOUDFLARE_SETTINGS = {
   secrets: ["PAGEWELL_SECRET", "TURNSTILE_SECRET_KEY"],
   vars: ["PUBLIC_URL", "TURNSTILE_SITE_KEY"],
+  /** For sign-in and reset links by email. Each works as a secret or as a var. */
+  optional: [...EMAIL_SETTINGS, "OWNER_EMAIL"],
 } as const;
 
 const LOCAL = /^http:\/\/(?:localhost|127\.0\.0\.1)(?::\d+)?$/;
@@ -40,7 +45,13 @@ export function coreConfigOf(env: CloudflareEnv): CoreConfig {
   const authSecret = text(env, "PAGEWELL_SECRET");
   if (!publicUrl) throw new Error("PUBLIC_URL is missing: set it in the vars of the Wrangler config");
   if (!authSecret) throw new Error("PAGEWELL_SECRET is missing: run `wrangler secret put PAGEWELL_SECRET`");
-  return { env: LOCAL.test(publicUrl) ? "local" : "production", adminOrigin: publicUrl, authSecret };
+  const ownerEmail = text(env, "OWNER_EMAIL");
+  return {
+    env: LOCAL.test(publicUrl) ? "local" : "production",
+    adminOrigin: publicUrl,
+    authSecret,
+    ...(ownerEmail && { ownerEmail }),
+  };
 }
 
 /** The Turnstile keys, or null when neither is set. Throws when only one of the two is set. */

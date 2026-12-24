@@ -19,6 +19,7 @@ export async function dev(dir: string, env: Env, out: Out, options: ServeOptions
   const site = await serveProject(
     dir,
     settings,
+    env,
     options,
     { hostname: "localhost", server: { plugins } },
     `Run: npm run dev -- --port ${settings.port + 1}`,

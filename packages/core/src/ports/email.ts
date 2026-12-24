@@ -7,6 +7,8 @@ export type EmailSender = {
   send(message: EmailMessage): Promise<boolean>;
   /** Emails kept instead of sent (local dev and tests). Empty when a real provider sends. */
   readonly outbox: readonly EmailMessage[];
+  /** True when the site has no email provider: screens then offer no email link. */
+  readonly off?: boolean;
 };
 
 /** Test fake: keeps every email in `outbox`. With `failing`, every send returns false and keeps nothing. */

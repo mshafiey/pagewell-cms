@@ -1,9 +1,11 @@
+import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
 import { recoveryCodes, userRoles, users } from "../../db/schema/index.js";
+import { recordingEmail } from "../../ports/email.js";
 import { createTestDeps, type TestDeps } from "../../testing/index.js";
 import { audited, T0 } from "./auth.test.helpers.js";
 import { loginWithPassword } from "./password.service.js";
-import { completeSetup, createSetupLink, hasActiveOwner } from "./setup.service.js";
+import { completeSetup, createSetupLink, emailSetupLink, hasActiveOwner } from "./setup.service.js";
 
 let env: TestDeps;
 beforeEach(async () => {
@@ -71,5 +73,61 @@ describe("owner setup", () => {
     const made = await link();
     await expect(setup(made.token, { password: "owner" })).rejects.toMatchObject({ code: "validation" });
     await expect(setup(made.token)).resolves.toMatchObject({ userId: expect.any(String) });
+  });
+});
+
+describe("the setup link by email", () => {
+  const OWNER_EMAIL = "Owner@Example.test";
+  const withOwnerEmail = (ownerEmail: string) => ({
+    ...env.deps,
+    config: { ...env.deps.config, ownerEmail },
+  });
+
+  it("goes to the address in the settings, and the new owner keeps that address", async () => {
+    const deps = withOwnerEmail(OWNER_EMAIL);
+    const email = recordingEmail();
+    await emailSetupLink(deps, email);
+    expect(email.outbox.map((m) => m.to)).toEqual(["owner@example.test"]);
+    const token = /#token=([\w-]+)/.exec(email.outbox[0]?.text ?? "")?.[1] ?? "";
+    await completeSetup(deps, { token, username: "owner", displayName: "Owner", password: PASSWORD });
+    const [user] = await deps.db.select().from(users);
+    expect(user?.email).toBe("owner@example.test");
+  });
+
+  it("leaves a fresh link alone for 5 minutes, then sends a new one", async () => {
+    const deps = withOwnerEmail(OWNER_EMAIL);
+    const email = recordingEmail();
+    await emailSetupLink(deps, email);
+    await emailSetupLink(deps, email);
+    expect(email.outbox).toHaveLength(1);
+    env.clock.advance(5 * 60 * 1000 + 1);
+    await emailSetupLink(deps, email);
+    expect(email.outbox).toHaveLength(2);
+  });
+
+  it("still makes the owner when a disabled account holds the address", async () => {
+    const deps = withOwnerEmail(OWNER_EMAIL);
+    const old = {
+      id: "old",
+      username: "old",
+      displayName: "Old",
+      status: "disabled" as const,
+      createdAt: T0,
+    };
+    await deps.db.insert(users).values({ ...old, email: "owner@example.test" });
+    const { token } = await link();
+    const input = { token, username: "owner", displayName: "Owner", password: PASSWORD };
+    const { userId } = await completeSetup(deps, input);
+    const [user] = await deps.db.select().from(users).where(eq(users.id, userId));
+    expect(user?.email).toBeNull();
+  });
+
+  it("is not sent once an owner exists, nor to a missing or bad address", async () => {
+    const email = recordingEmail();
+    await emailSetupLink(env.deps, email);
+    await emailSetupLink(withOwnerEmail("not an address"), email);
+    await setup((await link()).token);
+    await emailSetupLink(withOwnerEmail(OWNER_EMAIL), email);
+    expect(email.outbox).toHaveLength(0);
   });
 });
