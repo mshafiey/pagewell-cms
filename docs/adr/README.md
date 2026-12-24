@@ -102,3 +102,4 @@ Each lasting design choice has one short record here (ADR 0001). Copy
 | [0096](0096-sign-in-links-by-email.md)                      | Sign-in links by email, with Brevo or Resend                  | proposed |
 | [0097](0097-every-screen-as-in-the-first-pagewell.md)       | Every screen as in the first Pagewell                         | proposed |
 | [0098](0098-photos-and-no-name-in-a-plugin-form.md)         | Photos and "without my name" in a plugin's drawn form         | proposed |
+| [0099](0099-sample-categories-and-tags-of-a-plugin.md)      | Sample categories and tags of a plugin                        | proposed |

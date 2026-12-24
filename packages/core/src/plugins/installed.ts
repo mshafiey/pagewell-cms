@@ -21,9 +21,11 @@ import type {
   Parser,
   PluginGuide,
   PluginHookHandler,
+  PluginSampleCategory,
   PluginSamplePage,
   PluginSamplePhoto,
   PluginSamplePost,
+  PluginSampleTag,
   PluginTheme,
 } from "./contract.js";
 import type { PluginHeadEntry } from "./head.js";
@@ -120,6 +122,9 @@ export type InstalledPlugin = PluginManifest & {
   /** Core pages and posts for the sample site (`samples.pages`, `samples.posts`). */
   samplePages: PluginSamplePage[];
   samplePhotos: PluginSamplePhoto[];
+  /** Core categories and tags for the sample posts (`samples.categories`, `samples.tags`). */
+  sampleCategories: PluginSampleCategory[];
+  sampleTags: PluginSampleTag[];
   samplePosts: PluginSamplePost[];
   /** Tags for live pages' <head>, once per plugin. */
   head?: PluginHeadEntry;

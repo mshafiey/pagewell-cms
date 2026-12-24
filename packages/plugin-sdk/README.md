@@ -573,6 +573,17 @@ ctx.samples.pages([
 ]);
 ```
 
+`ctx.samples.categories([...])` and `ctx.samples.tags([...])` (1 to 12 of each) add core categories and tags for these
+posts (ADR 0099). A category has a `ref` from `sampleCategoryRef(n)`, which stands as the `category` of a sample post
+and wherever a block of a sample page holds a category id; a tag has a `key`, named in the `tags` of a post.
+
+```ts
+const city = { ref: sampleCategoryRef(1), icon: "city", t: { en: { name: "City", slug: "city" }, fa, de } };
+ctx.samples.categories([city]);
+ctx.samples.tags([{ key: "council", t: { en: { name: "Council", slug: "council" }, fa, de } }]);
+ctx.samples.posts([{ key: "bridge", category: sampleCategoryRef(1), tags: ["council"], daysAgo: 1, t }]);
+```
+
 ## Page-head tags
 
 `ctx.head.add({ scriptHosts, connectHosts, scripts, tags(settings) })` adds tags to the <head> of live pages

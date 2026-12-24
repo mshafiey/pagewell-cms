@@ -1,5 +1,7 @@
 import type { PluginFormView } from "@pagewell/render";
 import type {
+  CategoryColor,
+  CategoryIcon,
   HeadTag,
   Locale,
   Permission,
@@ -449,12 +451,28 @@ export type PluginSamplePage = {
   t: Record<Locale, { title: string; slug: string; blocks: readonly PluginSampleBlock[] }>;
 };
 
+/** A core category for the sandbox (`samples.categories`, ADR 0099). */
+export type PluginSampleCategory = {
+  /** From `sampleCategoryRef`: sample posts and page blocks name the category by it. */
+  ref: string;
+  icon?: CategoryIcon;
+  color?: CategoryColor;
+  t: Record<Locale, { name: string; slug: string; description?: string }>;
+};
+
+/** A core tag for the sandbox (`samples.tags`, ADR 0099); sample posts name it by its key. */
+export type PluginSampleTag = { key: string; t: Record<Locale, { name: string; slug: string }> };
+
 /** A core post for the sandbox (`samples.posts`), in every locale; published `daysAgo` days before the load. */
 export type PluginSamplePost = {
   key: string;
   daysAgo: number;
   /** A sample photo of the plugin, by its `samplePhotoRef`. */
   cover?: string;
+  /** A sample category of the plugin, by its `sampleCategoryRef`. */
+  category?: string;
+  /** Keys of the plugin's sample tags. */
+  tags?: readonly string[];
   t: Record<Locale, { title: string; slug: string; summary: string; body: RichTextDoc }>;
 };
 
@@ -540,6 +558,9 @@ export type PluginContext = {
     add<T>(type: ContentType<T>, items: readonly PluginSampleItem<T>[]): void;
     /** Pictures for the sample items, pages and posts; once per plugin. */
     photos(list: readonly PluginSamplePhoto[]): void;
+    /** Core categories and tags for the sample posts; once per plugin each. */
+    categories(list: readonly PluginSampleCategory[]): void;
+    tags(list: readonly PluginSampleTag[]): void;
     /** Core pages for the sample site, with the plugin's blocks; once per plugin. */
     pages(list: readonly PluginSamplePage[]): void;
     /** Core posts for the sample site; once per plugin. */

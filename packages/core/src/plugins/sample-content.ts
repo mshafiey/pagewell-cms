@@ -11,12 +11,13 @@ import { fail } from "./context.js";
 import type { PluginSamplePage, PluginSamplePost } from "./contract.js";
 import type { InstalledPlugin, PluginRegistry } from "./installed.js";
 import { checkSampleRefs } from "./sample-refs.js";
+import { checkSampleTags, checkSampleTermSlugs } from "./sample-taxonomy.js";
 
 // Core pages and posts a plugin ships for the sandbox (ADR 0054): checked at start, so a broken
 // sample fails a test of the plugin, never a site that loads it.
 
 /** The most sample pages, and posts, one plugin ships. */
-export const PLUGIN_SAMPLE_CONTENT_MAX = 12;
+export const PLUGIN_SAMPLE_CONTENT_MAX = 20;
 
 const KEY = /^[a-z][a-z0-9-]{0,39}$/;
 const TITLE = requiredText(200);
@@ -82,6 +83,7 @@ export function checkSampleContent(registry: PluginRegistry): void {
   const plugin = registry.at(-1);
   if (!plugin) return;
   checkSampleRefs(plugin);
+  checkSampleTags(plugin);
   for (const page of plugin.samplePages) {
     for (const [locale, t] of Object.entries(page.t)) {
       const blocks = t.blocks.map((b, n) => ({ ...b, id: placeholderId(n) }) as BlockEnvelope);
@@ -106,4 +108,5 @@ export function checkSampleSlugs(registry: PluginRegistry, sites: SampleSites): 
     const taken = sampleSlugs(plugin).find((slug) => used.has(slug));
     if (taken) fail(plugin.id, `the sample slug ${taken} is used by another sample`);
   }
+  checkSampleTermSlugs(registry, sites);
 }

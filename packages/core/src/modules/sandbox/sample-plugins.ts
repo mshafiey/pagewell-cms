@@ -17,7 +17,12 @@ const relink = (items: SampleMenuItem[], from: string, to: string): SampleMenuIt
  */
 export function withPluginContent(sample: Sample, plugins: Omit<PluginSamples, "items">): Sample {
   const photos = [...sample.photos, ...plugins.photos];
-  if (plugins.pages.length === 0 && plugins.posts.length === 0) return { ...sample, photos };
+  const terms = {
+    // A plugin's ref is unique among all plugins, so it is the key too.
+    categories: [...sample.categories, ...plugins.categories.map((c) => ({ ...c, key: c.ref }))],
+    tags: [...(sample.tags ?? []), ...plugins.tags],
+  };
+  if (plugins.pages.length === 0 && plugins.posts.length === 0) return { ...sample, ...terms, photos };
   const home = plugins.pages.find((p) => p.home);
   const coreHome = sample.pages.find((p) => p.home);
   const pages: SamplePage[] = [
@@ -31,11 +36,16 @@ export function withPluginContent(sample: Sample, plugins: Omit<PluginSamples, "
   const menu = home && coreHome ? relink(sample.menu, coreHome.key, home.key) : sample.menu;
   return {
     ...sample,
+    ...terms,
     photos,
     pages,
     posts: [
       ...sample.posts,
-      ...plugins.posts.map(({ cover, ...p }) => ({ ...p, ...(cover && { cover: { ref: cover } }) })),
+      ...plugins.posts.map(({ cover, tags, ...p }) => ({
+        ...p,
+        ...(cover && { cover: { ref: cover } }),
+        ...(tags && { tags: [...tags] }),
+      })),
     ],
     menu: [...menu, ...links],
   };
