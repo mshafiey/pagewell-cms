@@ -30,15 +30,16 @@ export default createWorker({ plugins: config.plugins ?? [] });
 
 ## Settings
 
-| Name                                                              | Kind   | What it is                                                |
-| ----------------------------------------------------------------- | ------ | --------------------------------------------------------- |
-| `PAGEWELL_SECRET`                                                 | secret | 32+ random bytes (`wrangler secret put PAGEWELL_SECRET`)  |
-| `TURNSTILE_SECRET_KEY`                                            | secret | Turnstile's secret key                                    |
-| `PUBLIC_URL`                                                      | var    | The site's https address; `http://localhost:8787` locally |
-| `TURNSTILE_SITE_KEY`                                              | var    | Turnstile's site key                                      |
-| `BREVO_API_KEY`, `RESEND_API_KEY`, `EMAIL_FROM`, `EMAIL_PROVIDER` | secret | Optional: email links (ADR 0096)                          |
-| `OWNER_EMAIL`                                                     | secret | Optional: where the first setup link may be emailed       |
-| `SHARED_EMAIL`                                                    | secret | Optional: `1` when several sites share the sender         |
+| Name                                                              | Kind   | What it is                                                                           |
+| ----------------------------------------------------------------- | ------ | ------------------------------------------------------------------------------------ |
+| `PAGEWELL_SECRET`                                                 | secret | 32+ random bytes (`wrangler secret put PAGEWELL_SECRET`)                             |
+| `TURNSTILE_SECRET_KEY`                                            | secret | Turnstile's secret key                                                               |
+| `PUBLIC_URL`                                                      | var    | The site's https address; `http://localhost:8787` locally                            |
+| `ADMIN_URL`                                                       | var    | Optional: the admin's own https address, like `https://admin.example.com` (ADR 0100) |
+| `TURNSTILE_SITE_KEY`                                              | var    | Turnstile's site key                                                                 |
+| `BREVO_API_KEY`, `RESEND_API_KEY`, `EMAIL_FROM`, `EMAIL_PROVIDER` | secret | Optional: email links (ADR 0096)                                                     |
+| `OWNER_EMAIL`                                                     | secret | Optional: where the first setup link may be emailed                                  |
+| `SHARED_EMAIL`                                                    | secret | Optional: `1` when several sites share the sender                                    |
 
 While a setting is missing or a migration is pending, every request gets 503 "not set up yet";
 the Worker's log names what is missing, never a value.

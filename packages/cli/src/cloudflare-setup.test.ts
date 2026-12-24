@@ -56,7 +56,9 @@ describe("cloudflare-setup", () => {
     const secrets = JSON.parse(readFileSync(secretsFile(), "utf8"));
     expect(Object.keys(secrets).sort()).toEqual(["PAGEWELL_SECRET", "TURNSTILE_SECRET_KEY"]);
     expect(statSync(secretsFile()).mode & 0o077).toBe(0);
-    expect(printed.all).toEqual(["Ready: https://site.me.workers.dev"]);
+    expect(printed.all).toEqual([
+      "Ready: https://site.me.workers.dev, admin: https://site.me.workers.dev/admin",
+    ]);
     expect(read("wrangler.jsonc")).not.toContain('"namespace_id": "1001"');
     for (const secret of [TOKEN, ...Object.values<string>(secrets)])
       expect(read("wrangler.jsonc") + read("github-env")).not.toContain(secret);
@@ -79,13 +81,16 @@ describe("cloudflare-setup", () => {
     ]);
   });
 
-  it("gives a site its own domain", async () => {
+  it("gives a site its own domain, and its admin the address beside it", async () => {
     const { result } = await setup(DOMAIN, {}, { site: "north", domain: "www.shop.test" });
     expect(await result).toBe(0);
     expect(await project.wrangler.config()).toMatchObject({
       name: "north",
-      routes: [{ pattern: "www.shop.test", custom_domain: true }],
-      vars: { PUBLIC_URL: "https://www.shop.test" },
+      routes: [
+        { pattern: "www.shop.test", custom_domain: true },
+        { pattern: "admin.shop.test", custom_domain: true },
+      ],
+      vars: { PUBLIC_URL: "https://www.shop.test", ADMIN_URL: "https://admin.shop.test" },
     });
   });
 

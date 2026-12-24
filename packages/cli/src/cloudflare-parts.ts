@@ -1,6 +1,6 @@
 import { randomBytes } from "node:crypto";
 import { type Cloudflare, getOrNull } from "./cloudflare-api.js";
-import { checkDomain } from "./cloudflare-domain.js";
+import { adminHostOf, checkDomain } from "./cloudflare-domain.js";
 import { CliError } from "./config.js";
 
 /** What a deploy needs and git does not have. */
@@ -9,6 +9,8 @@ export type Live = {
   databaseId: string;
   kvId: string;
   publicUrl: string;
+  /** The admin's own address, on a site with a domain. */
+  adminUrl?: string;
   siteKey: string;
   /** For the Worker. `PAGEWELL_SECRET` only the first time: Cloudflare keeps it and nobody can read it. */
   secrets: Record<string, string>;
@@ -62,16 +64,17 @@ async function findIn<T>(cf: Cloudflare, path: string, isIt: (part: T) => boolea
 
 type Widget = { sitekey: string; name: string; secret?: string; domains?: string[]; mode?: string };
 
-/** The bot check of sign-in and forms, only for this address. One that is there gets a new address added. */
-async function botCheckOf(cf: Cloudflare, account: string, name: string, host: string) {
+/** The bot check of sign-in and forms, only for these addresses. One that is there gets a new address added. */
+async function botCheckOf(cf: Cloudflare, account: string, name: string, hosts: string[]) {
   const widgets = `${account}/challenges/widgets`;
   const found = await findIn<Widget>(cf, widgets, (widget) => widget.name === name);
   const widget = found
     ? await cf<Widget>(`${widgets}/${found.sitekey}`)
-    : await cf<Widget>(widgets, { name, domains: [host], mode: "managed" });
-  const { sitekey, secret, domains = [host], mode = "managed" } = widget;
-  if (!domains.includes(host))
-    await cf(`${widgets}/${sitekey}`, { name, mode, domains: [...domains, host] }, "PUT");
+    : await cf<Widget>(widgets, { name, domains: hosts, mode: "managed" });
+  const { sitekey, secret, domains = hosts, mode = "managed" } = widget;
+  const missing = hosts.filter((host) => !domains.includes(host));
+  if (missing.length > 0)
+    await cf(`${widgets}/${sitekey}`, { name, mode, domains: [...domains, ...missing] }, "PUT");
   if (!secret) throw new CliError(1, "Cloudflare gave no secret for the Turnstile widget.");
   return { siteKey: sitekey, secret };
 }
@@ -102,8 +105,10 @@ async function placeOf(cf: Cloudflare, { name, domain, wantedAccount }: Site) {
   const free = await getOrNull<{ subdomain: string }>(cf, `${account}/workers/subdomain`);
   if (!free?.subdomain)
     throw new CliError(1, "Open Workers & Pages once in the Cloudflare dashboard, then run this again.");
-  if (domain) await checkDomain(cf, { accountId: id, worker: name, domain });
-  return { accountId: id, accountName, account, host: domain || `${name}.${free.subdomain}.workers.dev` };
+  for (const address of domain ? [domain, adminHostOf(domain)] : [])
+    await checkDomain(cf, { accountId: id, worker: name, domain: address });
+  const host = domain || `${name}.${free.subdomain}.workers.dev`;
+  return { accountId: id, accountName, account, host, ...(domain && { adminHost: adminHostOf(domain) }) };
 }
 
 /**
@@ -124,7 +129,7 @@ export async function checkAccount(cf: Cloudflare, site: Site) {
  */
 export async function prepareParts(cf: Cloudflare, site: Site): Promise<Live> {
   const { name, region } = site;
-  const { accountId, account, host } = await placeOf(cf, site);
+  const { accountId, account, host, adminHost } = await placeOf(cf, site);
 
   // First, before anything is made.
   const hasSecret = await hasSignInSecret(cf, account, site);
@@ -149,7 +154,7 @@ export async function prepareParts(cf: Cloudflare, site: Site): Promise<Live> {
     (await findIn<{ id: string; title: string }>(cf, stores, (s) => s.title === name)) ??
     (await cf<{ id: string }>(stores, { title: name }));
 
-  const { siteKey, secret } = await botCheckOf(cf, account, name, host);
+  const { siteKey, secret } = await botCheckOf(cf, account, name, adminHost ? [host, adminHost] : [host]);
   const secrets: Record<string, string> = { TURNSTILE_SECRET_KEY: secret };
   if (!hasSecret) secrets.PAGEWELL_SECRET = randomBytes(32).toString("base64url");
   return {
@@ -157,6 +162,7 @@ export async function prepareParts(cf: Cloudflare, site: Site): Promise<Live> {
     databaseId: database.uuid,
     kvId: store.id,
     publicUrl: `https://${host}`,
+    ...(adminHost && { adminUrl: `https://${adminHost}` }),
     siteKey,
     secrets,
   };

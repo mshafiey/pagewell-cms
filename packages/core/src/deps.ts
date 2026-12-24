@@ -13,7 +13,7 @@ export type Deps = Pick<Platform, "db" | "kv" | "storage" | "fetch" | "clock" | 
 };
 
 /** The settings code may read without the server secret: what plugin code gets (ADR 0029). */
-export type SecretFreeConfig = Pick<CoreConfig, "env" | "adminOrigin" | "allowedPlugins">;
+export type SecretFreeConfig = Pick<CoreConfig, "env" | "adminOrigin" | "siteOrigin" | "allowedPlugins">;
 
 /** `Deps` without any secret. Services that need no secret take this, so plugins can call them. */
 export type SecretFreeDeps = Omit<Deps, "config"> & { config: SecretFreeConfig };

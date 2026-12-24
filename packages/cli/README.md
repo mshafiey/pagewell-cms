@@ -82,6 +82,7 @@ listed; `npx pagewell import --media <folder>` adds them later. Links (symlinks)
 | ----------------------- | --------------------- | ---------------------------------------------- |
 | `PAGEWELL_SECRET`       | yes                   | local: made once, kept in the data folder      |
 | `PUBLIC_URL`            | yes                   | `http://localhost:<port>`                      |
+| `ADMIN_URL`             | no                    | the admin at `PUBLIC_URL/admin`                |
 | `TURNSTILE_SITE_KEY`    | `start`               | none: the bot check on sign-in and forms       |
 | `TURNSTILE_SECRET_KEY`  | `start`               | none                                           |
 | `PAGEWELL_PROXY_HEADER` | `start`               | none: a header name, or `none` without a proxy |

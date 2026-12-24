@@ -15,6 +15,8 @@ export type CloudflareEnv = {
   PAGEWELL_SECRET?: string;
   /** Var: the site's https address (`http://localhost:8787` in `wrangler dev`). */
   PUBLIC_URL?: string;
+  /** Var, optional: the admin's own https address, like `https://admin.example.com`. */
+  ADMIN_URL?: string;
   /** Var: Turnstile's public site key. */
   TURNSTILE_SITE_KEY?: string;
   /** Secret: Turnstile's secret key. */
@@ -30,8 +32,8 @@ export type CloudflareEnv = {
 export const CLOUDFLARE_SETTINGS = {
   secrets: ["PAGEWELL_SECRET", "TURNSTILE_SECRET_KEY"],
   vars: ["PUBLIC_URL", "TURNSTILE_SITE_KEY"],
-  /** For sign-in and reset links by email. Each works as a secret or as a var. */
-  optional: [...EMAIL_SETTINGS, "OWNER_EMAIL", "SHARED_EMAIL"],
+  /** `ADMIN_URL`: the admin at its own address. The others: sign-in and reset links by email. Each works as a secret or as a var. */
+  optional: [...EMAIL_SETTINGS, "ADMIN_URL", "OWNER_EMAIL", "SHARED_EMAIL"],
 } as const;
 
 const LOCAL = /^http:\/\/(?:localhost|127\.0\.0\.1)(?::\d+)?$/;
@@ -44,13 +46,15 @@ const text = (env: CloudflareEnv, name: string): string => {
 /** Core's config from the Worker's environment. Throws naming the first missing setting, never a value. */
 export function coreConfigOf(env: CloudflareEnv): CoreConfig {
   const publicUrl = text(env, "PUBLIC_URL").replace(/\/+$/, "");
+  const adminUrl = text(env, "ADMIN_URL").replace(/\/+$/, "");
   const authSecret = text(env, "PAGEWELL_SECRET");
   if (!publicUrl) throw new Error("PUBLIC_URL is missing: set it in the vars of the Wrangler config");
   if (!authSecret) throw new Error("PAGEWELL_SECRET is missing: run `wrangler secret put PAGEWELL_SECRET`");
   const ownerEmail = text(env, "OWNER_EMAIL");
   return {
     env: LOCAL.test(publicUrl) ? "local" : "production",
-    adminOrigin: publicUrl,
+    adminOrigin: adminUrl || publicUrl,
+    ...(adminUrl && { siteOrigin: publicUrl }),
     authSecret,
     ...(ownerEmail && { ownerEmail }),
     ...(text(env, "SHARED_EMAIL") === "1" && { sharedEmail: true }),

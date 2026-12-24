@@ -99,8 +99,14 @@ describe("start", () => {
     expect(weak).toMatch(/PAGEWELL_SECRET cannot be used/);
     expect(weak).not.toContain("short-secret");
     expect(await refusal({ PUBLIC_URL: "http://site.example" })).toMatch(/must be https/);
-    expect(await refusal({ PUBLIC_URL: "https://site.example/blog" })).toMatch(/^PUBLIC_URL must be/);
-    expect(await refusal({ PUBLIC_URL: "site.example" })).toMatch(/^PUBLIC_URL must be/);
+    expect(await refusal({ PUBLIC_URL: "https://site.example/blog" })).toMatch(
+      /must be addresses with no path/,
+    );
+    expect(await refusal({ PUBLIC_URL: "site.example" })).toMatch(/must be addresses with no path/);
+    expect(await refusal({ ADMIN_URL: "https://site.example/admin" })).toMatch(
+      /must be addresses with no path/,
+    );
+    expect(await refusal({ ADMIN_URL: "http://admin.example" })).toMatch(/must be https/);
   });
 
   it("refuses a project that runs on Cloudflare", async () => {

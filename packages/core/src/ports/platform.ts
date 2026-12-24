@@ -21,6 +21,11 @@ export type CoreConfig = {
   /** Origin of the admin (CSRF checks, WebAuthn relying party, OAuth issuer). */
   adminOrigin: string;
   /**
+   * Origin of the public site when the admin has an address of its own, like `admin.example.com`
+   * (ADR 0100). Missing: one address for both, with the admin at `/admin`.
+   */
+  siteOrigin?: string;
+  /**
    * Server secret for keyed hashes, token signing and encryption at rest. Never logged. Made from
    * at least 32 random bytes (for example `openssl rand -base64 32`); `assertCoreConfig` checks it.
    */
@@ -39,6 +44,16 @@ export type CoreConfig = {
   sharedEmail?: boolean;
 };
 
+type Addresses = Pick<CoreConfig, "adminOrigin" | "siteOrigin">;
+
+/** Whether the admin has an address of its own (ADR 0100). */
+export const hasOwnAdminAddress = ({ adminOrigin, siteOrigin }: Addresses): boolean =>
+  siteOrigin !== undefined && siteOrigin !== adminOrigin;
+
+/** The address of an admin screen: `path` starts with `/`. Its own address has the admin at the root. */
+export const adminUrlOf = (config: Addresses, path = ""): string =>
+  `${config.adminOrigin}${hasOwnAdminAddress(config) ? "" : "/admin"}${path}`;
+
 /** The shortest server secret core accepts (32 random bytes encode to more than this). */
 export const MIN_AUTH_SECRET_LENGTH = 32;
 // A secret with so few different characters is a placeholder, not random bytes.
@@ -52,9 +67,12 @@ const LOOPBACK = /^(?:localhost|127(?:\.\d{1,3}){3}|\[::1\])$/;
  */
 export function assertCoreConfig(config: CoreConfig): void {
   // Plain http sends the session cookie without `Secure`: only for development on this machine.
-  const admin = URL.canParse(config.adminOrigin) ? new URL(config.adminOrigin) : null;
-  if (admin?.protocol !== "https:" && !(admin?.protocol === "http:" && LOOPBACK.test(admin.hostname))) {
-    throw new Error("adminOrigin must be https (plain http only on localhost)");
+  for (const name of ["adminOrigin", "siteOrigin"] as const) {
+    const value = config[name];
+    if (value === undefined && name === "siteOrigin") continue;
+    const url = value !== undefined && URL.canParse(value) ? new URL(value) : null;
+    if (url?.protocol !== "https:" && !(url?.protocol === "http:" && LOOPBACK.test(url.hostname)))
+      throw new Error(`${name} must be https (plain http only on localhost)`);
   }
   const secret = config.authSecret;
   if (secret.length < MIN_AUTH_SECRET_LENGTH || new Set(secret).size < MIN_DISTINCT_CHARACTERS) {

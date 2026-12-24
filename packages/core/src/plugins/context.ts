@@ -30,9 +30,15 @@ const TOOL_NAME = /^[a-z][a-z0-9_]{0,30}$/;
 export const pluginPrefix = (id: string) => id.replaceAll("-", "_");
 
 /** The non-secret settings: plugin code never sees `authSecret` (ADR 0029). */
-export const pluginConfig = ({ env, adminOrigin, allowedPlugins }: PluginConfig): PluginConfig => ({
+export const pluginConfig = ({
   env,
   adminOrigin,
+  siteOrigin,
+  allowedPlugins,
+}: PluginConfig): PluginConfig => ({
+  env,
+  adminOrigin,
+  ...(siteOrigin && { siteOrigin }),
   ...(allowedPlugins && { allowedPlugins }),
 });
 

@@ -1,3 +1,4 @@
+import type { CoreConfig } from "@pagewell/core/ports";
 import { AppError, createLogger, createPublicDeps, toErrorResponse } from "@pagewell/core/public";
 import type { Context } from "hono";
 import { createMiddleware } from "hono/factory";
@@ -15,9 +16,11 @@ export const apiHeaders = secureHeaders({
   xFrameOptions: "DENY",
 });
 
-/** The public site's origin: `siteOrigin` if given, else the admin's (one host). */
-export const siteOriginOf = (siteOrigin: string | undefined, config: { adminOrigin: string }): string =>
-  new URL(siteOrigin ?? config.adminOrigin).origin;
+/** The public site's origin: `siteOrigin` if given, else the setting, else the admin's (one host). */
+export const siteOriginOf = (
+  siteOrigin: string | undefined,
+  config: Pick<CoreConfig, "adminOrigin" | "siteOrigin">,
+): string => new URL(siteOrigin ?? config.siteOrigin ?? config.adminOrigin).origin;
 
 /**
  * Per request: a fresh id, the public services (no hooks, no admin services) and the site's origin

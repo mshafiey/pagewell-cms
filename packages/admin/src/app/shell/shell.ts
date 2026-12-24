@@ -18,6 +18,7 @@ import { NewMessages } from "../messages/new-messages";
 import { SampleStore } from "../sample/sample.store";
 import { SampleBanner } from "../sample/sample-banner";
 import { Icon } from "../shared/icon";
+import { liveSiteUrl } from "../shared/live-site";
 import { Button } from "../shared/ui/button";
 import { AccountMenu } from "./account-menu";
 import { mainNav, PHONE_TABS, systemNav } from "./nav";
@@ -40,7 +41,7 @@ import { type NavCount, NavLinks } from "./nav-links";
         <span class="mark" aria-hidden="true">{{ site.name().charAt(0) }}</span>
         <strong dir="auto">{{ site.name() }}</strong>
       </a>
-      <a class="view" href="/" target="_blank" rel="noopener" aria-label="View site"><pw-icon name="external" /></a>
+      <a class="view" [href]="website" target="_blank" rel="noopener" aria-label="View site"><pw-icon name="external" /></a>
       <nav aria-label="Main">
         @for (group of main(); track group.label) {
           @if (group.label) { <p class="group">{{ group.label }}</p> }
@@ -63,7 +64,7 @@ import { type NavCount, NavLinks } from "./nav-links";
           <span class="mark" aria-hidden="true">{{ site.name().charAt(0) }}</span>
           <strong dir="auto">{{ site.name() }}</strong>
         </a>
-        <a class="view" href="/" target="_blank" rel="noopener" aria-label="View site"><pw-icon name="external" /></a>
+        <a class="view" [href]="website" target="_blank" rel="noopener" aria-label="View site"><pw-icon name="external" /></a>
         <button type="button" class="plain account" popovertarget="account-menu" [attr.aria-label]="'Account menu: ' + auth.user()?.username">
           <span class="avatar" aria-hidden="true">{{ auth.user()?.username?.charAt(0) }}</span>
         </button>
@@ -114,6 +115,7 @@ import { type NavCount, NavLinks } from "./nav-links";
   `,
 })
 export class Shell {
+  protected readonly website = liveSiteUrl();
   protected readonly auth = inject(Auth);
   protected readonly ignore = () => false;
   protected readonly site = inject(Site);

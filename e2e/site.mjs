@@ -28,14 +28,17 @@ export function freePort() {
   });
 }
 
-/** A fresh site with an empty database, the browser, and helpers. Call `close()` after. `server`: options like its plugins; `node`: like `email`; `ownerEmail`: a setting of the site. */
-export async function startSite(server = {}, { ownerEmail, sharedEmail, ...node } = {}) {
+/** A fresh site with an empty database, the browser, and helpers. Call `close()` after. `server`: options like its plugins; `node`: like `email`; `ownerEmail`: a setting of the site; `ownAdminAddress`: the admin is not on the website's address. */
+export async function startSite(server = {}, { ownerEmail, sharedEmail, ownAdminAddress, ...node } = {}) {
   const dir = await mkdtemp(join(tmpdir(), "pw-e2e-"));
   const port = await freePort();
-  const origin = `http://localhost:${port}`;
+  const siteOrigin = `http://localhost:${port}`;
+  // Another host for the browser, the same program.
+  const origin = ownAdminAddress ? `http://127.0.0.1:${port}` : siteOrigin;
   const config = {
     env: "local",
     adminOrigin: origin,
+    ...(ownAdminAddress && { siteOrigin }),
     authSecret: "e2e-secret-0123456789-abcdefghijkl",
     ownerEmail,
     sharedEmail,
@@ -67,7 +70,9 @@ export async function startSite(server = {}, { ownerEmail, sharedEmail, ...node 
   };
   const signedInOwner = async () => api("POST", "auth/setup", { token: (await setupLink()).token, ...OWNER });
   return {
+    /** The admin's address; the website's too, unless `ownAdminAddress`. */
     origin,
+    siteOrigin,
     site,
     page,
     api,
