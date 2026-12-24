@@ -16,6 +16,8 @@ EMAIL_FROM=
 EMAIL_PROVIDER=
 # Optional: the first owner's address, to get the setup link by email.
 OWNER_EMAIL=
+# Optional. 1: the sender is shared between several sites; the owner sees a reminder to get an own one.
+SHARED_EMAIL=
 # Optional. Default 3000.
 PORT=
 # Optional. Database, media and backups. Default ./data

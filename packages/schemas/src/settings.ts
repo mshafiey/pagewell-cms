@@ -77,3 +77,12 @@ export const SettingsRouteInputSchema = UpdateSettingsInputSchema.omit({
 /** Body of `PUT /api/admin/webhook`: the one address the site's signed webhook calls (ADR 0063). */
 export const WebhookInputSchema = z.object({ url: z.string().trim().min(1).max(2000) }).strict();
 export type WebhookInput = z.infer<typeof WebhookInputSchema>;
+
+/** What is still temporary for the owner: "Your site" shows a reminder for each true one. */
+export const TemporaryThingsSchema = z.object({
+  /** The site is on its host's free starter address, not on the owner's own name. */
+  address: z.boolean(),
+  /** Sign-in emails come from a sender the operator shares between sites. */
+  email: z.boolean(),
+});
+export type TemporaryThings = z.infer<typeof TemporaryThingsSchema>;

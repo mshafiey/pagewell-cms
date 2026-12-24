@@ -29,7 +29,7 @@ export function freePort() {
 }
 
 /** A fresh site with an empty database, the browser, and helpers. Call `close()` after. `server`: options like its plugins; `node`: like `email`; `ownerEmail`: a setting of the site. */
-export async function startSite(server = {}, { ownerEmail, ...node } = {}) {
+export async function startSite(server = {}, { ownerEmail, sharedEmail, ...node } = {}) {
   const dir = await mkdtemp(join(tmpdir(), "pw-e2e-"));
   const port = await freePort();
   const origin = `http://localhost:${port}`;
@@ -38,6 +38,7 @@ export async function startSite(server = {}, { ownerEmail, ...node } = {}) {
     adminOrigin: origin,
     authSecret: "e2e-secret-0123456789-abcdefghijkl",
     ownerEmail,
+    sharedEmail,
   };
   const site = await startNode(config, {
     dataDir: dir,

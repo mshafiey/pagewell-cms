@@ -16,6 +16,12 @@ describe("coreConfigOf", () => {
     );
   });
 
+  it("knows a shared sender only from `1`", () => {
+    const settings = { PUBLIC_URL: "https://example.com", PAGEWELL_SECRET: SECRET };
+    expect(coreConfigOf(env({ ...settings, SHARED_EMAIL: "1" })).sharedEmail).toBe(true);
+    expect(coreConfigOf(env({ ...settings, SHARED_EMAIL: "0" }))).not.toHaveProperty("sharedEmail");
+  });
+
   it("passes the owner's address on when it is set", () => {
     const settings = { PUBLIC_URL: "https://example.com", PAGEWELL_SECRET: SECRET };
     expect(coreConfigOf(env({ ...settings, OWNER_EMAIL: " o@x.test " })).ownerEmail).toBe("o@x.test");

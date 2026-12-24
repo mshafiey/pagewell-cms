@@ -40,6 +40,7 @@ export const ENV_VARS: readonly Setting[] = [
   { name: "BREVO_API_KEY", required: false, about: "sends those emails with Brevo" },
   { name: "RESEND_API_KEY", required: false, about: "sends them with Resend instead" },
   { name: "EMAIL_PROVIDER", required: false, about: "resend: use Resend although a Brevo key is there" },
+  { name: "SHARED_EMAIL", required: false, about: "1: the sender is shared between sites, remind the owner" },
   { name: "OWNER_EMAIL", required: false, about: "the first owner's address, to email the setup link" },
 ];
 
@@ -134,6 +135,7 @@ export function siteSettings(
     adminOrigin,
     authSecret,
     ...(ownerEmail && { ownerEmail }),
+    ...(env.SHARED_EMAIL?.trim() === "1" && { sharedEmail: true }),
   };
   return { config, dataDir, port, notes };
 }

@@ -38,6 +38,7 @@ export default createWorker({ plugins: config.plugins ?? [] });
 | `TURNSTILE_SITE_KEY`                                              | var    | Turnstile's site key                                      |
 | `BREVO_API_KEY`, `RESEND_API_KEY`, `EMAIL_FROM`, `EMAIL_PROVIDER` | secret | Optional: email links (ADR 0096)                          |
 | `OWNER_EMAIL`                                                     | secret | Optional: where the first setup link may be emailed       |
+| `SHARED_EMAIL`                                                    | secret | Optional: `1` when several sites share the sender         |
 
 While a setting is missing or a migration is pending, every request gets 503 "not set up yet";
 the Worker's log names what is missing, never a value.
