@@ -9,6 +9,9 @@ const FORMS_CSS = `.form,[data-pw-form]{display:grid;gap:10px;max-inline-size:64
 .fld,.sbox input{font:inherit;font-size:.95em;inline-size:100%;min-inline-size:0;padding:.7em .9em;border:1px solid var(--line);border-radius:var(--brand-radius);background:var(--brand-background);color:var(--brand-ink);text-align:start}
 textarea.fld{resize:vertical}.fld.tall{block-size:120px}
 .pb-l{display:grid;gap:6px;font-size:.9em;font-weight:600}.pb-l .fld{font-weight:400}
+.pb-who{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(160px,1fr))}.pb-who[hidden]{display:none}
+.pb-file input{padding:8px;border:1px dashed var(--line);border-radius:var(--brand-radius);max-inline-size:100%}
+.pb-anon{display:flex;gap:8px;align-items:center}
 .btn-s{justify-self:start;display:inline-block;border:0;cursor:pointer;font:inherit;font-weight:700;background:var(--brand-accent-fill);color:#fff;padding:.72em 1.25em;border-radius:var(--brand-radius)}
 .hp{position:absolute;inline-size:1px;block-size:1px;overflow:hidden;clip-path:inset(50%)}
 .pb-msg{margin:0;font-weight:600}

@@ -46,6 +46,20 @@ describe("pluginFormHtml", () => {
     expect(at(many)).toBeNull();
   });
 
+  it("draws the photos, and the person's inputs behind one tick", () => {
+    const shown = {
+      ...view,
+      photos: { label: "Photos", hint: "Up to 3", max: 3, maxBytes: 1000 },
+      anonymous: { label: "Without my name", inputs: ["email"] },
+    };
+    const html = pluginFormHtml(shown, ACTION, ctx("en")) ?? "";
+    expect(html).toContain('data-max="3" data-max-bytes="1000" multiple>');
+    expect(html).toMatch(/pb-anon.*Without my name.*<div class="pb-who">.*data-field="email".*<\/div>/);
+    expect(html.match(/data-field="email"/g)).toHaveLength(1);
+    const unasked = { ...shown, inputs: view.inputs.filter((i) => i.name !== "email") };
+    expect(pluginFormHtml(unasked, ACTION, ctx("en"))).not.toContain("pb-anon");
+  });
+
   it("draws nothing for a hidden value with a wrong name", () => {
     expect(pluginFormHtml({ ...view, hidden: { slug: "dawn", "a b": "x" } }, ACTION, ctx("en"))).toBeNull();
     const html = pluginFormHtml({ ...view, hidden: { slug: "dawn" } }, ACTION, ctx("en")) ?? "";

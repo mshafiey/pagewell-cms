@@ -30,5 +30,5 @@ Option 3.
 ## Consequences
 
 - A theme's own `section-<kind>.html` must print `{{formHtml}}`, or visitors see no form.
-- Visitor photos (ADR 0051) are still not drawn.
+- Visitor photos (ADR 0051) were not drawn at first; ADR 0098 adds them.
 - An item page's form (ADR 0087) does not follow the settings by itself yet; its `view` has to.

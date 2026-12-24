@@ -276,7 +276,11 @@ An item page's `view` may return `form` (ADR 0087): the `name` of one of your fo
 values sent with them (the item's slug, the page's language), and the `button`, `thanks` and `error` words in
 the page's language. Core draws it as `item.formHtml` with the trap field, the bot check and `/forms.js`,
 which sends the filled inputs as `fields`; your template prints `{{item.formHtml}}`. A name you have no form
-of, or a wrong input name, draws no form. Photos are not drawn.
+of, or a wrong input name, draws no form.
+
+Two parts are optional, in a section too (ADR 0098). `photos: { label, hint, max, maxBytes }` adds a photo input, for a
+form with `photos`: give the same numbers. `anonymous: { label, inputs: ["name", "email"] }` puts these inputs behind a
+tick such as "Send without my name"; ticked, they are hidden and not sent.
 
 ```ts
 view: ({ item, locale }) => ({
