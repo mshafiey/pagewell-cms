@@ -15,16 +15,16 @@ const paths = (role: string, apps: PluginInfo[] = []) =>
   [...mainNav(role, apps).flatMap((g) => g.items), ...systemNav(role, apps)].map((i) => i.path);
 
 test("an owner gets every screen, an author only what they may use", () => {
-  expect(paths("owner")).toContain("/settings/people");
+  expect(paths("owner")).toContain("/users");
   expect(paths("owner")).toContain("/apps");
-  expect(paths("editor")).toContain("/settings/old-addresses");
-  expect(paths("editor")).not.toContain("/settings/people");
+  expect(paths("editor")).toContain("/redirects");
+  expect(paths("editor")).not.toContain("/users");
   expect(paths("editor")).not.toContain("/apps");
   expect(paths("author")).toEqual([
     "/",
     "/approvals",
     "/posts",
-    "/photos",
+    "/media",
     "/lists",
     "/edit",
     "/business",

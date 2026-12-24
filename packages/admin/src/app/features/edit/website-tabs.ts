@@ -62,7 +62,7 @@ const REMOVE_PAGE =
           <div class="mt-3 flex flex-wrap gap-2">
             <a pwButton variant="ghost" size="sm" routerLink="/posts">All posts</a>
             <a pwButton variant="secondary" size="sm" routerLink="/posts/new"><pw-icon name="plus" class="size-4" />Write a post</a>
-            <a pwButton variant="ghost" size="sm" routerLink="/settings/categories">Categories</a>
+            <a pwButton variant="ghost" size="sm" routerLink="/taxonomy">Categories</a>
           </div>
         }
         @case ("content") {

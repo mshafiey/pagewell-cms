@@ -26,7 +26,7 @@ export function buildTips(f: SeoFacts | undefined): Tip[] {
       title: `${plural(f.photosWithoutAlt, "photo has", "photos have")} no description`,
       why: "Google and screen readers use it to understand the photo.",
       label: "Fix photos",
-      path: "/photos",
+      path: "/media",
     });
   if (f.missingGoogleText > 0)
     tips.push({

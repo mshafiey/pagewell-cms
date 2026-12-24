@@ -3,7 +3,7 @@ import { confirmDialog, expect, pngOf, test } from "./fixtures.ts";
 
 test("life-photos: upload, find, change alt text, delete, gone from the library", async ({ page }) => {
   const name = `life-${Date.now()}`;
-  await page.goto("/admin/photos");
+  await page.goto("/admin/media");
   const png = await pngOf(page, 600, 400);
   await page.getByRole("button", { name: "Upload", exact: true }).click();
   const upload = page.getByRole("dialog");

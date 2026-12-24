@@ -10,7 +10,7 @@ test("life-taxonomy: a category is made, found, changed and deleted", async ({ p
   const stamp = Date.now();
   const name = `Life category ${stamp}`;
   const faName = `دسته چرخه ${stamp}`;
-  await page.goto("/admin/settings/categories");
+  await page.goto("/admin/taxonomy");
   const cats = page.getByRole("region", { name: /^Categories/ });
   const row = cats.getByRole("listitem").filter({ hasText: name });
 
@@ -66,7 +66,7 @@ test("life-taxonomy: a category is made, found, changed and deleted", async ({ p
 test("life-taxonomy: a tag is made, found, changed and deleted", async ({ page, contentLocale }) => {
   const stamp = Date.now();
   const name = `Life tag ${stamp}`;
-  await page.goto("/admin/settings/categories");
+  await page.goto("/admin/taxonomy");
   const tags = page.getByRole("region", { name: "Tags" });
   const row = tags.getByRole("listitem").filter({ hasText: name });
 

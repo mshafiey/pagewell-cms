@@ -11,7 +11,7 @@ after(() => env?.close());
 
 test("a photo uploaded in the library gets its smaller copies made in the browser", async () => {
   const { page } = env;
-  await page.goto(`${env.origin}/admin/photos`);
+  await page.goto(`${env.origin}/admin/media`);
   await page.getByText("No photos yet").waitFor();
   const buffer = await browserJpeg(page);
   const file = (name) => ({ name, mimeType: "image/jpeg", buffer });
@@ -42,7 +42,7 @@ test("a photo names what uses it, and the name opens it", async () => {
     coverMediaId: photo.id,
     translations: [{ locale: "en", title: "Day at sea", slug: "day-at-sea", body }],
   });
-  await page.goto(`${env.origin}/admin/photos`);
+  await page.goto(`${env.origin}/admin/media`);
   await page.getByRole("main").getByRole("button", { name: photo.filename }).click();
   const used = page.getByRole("dialog").getByRole("region", { name: "Used in" });
   await used.getByRole("listitem").filter({ hasText: "Post" }).waitFor();
