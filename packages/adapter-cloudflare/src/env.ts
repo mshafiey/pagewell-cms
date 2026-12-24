@@ -21,6 +21,8 @@ export type CloudflareEnv = {
   TURNSTILE_SECRET_KEY?: string;
   /** Secret or var, optional: the owner's address, for the setup link by email. */
   OWNER_EMAIL?: string;
+  /** `1`: the sender of the emails is shared between sites, so the owner sees a reminder. */
+  SHARED_EMAIL?: string;
   readonly [binding: string]: unknown;
 };
 
@@ -29,7 +31,7 @@ export const CLOUDFLARE_SETTINGS = {
   secrets: ["PAGEWELL_SECRET", "TURNSTILE_SECRET_KEY"],
   vars: ["PUBLIC_URL", "TURNSTILE_SITE_KEY"],
   /** For sign-in and reset links by email. Each works as a secret or as a var. */
-  optional: [...EMAIL_SETTINGS, "OWNER_EMAIL"],
+  optional: [...EMAIL_SETTINGS, "OWNER_EMAIL", "SHARED_EMAIL"],
 } as const;
 
 const LOCAL = /^http:\/\/(?:localhost|127\.0\.0\.1)(?::\d+)?$/;
@@ -51,6 +53,7 @@ export function coreConfigOf(env: CloudflareEnv): CoreConfig {
     adminOrigin: publicUrl,
     authSecret,
     ...(ownerEmail && { ownerEmail }),
+    ...(text(env, "SHARED_EMAIL") === "1" && { sharedEmail: true }),
   };
 }
 

@@ -4,7 +4,7 @@ import { OWNER, startSite } from "./site.mjs";
 
 let env;
 before(async () => {
-  env = await startSite();
+  env = await startSite({}, { sharedEmail: true });
 });
 after(() => env?.close());
 
@@ -42,6 +42,19 @@ test("a new owner names the site and picks its languages, and visitors get it", 
   await page.goto(`${env.origin}/admin/welcome`);
   await page.getByRole("heading", { name: "Waiting for you" }).waitFor();
   assert.equal(await page.getByText("Try a sample site").count(), 0, "a site with content is left alone");
+});
+
+test("the owner is reminded of a shared email sender, reads how to change it, and hides it", async () => {
+  const { page } = env;
+  const card = page.getByRole("region", { name: "One thing is temporary" });
+  await card.getByRole("button", { name: "How to set up your own emails" }).click();
+  await page.getByText("You need your own address first").waitFor();
+  await button("OK").click();
+  await card.getByRole("button", { name: "Hide for now" }).click();
+  await card.waitFor({ state: "detached" });
+  await page.reload();
+  await page.getByRole("heading", { name: "Waiting for you" }).waitFor();
+  assert.equal(await card.count(), 0, "still hidden after a reload");
 });
 
 test("languages chosen before the site's settings arrive stay chosen", async () => {

@@ -33,6 +33,7 @@ Set these environment variables on the host (never commit them):
 | `EMAIL_FROM`            | no       | The sender, e.g. `My site <no-reply@example.com>`; your provider must know this address or its domain                         |
 | `EMAIL_PROVIDER`        | no       | `resend`: use Resend although a Brevo key is there                                                                            |
 | `OWNER_EMAIL`           | no       | The first owner's address: `/admin/setup` can then email the setup link                                                       |
+| `SHARED_EMAIL`          | no       | `1`: the sender is shared between sites, so the owner sees a reminder to get an own one                                       |
 
 `npx pagewell doctor` checks them: it prints only `set` or `missing`, never a value. Without an email key and `EMAIL_FROM`, the
 sign-in screen offers no email links; passwords, recovery codes and `reset-owner` work the same.

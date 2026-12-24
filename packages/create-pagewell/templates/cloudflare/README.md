@@ -104,6 +104,7 @@ site. Open it within 30 minutes. Lost the password later? `npx pagewell reset-ow
 | `EMAIL_FROM`           | secret | no       | The sender, e.g. `My site <no-reply@example.com>`; your provider must know this address or its domain |
 | `EMAIL_PROVIDER`       | secret | no       | `resend`: use Resend although a Brevo key is there                                                    |
 | `OWNER_EMAIL`          | secret | no       | The first owner's address: `/admin/setup` can then email the setup link                               |
+| `SHARED_EMAIL`         | secret | no       | `1`: the sender is shared between sites, so the owner sees a reminder to get an own one               |
 
 Without an email key and `EMAIL_FROM`, the sign-in screen offers no email links; passwords, recovery codes and
 `reset-owner` work the same. Set these with `npx wrangler secret put <NAME>`, so a deploy keeps them.

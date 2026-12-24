@@ -35,6 +35,8 @@ export type CoreConfig = {
    * Missing: the link comes from the command line only.
    */
   ownerEmail?: string;
+  /** Sign-in emails come from a sender shared between sites: the owner sees a reminder to get their own. */
+  sharedEmail?: boolean;
 };
 
 /** The shortest server secret core accepts (32 random bytes encode to more than this). */

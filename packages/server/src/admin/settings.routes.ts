@@ -13,6 +13,7 @@ import { Hono } from "hono";
 import type { ServerEnv } from "../env.js";
 import { requireSession } from "../internal/session.js";
 import { validate } from "../internal/validate.js";
+import { temporaryThings } from "./temporary.js";
 
 /** Plugin settings are for owners and admins only, through each plugin's own `/settings` route. */
 const withoutPluginSettings = ({ version, settings }: SettingsSnapshot) => {
@@ -25,6 +26,7 @@ const withoutPluginSettings = ({ version, settings }: SettingsSnapshot) => {
 export const settingsRoutes: Hono<ServerEnv> = new Hono<ServerEnv>()
   .use(requireSession)
   .get("/", async (c) => c.json(withoutPluginSettings(await getSettings(c.get("deps")))))
+  .get("/temporary", (c) => c.json(temporaryThings(c.get("deps").config, c.get("session").role)))
   .put("/", validate("json", SettingsRouteInputSchema), async (c) => {
     const saved = await updateSettings(c.get("deps"), c.get("actor"), c.req.valid("json"));
     return c.json(withoutPluginSettings(saved));

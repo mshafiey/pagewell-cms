@@ -15,6 +15,7 @@ import { Tile, type Tint } from "../../shared/ui/tile";
 import { ApprovalsStore } from "../approvals/approvals.store";
 import { DashActivity } from "./dash-activity";
 import { DashboardStore } from "./dashboard.store";
+import { TemporaryCard } from "./temporary-card";
 
 interface Part {
   name: string;
@@ -31,7 +32,7 @@ const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? o
 
 @Component({
   selector: "pw-dashboard",
-  imports: [Card, DashActivity, EmptyState, Icon, PageHeader, RouterLink, SampleCard, Tile],
+  imports: [Card, DashActivity, EmptyState, Icon, PageHeader, RouterLink, SampleCard, TemporaryCard, Tile],
   host: { class: "pw-kit block" },
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: "./dashboard.html",
