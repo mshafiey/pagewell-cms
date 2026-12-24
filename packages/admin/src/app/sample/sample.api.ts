@@ -6,7 +6,10 @@ export type SampleAnswer = { view: SandboxView | null; error?: unknown };
 
 export const readSample = (api: Api) => api.get<SandboxView>("sandbox");
 
-/** Puts a sample site in place of the sample that is on. The first one comes with the setup of the site. */
+/** Fills an empty site with a sample. */
+export const startSample = (api: Api, preset: PresetId) => api.post<SandboxView>("sandbox/start", { preset });
+
+/** Puts a sample site in place of the sample that is on. */
 export const loadSample = (api: Api, preset: PresetId) => api.post<SandboxView>("sandbox/switch", { preset });
 
 /** Removes the sample, and with it all content on the site. */

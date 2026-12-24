@@ -66,36 +66,42 @@ test("the owner sets up an empty site with a sample on Home, loads the other one
   await button("Continue").click();
   await page.getByRole("switch", { name: /Start with a sample website/ }).click();
   await button("Go to my site").click();
-  await page.getByText("Visitors see the sample “Personal blog”.").waitFor();
+  const banner = page.getByRole("region", { name: /^Sandbox: sample content/ });
+  await banner.getByText("(Personal)").waitFor();
   assert.notEqual((await env.api("GET", "posts")).items.length, 0);
 
-  await button("Load “Company”").click();
-  await page.getByText("This removes all content on the site,").waitFor();
-  await button("Yes, load the sample").click();
-  await page.getByText("Visitors see the sample “Company”.").waitFor();
+  await link("Posts").click();
+  await banner.waitFor();
+  await button("Switch template").click();
+  await button("Company").click();
+  await page.getByText("All content on the site is deleted").waitFor();
+  await page.getByRole("dialog").getByRole("button", { name: "Switch" }).click();
+  await banner.getByText("(Company)").waitFor();
 
-  await button("Stop the sample").click();
-  await page.getByText("go back to the standard ones").waitFor();
+  await button("Turn off").click();
   await button("Cancel").click();
   assert.equal((await env.api("GET", "sandbox")).preset, "company", "not stopped before the confirmation");
-  await button("Stop the sample").click();
-  await button("Yes, stop the sample").click();
-  await status("The sample is gone and the site is empty.");
+  await button("Turn off").click();
+  await page.getByRole("dialog").getByRole("button", { name: "Turn off" }).click();
+  await banner.waitFor({ state: "detached" });
   assert.equal((await env.api("GET", "posts")).items.length, 0);
+  await link("Your site").click();
   await link("Set up my website").click();
   await page.waitForFunction(() => document.querySelector("input")?.value === "Sample first");
   await link("Skip for now").click();
 });
 
-test("a sample stopped in another tab: the refusal shows, and so does the site as it is now", async () => {
+test("an empty site gets a sample from the card, and a refusal shows with the site as it is now", async () => {
   const { page } = env;
-  await env.api("POST", "sandbox/start", { preset: "personal" });
-  await page.goto(`${env.origin}/admin/`);
-  await button("Stop the sample").click();
+  await page.getByRole("heading", { name: "Try a sample site" }).waitFor();
+  await button("Personal").click();
+  await page.getByText("Sandbox: sample content").waitFor();
+  await page.getByRole("heading", { name: "Try a sample site" }).waitFor({ state: "detached" });
   await env.api("POST", "sandbox/stop");
-  await button("Yes, stop the sample").click();
+  await button("Turn off").click();
+  await page.getByRole("dialog").getByRole("button", { name: "Turn off" }).click();
+  await page.getByRole("heading", { name: "Try a sample site" }).waitFor();
   await page.getByRole("alert").getByText("No sample site is on").waitFor();
-  await link("Set up my website").waitFor();
 });
 
 test("an editor sees neither the Apps link nor the setup", async () => {
@@ -105,7 +111,7 @@ test("an editor sees neither the Apps link nor the setup", async () => {
   await page.goto(`${env.origin}/admin/`);
   await link("Approvals").waitFor();
   assert.equal(await link("Apps").count(), 0);
-  assert.equal(await page.getByText("Set up your website").count(), 0);
+  assert.equal(await page.getByText("Try a sample site").count(), 0);
 });
 
 test("a site with its own content is not offered the setup", async () => {
@@ -115,5 +121,5 @@ test("a site with its own content is not offered the setup", async () => {
   const loaded = page.waitForResponse("**/api/admin/sandbox");
   await page.goto(`${env.origin}/admin/`);
   assert.equal((await (await loaded).json()).canStart, false);
-  assert.equal(await page.getByText("Set up your website").count(), 0);
+  assert.equal(await page.getByText("Try a sample site").count(), 0);
 });

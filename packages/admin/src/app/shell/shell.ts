@@ -15,6 +15,8 @@ import { mayReadMessages } from "../core/roles";
 import { Site } from "../core/site";
 import { ApprovalsStore } from "../features/approvals/approvals.store";
 import { NewMessages } from "../messages/new-messages";
+import { SampleStore } from "../sample/sample.store";
+import { SampleBanner } from "../sample/sample-banner";
 import { Icon } from "../shared/icon";
 import { AccountMenu } from "./account-menu";
 import { mainNav, PHONE_TABS, systemNav } from "./nav";
@@ -26,7 +28,7 @@ import { type NavCount, NavLinks } from "./nav-links";
  */
 @Component({
   selector: "pw-shell",
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, AccountMenu, Icon, NavLinks],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, AccountMenu, Icon, NavLinks, SampleBanner],
   // Somebody else may have signed in from another tab: all tabs share one session.
   host: { "(window:focus)": "auth.check().catch(ignore)" },
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -65,7 +67,10 @@ import { type NavCount, NavLinks } from "./nav-links";
           <span class="avatar" aria-hidden="true">{{ auth.user()?.username?.charAt(0) }}</span>
         </button>
       </header>
-      <main><router-outlet /></main>
+      <main>
+        <pw-sample-banner />
+        <router-outlet />
+      </main>
     </div>
 
     <nav aria-label="Tabs" class="dock">
@@ -106,6 +111,7 @@ export class Shell {
   protected readonly ignore = () => false;
   protected readonly site = inject(Site);
   protected readonly tabs = PHONE_TABS;
+  protected readonly sample = inject(SampleStore);
   private readonly apps = inject(InstalledApps);
   private readonly newMessages = inject(NewMessages);
   private readonly waiting = inject(ApprovalsStore);
@@ -121,7 +127,11 @@ export class Shell {
     void this.site.load();
     // Again when somebody else signed in from another tab: the list belongs to one person.
     effect(() => {
-      if (this.auth.user()?.userId) untracked(() => void this.waiting.load());
+      if (!this.auth.user()?.userId) return;
+      untracked(() => {
+        void this.waiting.load();
+        void this.sample.load();
+      });
     });
     // The menu works without the apps' links and without the numbers if they cannot load.
     this.apps.load().catch(() => {});

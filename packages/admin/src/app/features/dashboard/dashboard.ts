@@ -1,10 +1,10 @@
-import { ChangeDetectionStrategy, Component, computed, inject } from "@angular/core";
+import { ChangeDetectionStrategy, Component, computed, effect, inject, untracked } from "@angular/core";
 import { RouterLink } from "@angular/router";
 import type { PostCounts } from "@pagewell/schemas";
 import { Auth } from "../../core/auth";
 import { mayManageSettings } from "../../core/roles";
-import { Site } from "../../core/site";
-import { SampleSite } from "../../sample/sample-site";
+import { SampleStore } from "../../sample/sample.store";
+import { SampleCard } from "../../sample/sample-card";
 import { entryTitle } from "../../shared/content";
 import { shortDate } from "../../shared/short-date";
 import { Card } from "../../shared/ui/card";
@@ -31,7 +31,7 @@ const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? o
 
 @Component({
   selector: "pw-dashboard",
-  imports: [Card, DashActivity, EmptyState, Icon, PageHeader, RouterLink, SampleSite, Tile],
+  imports: [Card, DashActivity, EmptyState, Icon, PageHeader, RouterLink, SampleCard, Tile],
   host: { class: "pw-kit block" },
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: "./dashboard.html",
@@ -43,16 +43,19 @@ export class Dashboard {
   protected readonly plural = plural;
 
   protected readonly approvals = inject(ApprovalsStore);
-  protected readonly site = inject(Site);
+  private readonly sample = inject(SampleStore);
   private readonly auth = inject(Auth);
-  protected readonly role = computed(() => this.auth.user()?.role);
+  private readonly role = computed(() => this.auth.user()?.role);
 
   constructor() {
-    this.load();
+    // Now, and again when the sample site starts, changes or stops: the counts and drafts change.
+    effect(() => {
+      this.sample.current();
+      untracked(() => this.load());
+    });
   }
 
-  /** Also after the sample site starts or stops: the counts and drafts change. */
-  protected load(): void {
+  private load(): void {
     void this.store.load(mayManageSettings(this.role()));
     void this.approvals.load();
   }

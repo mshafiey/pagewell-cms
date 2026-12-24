@@ -41,7 +41,7 @@ test("a new owner names the site and picks its languages, and visitors get it", 
 
   await page.goto(`${env.origin}/admin/welcome`);
   await page.getByRole("heading", { name: "Waiting for you" }).waitFor();
-  assert.equal(await page.getByText("Set up your website").count(), 0, "a site with content is left alone");
+  assert.equal(await page.getByText("Try a sample site").count(), 0, "a site with content is left alone");
 });
 
 test("languages chosen before the site's settings arrive stay chosen", async () => {
