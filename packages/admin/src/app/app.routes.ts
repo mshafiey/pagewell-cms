@@ -79,6 +79,7 @@ export const routes: Routes = [
         data: { kind: "pages" },
         title: "Trash",
       },
+      { path: "pages/new", redirectTo: "/edit" },
       {
         path: "pages/:id",
         loadComponent: () => import("./pages/page-edit").then((m) => m.PageEdit),
@@ -243,6 +244,16 @@ export const routes: Routes = [
       { path: "settings/search", redirectTo: "settings/connections" },
       { path: "settings/copy", redirectTo: "settings/site" },
       { path: "settings/apps", redirectTo: "apps" },
+      // Addresses of the first Pagewell.
+      { path: "designer", redirectTo: "/edit" },
+      { path: "look", redirectTo: "/edit" },
+      { path: "appearance", redirectTo: "/edit" },
+      { path: "menus", redirectTo: "/edit" },
+      { path: "media", redirectTo: "photos" },
+      { path: "taxonomy", redirectTo: "settings/categories" },
+      { path: "redirects", redirectTo: "settings/old-addresses" },
+      { path: "users", redirectTo: "settings/people" },
+      { path: "audit", redirectTo: "activity" },
       {
         path: "webhook",
         canActivate: [onlyFor(mayManageSettings)],

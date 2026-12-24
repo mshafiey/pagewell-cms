@@ -140,3 +140,34 @@ test("what waited for one person is gone from the screen when another signs in",
   assert.equal(await page.getByRole("region", { name: "Recent activity" }).count(), 0);
   await page.unrouteAll({ behavior: "ignoreErrors" });
 });
+
+test("a busy server keeps the person in and says so, and Try again brings the menu back", async () => {
+  const { page } = env;
+  await page.setViewportSize(COMPUTER);
+  await page.route("**/api/admin/auth/me", (route) => route.fulfill({ status: 503, json: {} }));
+  await page.goto(`${env.origin}/admin/photos`);
+  const note = page.getByRole("status").filter({ hasText: "The server is busy, try again." });
+  await note.waitFor();
+  assert.match(page.url(), /\/admin\/photos$/, "not sent to sign in");
+  await page.unroute("**/api/admin/auth/me");
+  await note.getByRole("button", { name: "Try again" }).click();
+  await note.waitFor({ state: "detached" });
+  await page.getByRole("button", { name: `Account menu: ${OWNER.username}` }).waitFor();
+  await page.getByRole("link", { name: "E2E site" }).waitFor();
+});
+
+test("the addresses of the first Pagewell still open their screens", async () => {
+  const { page } = env;
+  for (const [old, now] of [
+    ["users", "settings/people"],
+    ["taxonomy", "settings/categories"],
+    ["redirects", "settings/old-addresses"],
+    ["audit", "activity"],
+    ["media", "photos"],
+    ["designer", "edit"],
+    ["pages/new", "edit"],
+  ]) {
+    await page.goto(`${env.origin}/admin/${old}`);
+    await page.waitForURL(new RegExp(`/admin/${now}(\\?|$)`));
+  }
+});
