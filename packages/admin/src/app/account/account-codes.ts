@@ -1,37 +1,29 @@
 import { ChangeDetectionStrategy, Component, inject, input, output, signal } from "@angular/core";
 import { Api } from "../core/api";
 import { Attempt } from "../core/attempt";
+import { Button } from "../shared/ui/button";
 import { RecoveryCodes } from "../sign-in/recovery-codes";
 import { newRecoveryCodes } from "./account.api";
 
 /** How many recovery codes are left, and a new set that replaces them. */
 @Component({
   selector: "pw-account-codes",
-  imports: [RecoveryCodes],
+  imports: [Button, RecoveryCodes],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  styles: `
-    :host {
-      display: block;
-    }
-  `,
   template: `
-    <section class="card stack" aria-labelledby="recovery-codes">
-      <h2 id="recovery-codes">Recovery codes</h2>
-      @if (codes(); as list) {
-        <pw-recovery-codes [codes]="list" (done)="codes.set(null)" />
-      } @else {
-        <p>
-          @if (left()) { You have {{ left() }} left. }
-          @else { <strong>You have none.</strong> }
-          With one of them you choose a new password if you lose yours.
-        </p>
-        <div class="row">
-          <button type="button" class="secondary" [disabled]="attempt.busy()" (click)="make()">Make new codes</button>
-          @if (left()) { <span class="muted">The old ones then stop working.</span> }
-        </div>
-      }
-      @if (attempt.error()) { <p role="alert" class="error">{{ attempt.error() }}</p> }
-    </section>
+    <h2 id="ac-codes" class="mb-3 flex items-center gap-2 font-semibold">Recovery codes</h2>
+    @if (codes(); as list) {
+      <pw-recovery-codes [codes]="list" (done)="codes.set(null)" />
+    } @else {
+      <p class="mb-3 text-sm text-fg-muted">
+        @if (left()) { You have {{ left() }} left. }
+        @else { <strong>You have none.</strong> }
+        With one of them you choose a new password if you lose yours.
+        @if (left()) { New codes replace the old ones. }
+      </p>
+      <button pwButton type="button" variant="secondary" [busy]="attempt.busy()" (click)="make()">Make new codes</button>
+    }
+    @if (attempt.error()) { <p role="alert" class="mt-2 text-sm text-danger">{{ attempt.error() }}</p> }
   `,
 })
 export class AccountCodes {

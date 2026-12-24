@@ -3,7 +3,8 @@ import { ActivatedRoute, Router } from "@angular/router";
 import type { OAuthConsentPreview } from "@pagewell/schemas";
 import { Api, ApiError, errorMessage } from "../core/api";
 import { Auth } from "../core/auth";
-import { AuthCard } from "../sign-in/auth-card";
+import { AuthCard } from "../shared/ui/auth-card";
+import { Button } from "../shared/ui/button";
 import { type ConsentRequest, decideConsent, previewConsent } from "./consent.api";
 
 /**
@@ -12,35 +13,41 @@ import { type ConsentRequest, decideConsent, previewConsent } from "./consent.ap
  */
 @Component({
   selector: "pw-consent",
-  imports: [AuthCard],
+  imports: [AuthCard, Button],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <pw-auth-card title="Connect an AI app" icon="sparkle" tint="violet">
-      @if (error(); as error) {
-        <p role="alert" class="error">{{ error }}</p>
-        <p class="muted">Nothing was connected. You can close this page.</p>
+    <pw-auth-card title="Connect an AI app" icon="sparkle" tint="violet" [wide]="true">
+      @if (error(); as err) {
+        <p role="alert" class="mb-2 text-danger">{{ err }}</p>
+        <p class="text-fg-muted">Nothing was connected. You can close this page.</p>
       } @else if (preview(); as p) {
-        <p><strong dir="auto">{{ p.clientName }}</strong> wants to work on this site as
-          <strong dir="auto">{{ auth.user()?.username }}</strong>.</p>
-        <ul>
-          <li>It can read content, create and edit drafts, and add photos to drafts.</li>
-          <li>It can never publish, delete, or change settings or people.</li>
+        <p class="mb-3">
+          <strong dir="auto">{{ p.clientName }}</strong> wants to work on this site as you
+          (<span dir="ltr">{{ auth.user()?.email ?? auth.user()?.username }}</span>).
+        </p>
+        <ul class="mb-3 list-disc ps-5">
+          <li>It can read content, create and edit drafts, and add media to drafts.</li>
+          <li>It can never publish, delete, or change settings or users.</li>
         </ul>
-        <p>After you answer, you go back to <strong dir="ltr">{{ p.redirectHost }}</strong>.
-          Allow only if you started this from that app.</p>
+        <p class="mb-4">
+          After you allow, you are sent back to <strong dir="ltr">{{ p.redirectHost }}</strong>.
+          Allow only if you started this from that app. You can disconnect it later in My account.
+        </p>
         @if (p.signInAgain) {
-          <p class="muted">For your safety, sign in again before you connect an app. You come back here after.</p>
+          <p class="mb-4 text-fg-muted">
+            For your safety, sign in again before you connect an app. You come back to this page after.
+          </p>
         }
-        <div class="row">
+        <div class="flex flex-wrap gap-2">
           @if (p.signInAgain) {
-            <button type="button" (click)="signInAgain()">Sign in again</button>
+            <button pwButton type="button" (click)="signInAgain()">Sign in again</button>
           } @else {
-            <button type="button" [disabled]="busy()" (click)="decide(true)">Allow</button>
+            <button pwButton type="button" [disabled]="(busy() && !allowing()) || !auth.user()" [busy]="busy() && allowing()" (click)="decide(true)">Allow</button>
           }
-          <button type="button" class="secondary" [disabled]="busy()" (click)="decide(false)">Cancel</button>
+          <button pwButton type="button" variant="secondary" [disabled]="busy() && allowing()" [busy]="busy() && !allowing()" (click)="decide(false)">Cancel</button>
         </div>
       } @else {
-        <p class="muted">Checking the request…</p>
+        <p class="text-fg-muted">Checking the request…</p>
       }
     </pw-auth-card>
   `,
@@ -53,6 +60,8 @@ export class Consent {
   protected readonly preview = signal<OAuthConsentPreview | null>(null);
   protected readonly error = signal("");
   protected readonly busy = signal(false);
+  /** Which button started the call: Allow (true) or Cancel. */
+  protected readonly allowing = signal(false);
 
   constructor() {
     previewConsent(this.api, this.request).then(
@@ -62,6 +71,7 @@ export class Consent {
   }
 
   protected async decide(approve: boolean): Promise<void> {
+    this.allowing.set(approve);
     this.busy.set(true);
     try {
       location.assign(await decideConsent(this.api, this.request, approve));

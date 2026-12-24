@@ -1,89 +1,62 @@
 import { ChangeDetectionStrategy, Component, inject, input, output, signal } from "@angular/core";
+import { FormsModule } from "@angular/forms";
 import { Api } from "../core/api";
 import { Attempt } from "../core/attempt";
-import { TextField } from "../forms/text-field";
-import { type AppSetup, confirmApp, removeApp, startApp } from "./account.api";
-import { RemoveWay } from "./remove-way";
+import { Badge } from "../shared/ui/badge";
+import { Button } from "../shared/ui/button";
+import { Control, FormField } from "../shared/ui/form-field";
+import { type AppSetup, confirmApp, startApp } from "./account.api";
 
-/** The authenticator app as a second step: turn it on with a first code, or remove it. */
+/** The authenticator app as a second step: turn it on with a first code. `RemoveFactor` turns it off. */
 @Component({
   selector: "pw-authenticator-app",
-  imports: [RemoveWay, TextField],
+  imports: [FormsModule, Badge, Button, Control, FormField],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  styles: `
-    :host {
-      display: block;
-    }
-    code,
-    ul {
-      font-family: ui-monospace, monospace;
-      overflow-wrap: anywhere;
-    }
-  `,
   template: `
-    <section class="card stack" aria-labelledby="authenticator">
-      <h2 id="authenticator">Authenticator app</h2>
-      @if (setup(); as setup) {
-        <p>1. Add this key to your app, <a [href]="setup.otpauthUrl">or open the app on this device</a>:
-          <code>{{ setup.secret }}</code></p>
-        <p>2. Keep these backup codes somewhere safe. Each one works once, if you lose your phone. They are shown only now.</p>
-        <ul aria-label="Backup codes">
-          @for (code of setup.backupCodes; track code) { <li>{{ code }}</li> }
-        </ul>
-        <form class="stack" (submit)="$event.preventDefault(); confirm()">
-          <pw-text-field label="3. Type the code the app shows" autocomplete="one-time-code" [max]="6" [value]="code()" (changed)="code.set($event)" />
-          <div class="row">
-            <button type="submit" [disabled]="attempt.busy() || !code()">Turn it on</button>
-            <button type="button" class="secondary" (click)="cancel()">Cancel</button>
-          </div>
-        </form>
-      } @else if (removing()) {
-        <pw-remove-way question="Sign in without the app?" [hasPassword]="hasPassword()" [remove]="remove" (closed)="closed($event)" />
-      } @else if (on()) {
-        <p class="ok">On: after your password you type a code from your app.</p>
-        <div><button type="button" class="secondary" (click)="removing.set(true)">Remove the app</button></div>
-      } @else {
-        <p class="muted">After your password you type a code from an app on your phone, so a stolen password is not enough.</p>
-        <div><button type="button" [disabled]="attempt.busy()" (click)="start()">Set up an app</button></div>
-      }
-      @if (attempt.error()) { <p role="alert" class="error">{{ attempt.error() }}</p> }
-    </section>
+    <h2 id="ac-totp" class="mb-3 flex items-center gap-2 font-semibold">Authenticator app (TOTP)</h2>
+    @if (on()) { <pw-badge tone="success">TOTP is on</pw-badge> }
+    @else if (setup(); as e) {
+      <p class="mb-2 text-sm">Add this key to your authenticator app, <a class="text-primary underline" [href]="e.otpauthUrl">or open the app on this device</a>. Then enter a code.</p>
+      <p class="mb-3 break-all rounded-lg bg-subtle p-2" dir="ltr"><code>{{ e.secret }}</code></p>
+      <p class="mb-1 text-sm font-medium">Backup codes (shown once, keep them safe):</p>
+      <ul class="mb-3 grid grid-cols-2 gap-1 font-mono text-sm" dir="ltr" aria-label="Backup codes">
+        @for (c of e.backupCodes; track c) { <li>{{ c }}</li> }
+      </ul>
+      <form class="flex flex-wrap items-end gap-2" (ngSubmit)="confirm()">
+        <pw-form-field label="Code">
+          <input pwInput dir="ltr" inputmode="numeric" autocomplete="one-time-code" name="code" [ngModel]="code()" (ngModelChange)="code.set($event)" />
+        </pw-form-field>
+        <button pwButton type="submit" [disabled]="!code()" [busy]="attempt.busy()">Confirm</button>
+        <button pwButton type="button" variant="ghost" (click)="setup.set(null)">Cancel</button>
+      </form>
+    } @else {
+      <p class="mb-3 text-sm text-fg-muted">Ask for a 6-digit code from your phone when you sign in.</p>
+      <button pwButton type="button" variant="secondary" [busy]="attempt.busy()" (click)="start()">Set up TOTP</button>
+    }
+    @if (attempt.error()) { <p role="alert" class="mt-2 text-sm text-danger">{{ attempt.error() }}</p> }
   `,
 })
 export class AuthenticatorApp {
   private readonly api = inject(Api);
   readonly on = input.required<boolean>();
-  readonly hasPassword = input.required<boolean>();
   readonly changed = output();
   /** The key and backup codes while the app is set up; shown once. */
   readonly setup = signal<AppSetup | null>(null);
   protected readonly code = signal("");
-  protected readonly removing = signal(false);
   protected readonly attempt = new Attempt();
-  protected readonly remove = (password: string) => removeApp(this.api, password);
 
   protected start(): Promise<boolean> {
     this.code.set("");
     return this.attempt.run(
       async () => this.setup.set(await startApp(this.api)),
-      "Could not start. Try again.",
+      "Could not start TOTP setup.",
     );
-  }
-
-  protected cancel(): void {
-    this.setup.set(null);
   }
 
   protected async confirm(): Promise<void> {
     const code = this.code().replace(/\s/g, "");
-    const failure = "That code did not work. Type the one the app shows now.";
-    if (!(await this.attempt.run(() => confirmApp(this.api, code), failure))) return;
+    if (!(await this.attempt.run(() => confirmApp(this.api, code), "That code did not work."))) return;
     this.setup.set(null);
     this.changed.emit();
-  }
-
-  protected closed(removed: boolean): void {
-    this.removing.set(false);
-    if (removed) this.changed.emit();
   }
 }
