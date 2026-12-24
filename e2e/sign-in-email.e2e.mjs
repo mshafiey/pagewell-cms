@@ -70,7 +70,7 @@ test("a forgotten password is replaced with a link by email", async () => {
   const { page } = env;
   await signOut();
   await page.getByRole("link", { name: "Forgot password?" }).click();
-  await page.getByLabel("Email").fill(OWNER_EMAIL);
+  await page.getByLabel("Email", { exact: true }).fill(OWNER_EMAIL);
   await button("Email me a reset link").click();
   await page.getByText("a link to set a new password is on its way").waitFor();
   await page.goto(await nextLink());

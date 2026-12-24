@@ -17,10 +17,12 @@ const validAddress = (to: string) => to.length <= 254 && /^[^\s@<>,;]+@[^\s@<>,;
 
 /** `Site <no-reply@example.com>` or `no-reply@example.com`, as Brevo wants it. */
 export function parseSender(from: string): { name?: string; email: string } {
-  const match = /^\s*(.*?)\s*<([^<>]+)>\s*$/.exec(from);
-  if (!match) return { email: from.trim() };
-  const [, name = "", email = ""] = match;
-  return name ? { name: name.replace(/^"|"$/g, ""), email } : { email };
+  const text = from.trim();
+  const open = text.lastIndexOf("<");
+  if (open < 0 || !text.endsWith(">")) return { email: text };
+  const name = text.slice(0, open).trim().replace(/^"|"$/g, "");
+  const email = text.slice(open + 1, -1).trim();
+  return name ? { name, email } : { email };
 }
 
 type Call = { url: string; headers: Record<string, string>; body: unknown };
