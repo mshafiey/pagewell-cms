@@ -4,15 +4,18 @@ import { type Collector, fail } from "./context.js";
 import type {
   ContentType,
   PluginContext,
+  PluginSampleCategory,
   PluginSampleItem,
   PluginSamplePage,
   PluginSamplePhoto,
   PluginSamplePost,
+  PluginSampleTag,
 } from "./contract.js";
 import type { PluginRegistry } from "./installed.js";
 import { addSamplePages, addSamplePosts } from "./sample-content.js";
 import { addSamplePhotos } from "./sample-photos.js";
 import { type SampleItemIds, withPluginRefs, withSampleIds } from "./sample-refs.js";
+import { addSampleCategories, addSampleTags } from "./sample-taxonomy.js";
 import { isPluginOn } from "./state.js";
 
 /** The most sample items one content type ships: a sample shows the idea, it is not a data set. */
@@ -56,6 +59,14 @@ export function samples({ plugin, claim }: Collector): PluginContext["samples"] 
       claim("sample photos");
       addSamplePhotos(plugin, list);
     },
+    categories(list) {
+      claim("sample categories");
+      addSampleCategories(plugin, list);
+    },
+    tags(list) {
+      claim("sample tags");
+      addSampleTags(plugin, list);
+    },
     pages(list) {
       claim("sample pages");
       addSamplePages(plugin, list);
@@ -74,8 +85,17 @@ export type PluginSamples = {
   posts: PluginSamplePost[];
   /** `file` holds the plugin's folder here: `<plugin id>/<file>`. */
   photos: PluginSamplePhoto[];
+  categories: PluginSampleCategory[];
+  tags: PluginSampleTag[];
 };
-export const NO_PLUGIN_SAMPLES: PluginSamples = { items: [], pages: [], posts: [], photos: [] };
+export const NO_PLUGIN_SAMPLES: PluginSamples = {
+  items: [],
+  pages: [],
+  posts: [],
+  photos: [],
+  categories: [],
+  tags: [],
+};
 
 /** The samples of the plugins that are on, in config order: what the sandbox loads with the site sample. */
 export function pluginSamples(registry: PluginRegistry, state: PluginState): PluginSamples {
@@ -85,7 +105,12 @@ export function pluginSamples(registry: PluginRegistry, state: PluginState): Plu
       id: p.id,
       samples: p.samples.map((s) => ({ ...s, items: withPluginRefs(s.items, i) })),
       samplePages: withPluginRefs(p.samplePages, i),
-      samplePosts: withPluginRefs(p.samplePosts, i),
+      samplePosts: withPluginRefs(p.samplePosts, i).map((x) => ({
+        ...x,
+        ...(x.tags && { tags: x.tags.map((key) => `${p.id}:${key}`) }),
+      })),
+      sampleCategories: withPluginRefs(p.sampleCategories, i),
+      sampleTags: p.sampleTags,
       samplePhotos: withPluginRefs(p.samplePhotos, i).map((x) => ({ ...x, file: `${p.id}/${x.file}` })),
     }));
   const keyed = <T extends { key: string }>(p: { id: string }, list: T[]) =>
@@ -95,6 +120,8 @@ export function pluginSamples(registry: PluginRegistry, state: PluginState): Plu
     pages: on.flatMap((p) => keyed(p, p.samplePages)),
     posts: on.flatMap((p) => keyed(p, p.samplePosts)),
     photos: on.flatMap((p) => p.samplePhotos),
+    categories: on.flatMap((p) => p.sampleCategories),
+    tags: on.flatMap((p) => keyed(p, p.sampleTags)),
   };
 }
 

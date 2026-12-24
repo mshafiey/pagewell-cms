@@ -71,10 +71,12 @@ export {
   type PluginPublicForm,
   type PluginPublicRoute,
   type PluginSampleBlock,
+  type PluginSampleCategory,
   type PluginSampleItem,
   type PluginSamplePage,
   type PluginSamplePhoto,
   type PluginSamplePost,
+  type PluginSampleTag,
   type PluginScreenDef,
   type PluginTheme,
   type PostStructuredDataCall,
@@ -116,7 +118,7 @@ export {
 } from "./runtime.js";
 export { checkSampleSlugs, PLUGIN_SAMPLE_CONTENT_MAX } from "./sample-content.js";
 export { PLUGIN_SAMPLE_PHOTOS_MAX } from "./sample-photos.js";
-export { sampleItemRef, samplePhotoRef } from "./sample-refs.js";
+export { sampleCategoryRef, sampleItemRef, samplePhotoRef } from "./sample-refs.js";
 export {
   NO_PLUGIN_SAMPLES,
   PLUGIN_SAMPLE_MAX,

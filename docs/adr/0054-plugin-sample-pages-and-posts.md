@@ -20,7 +20,7 @@ were no posts of the business's kind. A business repo needs its sandbox to look 
 
 Option 2.
 
-- `ctx.samples.pages(list)` and `ctx.samples.posts(list)`, once each per plugin, at most 12 of each.
+- `ctx.samples.pages(list)` and `ctx.samples.posts(list)`, once each per plugin, at most 12 of each (20 since ADR 0099).
   Every entry has a key and every locale Pagewell supports (a title and a slug; a page's blocks, a
   post's summary, rich-text body and `daysAgo`).
 - At start: keys unique in the plugin; slugs unique among the plugin's samples, apart from every slug

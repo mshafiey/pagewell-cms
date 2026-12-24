@@ -22,6 +22,8 @@ type PerLocale<T> = Record<Locale, T>;
 
 export type SampleCategory = {
   key: string;
+  /** A plugin's category: the placeholder id its blocks use. Without it `categoryRef` of its place. */
+  ref?: string;
   icon?: CategoryIcon;
   color?: CategoryColor;
   t: PerLocale<{ name: string; slug: string; description?: string }>;

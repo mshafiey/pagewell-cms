@@ -217,14 +217,18 @@ function menuRows(sample: Sample, { ctx, idOf }: Helpers) {
 
 /** Swaps the placeholder ids (`categoryRef`, `listRef`) for the loaded ids. */
 function withRealIds(block: object, sample: Sample, { idOf }: Helpers): object {
-  const json = JSON.stringify(block).replace(/"0000000000(CT|LS)(\d{14})"/g, (_, kind, n: string) => {
-    if (kind === "LS") {
-      if (!sample.lists?.[Number(n)]) throw new Error(`Sample list ref has no list: ${n}`);
-      return `"${idOf("list", String(Number(n)))}"`;
-    }
-    const category = sample.categories[Number(n)];
-    if (!category) throw new Error(`Sample category ref has no category: ${n}`);
-    return `"${idOf("category", category.key)}"`;
-  });
+  const json = JSON.stringify(block).replace(
+    /"0000000000(CT|LS)(\d{14})"/g,
+    (ref: string, kind, n: string) => {
+      if (kind === "LS") {
+        if (!sample.lists?.[Number(n)]) throw new Error(`Sample list ref has no list: ${n}`);
+        return `"${idOf("list", String(Number(n)))}"`;
+      }
+      const category =
+        sample.categories.find((c) => c.ref === ref.slice(1, -1)) ?? sample.categories[Number(n)];
+      if (!category) throw new Error(`Sample category ref has no category: ${n}`);
+      return `"${idOf("category", category.key)}"`;
+    },
+  );
   return JSON.parse(json) as object;
 }
