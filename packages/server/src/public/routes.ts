@@ -53,15 +53,17 @@ function slashTarget(c: C): string | null {
   return target.origin === here.origin && !/^\/[/\\]/.test(path) ? target.pathname : null;
 }
 
-/** Not a page: a stored redirect, the missing trailing slash, or the 404 page. Counted first: a miss costs queries. */
+/** Not a page: a stored redirect, the missing trailing slash, `/en/home/`, or the 404 page. Counted first: a miss costs queries. */
 async function missing(c: C) {
   const { success } = await c.env.platform.rateLimit.limit("public", clientIp(c));
   if (!success) return c.text("Not found", 404, NOT_FOUND);
   const found = await lookupRedirect(c.get("deps"), c.req.path);
   if (found) return c.redirect(found.to, found.status as 301 | 302);
-  const slash = slashTarget(c);
-  if (slash) return c.body(null, 301, { location: slash, "cache-control": MOVED_CACHE });
   const locale = LOCALE_PATH.exec(c.req.path)?.[1] as Locale | undefined;
+  // A guess people and old links make for the home page; a real page or redirect of this address won above.
+  const home = locale && c.req.path === `${href(locale)}home/` ? href(locale) : null;
+  const moved = slashTarget(c) ?? home;
+  if (moved) return c.body(null, 301, { location: moved, "cache-control": MOVED_CACHE });
   return c.html(await notFoundPage(c, locale), 404, { "cache-control": BROWSER_CACHE });
 }
 
