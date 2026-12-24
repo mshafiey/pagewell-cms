@@ -184,7 +184,7 @@ export function describePart(address: string, p: PreviewParts): PartInfo | undef
         reach: "content",
         where: "Comes from your categories",
         hint: "The new name shows everywhere this category is.",
-        open: { label: "Categories", link: "/settings/categories" },
+        open: { label: "Categories", link: "/taxonomy" },
         isSection: false,
       };
     case "page":

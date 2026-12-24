@@ -97,7 +97,7 @@ export const activityLook = (action: string): Look => LOOKS[action] ?? activityW
     <section pwPanel aria-labelledby="dash-activity">
       <div class="mb-3 flex items-center justify-between gap-2">
         <h2 id="dash-activity" class="font-semibold">Recent activity</h2>
-        <a routerLink="/activity" class="text-sm font-medium text-primary hover:underline">See all</a>
+        <a routerLink="/audit" class="text-sm font-medium text-primary hover:underline">See all</a>
       </div>
       <ul class="space-y-3" data-testid="activity">
         @for (r of rows(); track r.id) {

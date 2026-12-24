@@ -73,7 +73,7 @@ const DONE_FOR_YOU = [
           <h2 id="gf-more" class="mb-2 font-semibold">More</h2>
           <ul class="grid gap-2 text-sm">
             <li><a routerLink="/settings/connections" class="text-primary underline">Connect Google and Bing</a> <span class="text-fg-muted">Optional</span></li>
-            <li><a routerLink="/settings/old-addresses" class="text-primary underline">Moved pages (redirects)</a></li>
+            <li><a routerLink="/redirects" class="text-primary underline">Moved pages (redirects)</a></li>
           </ul>
         </section>
       </div>

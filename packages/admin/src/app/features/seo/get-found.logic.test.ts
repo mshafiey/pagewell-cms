@@ -17,7 +17,7 @@ describe("buildTips", () => {
   it("makes one tip per open problem with a link", () => {
     const tips = buildTips({ ...clean, photosWithoutAlt: 1, longWithoutSummary: 3 });
     expect(tips.map((t) => [t.id, t.path])).toEqual([
-      ["alt", "/photos"],
+      ["alt", "/media"],
       ["summary", "/posts"],
     ]);
     expect(tips[0]?.title).toBe("1 photo has no description");

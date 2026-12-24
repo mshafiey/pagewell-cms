@@ -24,7 +24,7 @@ const GROUPS: readonly SettingsGroup[] = [
     label: "Your site",
     rows: [
       link("/settings/site", "gear", "Site and languages", "Name, languages, colours, export"),
-      link("/settings/people", "users", "Team", "Who can sign in"),
+      link("/users", "users", "Team", "Who can sign in"),
       link("/pages", "layout", "Pages", "Older versions, links to show a draft, and the trash", mayOrganise),
       link("/settings/menus", "lines", "Menus", "The links at the top and at the bottom", mayOrganise),
     ],
@@ -36,7 +36,7 @@ const GROUPS: readonly SettingsGroup[] = [
       link("/get-found", "search", "Get found", "Score, AI search and tips"),
       link("/settings/connections", "external", "Connections", "Analytics and search engines"),
       link("/connect-ai", "sparkle", "Connect your AI", "Claude, ChatGPT or Gemini writes drafts"),
-      link("/activity", "clock", "Activity log", "Who changed what"),
+      link("/audit", "clock", "Activity log", "Who changed what"),
       link("/webhook", "redirect", "Webhook", "Tell another system when something goes live"),
     ],
   },

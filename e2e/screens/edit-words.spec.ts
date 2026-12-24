@@ -52,7 +52,7 @@ test("edit-words: type in the panel and on the page, undo, other language stays"
 
 test("edit-words: a list entry, a photo and a link", async ({ page, contentLocale }) => {
   const name = `pic-${Date.now()}`;
-  await page.goto("/admin/photos");
+  await page.goto("/admin/media");
   const [old, fresh] = [await uploadPhoto(page, `${name}-old`), await uploadPhoto(page, `${name}-new`)];
   const id = await makePage(page, `Links ${Date.now()}`, old);
   await openEditor(page, id, contentLocale);

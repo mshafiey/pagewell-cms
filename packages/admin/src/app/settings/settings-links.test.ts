@@ -7,14 +7,14 @@ describe("the screens under Settings", () => {
   it("are all there for the owner and an admin", () => {
     expect(paths("owner")).toEqual([
       "/settings/site",
-      "/settings/people",
+      "/users",
       "/pages",
       "/settings/menus",
       "/apps",
       "/get-found",
       "/settings/connections",
       "/connect-ai",
-      "/activity",
+      "/audit",
       "/webhook",
     ]);
     expect(paths("admin")).toEqual(paths("owner"));

@@ -34,7 +34,7 @@ describe("upload_media_to_draft", () => {
   it("stores the photo and names what a person would fix", async () => {
     const site = await testSite();
     const photo = await upload(site, { width: 10 });
-    expect(photo).toMatchObject({ width: 800, height: 600, aiMade: true, reviewUrl: `${ADMIN}/photos` });
+    expect(photo).toMatchObject({ width: 800, height: 600, aiMade: true, reviewUrl: `${ADMIN}/media` });
     expect(photo).not.toHaveProperty("storageKey");
     expect(photo.warnings).toEqual([
       "The file is 800×600 pixels, not 10×600 as sent; 800×600 is saved.",

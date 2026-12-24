@@ -72,10 +72,10 @@ test("a phone reaches every screen from the floating menu, and no screen is wide
     "",
     "approvals",
     "posts",
-    "photos",
+    "media",
     "pages",
     "settings",
-    "settings/people",
+    "users",
     "settings/menus",
     "account",
   ]) {
@@ -145,10 +145,10 @@ test("a busy server keeps the person in and says so, and Try again brings the me
   const { page } = env;
   await page.setViewportSize(COMPUTER);
   await page.route("**/api/admin/auth/me", (route) => route.fulfill({ status: 503, json: {} }));
-  await page.goto(`${env.origin}/admin/photos`);
+  await page.goto(`${env.origin}/admin/media`);
   const note = page.getByRole("status").filter({ hasText: "The server is busy, try again." });
   await note.waitFor();
-  assert.match(page.url(), /\/admin\/photos$/, "not sent to sign in");
+  assert.match(page.url(), /\/admin\/media$/, "not sent to sign in");
   await page.unroute("**/api/admin/auth/me");
   await note.getByRole("button", { name: "Try again" }).click();
   await note.waitFor({ state: "detached" });
@@ -159,11 +159,11 @@ test("a busy server keeps the person in and says so, and Try again brings the me
 test("the addresses of the first Pagewell still open their screens", async () => {
   const { page } = env;
   for (const [old, now] of [
-    ["users", "settings/people"],
-    ["taxonomy", "settings/categories"],
-    ["redirects", "settings/old-addresses"],
-    ["audit", "activity"],
-    ["media", "photos"],
+    ["settings/people", "users"],
+    ["settings/categories", "taxonomy"],
+    ["settings/old-addresses", "redirects"],
+    ["activity", "audit"],
+    ["photos", "media"],
     ["designer", "edit"],
     ["pages/new", "edit"],
   ]) {

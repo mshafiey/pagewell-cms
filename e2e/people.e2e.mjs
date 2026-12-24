@@ -47,7 +47,7 @@ test("the owner invites a person, who chooses a password and sees only their scr
 
 test("the owner changes a role, removes the access and gives it back", async () => {
   const { page, origin } = env;
-  await page.goto(`${origin}/admin/settings/people`);
+  await page.goto(`${origin}/admin/users`);
   const row = page.getByRole("row", { name: /Sam Lee/ });
   const answered = page.waitForResponse((r) => r.url().endsWith("/role"));
   await page.getByLabel("Role of Sam Lee").selectOption("editor");
@@ -114,7 +114,7 @@ test("an old sign-in is told to sign in again before giving access", async () =>
     const sessions = account.sessions.map((s) => ({ ...s, createdAt: "2020-01-01T00:00:00.000Z" }));
     await route.fulfill({ response, json: { ...account, sessions } });
   });
-  await page.goto(`${origin}/admin/settings/people`);
+  await page.goto(`${origin}/admin/users`);
   await page.getByText("To give someone access, sign in again first.").waitFor();
   await page.unroute("**/api/admin/auth/account");
 });

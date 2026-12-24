@@ -3,7 +3,7 @@ import { confirmDialog, expect, test } from "./fixtures.ts";
 
 test("life-redirects: make, find with the test box, change, delete", async ({ page }) => {
   const from = `/life-old-${Date.now()}`;
-  await page.goto("/admin/settings/old-addresses");
+  await page.goto("/admin/redirects");
   await page.getByLabel("From").fill(from);
   await page.getByLabel("To", { exact: true }).fill("/life-new");
   await page.getByRole("button", { name: "Add", exact: true }).click();

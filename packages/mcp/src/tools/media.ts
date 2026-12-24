@@ -28,7 +28,7 @@ const ALREADY_KEPT =
 const ALREADY_NEW_ALT =
   "Already in the library: this is the earlier upload of the same file. No new file was added. Its alt texts are now the ones you sent.";
 
-const libraryUrl = (base: string) => `${base}/photos`;
+const libraryUrl = (base: string) => `${base}/media`;
 
 /** What a person would fix on an upload. The file is saved; these never make an error. */
 function uploadWarnings(

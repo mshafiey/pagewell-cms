@@ -201,7 +201,7 @@ export class PartTabs {
     const page = href ? this.pages.pageAt(href) : undefined;
     if (page) this.openPage.emit(page);
     else if (target.kind === "post") void this.router.navigate(["/posts", target.id]);
-    else if (target.kind === "category") void this.router.navigate(["/settings/categories"]);
+    else if (target.kind === "category") void this.router.navigate(["/taxonomy"]);
     // Only another website opens from here; a phone number or a map belongs to a phone.
     else if (href && /^https?:\/\//.test(href)) window.open(href, "_blank", "noopener");
   }

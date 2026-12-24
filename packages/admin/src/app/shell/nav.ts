@@ -48,11 +48,8 @@ export const mainNav = (role: Role, apps: PluginInfo[]): NavGroup[] => [
     label: "Content",
     items: [
       { path: "/posts", label: "Posts", icon: "file" },
-      ...allowed(
-        [{ path: "/settings/categories", label: "Categories", icon: "tag", may: mayOrganise }],
-        role,
-      ),
-      { path: "/photos", label: "Photos", icon: "photo" },
+      ...allowed([{ path: "/taxonomy", label: "Categories", icon: "tag", may: mayOrganise }], role),
+      { path: "/media", label: "Photos", icon: "photo" },
       { path: "/lists", label: "Lists", icon: "list" },
       ...appScreens(apps),
     ],
@@ -71,7 +68,7 @@ export const mainNav = (role: Role, apps: PluginInfo[]): NavGroup[] => [
             icon: "search",
             may: mayManageSettings,
           },
-          { path: "/settings/old-addresses", label: "Redirects", icon: "redirect", may: mayOrganise },
+          { path: "/redirects", label: "Redirects", icon: "redirect", may: mayOrganise },
         ],
         role,
       ),
@@ -83,12 +80,12 @@ export const mainNav = (role: Role, apps: PluginInfo[]): NavGroup[] => [
 /** The quieter links at the foot of the menu. */
 export const systemNav = (role: Role, apps: PluginInfo[]): NavItem[] => [
   { path: "/connect-ai", label: "Connect your AI", icon: "sparkle" },
-  ...allowed([{ path: "/settings/people", label: "Team", icon: "users", may: mayManageSettings }], role),
+  ...allowed([{ path: "/users", label: "Team", icon: "users", may: mayManageSettings }], role),
   ...allowed([{ path: "/messages", label: "Messages", icon: "mail", may: mayReadMessages }], role),
   ...appInboxes(apps),
   ...allowed(
     [
-      { path: "/activity", label: "Activity log", icon: "clock", may: mayManageSettings },
+      { path: "/audit", label: "Activity log", icon: "clock", may: mayManageSettings },
       {
         path: "/settings",
         label: "Settings",
