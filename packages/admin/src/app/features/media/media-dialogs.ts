@@ -1,7 +1,8 @@
 import { DIALOG_DATA, DialogRef } from "@angular/cdk/dialog";
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from "@angular/core";
 import { FormsModule } from "@angular/forms";
-import type { Media } from "@pagewell/schemas";
+import { RouterLink } from "@angular/router";
+import type { Media, MediaUse } from "@pagewell/schemas";
 import { LOCALE_LABELS } from "../../shared/content";
 import { siteLocales } from "../../shared/site-languages";
 import { Button } from "../../shared/ui/button";
@@ -10,7 +11,7 @@ import { DialogFrame } from "../../shared/ui/dialog";
 import { Control, FormField } from "../../shared/ui/form-field";
 import { MediaStore } from "./media.store";
 import { type AltDraft, altErrors, altToDraft, draftToAlt } from "./media-alt";
-import { deleteMessage } from "./media-delete";
+import { deleteMessage, useKind, useLink } from "./media-delete";
 
 const ALT_FIELDS = `
   @for (l of locales(); track l) {
@@ -109,7 +110,7 @@ export const MEDIA_TEXT = {
 
 @Component({
   selector: "pw-media-edit",
-  imports: [FormsModule, Button, Control, DialogFrame, FormField],
+  imports: [FormsModule, Button, Control, DialogFrame, FormField, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <pw-dialog [title]="media().filename">
@@ -127,7 +128,14 @@ export const MEDIA_TEXT = {
           <h3 id="media-used-in" class="text-sm font-semibold">Used in</h3>
           @if (usage(); as u) {
             <ul class="mt-1 flex flex-col gap-1 text-sm">
-              @for (name of u; track name) { <li dir="auto">{{ name }}</li> } @empty { <li class="text-fg-muted">Not used yet.</li> }
+              @for (use of u; track $index) {
+                <li>
+                  @if (linkOf(use); as to) {
+                    <a [routerLink]="to.path" [queryParams]="to.query" (click)="ref.close()" class="font-medium text-primary hover:underline" dir="auto">{{ use.name || "No title" }}</a>
+                  } @else { <span class="font-medium" dir="auto">{{ use.name }}</span> }
+                  <span class="text-fg-muted">{{ kindOf(use) }}</span>
+                </li>
+              } @empty { <li class="text-fg-muted">Not used yet.</li> }
             </ul>
           } @else {
             <p class="mt-1 text-sm text-fg-muted">{{ usageFailed() ? "Could not load where it is used." : "Loading…" }}</p>
@@ -157,7 +165,9 @@ export class MediaEdit extends AltForm {
     this.media().mimeType === "application/pdf"
       ? "application/pdf"
       : "image/jpeg,image/png,image/webp,image/avif";
-  protected readonly usage = signal<string[] | null>(null);
+  protected readonly usage = signal<MediaUse[] | null>(null);
+  protected readonly linkOf = useLink;
+  protected readonly kindOf = useKind;
   protected readonly usageFailed = signal(false);
   /** The delete runs (not the save): that button shows busy. */
   protected readonly removing = signal(false);

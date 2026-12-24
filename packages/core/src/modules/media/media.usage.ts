@@ -1,4 +1,4 @@
-import { MEDIA_USAGE_NAMES, type MediaUses } from "@pagewell/schemas";
+import { MEDIA_USAGE_NAMES, type MediaUse, type MediaUses } from "@pagewell/schemas";
 import { and, eq, inArray, isNull, or, sql } from "drizzle-orm";
 import type { Actor } from "../../actor.js";
 import {
@@ -21,6 +21,8 @@ const idIn = (id: string) => (column: unknown) => sql<boolean>`instr(${column}, 
 const photo = sql<string>`photo.value`;
 const holds = (column: unknown) => sql<boolean>`instr(${column}, '"' || photo.value || '"') > 0`;
 const FRONT = "Front page";
+const kind = (name: MediaUse["kind"]) => sql<MediaUse["kind"]>`${name}`;
+const noId = sql<null>`null`;
 
 /**
  * Where each of these photos is used, for the photo picker and the delete confirm: posts, pages, lists and
@@ -34,29 +36,34 @@ export async function getMediaUses(deps: Deps, actor: Actor, ids: string[]): Pro
   // Admin only, one picker page at a time: each query reads its table once per photo (no index fits instr).
   const rows = await Promise.all([
     db
-      .select({ id: photo, name: sql<string>`min(${postTranslations.title})` })
+      .select({ photo, kind: kind("post"), id: posts.id, name: sql<string>`min(${postTranslations.title})` })
       .from(posts)
       .innerJoin(postTranslations, eq(postTranslations.postId, posts.id))
       .innerJoin(photos, or(eq(posts.coverMediaId, photo), holds(postTranslations.body)))
       .where(isNull(posts.trashedAt))
       .groupBy(posts.id, photo),
     db
-      .select({ id: photo, name: sql<string>`min(${pageTranslations.title})` })
+      .select({ photo, kind: kind("page"), id: pages.id, name: sql<string>`min(${pageTranslations.title})` })
       .from(pages)
       .innerJoin(pageTranslations, eq(pageTranslations.pageId, pages.id))
       .innerJoin(photos, holds(pageTranslations.blocks))
       .where(isNull(pages.trashedAt))
       .groupBy(pages.id, photo),
     db
-      .select({ id: photo, name: sql<string>`${lists.data}->>'$.texts[0].name'` })
+      .select({
+        photo,
+        kind: kind("list"),
+        id: lists.id,
+        name: sql<string>`${lists.data}->>'$.texts[0].name'`,
+      })
       .from(lists)
       .innerJoin(photos, holds(lists.data)),
     db
-      .select({ id: photo, name: sql<string>`${FRONT}` })
+      .select({ photo, kind: kind("site"), id: noId, name: sql<string>`${FRONT}` })
       .from(settings)
       .innerJoin(photos, and(eq(settings.key, "brand"), holds(settings.value))),
     db
-      .select({ id: photo, name: items.slug })
+      .select({ photo, kind: kind("item"), id: items.id, name: items.slug })
       .from(items)
       .innerJoin(photos, or(holds(items.draft), holds(items.published)))
       .where(isNull(items.trashedAt)),
@@ -65,16 +72,20 @@ export async function getMediaUses(deps: Deps, actor: Actor, ids: string[]): Pro
       ? []
       : db
           .select({
-            id: photo,
+            photo,
+            kind: kind("site"),
+            id: noId,
             name: sql<string>`coalesce(${siteDraft.data}->>'$.translations[0].title', ${siteDraft.data}->>'$.texts[0].name', ${FRONT})`,
           })
           .from(siteDraft)
           .innerJoin(photos, holds(siteDraft.data)),
   ]);
   const uses: MediaUses = {};
-  for (const { id, name } of rows.flat()) {
-    const names = uses[id] ?? [];
-    if (!names.includes(name) && names.length < MEDIA_USAGE_NAMES) uses[id] = [...names, name];
+  for (const { photo: of, ...use } of rows.flat()) {
+    const known = uses[of] ?? [];
+    // The preview of a page or list that is named already says nothing new.
+    const again = known.some((k) => k.name === use.name && (k.id === use.id || use.kind === "site"));
+    if (!again && known.length < MEDIA_USAGE_NAMES) uses[of] = [...known, use];
   }
   return uses;
 }

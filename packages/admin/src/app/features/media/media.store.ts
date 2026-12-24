@@ -1,5 +1,5 @@
 import { Injectable, inject, signal } from "@angular/core";
-import type { CreateMediaInput, Media, MediaUses, UpdateMediaInput } from "@pagewell/schemas";
+import type { CreateMediaInput, Media, MediaUse, MediaUses, UpdateMediaInput } from "@pagewell/schemas";
 import { firstValueFrom } from "rxjs";
 import { ApiClient } from "../../core/api-client";
 import { cleanFilename } from "../../media/media.api";
@@ -102,8 +102,8 @@ export class MediaStore {
     return media;
   }
 
-  /** The names of what shows this file, on the website or in the test preview. */
-  async usage(id: string): Promise<string[]> {
+  /** What shows this file, on the website or in the test preview. */
+  async usage(id: string): Promise<MediaUse[]> {
     return (await firstValueFrom(this.api.get<MediaUses>(`media/uses?ids=${id}`)))[id] ?? [];
   }
 
