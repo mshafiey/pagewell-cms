@@ -41,6 +41,14 @@ describe("the home page has one address, the root of its language", () => {
     }
   });
 
+  it("sends the word `home` there too, unless a page has that address", async () => {
+    const { site } = await siteWithHome();
+    const moved = await site.call("GET", "/fa/home/");
+    expect([moved.status, moved.headers.get("location")]).toEqual([301, "/fa/"]);
+    await addPage(site, "en", "home");
+    expect((await site.call("GET", "/en/home/")).status).toBe(200);
+  });
+
   it("answers not found for a language the site no longer has", async () => {
     const { site } = await siteWithHome();
     await updateSettings(site.deps, site.owner, { locales: ["en"] });
