@@ -75,7 +75,11 @@ describe("getMediaUses", () => {
     await t.deps.db.insert(lists).values({ id: list.id, data, updatedAt: t.clock.now() });
 
     expect(await getMediaUses(t.deps, editor, [used.id, free.id])).toEqual({
-      [used.id]: ["Cover post", "About us", "Our team"],
+      [used.id]: [
+        { kind: "post", id: post, name: "Cover post" },
+        { kind: "page", id: about, name: "About us" },
+        { kind: "list", id: list.id, name: "Our team" },
+      ],
     });
   });
 
@@ -84,8 +88,8 @@ describe("getMediaUses", () => {
     await addItem("blue-vase", { photos: [{ mediaId: first.id }] }, { photos: [{ mediaId: second.id }] });
     await addItem("old-vase", { photos: [{ mediaId: first.id }] }, null, t.clock.now());
     expect(await getMediaUses(t.deps, editor, [first.id, second.id])).toEqual({
-      [first.id]: ["blue-vase"],
-      [second.id]: ["blue-vase"],
+      [first.id]: [{ kind: "item", id: expect.any(String), name: "blue-vase" }],
+      [second.id]: [{ kind: "item", id: expect.any(String), name: "blue-vase" }],
     });
   });
 
@@ -99,8 +103,8 @@ describe("getMediaUses", () => {
     await t.deps.db.insert(siteDraft).values({ key: `list:${nextId()}`, data, liveAt: "", rev: "r1" });
     t.queries.length = 0;
     expect(await getMediaUses(t.deps, editor, [used.id, free.id, inDraft.id])).toEqual({
-      [used.id]: ["Cover post"],
-      [inDraft.id]: ["New list"],
+      [used.id]: [{ kind: "post", id: expect.any(String), name: "Cover post" }],
+      [inDraft.id]: [{ kind: "site", id: null, name: "New list" }],
     });
     expect(t.queries).toHaveLength(6);
   });

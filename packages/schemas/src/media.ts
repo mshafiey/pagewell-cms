@@ -124,7 +124,7 @@ export const UpdateMediaInputSchema = MediaSchema.pick({ alt: true }).extend({
 });
 export type UpdateMediaInput = z.infer<typeof UpdateMediaInputSchema>;
 
-/** The most names given per photo. */
+/** The most uses given per photo. */
 export const MEDIA_USAGE_NAMES = 5;
 
 /** The photos a picker shows at once: `?ids=<id>,<id>`. */
@@ -136,5 +136,10 @@ export const MediaUsesQuerySchema = z.object({
     .transform((s) => s.split(","))
     .pipe(z.array(IdSchema).min(1).max(MEDIA_USES_MAX)),
 });
-/** By photo id: the names of what shows it, on the website or in the test preview. No entry = not used. */
-export type MediaUses = Record<string, string[]>;
+/**
+ * One thing that shows a photo. `site`: the logo, or the test preview of the website; it has no id. `item`: an entry of
+ * an app, by its address.
+ */
+export type MediaUse = { kind: "post" | "page" | "list" | "item" | "site"; id: string | null; name: string };
+/** By photo id: what shows it, on the website or in the test preview. No entry = not used. */
+export type MediaUses = Record<string, MediaUse[]>;

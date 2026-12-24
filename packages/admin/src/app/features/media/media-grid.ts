@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, input, output } from "@angular/core";
-import type { Media, MediaUses } from "@pagewell/schemas";
+import type { Media, MediaUse, MediaUses } from "@pagewell/schemas";
 import { inSiteLanguage } from "../../shared/site-languages";
 import { mediaUrl } from "./media.store";
 
@@ -23,7 +23,7 @@ import { mediaUrl } from "./media.store";
               <span class="block truncate font-medium" dir="auto">{{ m.filename }}</span>
               @if (m.width) { <span class="text-xs text-fg-muted">{{ m.width }}×{{ m.height }}</span> } @else if (m.mimeType === 'application/pdf') { <span class="text-xs text-fg-muted">PDF</span> }
               @if (uses(); as all) {
-                @if (all[m.id]; as names) { <span class="line-clamp-2 text-xs text-fg-muted">Used on <bdi>{{ names.join(", ") }}</bdi></span> }
+                @if (all[m.id]; as used) { <span class="line-clamp-2 text-xs text-fg-muted">Used on <bdi>{{ namesOf(used) }}</bdi></span> }
                 @else { <span class="block text-xs text-fg-muted">Not used yet</span> }
               }
             </span>
@@ -46,6 +46,8 @@ export class MediaGrid {
     const wide = this.uses() ? "" : "lg:grid-cols-4 xl:grid-cols-6";
     return `grid grid-cols-2 gap-3 sm:grid-cols-3 ${wide}`;
   });
+
+  protected readonly namesOf = (used: MediaUse[]) => used.map((use) => use.name).join(", ");
 
   protected thumb(m: Media): string {
     return mediaUrl(m, m.variants.includes(480) ? 480 : undefined);
