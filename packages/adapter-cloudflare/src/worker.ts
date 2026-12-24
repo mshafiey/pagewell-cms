@@ -94,7 +94,10 @@ export function createWorker(options: WorkerOptions = {}): PagewellWorker {
         return notSetUp();
       }
       const admin = bindingAssets(env.ASSETS, "admin/");
-      const file = await serveStatic(request, platform.assets, admin, { captchaHosts: [TURNSTILE_ORIGIN] });
+      const file = await serveStatic(request, platform.assets, admin, {
+        captchaHosts: [TURNSTILE_ORIGIN],
+        config: platform.config,
+      });
       if (file) return file;
       if (!(await ready(platform.db))) return notSetUp();
       return server.fetch(request, { platform, ...optionalIp(request) });

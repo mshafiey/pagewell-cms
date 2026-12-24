@@ -1,5 +1,6 @@
-import type { Assets } from "@pagewell/core/ports";
-import { contentType, serveAdmin } from "./admin.js";
+import type { Assets, CoreConfig } from "@pagewell/core/ports";
+import { contentType, serveAdmin, serveAdminApp } from "./admin.js";
+import { placeOf } from "./hosts.js";
 
 const FILE = /^\/((?:ui|forms)\.js|favicon\.svg|fonts\/[a-z0-9-]{1,64}\.woff2)$/;
 
@@ -17,26 +18,44 @@ function staticFile(path: string) {
   return { file, cache: `public, max-age=${age}` };
 }
 
+async function shippedFile(path: string, head: boolean, assets: Assets): Promise<Response | null> {
+  const found = staticFile(path);
+  if (!found) return null;
+  const bytes = await assets.read(found.file);
+  if (!bytes) return new Response("Not found", { status: 404, headers: { "cache-control": "no-store" } });
+  return new Response(head ? null : bytes, {
+    headers: { ...SAFE_FILE, "content-type": contentType(found.file), "cache-control": found.cache },
+  });
+}
+
+export type StaticOptions = {
+  /** For the admin page's CSP. */
+  captchaHosts?: readonly string[];
+  /** The addresses of the site and its admin. Missing: one address for both. */
+  config?: Pick<CoreConfig, "adminOrigin" | "siteOrigin">;
+};
+
 /**
- * What the adapter serves before the Pagewell server: the admin app at `/admin` from `admin` (its
- * built files); the page scripts, the site's icon and the self-hosted fonts from `assets`. Null for
- * every other request. `captchaHosts` go into the admin page CSP.
+ * What the adapter serves before the Pagewell server: the admin app from `admin` (its built files), at
+ * `/admin` or at its own address; the page scripts, the site's icon and the self-hosted fonts from
+ * `assets`; and the way from an old admin address to the new one. Null for every other request.
  */
 export async function serveStatic(
   request: Request,
   assets: Assets,
   admin: Assets | null = null,
-  options: { captchaHosts?: readonly string[] } = {},
+  { captchaHosts, config }: StaticOptions = {},
 ): Promise<Response | null> {
+  const url = new URL(request.url);
+  const place = config ? placeOf(url, config) : "one-address";
+  if (place instanceof Response) return place;
   if (request.method !== "GET" && request.method !== "HEAD") return null;
-  const path = new URL(request.url).pathname;
-  const adminFile = await serveAdmin(path, request.method === "HEAD", admin, options.captchaHosts);
-  if (adminFile) return adminFile;
-  const found = staticFile(path);
-  if (!found) return null;
-  const bytes = await assets.read(found.file);
-  if (!bytes) return new Response("Not found", { status: 404, headers: { "cache-control": "no-store" } });
-  return new Response(request.method === "HEAD" ? null : bytes, {
-    headers: { ...SAFE_FILE, "content-type": contentType(found.file), "cache-control": found.cache },
-  });
+  const head = request.method === "HEAD";
+  if (place === "one-address") {
+    const adminFile = await serveAdmin(url.pathname, head, admin, captchaHosts);
+    if (adminFile) return adminFile;
+  }
+  const file = await shippedFile(url.pathname, head, assets);
+  if (file || place !== "admin") return file;
+  return serveAdminApp(url.pathname.slice(1), head, admin, captchaHosts, config?.siteOrigin);
 }

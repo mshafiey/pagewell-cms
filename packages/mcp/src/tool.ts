@@ -6,7 +6,7 @@ export type McpCall = {
   deps: Deps;
   /** The AI client, acting for one person. The services check every right with it. */
   actor: Actor;
-  /** Address of the admin app (`<adminOrigin>/admin`), for links to its screens. */
+  /** Address of the admin app (`adminUrlOf`), for links to its screens. */
   adminUrl: string;
   /** The public site's address, or null when it is not known. */
   siteOrigin: string | null;

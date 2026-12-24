@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { appendFileSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { cloudflareApi } from "./cloudflare-api.js";
+import { adminHostOf } from "./cloudflare-domain.js";
 import { bucketOf, type Live, prepareParts } from "./cloudflare-parts.js";
 import { CliError, loadProjectConfig } from "./config.js";
 import type { Env } from "./env.js";
@@ -65,8 +66,8 @@ export function withDomain(text: string, name: string, domain: string): string {
     );
   if (text.split(`"name": "${name}"`).length !== 2)
     throw new CliError(1, `${CONFIG} must have this once: "name": "${name}"`);
-  const route = JSON.stringify({ pattern: domain, custom_domain: true });
-  return text.replace(`"name": "${name}"`, () => `"name": "${name}",\n  "routes": [${route}]`);
+  const routes = [domain, adminHostOf(domain)].map((pattern) => ({ pattern, custom_domain: true }));
+  return text.replace(`"name": "${name}"`, () => `"name": "${name}",\n  "routes": ${JSON.stringify(routes)}`);
 }
 
 /** What the template's config has in place of the live values. */
@@ -90,7 +91,11 @@ export function liveConfig(text: string, live: Live, repo: string): string {
     config.replace(empty, () => JSON.stringify(values).slice(1, -1));
   const withDatabase = fill(emptyConfig(text), EMPTY.database, { database_id: live.databaseId });
   const withKv = fill(withDatabase, EMPTY.kv, { id: live.kvId });
-  const withUrl = fill(withKv, EMPTY.url, { SITE_REPO: repo, PUBLIC_URL: live.publicUrl });
+  const withUrl = fill(withKv, EMPTY.url, {
+    SITE_REPO: repo,
+    PUBLIC_URL: live.publicUrl,
+    ...(live.adminUrl && { ADMIN_URL: live.adminUrl }),
+  });
   return fill(withUrl, EMPTY.botCheck, { TURNSTILE_SITE_KEY: live.siteKey });
 }
 
@@ -138,6 +143,6 @@ export async function cloudflareSetup(
   writeFileSync(options.secretsFile, JSON.stringify(live.secrets), { mode: 0o600, flag: "wx" });
   // Wrangler asks which account to use when the token opens more than one.
   appendFileSync(githubEnv, `CLOUDFLARE_ACCOUNT_ID=${live.accountId}\nSITE_URL=${live.publicUrl}\n`);
-  out(`Ready: ${live.publicUrl}`);
+  out(`Ready: ${live.publicUrl}, admin: ${live.adminUrl ?? `${live.publicUrl}/admin`}`);
   return 0;
 }

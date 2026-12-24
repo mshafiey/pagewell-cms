@@ -5,6 +5,7 @@ import type { Deps } from "../../deps.js";
 import { AppError } from "../../errors.js";
 import { requirePermission } from "../../permissions/permissions.js";
 import type { EmailSender } from "../../ports/email.js";
+import { adminUrlOf } from "../../ports/platform.js";
 import { recordAudit } from "../audit/audit.service.js";
 import { manageableUser } from "../users/users.service.js";
 import { type NoticeKind, renderEmail } from "./email-templates.js";
@@ -131,5 +132,5 @@ export function sendAccountNotice(
   to: string,
   kind: NoticeKind,
 ) {
-  return email.send(renderEmail(kind, to, new URL("/admin/account", deps.config.adminOrigin).toString()));
+  return email.send(renderEmail(kind, to, adminUrlOf(deps.config, "/account")));
 }

@@ -20,17 +20,20 @@ const DEV_PORT = 8787;
 /** This computer's clock sets the end of a link, so it must be about right. */
 const MAX_CLOCK_SECONDS = 5 * 60;
 
-/** Where the admin of this site answers. The live one is the `PUBLIC_URL` that the Worker uses too. */
-async function originOf(wrangler: Wrangler): Promise<string> {
+type Addresses = { PUBLIC_URL: string; ADMIN_URL?: string };
+
+/** The addresses of this site. The live ones are the vars that the Worker uses too. */
+async function addressesOf(wrangler: Wrangler): Promise<Addresses> {
   const { vars, dev } = await wrangler.config();
-  if (wrangler.target === "local") return `http://localhost:${dev.port ?? DEV_PORT}`;
+  if (wrangler.target === "local") return { PUBLIC_URL: `http://localhost:${dev.port ?? DEV_PORT}` };
   const url = typeof vars.PUBLIC_URL === "string" ? URL.parse(vars.PUBLIC_URL.trim()) : null;
   if (url?.protocol !== "https:" || url.origin === PLACEHOLDER)
     throw new CliError(
       1,
       "PUBLIC_URL in the vars of the Wrangler config is not the https address of your site. Set it and run: npm run deploy",
     );
-  return url.origin;
+  const admin = typeof vars.ADMIN_URL === "string" ? vars.ADMIN_URL.trim() : "";
+  return { PUBLIC_URL: url.origin, ...(admin && { ADMIN_URL: admin }) };
 }
 
 type Owner = { id: string; username: string; createdAt: string };
@@ -49,14 +52,14 @@ async function activeOwners(wrangler: Wrangler): Promise<Owner[]> {
   }
 }
 
-type Copy = { dir: string; out: Out; owners: readonly Owner[]; publicUrl: string };
+type Copy = { dir: string; out: Out; owners: readonly Owner[]; addresses: Addresses };
 
 /**
  * Opens a throwaway site with these owners. Its secret is random: the real one stays on Cloudflare, so nothing made
  * here may depend on it.
  */
 function withOwnerCopy<T>(
-  { dir, out, owners, publicUrl }: Copy,
+  { dir, out, owners, addresses }: Copy,
   task: (site: OpenSite, folder: string) => Promise<T>,
 ): Promise<T> {
   return withTempFolder((folder) => {
@@ -64,7 +67,7 @@ function withOwnerCopy<T>(
       NODE_ENV: "production",
       PAGEWELL_DATA_DIR: folder,
       PAGEWELL_SECRET: randomUUID() + randomUUID(),
-      PUBLIC_URL: publicUrl,
+      ...addresses,
     };
     return withSite(dir, env, out, async (site) => {
       for (const owner of owners) {
@@ -142,9 +145,9 @@ export async function cloudflareLink<T extends IssuedLink | null>(
   make: (deps: Deps) => Promise<T>,
 ): Promise<T> {
   const wrangler = projectWrangler(dir, target);
-  const publicUrl = await originOf(wrangler);
+  const addresses = await addressesOf(wrangler);
   const owners = await activeOwners(wrangler);
-  return withOwnerCopy({ dir, out, owners, publicUrl }, async ({ deps }, folder) => {
+  return withOwnerCopy({ dir, out, owners, addresses }, async ({ deps }, folder) => {
     const link = await make(deps);
     if (!link) return link;
     const { statements, check } = await linkStatements(deps.db);

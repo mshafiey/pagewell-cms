@@ -100,9 +100,15 @@ describe("prepareParts", () => {
       [`${ACCOUNT}/challenges/widgets/key`]: { sitekey: "key", secret: "secret", domains: ["old"] },
     };
     const { prepare, made } = account({ ...FULL, ...DOMAIN, ...widget });
-    expect((await prepare({ domain: "shop.test" })).publicUrl).toBe("https://shop.test");
+    expect(await prepare({ domain: "shop.test" })).toMatchObject({
+      publicUrl: "https://shop.test",
+      adminUrl: "https://admin.shop.test",
+    });
     expect(made).toEqual([
-      [`${ACCOUNT}/challenges/widgets/key`, { name: NAME, mode: "managed", domains: ["old", "shop.test"] }],
+      [
+        `${ACCOUNT}/challenges/widgets/key`,
+        { name: NAME, mode: "managed", domains: ["old", "shop.test", "admin.shop.test"] },
+      ],
     ]);
   });
 
@@ -110,6 +116,13 @@ describe("prepareParts", () => {
     const used = { [`${ACCOUNT}/workers/domains`]: [{ hostname: "shop.test", service: "live-shop" }] };
     const { prepare, made } = account({ ...DOMAIN, ...used });
     await expect(prepare({ domain: "shop.test" })).rejects.toThrow('belongs to the Worker "live-shop"');
+    expect(made).toEqual([]);
+  });
+
+  it("makes nothing when another Worker has the admin's address", async () => {
+    const used = { [`${ACCOUNT}/workers/domains`]: [{ hostname: "admin.shop.test", service: "old-admin" }] };
+    const { prepare, made } = account({ ...DOMAIN, ...used });
+    await expect(prepare({ domain: "shop.test" })).rejects.toThrow('belongs to the Worker "old-admin"');
     expect(made).toEqual([]);
   });
 

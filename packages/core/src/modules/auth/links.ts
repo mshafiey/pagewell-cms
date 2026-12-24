@@ -2,6 +2,7 @@ import { and, eq, isNull, lt, or } from "drizzle-orm";
 import { loginLinks, users } from "../../db/schema/index.js";
 import type { Deps } from "../../deps.js";
 import { AppError } from "../../errors.js";
+import { adminUrlOf } from "../../ports/platform.js";
 import { randomToken, sha256Hex } from "./crypto.js";
 
 // One-time links (ADR 0018). The token is in the URL fragment, so browsers never send it in a
@@ -24,22 +25,22 @@ export const LINK_LIFETIME_MS: Record<LinkPurpose, number> = {
   setup: 30 * MINUTE,
   invite: 72 * 60 * MINUTE,
 };
-/** Admin pages that read the token. */
+/** Admin screens that read the token. */
 const PAGE: Record<LinkPurpose, string> = {
-  login: "/admin/login/link",
-  external: "/admin/login/link",
-  invite: "/admin/login/set-password",
-  reset: "/admin/login/set-password",
-  owner_reset: "/admin/login/set-password",
-  host_reset: "/admin/login/set-password",
-  setup: "/admin/setup",
+  login: "/login/link",
+  external: "/login/link",
+  invite: "/login/set-password",
+  reset: "/login/set-password",
+  owner_reset: "/login/set-password",
+  host_reset: "/login/set-password",
+  setup: "/setup",
 };
 
 export const invalidLink = () => new AppError("unauthenticated", "This link is invalid or has expired");
 
 /** The address of a link: always the configured admin origin, never a request header. */
 export function linkUrl(deps: Pick<Deps, "config">, purpose: LinkPurpose, token: string): string {
-  const url = new URL(PAGE[purpose], deps.config.adminOrigin);
+  const url = new URL(adminUrlOf(deps.config, PAGE[purpose]));
   url.hash = `token=${token}`;
   return url.toString();
 }

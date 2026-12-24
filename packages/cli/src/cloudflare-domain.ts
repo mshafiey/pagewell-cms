@@ -14,6 +14,9 @@ export function checkDomainName(domain: string) {
     );
 }
 
+/** The admin of a site with its own domain has its own address too, as in the first Pagewell (ADR 0100). */
+export const adminHostOf = (domain: string) => `admin.${domain.replace(/^www\./, "")}`;
+
 type Zone = { id: string; name: string; status: string };
 
 /** The zone in this account that holds the name: the name itself or a parent of it. */

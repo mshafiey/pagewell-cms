@@ -1,4 +1,5 @@
 import { type Actor, AppError, type Deps, PAGES_GUIDE } from "@pagewell/core";
+import { adminUrlOf } from "@pagewell/core/ports";
 import { buildGuides, type Guide } from "@pagewell/knowledge";
 import { toJsonSchema } from "@pagewell/schemas";
 import { callTool } from "./call-tool.js";
@@ -105,7 +106,7 @@ export function createMcpServer(options: McpOptions = {}): McpServer {
   const callOf = (req: McpRequest): McpCall => ({
     deps: req.deps,
     actor: req.actor,
-    adminUrl: `${req.deps.config.adminOrigin}/admin`,
+    adminUrl: adminUrlOf(req.deps.config),
     siteOrigin: req.siteOrigin,
     toolNames: req.hidden ? toolNames.filter((name) => !req.hidden?.has(name)) : toolNames,
     guides: req.hidden

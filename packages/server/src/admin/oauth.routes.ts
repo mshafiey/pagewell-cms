@@ -9,6 +9,7 @@ import {
   registerClient,
   revokeGrant,
 } from "@pagewell/core";
+import { adminUrlOf } from "@pagewell/core/ports";
 import {
   IdParamSchema,
   MCP_SCOPE,
@@ -27,8 +28,8 @@ import { validate } from "../internal/validate.js";
 // MCP OAuth in two groups: endpoints for AI apps (no session, RFC error bodies) and the consent page's
 // and "My account" calls (session and origin check, like every other admin route).
 
-/** The admin page that asks the person; the authorization endpoint sends the browser there. */
-export const CONSENT_PAGE = "/admin/oauth/authorize";
+/** The admin screen that asks the person; the authorization endpoint sends the browser there. */
+export const CONSENT_PAGE = "/oauth/authorize";
 
 const fail = (c: Context<ServerEnv>, error: string, description: string) =>
   c.json({ error, error_description: description }, 400);
@@ -81,7 +82,7 @@ export const oauthMachineRoutes: Hono<ServerEnv> = new Hono<ServerEnv>()
   // The browser of the person: the consent page in the admin reads the same query.
   .get("/oauth/authorize", (c) => {
     const query = new URL(c.req.url).search;
-    return c.redirect(`${origin(c)}${CONSENT_PAGE}${query}`, 302);
+    return c.redirect(adminUrlOf(c.env.platform.config, CONSENT_PAGE + query), 302);
   })
   .post("/oauth/register", smallBody, async (c) => {
     const input = OAuthClientRegistrationSchema.safeParse(await c.req.json().catch(() => null));

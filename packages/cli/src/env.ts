@@ -16,6 +16,7 @@ type Setting = { name: string; required: boolean; startOnly?: true; about: strin
 export const ENV_VARS: readonly Setting[] = [
   { name: "PAGEWELL_SECRET", required: true, about: "signs sign-ins; 32+ random bytes" },
   { name: "PUBLIC_URL", required: true, about: "the site's https address" },
+  { name: "ADMIN_URL", required: false, about: "the admin's own https address; default PUBLIC_URL/admin" },
   {
     name: "TURNSTILE_SITE_KEY",
     required: true,
@@ -126,13 +127,14 @@ export function siteSettings(
       `PAGEWELL_SECRET is not set: using ${join(dataDir, LOCAL_SECRET)}. Keep that file: passwords stop working without it.`,
     );
   }
-  const adminOrigin = production
-    ? (env.PUBLIC_URL as string).trim().replace(/\/$/, "")
-    : `http://localhost:${port}`;
+  const address = (name: string) => (env[name] ?? "").trim().replace(/\/$/, "");
+  const publicUrl = production ? address("PUBLIC_URL") : `http://localhost:${port}`;
+  const adminUrl = production ? address("ADMIN_URL") : "";
   const ownerEmail = env.OWNER_EMAIL?.trim();
   const config: CoreConfig = {
     env: production ? "production" : "local",
-    adminOrigin,
+    adminOrigin: adminUrl || publicUrl,
+    ...(adminUrl && { siteOrigin: publicUrl }),
     authSecret,
     ...(ownerEmail && { ownerEmail }),
     ...(env.SHARED_EMAIL?.trim() === "1" && { sharedEmail: true }),

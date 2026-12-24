@@ -22,6 +22,7 @@ import { PostFieldsLink } from "../../posts/post-fields-link";
 import { mayChange } from "../../posts/post-moves";
 import { PreviewLinks } from "../../preview-links/preview-links";
 import { LOCALE_LABELS, STATUS_LABELS, STATUS_TONES } from "../../shared/content";
+import { siteOrigin } from "../../shared/live-site";
 import { Running } from "../../shared/running";
 import {
   directionOf,
@@ -117,7 +118,7 @@ export class PostEditor {
   protected readonly dir = directionOf;
   protected readonly tones = STATUS_TONES;
   protected readonly labels = STATUS_LABELS;
-  protected readonly siteUrl = globalThis.location?.origin ?? null;
+  protected readonly siteUrl = siteOrigin();
   protected readonly panelClass = computed(() => `${this.sheet() ? PANEL_OPEN : "hidden"} ${PANEL_DESKTOP}`);
   private readonly settingsButton = viewChild("settingsButton", { read: ElementRef<HTMLButtonElement> });
   protected readonly card = CARD;

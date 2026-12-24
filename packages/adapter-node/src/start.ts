@@ -122,7 +122,7 @@ export async function startNode(config: CoreConfig, options: NodeOptions): Promi
   const captchaHosts = options.server?.public?.captchaHosts ?? [];
   const stopJobs = options.scheduler === "external" ? () => {} : startJobs(server, platform);
   const fetch = async (request: Request, env: HttpBindings | Http2Bindings) =>
-    (await serveStatic(request, platform.assets, admin, { captchaHosts })) ??
+    (await serveStatic(request, platform.assets, admin, { captchaHosts, config })) ??
     server.fetch(request, { platform, clientIp: clientIpOf(env.incoming, options.proxyHeader) });
   const http = await new Promise<ReturnType<typeof serve>>((resolve, reject) => {
     const listen = { port: options.port ?? 3000, ...(options.hostname && { hostname: options.hostname }) };

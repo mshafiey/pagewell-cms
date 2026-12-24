@@ -51,6 +51,7 @@ const PAGE_HEADERS = {
   "x-frame-options": "DENY",
   // The page names the current build's files, so it is checked again on every visit.
   "cache-control": "no-cache",
+  "x-robots-tag": "noindex",
 };
 
 // Without the built admin, `/admin` says so instead of a blank 404.
@@ -78,6 +79,31 @@ async function serveFile(name: string, files: Assets, head: boolean): Promise<Re
   });
 }
 
+const BASE = '<base href="/admin/">';
+
+/** The admin's page for an address of its own: its screens start at `/`, and it knows the website's address. */
+const ownAddressPage = (page: ArrayBuffer | Uint8Array, siteOrigin: string): string =>
+  new TextDecoder()
+    .decode(page)
+    .replace(BASE, () => `<base href="/"><meta name="pw-site" content="${new URL(siteOrigin).origin}">`);
+
+/** A file or a screen of the admin app. `path` without what comes before it. `siteOrigin`: the admin has its own address. */
+export async function serveAdminApp(
+  path: string,
+  head: boolean,
+  files: Assets | null,
+  captchaHosts: readonly string[] = [],
+  siteOrigin?: string,
+): Promise<Response> {
+  const last = path.slice(path.lastIndexOf("/") + 1);
+  if (last.includes(".")) return files ? serveFile(path, files, head) : placeholder(head);
+  const page = files && (await files.read("index.html"));
+  if (!page) return placeholder(head);
+  return new Response(head ? null : siteOrigin ? ownAddressPage(page, siteOrigin) : page, {
+    headers: { ...PAGE_HEADERS, "content-security-policy": adminCsp(captchaHosts) },
+  });
+}
+
 /**
  * The admin app at `/admin/*`: its built files by name, and `index.html` for every app route (the
  * app routes in the browser). `/admin` moves to `/admin/`. Null for paths outside `/admin`.
@@ -91,12 +117,5 @@ export async function serveAdmin(
   const match = ADMIN.exec(path);
   if (!match) return null;
   if (match[1] === undefined) return new Response(null, { status: 308, headers: { location: "/admin/" } });
-  const rest = match[1];
-  const last = rest.slice(rest.lastIndexOf("/") + 1);
-  if (last.includes(".")) return files ? serveFile(rest, files, head) : placeholder(head);
-  const page = files && (await files.read("index.html"));
-  if (!page) return placeholder(head);
-  return new Response(head ? null : page, {
-    headers: { ...PAGE_HEADERS, "content-security-policy": adminCsp(captchaHosts) },
-  });
+  return serveAdminApp(match[1], head, files, captchaHosts);
 }

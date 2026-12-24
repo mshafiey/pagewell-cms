@@ -10,10 +10,12 @@ import type { Out } from "./site.js";
 
 /** Refuses settings a public site cannot run with. The messages name a setting, never its value. */
 function checkConfig(config: CoreConfig): void {
-  const { adminOrigin } = config;
-  if (!URL.canParse(adminOrigin) || new URL(adminOrigin).origin !== adminOrigin) {
-    throw new CliError(1, "PUBLIC_URL must be an address with no path, like https://example.com.");
-  }
+  for (const address of [config.adminOrigin, config.siteOrigin ?? config.adminOrigin])
+    if (!URL.canParse(address) || new URL(address).origin !== address)
+      throw new CliError(
+        1,
+        "PUBLIC_URL and ADMIN_URL must be addresses with no path, like https://example.com.",
+      );
   try {
     assertCoreConfig(config);
   } catch (error) {
@@ -82,7 +84,9 @@ export async function start(dir: string, env: Env, out: Out, options: ServeOptio
     },
     "Set PORT to a free one.",
   );
-  out(`Pagewell is running for ${settings.config.adminOrigin}. It listens on ${site.url}`);
+  out(
+    `Pagewell is running for ${settings.config.siteOrigin ?? settings.config.adminOrigin}. It listens on ${site.url}`,
+  );
   if (!(await hasActiveOwner(createDeps(site.platform, "cli")))) {
     out("No owner yet. In a terminal of this host, run: NODE_ENV=production npx pagewell setup-link");
     out("Give it the same settings as start: with another data folder it makes a second, empty database.");
