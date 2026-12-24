@@ -1,10 +1,12 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from "@angular/core";
 import { Auth } from "../core/auth";
+import { Button } from "../shared/ui/button";
 import { type OpenSession, signedInLongAgo } from "./account.api";
 
 /** Shown when this sign-in is too old for the server to let the person give somebody (also themself) a way in. */
 @Component({
   selector: "pw-sign-in-again",
+  imports: [Button],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
     :host {
@@ -16,9 +18,9 @@ import { type OpenSession, signedInLongAgo } from "./account.api";
   `,
   template: `
     @if (needed()) {
-      <div class="card stack">
+      <div class="space-y-3 rounded-xl bg-surface p-4 shadow-sm sm:p-5">
         <p>{{ to() }}, sign in again first. This keeps the website safe if you left a computer open.</p>
-        <div><button type="button" (click)="signInAgain()">Sign in again</button></div>
+        <button pwButton type="button" (click)="signInAgain()">Sign in again</button>
       </div>
     }
   `,

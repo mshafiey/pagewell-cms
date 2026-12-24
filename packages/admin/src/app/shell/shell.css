@@ -161,6 +161,11 @@ header .view {
   text-transform: capitalize;
 }
 
+/* Its menu floats: no place, and no gap, in the row. */
+pw-account-menu {
+  display: contents;
+}
+
 .page {
   flex: 1;
   min-inline-size: 0;

@@ -99,3 +99,4 @@ Each lasting design choice has one short record here (ADR 0001). Copy
 | [0094](0094-the-look-of-the-admin.md)                       | The look of the admin                                         | proposed |
 | [0095](0095-the-screens-of-the-first-pagewell.md)           | The screens of the first Pagewell in the admin                | accepted |
 | [0096](0096-sign-in-links-by-email.md)                      | Sign-in links by email, with Brevo or Resend                  | proposed |
+| [0097](0097-every-screen-as-in-the-first-pagewell.md)       | Every screen as in the first Pagewell                         | proposed |

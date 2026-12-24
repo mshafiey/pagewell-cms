@@ -1,79 +1,56 @@
-import { ChangeDetectionStrategy, Component, effect, inject, input, signal, untracked } from "@angular/core";
-import type { OAuthGrantSummary } from "@pagewell/schemas";
+import { ChangeDetectionStrategy, Component, inject, input } from "@angular/core";
 import { Api } from "../core/api";
 import { Attempt } from "../core/attempt";
 import { Auth } from "../core/auth";
-import { deviceName, disconnectAiApp, listAiApps, type OpenSession, signOutEverywhere } from "./account.api";
+import { shortDate } from "../shared/short-date";
+import { Badge } from "../shared/ui/badge";
+import { Button } from "../shared/ui/button";
+import { ConfirmService } from "../shared/ui/confirm-dialog";
+import { Table } from "../shared/ui/table";
+import { deviceName, type OpenSession, signOutEverywhere } from "./account.api";
 
-/** Where the person is signed in, the AI apps that work for them, and "sign out everywhere". */
+/** Where the person is signed in, and "Sign out everywhere". */
 @Component({
   selector: "pw-account-sessions",
+  imports: [Badge, Button, Table],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  styles: `
-    :host {
-      display: block;
-    }
-  `,
   template: `
-    <section class="card stack" aria-labelledby="sessions">
-      <h2 id="sessions">Where you are signed in</h2>
-      <ul>
-        @for (session of sessions(); track session.id) {
-          <li>{{ device(session.userAgent) }}
-            <span class="muted">{{ session.current ? "this one" : "last used " + when(session.lastSeenAt) }}</span></li>
+    <h2 id="ac-sess" class="mb-3 flex items-center gap-2 font-semibold">Active sessions</h2>
+    <table pwTable cards class="mb-3">
+      <thead><tr><th>Device</th><th>Signed in</th><th>Last seen</th><th><span class="sr-only">This device</span></th></tr></thead>
+      <tbody>
+        @for (s of sessions(); track s.id) {
+          <tr>
+            <td class="break-all font-medium">{{ device(s.userAgent) }}</td>
+            <td data-label="Signed in" class="tabular-nums text-fg-muted">{{ date(s.createdAt) }}</td>
+            <td data-label="Last seen" class="tabular-nums text-fg-muted">{{ date(s.lastSeenAt) }}</td>
+            <td>@if (s.current) { <pw-badge tone="primary">This device</pw-badge> }</td>
+          </tr>
         }
-      </ul>
-      @for (app of apps(); track app.id) {
-        <div class="row">
-          <span>AI app <bdi>{{ app.clientName }}</bdi> <span class="muted">connected {{ when(app.createdAt) }}</span></span>
-          <button type="button" class="secondary" [attr.aria-label]="'Disconnect ' + app.clientName" [disabled]="attempt.busy()" (click)="disconnect(app)">Disconnect</button>
-        </div>
-      }
-      @if (asking()) {
-        <p>This signs you out on every device, also here, and disconnects your AI apps.</p>
-        <div class="row">
-          <button type="button" [disabled]="attempt.busy()" (click)="signOut()">Yes, sign out everywhere</button>
-          <button type="button" class="secondary" (click)="asking.set(false)">Cancel</button>
-        </div>
-      } @else {
-        <div><button type="button" class="secondary" (click)="asking.set(true)">Sign out everywhere</button></div>
-      }
-      @if (attempt.error()) { <p role="alert" class="error">{{ attempt.error() }}</p> }
-    </section>
+      </tbody>
+    </table>
+    <button pwButton type="button" variant="danger" [busy]="attempt.busy()" (click)="signOut()">Sign out everywhere</button>
+    @if (attempt.error()) { <p role="alert" class="mt-2 text-sm text-danger">{{ attempt.error() }}</p> }
   `,
 })
 export class AccountSessions {
   private readonly api = inject(Api);
   private readonly auth = inject(Auth);
+  private readonly confirm = inject(ConfirmService);
   readonly sessions = input.required<OpenSession[]>();
-  protected readonly apps = signal<OAuthGrantSummary[]>([]);
-  protected readonly asking = signal(false);
   protected readonly attempt = new Attempt();
   protected readonly device = deviceName;
-  protected readonly when = (iso: string) => new Date(iso).toLocaleString(document.documentElement.lang);
+  protected readonly date = shortDate;
 
-  constructor() {
-    // The account was read again: a new password, for example, also disconnected the AI apps.
-    effect(() => {
-      this.sessions();
-      untracked(() => void this.loadApps());
+  protected async signOut(): Promise<void> {
+    const ok = await this.confirm.ask({
+      title: "Sign out everywhere",
+      message: "All your sessions, including this one, will end, and every connected AI app is disconnected.",
+      confirmLabel: "Sign out",
+      danger: true,
     });
-  }
-
-  private loadApps(): Promise<boolean> {
-    const load = async () => this.apps.set(await listAiApps(this.api));
-    return this.attempt.run(load, "Could not load your AI apps. Reload the page.");
-  }
-
-  protected disconnect({ id }: OAuthGrantSummary): Promise<boolean> {
-    return this.attempt.run(async () => {
-      await disconnectAiApp(this.api, id);
-      this.apps.update((all) => all.filter((app) => app.id !== id));
-    }, "Could not disconnect it. Try again.");
-  }
-
-  protected signOut(): Promise<boolean> {
-    return this.attempt.run(async () => {
+    if (!ok) return;
+    await this.attempt.run(async () => {
       await signOutEverywhere(this.api);
       this.auth.expire();
     }, "Could not sign out everywhere. Try again.");
