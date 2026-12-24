@@ -16,6 +16,14 @@ describe("coreConfigOf", () => {
     );
   });
 
+  it("knows the admin's own address", () => {
+    const settings = { PUBLIC_URL: "https://example.com", PAGEWELL_SECRET: SECRET };
+    expect(coreConfigOf(env({ ...settings, ADMIN_URL: "https://admin.example.com/" }))).toMatchObject({
+      adminOrigin: "https://admin.example.com",
+      siteOrigin: "https://example.com",
+    });
+  });
+
   it("knows a shared sender only from `1`", () => {
     const settings = { PUBLIC_URL: "https://example.com", PAGEWELL_SECRET: SECRET };
     expect(coreConfigOf(env({ ...settings, SHARED_EMAIL: "1" })).sharedEmail).toBe(true);

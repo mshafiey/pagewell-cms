@@ -43,10 +43,13 @@ const text = (env: CloudflareEnv, name: string): string => {
   return typeof value === "string" ? value.trim() : "";
 };
 
+/** An address without the `/` that people often leave at its end. */
+const addressOf = (env: CloudflareEnv, name: string) => text(env, name).replace(/\/$/, "");
+
 /** Core's config from the Worker's environment. Throws naming the first missing setting, never a value. */
 export function coreConfigOf(env: CloudflareEnv): CoreConfig {
-  const publicUrl = text(env, "PUBLIC_URL").replace(/\/+$/, "");
-  const adminUrl = text(env, "ADMIN_URL").replace(/\/+$/, "");
+  const publicUrl = addressOf(env, "PUBLIC_URL");
+  const adminUrl = addressOf(env, "ADMIN_URL");
   const authSecret = text(env, "PAGEWELL_SECRET");
   if (!publicUrl) throw new Error("PUBLIC_URL is missing: set it in the vars of the Wrangler config");
   if (!authSecret) throw new Error("PAGEWELL_SECRET is missing: run `wrangler secret put PAGEWELL_SECRET`");
