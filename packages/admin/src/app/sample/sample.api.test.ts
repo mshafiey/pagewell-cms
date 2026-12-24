@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { Api, ApiError } from "../core/api";
-import { changeSample, loadSample, stopSample } from "./sample.api";
+import { changeSample, loadSample, startSample, stopSample } from "./sample.api";
 
 /** An API that records what was sent. */
 function fakeApi() {
@@ -17,6 +17,12 @@ describe("the sample site calls of the admin", () => {
     const { api, calls } = fakeApi();
     await loadSample(api, "company");
     expect(calls).toEqual([{ path: "/api/admin/sandbox/switch", body: '{"preset":"company"}' }]);
+  });
+
+  it("start a sample on an empty site", async () => {
+    const { api, calls } = fakeApi();
+    await startSample(api, "personal");
+    expect(calls).toEqual([{ path: "/api/admin/sandbox/start", body: '{"preset":"personal"}' }]);
   });
 
   it("stop the sample on its own route", async () => {
