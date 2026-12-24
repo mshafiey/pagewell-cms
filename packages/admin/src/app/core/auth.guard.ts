@@ -17,11 +17,11 @@ export const knowsWho: CanActivateFn = async () => {
   return true;
 };
 
-/** Lets signed-in people in; everyone else goes to sign in, and comes back only to the consent page. */
+/** Lets signed-in people in, also while the server is too busy to say who they are; everyone else goes to sign in, and comes back only to the consent page. */
 export const signedIn: CanActivateFn = async (_route, state) => {
   const auth = inject(Auth);
   // `inject` works only before the first `await`.
   const next = safeReturnUrl(state.url);
   const toLogin = inject(Router).createUrlTree(["/login"], { queryParams: next ? { next } : {} });
-  return auth.user() !== null || (await auth.check()) || toLogin;
+  return (await auth.arrive()) || toLogin;
 };

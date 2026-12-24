@@ -18,6 +18,7 @@ import { NewMessages } from "../messages/new-messages";
 import { SampleStore } from "../sample/sample.store";
 import { SampleBanner } from "../sample/sample-banner";
 import { Icon } from "../shared/icon";
+import { Button } from "../shared/ui/button";
 import { AccountMenu } from "./account-menu";
 import { mainNav, PHONE_TABS, systemNav } from "./nav";
 import { type NavCount, NavLinks } from "./nav-links";
@@ -28,7 +29,7 @@ import { type NavCount, NavLinks } from "./nav-links";
  */
 @Component({
   selector: "pw-shell",
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, AccountMenu, Icon, NavLinks, SampleBanner],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, AccountMenu, Button, Icon, NavLinks, SampleBanner],
   // Somebody else may have signed in from another tab: all tabs share one session.
   host: { "(window:focus)": "auth.check().catch(ignore)" },
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -68,6 +69,12 @@ import { type NavCount, NavLinks } from "./nav-links";
         </button>
       </header>
       <main>
+        @if (auth.busy()) {
+          <p role="status" class="pw-kit mb-3 flex flex-wrap items-center gap-3 rounded-lg bg-warning-soft p-3 text-sm text-warning-soft-fg">
+            The server is busy, try again.
+            <button pwButton variant="secondary" type="button" (click)="auth.check().catch(ignore)">Try again</button>
+          </p>
+        }
         <pw-sample-banner />
         <router-outlet />
       </main>
@@ -124,18 +131,18 @@ export class Shell {
   }));
 
   constructor() {
-    void this.site.load();
-    // Again when somebody else signed in from another tab: the list belongs to one person.
+    // When it is known who is signed in: at once, or after a busy server answers again.
     effect(() => {
       if (!this.auth.user()?.userId) return;
       untracked(() => {
+        void this.site.load();
         void this.waiting.load();
         void this.sample.load();
+        // The menu works without the apps' links and without the numbers if they cannot load.
+        this.apps.load().catch(() => {});
+        if (mayReadMessages(this.auth.user()?.role)) this.newMessages.load().catch(() => {});
       });
     });
-    // The menu works without the apps' links and without the numbers if they cannot load.
-    this.apps.load().catch(() => {});
-    if (mayReadMessages(this.auth.user()?.role)) this.newMessages.load().catch(() => {});
   }
 
   protected openMore(): void {

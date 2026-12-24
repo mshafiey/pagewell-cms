@@ -16,6 +16,12 @@ export type SetupInput = {
   email?: string;
 };
 
+const RETRY_MS = 1000;
+
+/** 429, 5xx or no answer at all (offline): the server is busy, the session may still be fine. */
+const isBusy = (err: unknown): boolean =>
+  err instanceof ApiError ? err.status === 429 || err.status >= 500 : err instanceof TypeError;
+
 /** Who is signed in. The session cookie is the truth; this mirrors `GET auth/me`. */
 @Injectable({ providedIn: "root" })
 export class Auth {
@@ -27,13 +33,16 @@ export class Auth {
   /** The second factors this account has, set with the ticket. */
   readonly methods = signal<SecondFactor[]>([]);
 
+  /** The server could not say who is signed in when the app opened: the frame says so. */
+  readonly busy = signal(false);
+
   private rechecking = false;
   /** Who used this open page before, also after they signed out. */
   private last: string | null = null;
 
   constructor() {
     this.api.onUnauthorized = () => {
-      if (this.user() && !this.rechecking) void this.recheck();
+      if ((this.user() || this.busy()) && !this.rechecking) void this.recheck();
     };
   }
 
@@ -44,10 +53,31 @@ export class Auth {
       if (this.last && this.last !== me.userId) return this.startOver();
       this.last = me.userId;
       this.user.set(me);
+      this.busy.set(false);
       return true;
     } catch (err) {
       if (err instanceof ApiError && err.status === 401) return false;
       throw err;
+    }
+  }
+
+  /**
+   * The check when the app opens. A busy or offline server keeps the person in, without a name, after one
+   * retry: `busy` is then set. The server still checks every call.
+   */
+  async arrive(): Promise<boolean> {
+    if (this.user() || this.busy()) return true;
+    const again = async (err: unknown) => {
+      if (!isBusy(err)) throw err;
+      await new Promise((done) => setTimeout(done, RETRY_MS));
+      return this.check();
+    };
+    try {
+      return await this.check().catch(again);
+    } catch (err) {
+      if (!isBusy(err)) throw err;
+      this.busy.set(true);
+      return true;
     }
   }
 
@@ -114,6 +144,7 @@ export class Auth {
   /** Forget the person and go to sign in (sign out, or the session ended). */
   expire(): void {
     this.user.set(null);
+    this.busy.set(false);
     this.ticket.set(null);
     void this.router.navigateByUrl("/login");
   }
@@ -126,7 +157,7 @@ export class Auth {
       () => false,
     );
     this.rechecking = false;
-    if (gone && this.user()) this.expire();
+    if (gone && (this.user() || this.busy())) this.expire();
   }
 
   /** The first factor passed: signed in, or the ticket for the second one is kept. */
