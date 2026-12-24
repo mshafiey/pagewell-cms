@@ -1,9 +1,17 @@
 import { describe, expect, it } from "vitest";
 import { Api } from "../core/api";
-import { isChanged, onTopOf, searchForm, searchInput } from "./search-form";
+import type { SiteSettings } from "../core/site-locales";
+import { aiForm, aiInput, codesForm, codesInput, isChanged, onTopOf } from "./search-form";
 import { SettingsEditor } from "./settings-editor";
 
-const RULES = { fill: searchForm, isChanged, onTopOf, input: searchInput, problems: () => ({}) };
+const RULES = {
+  fill: (settings: SiteSettings) => ({ ...codesForm(settings), ...aiForm(settings) }),
+  ...{ isChanged, onTopOf, problems: () => ({}) },
+  input: (form: ReturnType<typeof codesForm> & ReturnType<typeof aiForm>) => ({
+    ...codesInput(form),
+    ...aiInput({ search: form.search, training: form.training }),
+  }),
+};
 
 /** A site whose settings answer each save, as the server does. */
 function site() {
@@ -29,14 +37,9 @@ function site() {
 async function editor(api: Api) {
   const edit = new SettingsEditor(api, RULES);
   await edit.load();
-  const type = (change: object) => edit.change({ ...formOf(edit), ...change });
+  const type = (change: object) => edit.patch(change);
   return { edit, type };
 }
-const formOf = (edit: SettingsEditor<ReturnType<typeof searchForm>>) => {
-  const form = edit.form();
-  if (!form) throw new Error("not loaded");
-  return form;
-};
 
 describe("a settings form", () => {
   it("is unsaved after a change and saved after the save", async () => {
@@ -65,6 +68,23 @@ describe("a settings form", () => {
     onSave(() => type({ google: "abcdefgh-2" }));
     await edit.save();
     expect(edit.form()?.google).toBe("abcdefgh-2");
+    expect(edit.unsaved()).toBe(true);
+  });
+
+  it("counts two changes made before the screen drew the first one", async () => {
+    const { edit } = await editor(site().api);
+    edit.change((form) => ({ ...form, google: "abcdefgh" }));
+    edit.change((form) => ({ ...form, bing: "0123ABCD" }));
+    expect(edit.form()).toMatchObject({ google: "abcdefgh", bing: "0123ABCD" });
+  });
+
+  it("reads the settings again after a save elsewhere, and keeps what is typed", async () => {
+    const { api, save } = site();
+    const { edit, type } = await editor(api);
+    type({ google: "abcdefgh" });
+    save({ verification: { bing: "0123ABCD" } });
+    await edit.readAgain();
+    expect(edit.form()).toMatchObject({ google: "abcdefgh", bing: "0123ABCD" });
     expect(edit.unsaved()).toBe(true);
   });
 

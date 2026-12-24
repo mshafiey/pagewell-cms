@@ -1,8 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { withLocales } from "../core/site-locales";
-import { codeOf, onTopOf, type SearchForm, searchForm, searchInput } from "./search-form";
-
-const form: SearchForm = { google: "", bing: "", search: true, training: false };
+import { aiForm, aiInput, codeOf, codesForm, codesInput, onTopOf } from "./search-form";
 
 describe("the search engines and AI form", () => {
   it("shows what counts while nobody chose: AI answers on, AI training off", () => {
@@ -13,7 +11,9 @@ describe("the search engines and AI form", () => {
       featureFlags: {},
       plugins: {},
     };
-    expect(searchForm(withLocales({ version: "default", settings }))).toEqual(form);
+    const site = withLocales({ version: "default", settings });
+    expect(aiForm(site)).toEqual({ search: true, training: false });
+    expect(codesForm(site)).toEqual({ google: "", bing: "" });
   });
 
   it("takes the code out of a pasted meta tag", () => {
@@ -23,14 +23,15 @@ describe("the search engines and AI form", () => {
   });
 
   it("sends no empty code, so an emptied one is removed", () => {
-    expect(searchInput({ ...form, bing: "0123ABCD", google: " " })).toEqual({
-      verification: { bing: "0123ABCD" },
+    expect(codesInput({ bing: "0123ABCD", google: " " })).toEqual({ verification: { bing: "0123ABCD" } });
+    expect(aiInput({ search: true, training: false })).toEqual({
       aiAccess: { search: true, training: false },
     });
   });
 
   it("keeps what somebody else saved meanwhile", () => {
-    const now = { ...form, bing: "0123ABCD" };
-    expect(onTopOf(now, form, { ...form, search: false })).toEqual({ ...now, search: false });
+    const before = { google: "", bing: "" };
+    const now = { google: "", bing: "0123ABCD" };
+    expect(onTopOf(now, before, { ...before, google: "abcdefgh" })).toEqual({ ...now, google: "abcdefgh" });
   });
 });

@@ -195,9 +195,9 @@ export const routes: Routes = [
       {
         path: "settings/site",
         canActivate: [onlyFor(mayManageSettings)],
-        loadComponent: () => import("./settings/site-details").then((m) => m.SiteDetails),
+        loadComponent: () => import("./settings/settings-page").then((m) => m.SettingsPage),
         canDeactivate: [keepsUnsaved],
-        title: "Name and languages",
+        title: "Site and languages",
       },
       {
         path: "settings/menus",
@@ -219,11 +219,11 @@ export const routes: Routes = [
         title: "Redirects",
       },
       {
-        path: "settings/search",
+        path: "settings/connections",
         canActivate: [onlyFor(mayManageSettings)],
-        loadComponent: () => import("./settings/search-and-ai").then((m) => m.SearchAndAi),
+        loadComponent: () => import("./settings/connections-page").then((m) => m.ConnectionsPage),
         canDeactivate: [keepsUnsaved],
-        title: "Search engines and AI",
+        title: "Connections",
       },
       {
         path: "settings/people",
@@ -239,12 +239,10 @@ export const routes: Routes = [
         canDeactivate: [keepsUnsaved],
         title: "My account",
       },
-      {
-        path: "settings/copy",
-        canActivate: [onlyFor(mayManageSettings)],
-        loadComponent: () => import("./settings/site-copy").then((m) => m.SiteCopy),
-        title: "Download a copy",
-      },
+      // Addresses these screens had before.
+      { path: "settings/search", redirectTo: "settings/connections" },
+      { path: "settings/copy", redirectTo: "settings/site" },
+      { path: "settings/apps", redirectTo: "apps" },
       {
         path: "webhook",
         canActivate: [onlyFor(mayManageSettings)],
