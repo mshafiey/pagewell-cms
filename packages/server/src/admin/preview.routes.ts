@@ -8,7 +8,8 @@ import { drawThemePage } from "../site/preview.js";
 
 // Private preview links: the theme preview of `preview_theme` (one page drawn with the theme draft, a
 // signed token, one hour) and guest previews (one draft, a stored secret, ADR 0041). Nothing runs in the
-// page (CSP `sandbox`), and no one can frame it.
+// page (CSP `sandbox` without `allow-scripts`), and no one can frame it. It keeps its own origin
+// (`allow-same-origin`): else the browser refuses the photos, which only pages of the same site may show.
 
 const HEADERS = {
   "content-type": "text/html; charset=utf-8",
@@ -20,7 +21,7 @@ const HEADERS = {
   "cross-origin-opener-policy": "same-origin",
   "strict-transport-security": "max-age=63072000",
   "content-security-policy":
-    "default-src 'none'; img-src 'self' data:; style-src 'unsafe-inline'; font-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'; sandbox",
+    "default-src 'none'; img-src 'self' data:; style-src 'unsafe-inline'; font-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'; sandbox allow-same-origin",
 };
 
 const answer = (body: string, status = 200) => new Response(body, { status, headers: HEADERS });
