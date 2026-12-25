@@ -8,8 +8,7 @@ import { drawThemePage } from "../site/preview.js";
 
 // Private preview links: the theme preview of `preview_theme` (one page drawn with the theme draft, a
 // signed token, one hour) and guest previews (one draft, a stored secret, ADR 0041). Nothing runs in the
-// page (CSP `sandbox` without `allow-scripts`), and no one can frame it. It keeps its own origin
-// (`allow-same-origin`): else the browser refuses the photos, which only pages of the same site may show.
+// page (CSP `sandbox`), and no one can frame it. Without `allow-same-origin` its photos do not load.
 
 const HEADERS = {
   "content-type": "text/html; charset=utf-8",
