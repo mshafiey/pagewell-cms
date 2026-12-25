@@ -17,10 +17,11 @@ export const AI_APPS = [
     note: null,
     steps: [
       "Customize → Connectors → + Add → Add custom connector",
-      "Paste the name and your site link, then Continue and Add",
+      "Paste your site link, then Continue",
+      "Change the name to this one, or any short name you like to say, then Add",
       "Sign in here and tap Allow",
     ],
-    use: "In a chat, tap + → Connectors and switch your site on. The free plan allows one connector.",
+    use: "In a chat, tap + → Connectors and switch your site on. When you ask, start with its name. The free plan allows one connector.",
   },
   {
     id: "chatgpt",

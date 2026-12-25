@@ -1,7 +1,7 @@
 import { type Actor, AppError, type Deps, PAGES_GUIDE } from "@pagewell/core";
 import { adminUrlOf } from "@pagewell/core/ports";
 import { buildGuides, type Guide } from "@pagewell/knowledge";
-import { toJsonSchema } from "@pagewell/schemas";
+import { siteShortName, toJsonSchema } from "@pagewell/schemas";
 import { callTool } from "./call-tool.js";
 import {
   getPrompt,
@@ -138,7 +138,8 @@ type Context = {
 /** Who answers: named by its address, because an AI app may hold the sites of one owner side by side. */
 function serverInfoOf({ version }: Context, req: McpRequest) {
   const websiteUrl = siteUrlOf(req);
-  return { name: new URL(websiteUrl).host, version, websiteUrl };
+  const { host } = new URL(websiteUrl);
+  return { name: host, title: siteShortName(host), version, websiteUrl };
 }
 
 /** A core refusal outside `tools/call` is still a JSON-RPC reply, never an HTTP error. */
