@@ -213,7 +213,10 @@ describe("OAuth for AI apps", () => {
       code_challenge_methods_supported: ["S256"],
     });
     const resource = await call("GET", "/.well-known/oauth-protected-resource/mcp", { origin: null });
-    expect(await resource.json()).toMatchObject({ resource: `${ADMIN_ORIGIN}/mcp` });
+    expect(await resource.json()).toMatchObject({
+      resource: `${ADMIN_ORIGIN}/mcp`,
+      resource_name: expect.stringMatching(/^[a-z.]+$/),
+    });
     const go = await call("GET", "/oauth/authorize?client_id=x&state=s", { origin: null });
     expect(go.status).toBe(302);
     expect(go.headers.get("location")).toBe(`${ADMIN_ORIGIN}/admin/oauth/authorize?client_id=x&state=s`);

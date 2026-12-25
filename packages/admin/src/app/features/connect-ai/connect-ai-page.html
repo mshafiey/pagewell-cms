@@ -106,11 +106,17 @@
         <b class="block">{{ note.title }}</b>{{ note.text }}
       </div>
     }
+    <p class="text-sm font-medium">Name <span class="font-normal text-fg-muted">– so you and your AI always know which site this is</span></p>
+    <div class="flex flex-wrap items-center gap-2">
+      <code class="min-w-0 flex-1 break-all rounded-lg border border-border-strong bg-muted px-3 py-2" data-testid="connection-name" dir="ltr">{{ store.connectionName }}</code>
+      <button pwButton variant="secondary" data-testid="copy-name" (click)="copy('name', store.connectionName)">{{ copied() === "name" ? "Copied" : "Copy name" }}</button>
+    </div>
+    <p class="text-sm font-medium">Site link</p>
     <div class="flex flex-wrap items-center gap-2">
       <code class="min-w-0 flex-1 break-all rounded-lg border border-border-strong bg-muted px-3 py-2" data-testid="mcp-url" dir="ltr">{{ store.mcpUrl }}</code>
       <button pwButton data-testid="copy" (click)="copy('link', store.mcpUrl)">{{ copied() === "link" ? "Copied" : "Copy link" }}</button>
     </div>
-    @if (copyFailed() === "link") {
+    @if (copyFailed() === "link" || copyFailed() === "name") {
       <p role="alert" class="text-sm text-danger" data-testid="copy-failed-link">Your browser did not allow copying. Select the text and copy it by hand.</p>
     }
     <ol class="grid gap-2 text-sm" data-testid="steps">

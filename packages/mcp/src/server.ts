@@ -3,7 +3,14 @@ import { adminUrlOf } from "@pagewell/core/ports";
 import { buildGuides, type Guide } from "@pagewell/knowledge";
 import { toJsonSchema } from "@pagewell/schemas";
 import { callTool } from "./call-tool.js";
-import { getPrompt, instructionsFor, listPrompts, listResources, readResource } from "./guidance.js";
+import {
+  getPrompt,
+  instructionsFor,
+  listPrompts,
+  listResources,
+  readResource,
+  siteUrlOf,
+} from "./guidance.js";
 import { PREVIEW_VIEW_URI, previewView } from "./internal/preview-view.js";
 import type { McpCall, McpTool } from "./tool.js";
 import { CORE_TOOLS } from "./tools/index.js";
@@ -93,7 +100,7 @@ export function createMcpServer(options: McpOptions = {}): McpServer {
   const tools = uniqueTools(options);
   const guides = buildGuides([PAGES_GUIDE, ...(options.guides ?? [])]);
   const hasView = options.render !== undefined;
-  const serverInfo = { name: "pagewell", version: options.serverVersion ?? "0.0.0" };
+  const version = options.serverVersion ?? "0.0.0";
   const toolNames = tools.map((t) => t.name);
   const toolList = tools.map((t) => ({
     name: t.name,
@@ -114,7 +121,7 @@ export function createMcpServer(options: McpOptions = {}): McpServer {
       : guides,
   });
 
-  const context = { tools, guides, hasView, serverInfo, toolList, callOf };
+  const context = { tools, guides, hasView, version, toolList, callOf };
   return { tools, handle: (message, request) => handleMessage(context, message, request) };
 }
 
@@ -123,10 +130,16 @@ type Context = {
   guides: Readonly<Record<string, Guide>>;
   /** The preview tool's chat view is served as a resource. */
   hasView: boolean;
-  serverInfo: { name: string; version: string };
+  version: string;
   toolList: { name: string }[];
   callOf(req: McpRequest): McpCall;
 };
+
+/** Who answers: named by its address, because an AI app may hold the sites of one owner side by side. */
+function serverInfoOf({ version }: Context, req: McpRequest) {
+  const websiteUrl = siteUrlOf(req);
+  return { name: new URL(websiteUrl).host, version, websiteUrl };
+}
 
 /** A core refusal outside `tools/call` is still a JSON-RPC reply, never an HTTP error. */
 async function guarded(id: Id, run: () => Promise<McpReply>): Promise<McpReply> {
@@ -151,7 +164,9 @@ async function handleMessage(ctx: Context, raw: unknown, req: McpRequest): Promi
   }
   const stateless = asked === STATELESS_VERSION;
   const reply = await dispatch(ctx, { ...raw, id }, req, stateless);
-  return stateless && reply.result !== undefined ? statelessReply(ctx, raw.method, reply) : reply;
+  return stateless && reply.result !== undefined
+    ? statelessReply(serverInfoOf(ctx, req), raw.method, reply)
+    : reply;
 }
 
 /** Results the stateless revision lets clients cache. */
@@ -168,10 +183,14 @@ const CACHEABLE = new Set([
  * reads carry a cache hint: not shared (they belong to one site and person) and stale at once, because a
  * plugin or a setting can change them.
  */
-function statelessReply(ctx: Context, method: string, reply: McpReply): McpReply {
+function statelessReply(
+  serverInfo: ReturnType<typeof serverInfoOf>,
+  method: string,
+  reply: McpReply,
+): McpReply {
   const result = reply.result as Record<string, unknown>;
   const cache = CACHEABLE.has(method) ? { ttlMs: 0, cacheScope: "private" } : {};
-  const meta = { ...(result._meta as object), "io.modelcontextprotocol/serverInfo": ctx.serverInfo };
+  const meta = { ...(result._meta as object), "io.modelcontextprotocol/serverInfo": serverInfo };
   return { ...reply, result: { ...result, ...cache, resultType: "complete", _meta: meta } };
 }
 
@@ -181,7 +200,7 @@ async function discoverResult(ctx: Context, req: McpRequest, stateless: boolean)
     capabilities: { tools: {}, prompts: {}, resources: {} },
     instructions: await instructionsFor(ctx.callOf(req)),
     // The stateless revision names the server in `_meta` instead.
-    ...(!stateless && { serverInfo: ctx.serverInfo }),
+    ...(!stateless && { serverInfo: serverInfoOf(ctx, req) }),
   };
 }
 
@@ -189,7 +208,7 @@ async function initializeResult(ctx: Context, req: McpRequest, asked: unknown) {
   return {
     protocolVersion: handshakeVersion(asked),
     capabilities: { tools: { listChanged: false }, prompts: { listChanged: false }, resources: {} },
-    serverInfo: ctx.serverInfo,
+    serverInfo: serverInfoOf(ctx, req),
     instructions: await instructionsFor(ctx.callOf(req)),
   };
 }

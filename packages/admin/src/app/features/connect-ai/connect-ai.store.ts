@@ -3,6 +3,7 @@ import type { OAuthGrantSummary } from "@pagewell/schemas";
 import { firstValueFrom } from "rxjs";
 import { ApiError } from "../../core/api";
 import { ApiClient } from "../../core/api-client";
+import { siteOrigin } from "../../shared/live-site";
 
 export type ConnectionCheck = "idle" | "checking" | "ok" | "failed";
 
@@ -17,6 +18,8 @@ export class ConnectAiStore {
   private readonly api = inject(ApiClient);
   private timer: ReturnType<typeof setInterval> | undefined;
   readonly mcpUrl = `${globalThis.location.origin}/mcp`;
+  /** A name no other site has, so an AI app with many sites shows which one is which. */
+  readonly connectionName = new URL(siteOrigin()).host;
   readonly check = signal<ConnectionCheck>("idle");
   /** `null` until loaded. */
   readonly grants = signal<OAuthGrantSummary[] | null>(null);

@@ -21,7 +21,9 @@ describe("the handshake revisions", () => {
   it("answers initialize with the version asked for when it is known", async () => {
     const site = await testSite();
     const reply = await site.rpc("initialize", { protocolVersion: "2025-06-18" });
-    expect(reply.result).toMatchObject({ protocolVersion: "2025-06-18", serverInfo: { name: "pagewell" } });
+    // Named by the address: two sites of one owner never look the same in an AI app.
+    const serverInfo = { name: "site.example.test", websiteUrl: "https://site.example.test" };
+    expect(reply.result).toMatchObject({ protocolVersion: "2025-06-18", serverInfo });
   });
 
   it("answers an unknown version with the newest handshake version", async () => {
@@ -48,7 +50,7 @@ describe("the stateless revision", () => {
     const { result } = await site.rpc("tools/call", { name: "list_categories", ...stateless });
     expect(result).toMatchObject({
       resultType: "complete",
-      _meta: { "io.modelcontextprotocol/serverInfo": { name: "pagewell" } },
+      _meta: { "io.modelcontextprotocol/serverInfo": { name: "site.example.test" } },
     });
   });
 

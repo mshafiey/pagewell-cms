@@ -17,7 +17,7 @@ export const AI_APPS = [
     note: null,
     steps: [
       "Customize → Connectors → + Add → Add custom connector",
-      "Name it, paste your site link, then Continue and Add",
+      "Paste the name and your site link, then Continue and Add",
       "Sign in here and tap Allow",
     ],
     use: "In a chat, tap + → Connectors and switch your site on. The free plan allows one connector.",
