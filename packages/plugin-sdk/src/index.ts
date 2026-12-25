@@ -90,5 +90,5 @@ export {
   trashItem,
   unpublishItem,
 } from "@pagewell/core/plugins";
-export type { HeadTag, PluginPostDraft } from "@pagewell/schemas";
+export type { HeadTag, OpenAdminPage, PluginAdminPage, PluginPostDraft } from "@pagewell/schemas";
 export { type JsonSchemaSource, screenFields } from "./screen-fields.js";

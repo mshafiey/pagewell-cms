@@ -1,6 +1,6 @@
 import type { PluginInfo } from "@pagewell/schemas";
 import { expect, test } from "vitest";
-import { mainNav, systemNav } from "./nav";
+import { mainNav, phoneBar, systemNav } from "./nav";
 
 const app = {
   id: "recipes",
@@ -9,6 +9,7 @@ const app = {
   screens: [{ name: "recipe", label: "Recipes" }],
   inboxes: [{ name: "idea", label: "Ideas" }],
   settings: [{ key: "x" }],
+  admin: [],
 } as unknown as PluginInfo;
 
 const paths = (role: string, apps: PluginInfo[] = []) =>
@@ -39,7 +40,47 @@ test("the apps that are on add their screens, inboxes and settings", () => {
   expect(all).toContain("/apps/recipes/settings");
 });
 
+const drawn = {
+  ...app,
+  admin: [
+    {
+      name: "recipe",
+      label: "Recipes",
+      icon: "photo",
+      group: "content",
+      script: "a.js",
+      phone: true,
+      create: "New recipe",
+    },
+    { name: "look", label: "Look", icon: "no-such-icon", group: "site", script: "a.js" },
+  ],
+} as unknown as PluginInfo;
+
+test("a page an app draws itself takes the place of the ready screen, in its part of the menu", () => {
+  const [, content, site] = mainNav("owner", [drawn]);
+  const recipe = { path: "/apps/recipes/recipe", label: "Recipes", icon: "photo" };
+  expect(content?.items.filter((i) => i.path === recipe.path)).toEqual([recipe]);
+  expect(site?.items).toContainEqual({ path: "/apps/recipes/look", label: "Look", icon: "list" });
+});
+
+test("the phone's bar has the tabs and the + button an app names, else posts", () => {
+  const usual = phoneBar([app]);
+  expect(usual.tabs.map((t) => t.path)).toEqual(["/", "/posts", "/edit"]);
+  expect([usual.all.label, usual.add.path]).toEqual(["More", "/posts/new"]);
+  const own = phoneBar([drawn]);
+  expect(own.tabs.map((t) => t.path)).toEqual(["/", "/apps/recipes/recipe"]);
+  expect(own.all.label).toBe("Menu");
+  expect(own.add).toMatchObject({ path: "/apps/recipes/recipe/new", label: "New recipe" });
+});
+
+test("the + button of an app does not need a tab", () => {
+  const [recipe] = drawn.admin;
+  const bar = phoneBar([{ ...drawn, admin: [{ ...recipe, phone: false }] } as unknown as PluginInfo]);
+  expect(bar.tabs.map((t) => t.path)).toEqual(["/", "/posts", "/edit"]);
+  expect(bar.add.label).toBe("New recipe");
+});
+
 test("no address is in the menu twice", () => {
-  const all = paths("owner", [app]);
+  const all = paths("owner", [app, { ...drawn, id: "other" }]);
   expect(new Set(all).size).toBe(all.length);
 });

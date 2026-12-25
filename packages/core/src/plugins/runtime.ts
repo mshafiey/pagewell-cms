@@ -59,7 +59,7 @@ export function listPlugins(
       version: plugin.version,
       plan: plugin.plan,
       status: (on && state[plugin.id]) || "off",
-      admin: on ? plugin.adminExtensions : [],
+      admin: on ? plugin.adminPages : [],
       screens: on ? plugin.screens : [],
       settings: on ? plugin.settingsFields : [],
       inboxes: on

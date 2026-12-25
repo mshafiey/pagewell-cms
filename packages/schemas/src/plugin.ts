@@ -29,15 +29,48 @@ export const PluginManifestSchema = z.object({
 });
 export type PluginManifest = z.infer<typeof PluginManifestSchema>;
 
-/** A page a plugin adds to the admin panel: `route` is the path below `/plugins/<id>` (empty = its root). */
-export const PluginAdminExtensionSchema = z.object({
-  route: z
-    .string()
-    .max(100)
-    .regex(/^(\/[a-z0-9-]+)*$/, "Invalid route"),
+const SCREEN_NAME = z.string().regex(/^[a-z][a-z0-9-]{0,30}$/, "Invalid screen name");
+const pageFile = (type: "js" | "css") =>
+  z.string().regex(new RegExp(`^[a-z][a-z0-9-]{0,40}\\.${type}$`), `Invalid ${type} file`);
+
+/**
+ * A page an app draws itself, inside the admin's frame at `/apps/<id>/<name>` (ADR 0102). `script` is a module of
+ * the site's `assets/app-pages/<id>/` that exports `open` (`OpenAdminPage`); `style` is a stylesheet beside it. With
+ * the name of a schema screen it takes that screen's place. `phone`: a tab of the phone's bar. `create`: the label of
+ * the phone's + button, which opens `/apps/<id>/<name>/new`.
+ */
+export const PluginAdminPageSchema = z.strictObject({
+  name: SCREEN_NAME,
   label: requiredText(40),
+  icon: z.string().max(30),
+  group: z.enum(["content", "site"]),
+  script: pageFile("js"),
+  style: pageFile("css").optional(),
+  phone: z.boolean().optional(),
+  create: requiredText(40).optional(),
 });
-export type PluginAdminExtension = z.infer<typeof PluginAdminExtensionSchema>;
+export type PluginAdminPage = z.infer<typeof PluginAdminPageSchema>;
+
+/** What an app's page gets when it opens. */
+export type AdminPageCall = {
+  /** The page's name, and what follows it in the address: an id, `new`, or null for the page itself. */
+  name: string;
+  item: string | null;
+  /** Where the admin starts (`/` or `/admin/`). A plain link to a screen below it keeps the frame. */
+  admin: string;
+  /** The website's address, without a slash at the end. */
+  site: string;
+  /** Opens a screen of the admin (`/apps/shop/orders`). */
+  go(path: string): void;
+  /** After the first save of a new item: the address gets its id, and this page stays open. */
+  keep(item: string): void;
+  /** The title of the browser's tab. */
+  title(text: string): void;
+};
+/** `unsaved`: asked before the person leaves. `close`: the page is taken away. */
+export type AdminPageHandle = { unsaved?(): boolean; close?(): void };
+/** The `open` export of an app page's script: draws the page into `host` (`OpenAdminPage<HTMLElement>`). */
+export type OpenAdminPage<Host> = (host: Host, call: AdminPageCall) => AdminPageHandle | undefined;
 
 const SCREEN_FIELD_KEY = z.string().regex(/^[a-zA-Z][a-zA-Z0-9]{0,39}$/, "Invalid field key");
 const SCREEN_CHOICES = z.array(requiredText(60)).min(1).max(30);
@@ -83,7 +116,7 @@ export type PluginScreenField = z.infer<typeof PluginScreenFieldSchema>;
  * panel draws every screen the same way, so a plugin ships no admin code for it.
  */
 export const PluginScreenSchema = z.strictObject({
-  name: z.string().regex(/^[a-z][a-z0-9-]{0,30}$/, "Invalid screen name"),
+  name: SCREEN_NAME,
   label: requiredText(40),
   fields: z.array(PluginScreenFieldSchema).min(1).max(30),
 });
@@ -153,7 +186,8 @@ export const PluginInfoSchema = z.object({
   version: z.string(),
   plan: PluginPlanSchema,
   status: PluginStatusSchema,
-  admin: z.array(PluginAdminExtensionSchema),
+  /** The pages it draws itself; empty while the plugin is off. */
+  admin: z.array(PluginAdminPageSchema),
   /** Schema screens; empty while the plugin is off. */
   screens: z.array(PluginScreenSchema),
   /** The settings form (`/apps/<id>/settings`); empty while the plugin is off or has none. */

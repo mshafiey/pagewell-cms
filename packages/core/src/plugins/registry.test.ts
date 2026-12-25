@@ -4,6 +4,8 @@ import type { PluginContext } from "./contract.js";
 import { ai, anything, author, editor, tiny, titled, turnOn, withSetup } from "./plugins.test-utils.js";
 import { createPluginRegistry } from "./registry.js";
 
+const page = { name: "a", label: "A", icon: "list", group: "content", script: "a.js" } as const;
+
 describe("createPluginRegistry", () => {
   it("installs a plugin with everything it registered, namespaced by its id", () => {
     const [plugin] = createPluginRegistry([tiny("tinya")]);
@@ -11,7 +13,7 @@ describe("createPluginRegistry", () => {
       id: "tinya",
       contentTypes: [{ id: "tinya:thing", label: "Things" }],
       guides: [{ id: "tinya-howto" }],
-      adminExtensions: [{ route: "", label: "Tiny" }],
+      adminPages: [{ name: "tiny", label: "Tiny", script: "tiny.js" }],
     });
     expect(plugin?.adminRoutes.map((r) => `${r.method} ${r.path}`)).toEqual([
       "GET /settings",
@@ -71,7 +73,17 @@ describe("createPluginRegistry", () => {
       ["r7", (ctx) => ctx.contentTypes.register({ ...type, name: "Bad Name" }), /invalid content type name/],
       ["r8", (ctx) => ctx.contentTypes.register({ ...type, label: " " }), /invalid content type label/],
       ["r9", (ctx) => ctx.contentTypes.register({ ...type, publish: "posts:edit" }), /must not be AI-safe/],
-      ["r10", (ctx) => ctx.admin.extension({ route: "no-slash", label: "X" }), /invalid admin extension/],
+      ["r10", (ctx) => ctx.admin.page({ ...page, script: "../x.js" }), /invalid admin page/],
+      ["r12", (ctx) => ctx.admin.page({ ...page, script: "https://x.example/x.js" }), /invalid admin page/],
+      ["r13", (ctx) => ctx.admin.page({ ...page, name: "settings" }), /is taken/],
+      [
+        "r14",
+        (ctx) => {
+          ctx.admin.page(page);
+          ctx.admin.page(page);
+        },
+        /registered twice/,
+      ],
       ["r11", (ctx) => ctx.guides.add({ id: "other-guide", title: "T", when: "W", text: "T" }), /must start/],
     ];
     for (const [id, setup, error] of cases) {

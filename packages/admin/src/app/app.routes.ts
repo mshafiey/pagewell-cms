@@ -1,4 +1,5 @@
 import type { Routes } from "@angular/router";
+import { isAppPage } from "./apps/app-page.guard";
 import { knowsWho, onlyFor, signedIn } from "./core/auth.guard";
 import { mayManageSettings, mayOrganise } from "./core/roles";
 import { keepsUnsaved } from "./core/unsaved.guard";
@@ -98,6 +99,12 @@ export const routes: Routes = [
       },
       {
         path: "apps/:plugin/:screen",
+        canMatch: [isAppPage],
+        loadComponent: () => import("./apps/app-page").then((m) => m.AppPage),
+        canDeactivate: [keepsUnsaved],
+      },
+      {
+        path: "apps/:plugin/:screen",
         loadComponent: () => import("./apps/screen-list").then((m) => m.ScreenList),
         title: "App",
       },
@@ -105,6 +112,12 @@ export const routes: Routes = [
         path: "apps/:plugin/:screen/trash",
         loadComponent: () => import("./apps/screen-trash").then((m) => m.ScreenTrash),
         title: "Trash",
+      },
+      {
+        path: "apps/:plugin/:screen/:item",
+        canMatch: [isAppPage],
+        loadComponent: () => import("./apps/app-page").then((m) => m.AppPage),
+        canDeactivate: [keepsUnsaved],
       },
       {
         path: "apps/:plugin/:screen/:item",

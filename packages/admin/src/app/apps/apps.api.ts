@@ -3,6 +3,7 @@ import type {
   Item,
   ItemDraftInput,
   Locale,
+  PluginAdminPage,
   PluginInbox,
   PluginInfo,
   PluginScreen,
@@ -29,6 +30,11 @@ export const turnApp = (api: Api, id: string, on: boolean) => api.put<void>(`plu
 
 export const screenLinks = (apps: PluginInfo[]): ScreenLink[] =>
   apps.flatMap((p) => p.screens.map((screen) => ({ plugin: p.id, screen })));
+
+/** A page an app draws itself, at the same address as a schema screen of that name (ADR 0102). */
+export type AdminPageLink = { plugin: string; page: PluginAdminPage };
+export const adminPages = (apps: PluginInfo[]): AdminPageLink[] =>
+  apps.flatMap((p) => p.admin.map((page) => ({ plugin: p.id, page })));
 
 /** Every schema screen of the apps that are on (an app that is off lists none). */
 export const listScreens = async (api: Api): Promise<ScreenLink[]> => screenLinks(await listApps(api));

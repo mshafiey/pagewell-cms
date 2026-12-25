@@ -6,7 +6,7 @@ import type {
   Locale,
   Permission,
   PluginAbout,
-  PluginAdminExtension,
+  PluginAdminPage,
   PluginManifest,
   PluginPostDraft,
   PluginScreenField,
@@ -566,7 +566,8 @@ export type PluginContext = {
     /** Core posts for the sample site; once per plugin. */
     posts(list: readonly PluginSamplePost[]): void;
   };
-  admin: { extension(extension: PluginAdminExtension): void };
+  /** A page the plugin draws itself inside the admin's frame, at `/apps/<plugin id>/<name>` (ADR 0102). */
+  admin: { page(page: PluginAdminPage): void };
 };
 
 export type PluginDefinition = PluginManifest & {

@@ -1,4 +1,4 @@
-import { PluginAdminExtensionSchema } from "@pagewell/schemas";
+import { PluginAdminPageSchema } from "@pagewell/schemas";
 import { AppError } from "../errors.js";
 import { itemReader } from "../modules/items/items.public.js";
 import { loadStoredSettings } from "../modules/settings/settings.load.js";
@@ -13,7 +13,7 @@ import { jobs } from "./jobs.js";
 import { parseOrThrow } from "./parse.js";
 import { postFields } from "./post-fields.js";
 import { samples } from "./samples.js";
-import { screens } from "./screens.js";
+import { checkScreenName, screens } from "./screens.js";
 import { pluginSettingsIn } from "./settings.js";
 import { isPluginOn } from "./state.js";
 import { offPluginRoute, pluginIsOn } from "./state-check.js";
@@ -181,11 +181,12 @@ export function context(c: Collector): PluginContext {
       },
     },
     admin: {
-      extension(extension) {
-        const parsed = PluginAdminExtensionSchema.safeParse(extension);
-        if (!parsed.success) fail(plugin.id, "invalid admin extension");
-        claim(`admin page ${parsed.data.route}`);
-        plugin.adminExtensions.push(parsed.data);
+      page(page) {
+        const parsed = PluginAdminPageSchema.safeParse(page);
+        if (!parsed.success) fail(plugin.id, `invalid admin page: ${page.name}`);
+        checkScreenName(plugin.id, parsed.data.name);
+        claim(`admin page ${parsed.data.name}`);
+        plugin.adminPages.push(parsed.data);
       },
     },
   };

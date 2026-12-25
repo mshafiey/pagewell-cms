@@ -11,6 +11,7 @@ const PATHS = {
   pen: "M4 20l4-1 11-11-3-3L5 16zM14 6l3 3",
   palette:
     "M12 3a9 9 0 0 0 0 18c1 0 1.5-.7 1.5-1.5 0-.4-.2-.8-.4-1.1-.3-.3-.4-.6-.4-1 0-.8.7-1.4 1.5-1.4H16a5 5 0 0 0 5-5c0-4.4-4-8-9-8zM7.5 11h.01M10 7.5h.01M14 7.5h.01M16.5 11h.01",
+  frame: "M4 4h16v16H4zM8 8h8v8H8z",
   grid: "M5.5 4h4A1.5 1.5 0 0 1 11 5.5v4A1.5 1.5 0 0 1 9.5 11h-4A1.5 1.5 0 0 1 4 9.5v-4A1.5 1.5 0 0 1 5.5 4zM14.5 4h4A1.5 1.5 0 0 1 20 5.5v4a1.5 1.5 0 0 1-1.5 1.5h-4A1.5 1.5 0 0 1 13 9.5v-4A1.5 1.5 0 0 1 14.5 4zM5.5 13h4a1.5 1.5 0 0 1 1.5 1.5v4A1.5 1.5 0 0 1 9.5 20h-4A1.5 1.5 0 0 1 4 18.5v-4A1.5 1.5 0 0 1 5.5 13zM14.5 13h4a1.5 1.5 0 0 1 1.5 1.5v4a1.5 1.5 0 0 1-1.5 1.5h-4a1.5 1.5 0 0 1-1.5-1.5v-4a1.5 1.5 0 0 1 1.5-1.5z",
   search: "M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM21 21l-4.3-4.3",
   redirect: "M4 7h11a5 5 0 0 1 0 10H9M8 3 4 7l4 4",
@@ -36,6 +37,10 @@ const PATHS = {
 };
 
 export type IconName = keyof typeof PATHS;
+
+/** The icon an app names, or `other` for a name this admin does not know. */
+export const iconNamed = (name: string, other: IconName): IconName =>
+  Object.hasOwn(PATHS, name) ? (name as IconName) : other;
 
 /** A decorative line icon in the colour of the text around it; the words beside it say what it means. */
 @Component({

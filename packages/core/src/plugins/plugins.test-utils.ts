@@ -64,7 +64,7 @@ export function tiny(id: string, seen: string[] = []): PluginDefinition {
         handler: async (input) => ({ made: input.title }),
       });
       ctx.guides.add({ id: `${id}-howto`, title: "How to", when: "Always.", text: "Text." });
-      ctx.admin.extension({ route: "", label: "Tiny" });
+      ctx.admin.page({ name: "tiny", label: "Tiny", icon: "list", group: "content", script: "tiny.js" });
     },
   });
 }
