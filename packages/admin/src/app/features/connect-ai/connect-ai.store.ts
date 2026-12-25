@@ -18,8 +18,11 @@ export class ConnectAiStore {
   private readonly api = inject(ApiClient);
   private timer: ReturnType<typeof setInterval> | undefined;
   readonly mcpUrl = `${globalThis.location.origin}/mcp`;
-  /** A name no other site has, so an AI app with many sites shows which one is which. */
-  readonly connectionName = new URL(siteOrigin()).host;
+  /** The name is one no other site has, so an AI app with many sites shows which one is which. */
+  readonly toPaste = [
+    { what: "name", text: new URL(siteOrigin()).host },
+    { what: "link", text: this.mcpUrl },
+  ];
   readonly check = signal<ConnectionCheck>("idle");
   /** `null` until loaded. */
   readonly grants = signal<OAuthGrantSummary[] | null>(null);
