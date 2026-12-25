@@ -17,10 +17,13 @@ const SCRIPT = `export function open(host, call) {
   const save = document.createElement("button");
   save.textContent = "Save";
   save.onclick = () => { call.go("/apps/shop/orders/8", { keep: true }); typed = false; title.textContent = "Saved as 8"; };
+  const late = document.createElement("button");
+  late.textContent = "Later";
+  late.onclick = () => setTimeout(() => { call.go("/media"); call.title("Too late"); window.wentLate = true; }, 300);
   const input = document.createElement("input");
   input.setAttribute("aria-label", "Words");
   input.oninput = () => { typed = true; };
-  host.append(title, link, input, save);
+  host.append(title, link, input, save, late);
   call.title("Shop: " + title.textContent);
   return { unsaved: () => typed };
 }`;
@@ -105,6 +108,17 @@ test("unsaved words are asked about, and a kept page changes only its address", 
   await heading("Saved as 8");
   await menu().getByRole("link", { name: "Photos", exact: true }).click();
   await heading("Photos");
+});
+
+test("a page the person left cannot move them or rename the tab", async () => {
+  const { page, origin } = env;
+  await page.goto(`${origin}/apps/shop/orders`);
+  await page.getByRole("button", { name: "Later" }).click();
+  await page.getByRole("link", { name: "Open order 7" }).click();
+  await heading("Order 7");
+  await page.waitForFunction(() => window.wentLate);
+  assert.equal(page.url(), `${origin}/apps/shop/orders/7`);
+  assert.equal(await page.title(), "Shop: Order 7");
 });
 
 test("a phone has the app's tab and its + button", async () => {

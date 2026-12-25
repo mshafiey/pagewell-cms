@@ -63,6 +63,8 @@ export class AppPage implements HoldsWork, OnDestroy {
   private open: AdminPageHandle | undefined;
   /** What the open page shows now, so an address it changed itself does not open it again. */
   private shown = "";
+  /** Counts the pages opened here: one the person left cannot change the tab or the address any more. */
+  private turn = 0;
   private keeping = false;
 
   constructor() {
@@ -79,7 +81,7 @@ export class AppPage implements HoldsWork, OnDestroy {
   }
 
   ngOnDestroy(): void {
-    this.shown = "";
+    this.turn++;
     this.open?.close?.();
   }
 
@@ -87,6 +89,8 @@ export class AppPage implements HoldsWork, OnDestroy {
     this.open?.close?.();
     this.open = undefined;
     this.shown = at;
+    const turn = ++this.turn;
+    const isOpen = () => turn === this.turn;
     this.failed.set(false);
     this.tab.setTitle(page.label);
     const files = filesOf(this.plugin());
@@ -99,18 +103,18 @@ export class AppPage implements HoldsWork, OnDestroy {
         import(/* @vite-ignore */ files + page.script) as Promise<{ open: OpenAdminPage<HTMLElement> }>,
         page.style && addStyle(place, files + page.style),
       ]);
-      if (this.shown !== at) return; // The person went on before it loaded.
+      if (!isOpen()) return; // The person went on before it loaded.
       host.hidden = false;
       this.open = open(host, {
         name: this.name(),
         item,
         admin: new URL(document.baseURI).pathname,
         site: siteOrigin(),
-        go: (path, options) => void this.go(path, options?.keep),
-        title: (text) => this.tab.setTitle(text),
+        go: (path, options) => void (isOpen() && this.go(path, options?.keep)),
+        title: (text) => void (isOpen() && this.tab.setTitle(text)),
       });
     } catch {
-      this.failed.set(true);
+      if (isOpen()) this.failed.set(true);
     }
   }
 
