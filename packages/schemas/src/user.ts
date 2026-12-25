@@ -28,8 +28,8 @@ export const UsernameSchema = z
   .string()
   .trim()
   .toLowerCase()
-  .min(3)
-  .max(32)
+  .min(3, "Use at least 3 characters")
+  .max(32, "Use at most 32 characters")
   .regex(/^[a-z0-9][a-z0-9._-]*$/, "Use letters, digits, dots, dashes or underscores");
 export type Username = z.infer<typeof UsernameSchema>;
 

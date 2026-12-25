@@ -43,8 +43,15 @@ test("the first owner gets the setup link by email", async () => {
   await page.getByText("a setup link is on its way to the owner's email").waitFor();
   await page.goto("about:blank"); // else only the hash changes and the page does not load again
   await page.goto(await nextLink());
-  await page.getByLabel("Username").fill(OWNER.username);
+  await page.getByLabel("Username").fill(OWNER_EMAIL);
   await page.getByLabel("Your name").fill(OWNER.displayName);
+  await page.getByLabel("Password").fill("too short");
+  await button("Create the owner account").click();
+  // Each field says what is wrong with it, and the link still works after it.
+  await page.getByText("Use letters, digits, dots, dashes or underscores", { exact: true }).waitFor();
+  await page.getByText("Use at least 12 characters", { exact: true }).waitFor();
+  assert.equal(await page.getByText("Invalid input").count(), 0);
+  await page.getByLabel("Username").fill(OWNER.username);
   await page.getByLabel("Password").fill(OWNER.password);
   await button("Create the owner account").click();
   await button("I saved them, continue").click();
