@@ -8,6 +8,7 @@ import {
   editBusinessDraft,
   finishAiNote,
   getBusinessProfile,
+  getItemNote,
   getProposalChanges,
   getProposedPage,
   getReviewChanges,
@@ -15,6 +16,7 @@ import {
   listApprovals,
   listMessages,
   removeAiNote,
+  saveItemNote,
   sendBackBusinessDraft,
   sendBackProposal,
   updateBusinessProfile,
@@ -33,6 +35,7 @@ import {
   ProposalApproveSchema,
   ProposalSendBackSchema,
   ReviewItemParamSchema,
+  SaveItemNoteInputSchema,
   WaitingPageQuerySchema,
 } from "@pagewell/schemas";
 import { Hono } from "hono";
@@ -103,6 +106,14 @@ export const aiNotesRoutes: Hono<ServerEnv> = new Hono<ServerEnv>()
   )
   .post("/", validate("json", CreateAiNoteInputSchema), async (c) =>
     c.json(await addAiNote(c.get("deps"), c.get("actor"), c.req.valid("json")), 201),
+  )
+  .get("/items/:id", id, async (c) =>
+    c.json({ note: await getItemNote(c.get("deps"), c.get("actor"), c.req.valid("param").id) }),
+  )
+  .put("/items/:id", id, validate("json", SaveItemNoteInputSchema), async (c) =>
+    c.json({
+      note: await saveItemNote(c.get("deps"), c.get("actor"), c.req.valid("param").id, c.req.valid("json")),
+    }),
   )
   .post("/:id/done", id, async (c) =>
     c.json(await finishAiNote(c.get("deps"), c.get("actor"), c.req.valid("param").id)),

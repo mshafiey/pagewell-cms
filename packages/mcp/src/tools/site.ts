@@ -148,7 +148,7 @@ export const SITE_TOOLS: McpTool[] = [
     name: "list_ai_notes",
     readOnly: true,
     description:
-      'Notes the owner left for you, oldest first. Start with these before anything else. A note with targetType post or page and a targetId is about that draft (often: the owner sent it back with this note); targetType profile with targetId "draft" is about the Business and voice draft. Make the change, then send the draft again (submit_for_review, or save_business_draft for the profile): every open note about that draft then closes by itself.',
+      'Notes the owner left for you, oldest first. Start with these before anything else. A note with targetType post or page and a targetId is about that draft (often: the owner sent it back with this note); targetType item is about one item of a plugin: `item` names its type and address, targetId is its id; change its draft with the save tool of that plugin, then call mark_ai_note_done. targetType profile with targetId "draft" is about the Business and voice draft. Make the change, then send the draft again (submit_for_review, or save_business_draft for the profile): every open note about that post, page or profile draft then closes by itself.',
     input: McpEmptyInputSchema,
     handler: (_input, { deps, actor }) => listAiNotes(deps, actor, { status: "open" }),
   }),

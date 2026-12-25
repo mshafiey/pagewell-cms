@@ -65,7 +65,8 @@ What the business is and how it sounds. You read it before you write anything.
 const AFTER_GUIDES = `
 ## Notes from the owner
 The owner can leave you notes in the admin panel ("Note for my AI"). Read them with \`list_ai_notes\`, make the
-drafts, then mark each one done with \`mark_ai_note_done\`.
+drafts, then mark each one done with \`mark_ai_note_done\`. A note with \`targetType\` "item" is about one item of a plugin: \`item\`
+names its type and address. Change its draft with that plugin's tool; a person looks at it and publishes it.
 
 ## What you suggest, the owner approves
 You cannot make a category or a tag yourself. Suggest one with \`propose_category\` or \`propose_tag\` (the name

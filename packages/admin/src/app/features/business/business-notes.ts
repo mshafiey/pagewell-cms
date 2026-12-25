@@ -24,7 +24,7 @@ import { Card } from "../../shared/ui/card";
       <ul class="grid gap-2" aria-label="Notes waiting for your AI">
         @for (n of notes(); track n.id) {
           <li class="flex flex-wrap items-start gap-2 rounded-lg bg-ai-soft p-3 text-sm">
-            <p dir="auto" class="min-w-0 grow basis-60 whitespace-pre-line text-fg">{{ n.text }}</p>
+            <p dir="auto" class="min-w-0 grow basis-60 whitespace-pre-line text-fg">{{ n.text }}@if (n.item; as item) {<small class="block text-fg-muted">About: {{ item.slug }}</small>}</p>
             <span class="flex gap-1">
               <button pwButton size="sm" variant="secondary" (click)="markDone.emit(n.id)">Mark done</button>
               <button pwButton size="sm" variant="ghost" (click)="remove.emit(n.id)">Remove</button>
