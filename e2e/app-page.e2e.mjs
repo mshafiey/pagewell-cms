@@ -16,7 +16,7 @@ const SCRIPT = `export function open(host, call) {
   link.textContent = "Open order 7";
   const save = document.createElement("button");
   save.textContent = "Save";
-  save.onclick = () => { call.go("/apps/shop/orders/8", { keep: true }); typed = false; title.textContent = "Saved as 8"; };
+  save.onclick = () => { call.keep("8"); typed = false; title.textContent = "Saved as 8"; };
   const late = document.createElement("button");
   late.textContent = "Later";
   late.onclick = () => setTimeout(() => { call.go("/media"); call.title("Too late"); window.wentLate = true; }, 300);
@@ -89,6 +89,8 @@ test("a link in the page, a reload and the way back open the right screen", asyn
   await heading("Order 7");
   assert.equal(await page.evaluate(() => window.sameDocument), true);
   await page.goBack();
+  await heading("Orders");
+  await page.goto(`${origin}/apps/shop/orders?item=7`);
   await heading("Orders");
   await page.goto(`${origin}/apps/shop/orders/7`);
   await heading("Order 7");

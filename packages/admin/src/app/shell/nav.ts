@@ -129,6 +129,10 @@ const ADD: NavItem = { path: "/posts/new", label: "New post", icon: "plus" };
 export function phoneBar(apps: PluginInfo[]): PhoneBar {
   const links = adminPages(apps);
   const tabs = links.filter((l) => l.page.phone).slice(0, 2);
+  const make = links.find((l) => l.page.create);
+  const add = make
+    ? { path: `${pageItem(make).path}/new`, label: make.page.create ?? "", icon: ADD.icon }
+    : ADD;
   if (tabs.length === 0)
     return {
       tabs: [
@@ -137,9 +141,7 @@ export function phoneBar(apps: PluginInfo[]): PhoneBar {
         { path: "/edit", label: "Edit", icon: "pen" },
       ],
       all: { label: "More", icon: "grid" },
-      add: ADD,
+      add,
     };
-  const make = tabs.find((l) => l.page.create);
-  const add = make && { path: `${pageItem(make).path}/new`, label: make.page.create ?? "", icon: ADD.icon };
-  return { tabs: [HOME, ...tabs.map(pageItem)], all: { label: "Menu", icon: "lines" }, add: add ?? ADD };
+  return { tabs: [HOME, ...tabs.map(pageItem)], all: { label: "Menu", icon: "lines" }, add };
 }

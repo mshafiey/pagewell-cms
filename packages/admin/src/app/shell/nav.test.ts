@@ -73,6 +73,13 @@ test("the phone's bar has the tabs and the + button an app names, else posts", (
   expect(own.add).toMatchObject({ path: "/apps/recipes/recipe/new", label: "New recipe" });
 });
 
+test("the + button of an app does not need a tab", () => {
+  const [recipe] = drawn.admin;
+  const bar = phoneBar([{ ...drawn, admin: [{ ...recipe, phone: false }] } as unknown as PluginInfo]);
+  expect(bar.tabs.map((t) => t.path)).toEqual(["/", "/posts", "/edit"]);
+  expect(bar.add.label).toBe("New recipe");
+});
+
 test("no address is in the menu twice", () => {
   const all = paths("owner", [app, { ...drawn, id: "other" }]);
   expect(new Set(all).size).toBe(all.length);

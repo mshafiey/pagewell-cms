@@ -5,13 +5,13 @@ import {
   type ElementRef,
   effect,
   inject,
-  input,
   type OnDestroy,
   signal,
   viewChild,
 } from "@angular/core";
+import { toSignal } from "@angular/core/rxjs-interop";
 import { Title } from "@angular/platform-browser";
-import { Router } from "@angular/router";
+import { ActivatedRoute, Router } from "@angular/router";
 import type { AdminPageHandle, OpenAdminPage, PluginAdminPage } from "@pagewell/schemas";
 import type { HoldsWork } from "../core/unsaved.guard";
 import { siteOrigin } from "../shared/live-site";
@@ -50,10 +50,10 @@ export class AppPage implements HoldsWork, OnDestroy {
   private readonly tab = inject(Title);
   private readonly apps = inject(InstalledApps);
   private readonly place = viewChild.required<ElementRef<HTMLElement>>("place");
-  readonly plugin = input.required<string>();
-  /** The route's `:screen` and `:item`. */
-  readonly name = input.required<string>({ alias: "screen" });
-  readonly item = input<string>();
+  /** From the path only: an input of this component would also take `?item=` of the address. */
+  private readonly params = toSignal(inject(ActivatedRoute).paramMap, { requireSync: true });
+  private readonly plugin = computed(() => this.params().get("plugin") ?? "");
+  private readonly name = computed(() => this.params().get("screen") ?? "");
   protected readonly failed = signal(false);
   private readonly page = computed(
     () =>
@@ -70,8 +70,8 @@ export class AppPage implements HoldsWork, OnDestroy {
   constructor() {
     effect(() => {
       const page = this.page();
-      const [plugin, item] = [this.plugin(), this.item() ?? null];
-      const at = `${plugin}/${this.name()}/${item}`;
+      const item = this.params().get("item");
+      const at = this.address(item);
       if (page && at !== this.shown) void this.start(at, page, item);
     });
   }
@@ -110,7 +110,8 @@ export class AppPage implements HoldsWork, OnDestroy {
         item,
         admin: new URL(document.baseURI).pathname,
         site: siteOrigin(),
-        go: (path, options) => void (isOpen() && this.go(path, options?.keep)),
+        go: (path) => void (isOpen() && this.router.navigateByUrl(path)),
+        keep: (to) => void (isOpen() && this.keep(to)),
         title: (text) => void (isOpen() && this.tab.setTitle(text)),
       });
     } catch {
@@ -118,15 +119,16 @@ export class AppPage implements HoldsWork, OnDestroy {
     }
   }
 
-  private async go(path: string, keep = false): Promise<void> {
-    if (!keep) {
-      await this.router.navigateByUrl(path);
-      return;
-    }
+  private address(item: string | null): string {
+    const parts = [this.plugin(), this.name(), ...(item === null ? [] : [item])];
+    return `/apps/${parts.map(encodeURIComponent).join("/")}`;
+  }
+
+  private async keep(item: string): Promise<void> {
     const before = this.shown;
-    this.shown = path.replace(/^\/apps\//, "");
+    this.shown = this.address(item);
     this.keeping = true;
-    const moved = await this.router.navigateByUrl(path, { replaceUrl: true });
+    const moved = await this.router.navigateByUrl(this.shown, { replaceUrl: true });
     this.keeping = false;
     if (!moved) this.shown = before;
   }
@@ -136,7 +138,7 @@ export class AppPage implements HoldsWork, OnDestroy {
     const path = screenOfLink(event, document.baseURI);
     if (path === null) return;
     event.preventDefault();
-    void this.go(path);
+    void this.router.navigateByUrl(path);
   }
 
   protected warn(event: BeforeUnloadEvent): void {

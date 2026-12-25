@@ -60,8 +60,10 @@ export type AdminPageCall = {
   admin: string;
   /** The website's address, without a slash at the end. */
   site: string;
-  /** Opens a screen of the admin (`/apps/shop/orders`). `keep`: only the address changes, this page stays open. */
-  go(path: string, options?: { keep?: boolean }): void;
+  /** Opens a screen of the admin (`/apps/shop/orders`). */
+  go(path: string): void;
+  /** After the first save of a new item: the address gets its id, and this page stays open. */
+  keep(item: string): void;
   /** The title of the browser's tab. */
   title(text: string): void;
 };

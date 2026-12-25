@@ -25,7 +25,7 @@ Option 3.
 - `ctx.admin.page({ name, label, icon, group, script, style?, phone?, create? })` adds a page at `/apps/<plugin>/<name>`, with a
   line in the menu ("content" or "site"). It replaces `ctx.admin.extension`, which nothing used. A page with the name of a schema
   screen takes that screen's place; the screen's routes, its trash and its rights stay as they are.
-- `script` exports `open(host, call)` (`OpenAdminPage`). `call` has the address, `go()` and the tab's title. The page can say that it
+- `script` exports `open(host, call)` (`OpenAdminPage`). `call` has the address, `go()`, `keep()` for the id of a new item, and the tab's title. The page can say that it
   holds unsaved words, and a plain link to another screen changes only the middle.
 - The files are in the site's own `assets/app-pages/<plugin>/`, served at `/app-pages/…` on the admin's address only. The names are
   checked and are never a full address, so neither a setting nor the AI can bring in a script. The CSP of the admin does not change.

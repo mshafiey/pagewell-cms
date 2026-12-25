@@ -516,8 +516,8 @@ export const open: OpenAdminPage<HTMLElement> = (host, call) => {
 ```
 
 - `call.item` is what follows the name in the address: an id, `new`, or null for the page itself. `open` runs again for each one.
-- A plain link below `call.admin` opens another screen without a reload. `call.go("/apps/<id>/orders/7", { keep: true })` changes only
-  the address, after the first save of a new item.
+- A plain link below `call.admin`, or `call.go("/media")`, opens another screen without a reload. `call.keep("7")` puts the id of a new
+  item in the address after its first save, and the page stays open.
 - Read and save through `/api/admin/…` with the person's session: your screens' routes, `ctx.routes.admin`, the core's own. The server
   checks every right, so the page only decides what it shows.
 - Plain headings, buttons, inputs and links already look like the admin's. For the rest use its CSS variables, which follow the dark
