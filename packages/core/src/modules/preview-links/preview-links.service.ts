@@ -58,7 +58,7 @@ async function editableTarget(
 async function shareableTarget(
   deps: Deps,
   actor: Actor,
-  input: { kind: PreviewTargetKind; id: string; locale: string },
+  input: { kind: PreviewTargetKind; id: string; locale: string; asksAnswer: boolean },
   plugins: PluginRegistry,
 ) {
   const target = await editableTarget(deps, actor, input.kind, input.id, plugins);
@@ -66,7 +66,13 @@ async function shareableTarget(
   if (!target.draft) {
     throw new AppError(
       "conflict",
-      "Only a draft can be shared. This one is live, scheduled or in the trash.",
+      "Only a draft can be shared. This one has no change to show, is scheduled or is in the trash.",
+    );
+  }
+  if (target.live && input.asksAnswer) {
+    throw new AppError(
+      "conflict",
+      "A link that asks for an answer is only for an item that was not live yet.",
     );
   }
   if (!target.locales.includes(input.locale)) {

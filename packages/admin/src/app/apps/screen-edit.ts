@@ -67,8 +67,8 @@ type Place = { plugin: string; name: string; id: string };
       </form>
       @if (item(); as item) {
         <pw-older-versions [path]="path(item)" [updatedAt]="item.updatedAt" [about]="aboutVersions" [unsaved]="unsaved()" [busy]="busy()" (chosen)="bringBack(item, $event)" />
-        @if (item.status === "draft" && shareLocales(item).length) {
-          <pw-preview-links [target]="{ kind: 'item', id: item.id }" [locales]="shareLocales(item)" />
+        @if (item.status !== "published" && shareLocales(item).length) {
+          <pw-preview-links [target]="{ kind: 'item', id: item.id }" [locales]="shareLocales(item)" [mayAsk]="item.status === 'draft'" />
         }
       }
     } @else if (!error()) {

@@ -51,20 +51,13 @@ function stillAsSeen(db: Db, seen: SeenDraft): SQL {
   );
 }
 
-/** An item is a draft while it has no live copy and is not in the trash; any save or publish changes its `updated_at`. */
+/** Any save or publish of an item changes its `updated_at`, so the draft is still the one that was read. */
 const itemStillAsSeen = (db: Db, seen: SeenDraft) =>
   exists(
     db
       .select({ id: items.id })
       .from(items)
-      .where(
-        and(
-          eq(items.id, seen.id),
-          isNull(items.published),
-          isNull(items.trashedAt),
-          eq(items.updatedAt, seen.updatedAt),
-        ),
-      ),
+      .where(and(eq(items.id, seen.id), isNull(items.trashedAt), eq(items.updatedAt, seen.updatedAt))),
   );
 
 /**

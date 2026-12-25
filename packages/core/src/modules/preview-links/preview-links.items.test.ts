@@ -7,7 +7,7 @@ import { itemPages } from "../../plugins/item-pages.js";
 import { createPluginRegistry } from "../../plugins/registry.js";
 import type { TestDeps } from "../../testing/index.js";
 import { aiAs, as, auditRows, contentTestDeps, meanwhile } from "../content.test-utils.js";
-import { publishItem, saveItemDraft, unpublishItem } from "../items/items.service.js";
+import { getItem, publishItem, saveItemDraft, unpublishItem } from "../items/items.service.js";
 import { deleteItemForever, restoreItem, trashItem } from "../items/items.trash.js";
 import { loadStoredSettings } from "../settings/settings.load.js";
 import { updateSettings } from "../settings/settings.service.js";
@@ -125,7 +125,7 @@ describe("guest preview links of plugin items", () => {
     });
   });
 
-  it("ends the links for good when the item is published, and refuses a live item", async () => {
+  it("ends the links for good when the item is published, and refuses an item whose live copy is its draft", async () => {
     const t = await site();
     const item = await draftOf(t);
     await share(t, item.id);
@@ -134,6 +134,24 @@ describe("guest preview links of plugin items", () => {
     await expect(share(t, item.id)).rejects.toMatchObject({ code: "conflict" });
     await unpublishItem(t.deps, owner, book, item.id);
     expect(await linkCount(t)).toBe(0);
+  });
+
+  it("shows the change of a live item, asks no answer about it, and ends when it goes live", async () => {
+    const t = await site();
+    const { id, locale, slug } = await draftOf(t);
+    await publishItem(t.deps, owner, book, id);
+    t.clock.advance(1000);
+    await saveItemDraft(t.deps, owner, book, { id, locale, slug, data: { title: "Dune Messiah" } });
+    await expect(share(t, id, { asksAnswer: true })).rejects.toMatchObject({
+      code: "conflict",
+      message: expect.stringContaining("not live yet"),
+    });
+    const { path } = await share(t, id);
+    expect((await view(t, id))?.view.title).toBe("Dune Messiah");
+    expect((await getItem(t.deps, owner, book, id)).status).toBe("changed");
+    await publishItem(t.deps, owner, book, id);
+    expect(await openPreviewLink(t.deps, path.split("/").pop() as string)).toBeNull();
+    expect(await view(t, id)).toBeNull();
   });
 
   it("ends the links for good when the item goes to the trash, and refuses to share it there", async () => {

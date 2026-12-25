@@ -14,6 +14,7 @@ import {
 import type { Deps } from "../../deps.js";
 import type { ItemPageEntry } from "../../plugins/item-pages.js";
 import { type ItemPageView, itemLocaleFor, itemPageServed, viewItem } from "../items/items.pages.js";
+import { same } from "../items/items.rows.js";
 import type { LivePost } from "../live/live.items.js";
 import { cardColumns, coverJoin } from "../live/live.rules.js";
 
@@ -84,9 +85,9 @@ export async function findPreviewPage(deps: ReadDeps, id: string, locale: Locale
 }
 
 /**
- * A draft plugin item (no live copy) through its type's public page view (ADR 0042), as the live page
+ * A plugin item's draft that is not live as it is, through its type's public page view (ADR 0042), as the live page
  * would show it in `locale`. Null when its type has no page here, the page is not served (plugin off, not
- * a site language), or the item is live or saved in another language. One query plus the view's.
+ * a site language), or the draft is what is live, or saved in another language. One query plus the view's.
  */
 export async function viewPreviewItem(
   deps: ReadDeps,
@@ -96,11 +97,19 @@ export async function viewPreviewItem(
   locale: Locale,
 ): Promise<(ItemPageView & { entry: ItemPageEntry }) | null> {
   const [row] = await deps.db
-    .select({ id: items.id, type: items.type, locale: items.locale, slug: items.slug, data: items.draft })
+    .select({
+      id: items.id,
+      type: items.type,
+      locale: items.locale,
+      slug: items.slug,
+      data: items.draft,
+      live: items.published,
+    })
     .from(items)
-    .where(and(eq(items.id, id), isNull(items.published), isNull(items.trashedAt)))
+    .where(and(eq(items.id, id), isNull(items.trashedAt)))
     .limit(1);
   const entry = row && pages.find((e) => e.type.id === row.type);
+  if (row?.live && same(row.data, row.live)) return null;
   if (!entry || !itemPageServed(settings, entry, locale)) return null;
   if (row.locale !== itemLocaleFor(settings, entry, locale)) return null;
   // Like a draft post, the page shows today as its go-live date.
