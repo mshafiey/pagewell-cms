@@ -8,6 +8,7 @@ import type { PluginRegistry } from "../../plugins/installed.js";
 import { itemPages } from "../../plugins/item-pages.js";
 import { isPluginOn } from "../../plugins/state.js";
 import { itemLocaleFor } from "../items/items.pages.js";
+import { same } from "../items/items.rows.js";
 import { findPage } from "../pages/pages.repo.js";
 import { findPost } from "../posts/posts.repo.js";
 import { canEditPost } from "../posts/posts.service.js";
@@ -22,8 +23,10 @@ export type ShareTarget = {
   /** The row's state as read: the link is written only while the row still has it. */
   status: string;
   updatedAt: string;
-  /** Not live, not scheduled, not in the trash. */
+  /** Not live, not scheduled, not in the trash; an item also while its draft differs from its live copy. */
   draft: boolean;
+  /** Visitors see an older version of it, so a guest is asked nothing about the change (ADR 0061). */
+  live?: boolean;
   /** The languages a link may show it in. */
   locales: readonly string[];
   /** Why no link can be made for it now. */
@@ -61,6 +64,7 @@ async function findItemTarget(deps: Deps, actor: Actor, id: string, plugins: Plu
     .select({
       type: items.type,
       locale: items.locale,
+      draft: items.draft,
       published: items.published,
       updatedAt: items.updatedAt,
       trashedAt: items.trashedAt,
@@ -76,7 +80,8 @@ async function findItemTarget(deps: Deps, actor: Actor, id: string, plugins: Plu
     id,
     status: "draft",
     updatedAt: row.updatedAt,
-    draft: row.published === null && !row.trashedAt,
+    draft: !row.trashedAt && (row.published === null || !same(row.draft, row.published)),
+    live: row.published !== null,
     // An item of every language (`itemLocale: "main"`) can be shown in each language of the site.
     locales: entry ? settings.locales.filter((l) => itemLocaleFor(settings, entry, l) === row.locale) : [],
     ...(!entry && { refused: "Items of this kind have no public page, so they cannot be shared." }),

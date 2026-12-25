@@ -25,7 +25,8 @@ export type Data = Record<string, unknown>;
 
 export const notFound = (type: ContentType) => new AppError("not_found", `${type.label}: item not found`);
 
-const same = (a: Data, b: Data) => JSON.stringify(a) === JSON.stringify(b);
+/** Whether two versions of an item are the same, as they are stored. */
+export const same = (a: Data, b: Data) => JSON.stringify(a) === JSON.stringify(b);
 
 /** Writes answer with the row they wrote, not a new read: its `updatedAt` names the caller's own version. */
 export function toItem(row: Omit<Row, "createdBy" | "createdAt" | "updatedBy" | "trashedAt">): Item {

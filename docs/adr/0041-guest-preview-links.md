@@ -45,19 +45,21 @@ see **one** draft, read-only, drawn like its public page. Nothing else about the
 
 Added after ADR 0042 gave plugin content types public pages.
 
-- **Which.** A plugin item (core `items` table) with no live copy, of a content type with a `page`.
+- **Which.** A plugin item (core `items` table) whose draft is not what visitors see, of a content type with a `page`: never
+  live, or live with a change waiting (since 2026-12-25: a person looks at a change before they make it live). A link that asks
+  for an answer (ADR 0061) is only for an item that was never live.
   Other types are refused with a clear message, and so is an item while its plugin is off. Edit rights
   are the type's own `edit` permission. A link's language must be one the item's page is shown in: its
   own, or any site language for an `itemLocale: "main"` type.
 - **Ends.** `publishItem` deletes the item's links in the same batch as the publish; unpublishing does
-  not bring them back. The insert's guard is the item still having no live copy and the `updated_at`
+  not bring them back. The insert's guard is the `updated_at`
   as read, so a share that a publish overtook writes nothing.
 - **Drawn.** The draft goes through the type's own `view` and template (`viewItem`, and the server's
   item drawing, shared with the live page), so every ADR 0042 data rule holds: text escaped, photos
   only from a `mediaId`, links only site paths or http(s). Without the plugins' head tags, like the
   other guest previews. The view's `read` still reads published items only.
 - **Gone.** The link answers the same plain 404 when the plugin is off, the type has lost its page,
-  the item is live, or it was moved to another language.
+  the draft is what is live, or it was moved to another language.
 - **Admin.** The schema screen's item editor (ADR 0036) shows "Share preview link" for a draft item
   when its type has a page; the screen's list answer says so (`page`, with `mainLocale` for a type of
   every language), so the editor offers only the languages the item's page is shown in.

@@ -63,7 +63,9 @@ const EXPIRY = [
           </select>
         </label>
       </div>
-      <label class="field"><input type="checkbox" [checked]="ask()" (change)="ask.set($any($event.target).checked)" /> Ask for an answer: the guest can approve it or ask for changes, once.</label>
+      @if (mayAsk()) {
+        <label class="field"><input type="checkbox" [checked]="ask()" (change)="ask.set($any($event.target).checked)" /> Ask for an answer: the guest can approve it or ask for changes, once.</label>
+      }
       <button type="button" [disabled]="busy()" (click)="share()">Share preview link</button>
       @if (made(); as address) {
         <label class="field">Copy this link now. It is shown only once.
@@ -111,6 +113,8 @@ export class PreviewLinks implements OnInit {
   readonly target = input.required<PreviewTarget>();
   /** The draft's languages; the first is chosen first. */
   readonly locales = input.required<readonly string[]>();
+  /** False: the guest looks at a change of something live, and is asked nothing about it (ADR 0061). */
+  readonly mayAsk = input(true);
   protected readonly expiry = EXPIRY;
   protected readonly days = signal<number>(DEFAULT_DAYS);
   /** The language the person chose; `locale` follows the `locales` input (a draft saved in another one). */
@@ -141,7 +145,7 @@ export class PreviewLinks implements OnInit {
         this.target(),
         this.locale(),
         this.days(),
-        this.ask(),
+        this.mayAsk() && this.ask(),
       );
       this.made.set(previewAddress(path));
       await this.reload();
