@@ -1,7 +1,7 @@
 import type {
   Permission,
   PluginAbout,
-  PluginAdminExtension,
+  PluginAdminPage,
   PluginInbox,
   PluginManifest,
   PluginScreen,
@@ -114,7 +114,7 @@ export type InstalledPlugin = PluginManifest & {
   jobs: { name: string; every: "run" | "week"; run(deps: Deps): Promise<unknown> }[];
   mcpTools: InstalledMcpTool[];
   guides: PluginGuide[];
-  adminExtensions: PluginAdminExtension[];
+  adminPages: PluginAdminPage[];
   screens: PluginScreen[];
   /** Admin inboxes of its forms (ADR 0050). */
   inboxes: (PluginInbox & { permission: Permission })[];

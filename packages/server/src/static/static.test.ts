@@ -37,6 +37,32 @@ describe("serveStatic", () => {
   });
 });
 
+describe("the files of an app's own admin page", () => {
+  const files = memoryAssets({ "app-pages/shop/main.js": "export {};", "app-pages/shop/main.css": "p{}" });
+  const own = { adminOrigin: "https://admin.shop.example", siteOrigin: "https://shop.example" };
+  const read = (address: string, config = own) =>
+    serveStatic(new Request(address), files, memoryAssets({ "index.html": "<pw-root></pw-root>" }), {
+      config,
+    });
+
+  it("are served on the admin's address, and checked again at every visit", async () => {
+    const script = await read(`${own.adminOrigin}/app-pages/shop/main.js`);
+    expect(await script?.text()).toBe("export {};");
+    expect(script?.headers.get("content-type")).toBe("text/javascript; charset=utf-8");
+    expect(script?.headers.get("cache-control")).toBe("no-cache");
+    const style = await read(`${own.adminOrigin}/app-pages/shop/main.css`);
+    expect(style?.headers.get("content-type")).toBe("text/css; charset=utf-8");
+    const one = { adminOrigin: own.siteOrigin, siteOrigin: own.siteOrigin };
+    expect((await read(`${own.siteOrigin}/app-pages/shop/main.js`, one))?.status).toBe(200);
+  });
+
+  it("are not on the website's own address, and nothing else in the folder is served", async () => {
+    expect(await read(`${own.siteOrigin}/app-pages/shop/main.js`)).toBeNull();
+    for (const path of ["shop/none.js", "shop/main.js.map", "shop/a/b.js", "../main.js"])
+      expect((await read(`${own.adminOrigin}/app-pages/${path}`))?.status, path).toBe(404);
+  });
+});
+
 describe("serveStatic with the admin app", () => {
   const admin = (path: string, method = "GET") =>
     serveStatic(

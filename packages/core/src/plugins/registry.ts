@@ -35,7 +35,7 @@ function install(def: PluginDefinition): InstalledPlugin {
     jobs: [],
     mcpTools: [],
     guides: [],
-    adminExtensions: [],
+    adminPages: [],
     screens: [],
     inboxes: [],
     samples: [],

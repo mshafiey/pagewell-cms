@@ -143,6 +143,11 @@ export function checkScreenFields(id: string, what: string, fields: readonly Plu
   }
 }
 
+/** `/apps/<plugin id>/settings` and `/apps/<plugin id>/inbox/<form>` are core screens. */
+export function checkScreenName(id: string, name: string): void {
+  if (name === "settings" || name === "inbox") fail(id, `the screen name ${name} is taken`);
+}
+
 /**
  * `screens.add`: an admin screen for one of the plugin's own content types. Core adds its routes
  * under `/screens/<name>/items` with the type's permissions and the plugin-on check; the admin
@@ -156,9 +161,7 @@ export function screens({ plugin, claim }: Collector): PluginContext["screens"] 
       const screen: PluginScreen = parsed.data;
       if (!plugin.contentTypes.includes(type))
         fail(plugin.id, `screen ${screen.name}: register its content type first`);
-      // `/apps/<plugin id>/settings` and `/apps/<plugin id>/inbox/<form>` are core screens.
-      if (screen.name === "settings" || screen.name === "inbox")
-        fail(plugin.id, `the screen name ${screen.name} is taken`);
+      checkScreenName(plugin.id, screen.name);
       checkScreenFields(plugin.id, `screen ${screen.name}`, screen.fields);
       const hidden = screen.fields.find((f) => type.serverFields?.includes(f.key));
       if (hidden) fail(plugin.id, `screen ${screen.name}: ${hidden.key} is a server-only field`);

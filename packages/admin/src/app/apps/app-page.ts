@@ -1,0 +1,141 @@
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  type ElementRef,
+  effect,
+  inject,
+  input,
+  type OnDestroy,
+  signal,
+  viewChild,
+} from "@angular/core";
+import { Title } from "@angular/platform-browser";
+import { Router } from "@angular/router";
+import type { AdminPageHandle, OpenAdminPage, PluginAdminPage } from "@pagewell/schemas";
+import type { HoldsWork } from "../core/unsaved.guard";
+import { siteOrigin } from "../shared/live-site";
+import { adminPages } from "./apps.api";
+import { InstalledApps } from "./installed-apps";
+import { screenOfLink } from "./screen-link";
+
+const filesOf = (plugin: string) => `/app-pages/${encodeURIComponent(plugin)}/`;
+
+/** Adds a stylesheet and waits for it, so the page never shows without its look. */
+const addStyle = (place: HTMLElement, href: string) =>
+  new Promise<void>((resolve, reject) => {
+    const link = document.createElement("link");
+    link.rel = "stylesheet";
+    link.href = href;
+    link.onload = () => resolve();
+    link.onerror = reject;
+    place.append(link);
+  });
+
+/**
+ * A page an app draws itself (ADR 0102): the menu stays, and the app's script fills the middle. The script is a file
+ * of the website's own build, never an address from data.
+ */
+@Component({
+  selector: "pw-app-page",
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { "(click)": "follow($event)", "(window:beforeunload)": "warn($event)" },
+  template: `
+    @if (failed()) { <p role="alert" class="error">This page did not load. Reload it to try again.</p> }
+    <div #place></div>
+  `,
+})
+export class AppPage implements HoldsWork, OnDestroy {
+  private readonly router = inject(Router);
+  private readonly tab = inject(Title);
+  private readonly apps = inject(InstalledApps);
+  private readonly place = viewChild.required<ElementRef<HTMLElement>>("place");
+  readonly plugin = input.required<string>();
+  /** The route's `:screen` and `:item`. */
+  readonly name = input.required<string>({ alias: "screen" });
+  readonly item = input<string>();
+  protected readonly failed = signal(false);
+  private readonly page = computed(
+    () =>
+      adminPages(this.apps.list()).find((l) => l.plugin === this.plugin() && l.page.name === this.name())
+        ?.page,
+  );
+  private open: AdminPageHandle | undefined;
+  /** What the open page shows now, so an address it changed itself does not open it again. */
+  private shown = "";
+  private keeping = false;
+
+  constructor() {
+    effect(() => {
+      const page = this.page();
+      const [plugin, item] = [this.plugin(), this.item() ?? null];
+      const at = `${plugin}/${this.name()}/${item}`;
+      if (page && at !== this.shown) void this.start(at, page, item);
+    });
+  }
+
+  unsaved(): boolean {
+    return !this.keeping && (this.open?.unsaved?.() ?? false);
+  }
+
+  ngOnDestroy(): void {
+    this.shown = "";
+    this.open?.close?.();
+  }
+
+  private async start(at: string, page: PluginAdminPage, item: string | null): Promise<void> {
+    this.open?.close?.();
+    this.open = undefined;
+    this.shown = at;
+    this.failed.set(false);
+    this.tab.setTitle(page.label);
+    const files = filesOf(this.plugin());
+    const host = document.createElement("div");
+    host.hidden = true;
+    const place = this.place().nativeElement;
+    place.replaceChildren(host);
+    try {
+      const [{ open }] = await Promise.all([
+        import(/* @vite-ignore */ files + page.script) as Promise<{ open: OpenAdminPage<HTMLElement> }>,
+        page.style && addStyle(place, files + page.style),
+      ]);
+      if (this.shown !== at) return; // The person went on before it loaded.
+      host.hidden = false;
+      this.open = open(host, {
+        name: this.name(),
+        item,
+        admin: new URL(document.baseURI).pathname,
+        site: siteOrigin(),
+        go: (path, options) => void this.go(path, options?.keep),
+        title: (text) => this.tab.setTitle(text),
+      });
+    } catch {
+      this.failed.set(true);
+    }
+  }
+
+  private async go(path: string, keep = false): Promise<void> {
+    if (!keep) {
+      await this.router.navigateByUrl(path);
+      return;
+    }
+    const before = this.shown;
+    this.shown = path.replace(/^\/apps\//, "");
+    this.keeping = true;
+    const moved = await this.router.navigateByUrl(path, { replaceUrl: true });
+    this.keeping = false;
+    if (!moved) this.shown = before;
+  }
+
+  /** A plain click on a link to another screen changes only the middle, as in the menu. */
+  protected follow(event: MouseEvent): void {
+    const path = screenOfLink(event, document.baseURI);
+    if (path === null) return;
+    event.preventDefault();
+    void this.go(path);
+  }
+
+  protected warn(event: BeforeUnloadEvent): void {
+    if (this.unsaved()) event.preventDefault();
+  }
+}

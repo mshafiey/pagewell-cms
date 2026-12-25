@@ -488,6 +488,43 @@ refused. The form follows the schema's input side, so a transform still gets an 
 `/screens/<name>/items` with the type's permissions; publishing stays people-only (ADR 0036).
 The form saves and makes live only the version the person has open (ADR 0072).
 
+## Your own page in the admin
+
+When the ready form is not enough, draw the page yourself (ADR 0102). The menu and the frame stay the admin's:
+
+```ts
+ctx.admin.page({
+  name: "orders", // at /apps/<id>/orders; the name of one of your screens takes that screen's place
+  label: "Orders",
+  icon: "tag", // a name from the admin's icon list; an unknown one shows a list icon
+  group: "content", // or "site"
+  script: "orders.js", // in the site's assets/app-pages/<id>/, with the modules it imports
+  style: "orders.css", // optional
+  phone: true, // optional: a tab in the phone's bar (two at most)
+  create: "New order", // optional: the phone's + button, opens /apps/<id>/orders/new
+});
+```
+
+```ts
+import type { OpenAdminPage } from "@pagewell/plugin-sdk";
+
+export const open: OpenAdminPage<HTMLElement> = (host, call) => {
+  let typed = false;
+  host.append(call.item === null ? drawList() : drawForm(call.item, () => (typed = true)));
+  return { unsaved: () => typed, close: () => stopTimers() };
+};
+```
+
+- `call.item` is what follows the name in the address: an id, `new`, or null for the page itself. `open` runs again for each one.
+- A plain link below `call.admin` opens another screen without a reload. `call.go("/apps/<id>/orders/7", { keep: true })` changes only
+  the address, after the first save of a new item.
+- Read and save through `/api/admin/…` with the person's session: your screens' routes, `ctx.routes.admin`, the core's own. The server
+  checks every right, so the page only decides what it shows.
+- Plain headings, buttons, inputs and links already look like the admin's. For the rest use its CSS variables, which follow the dark
+  mode: `--bg`, `--surface`, `--soft`, `--hover`, `--fg`, `--muted`, `--border`, `--border-strong`, `--primary`, `--primary-fg`,
+  `--primary-soft`, `--primary-soft-fg`, `--success-soft`, `--warning-soft`, `--danger-soft` (each with `-fg`), `--radius-md`,
+  `--radius-xl`, `--shadow-sm`. Put your own rules below a class of your page: they share the document with the admin.
+
 ## Fields on posts
 
 `ctx.postFields.add({ label, description, schema, fields: screenFields(schema) })` (once per plugin)

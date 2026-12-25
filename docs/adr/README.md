@@ -105,3 +105,4 @@ Each lasting design choice has one short record here (ADR 0001). Copy
 | [0099](0099-sample-categories-and-tags-of-a-plugin.md)      | Sample categories and tags of a plugin                        | proposed |
 | [0100](0100-the-admin-at-its-own-address.md)                | The admin at its own address                                  | proposed |
 | [0101](0101-ai-notes-on-plugin-items.md)                    | One AI note for each plugin item                              | accepted |
+| [0102](0102-pages-an-app-draws-itself.md)                   | Pages an app draws itself, inside the admin                   | accepted |

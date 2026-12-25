@@ -193,7 +193,7 @@ clean-words check passes.
       `POST …/themes/<name>` puts one in the site preview); jobs (`jobs.add`, `run` or `week` tier of
       `runJobs`, only while the plugin is on); public forms (`forms.public`, core guards, entries in
       the plugin's own table; `purgeFormEntries` for a job); schema screens (`screens.add` with
-      `screenFields`, a generic list and form in the admin, ADR 0036; list and group inputs, ADR 0045); sandbox samples (`samples.add`, loaded
+      `screenFields`, a generic list and form in the admin, ADR 0036; list and group inputs, ADR 0045); own pages in the admin's frame (`admin.page`, ADR 0102); sandbox samples (`samples.add`, loaded
       with the sample site while the plugin is on, ADR 0037; core pages and posts with `samples.pages` and `samples.posts`, ADR 0054). page-head tags (`head.add`, allow-listed tags, declared hosts in the page CSP, ADR 0038;
       a plugin's own `scripts`, served by the site, ADR 0081; `plugin-analytics` adds the Cloudflare counter, and Google Analytics after consent); settings (`settings` with defaults, core
       `GET`/`PUT …/settings` for `settings:manage`, `readPluginSettings`, a form at

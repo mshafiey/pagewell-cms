@@ -21,12 +21,12 @@ import { Icon } from "../shared/icon";
 import { liveSiteUrl } from "../shared/live-site";
 import { Button } from "../shared/ui/button";
 import { AccountMenu } from "./account-menu";
-import { mainNav, PHONE_TABS, systemNav } from "./nav";
+import { mainNav, phoneBar, systemNav } from "./nav";
 import { type NavCount, NavLinks } from "./nav-links";
 
 /**
  * The signed-in frame around the current screen. A computer has the floating menu on the left; a phone has
- * the site's name on top, a floating menu below with a button for a new post, and every screen under "More".
+ * the site's name on top, a floating menu below with a button for something new, and every screen under "More".
  */
 @Component({
   selector: "pw-shell",
@@ -83,21 +83,21 @@ import { type NavCount, NavLinks } from "./nav-links";
 
     <nav aria-label="Tabs" class="dock">
       <div>
-        @for (tab of tabs; track tab.path) {
+        @for (tab of phone().tabs; track tab.path) {
           <a class="press" [routerLink]="tab.path" routerLinkActive="active" #link="routerLinkActive" [routerLinkActiveOptions]="{ exact: !!tab.exact }" ariaCurrentWhenActive="page" [attr.aria-label]="tab.label">
             <pw-icon [name]="tab.icon" />
             @if (link.isActive) { <span>{{ tab.label }}</span> }
           </a>
         }
-        <button type="button" class="plain" aria-label="More" (click)="openMore()"><pw-icon name="grid" /></button>
+        <button type="button" class="plain" [attr.aria-label]="phone().all.label" (click)="openMore()"><pw-icon [name]="phone().all.icon" /></button>
       </div>
-      <a class="new press" routerLink="/posts/new" aria-label="New post"><pw-icon name="plus" /></a>
+      <a class="new press" [routerLink]="phone().add.path" [attr.aria-label]="phone().add.label"><pw-icon name="plus" /></a>
     </nav>
 
     <dialog #more aria-labelledby="more-title" (click)="closeMore($event)">
       <div class="sheet">
         <div class="top">
-          <h2 id="more-title">More</h2>
+          <h2 id="more-title">{{ phone().all.label }}</h2>
           <button type="button" class="plain" aria-label="Close" (click)="more.close()"><pw-icon name="close" /></button>
         </div>
         <nav aria-label="All screens">
@@ -119,7 +119,6 @@ export class Shell {
   protected readonly auth = inject(Auth);
   protected readonly ignore = () => false;
   protected readonly site = inject(Site);
-  protected readonly tabs = PHONE_TABS;
   protected readonly sample = inject(SampleStore);
   private readonly apps = inject(InstalledApps);
   private readonly newMessages = inject(NewMessages);
@@ -127,6 +126,7 @@ export class Shell {
   private readonly sheet = viewChild.required<ElementRef<HTMLDialogElement>>("more");
   protected readonly main = computed(() => mainNav(this.auth.user()?.role, this.apps.list()));
   protected readonly system = computed(() => systemNav(this.auth.user()?.role, this.apps.list()));
+  protected readonly phone = computed(() => phoneBar(this.apps.list()));
   protected readonly counts = computed<Record<string, NavCount>>(() => ({
     "/approvals": { count: this.waiting.list()?.items.length ?? 0, what: "waiting" },
     "/messages": { count: this.newMessages.total(), what: "new" },
