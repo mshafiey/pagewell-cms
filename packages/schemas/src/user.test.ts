@@ -22,6 +22,13 @@ describe("user schemas", () => {
     }
   });
 
+  it("says what is wrong with a username", () => {
+    const problem = (name: string) => UsernameSchema.safeParse(name).error?.issues[0]?.message;
+    expect(problem("ab")).toBe("Use at least 3 characters");
+    expect(problem("x".repeat(33))).toBe("Use at most 32 characters");
+    expect(problem("a@b.example")).toMatch(/^Use letters/);
+  });
+
   it("creates a user with or without an email", () => {
     const user = { username: "writer", displayName: "Writer", role: "author" };
     expect(CreateUserInputSchema.safeParse(user).success).toBe(true);
