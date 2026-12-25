@@ -75,7 +75,7 @@ Added after ADR 0042 gave plugin content types public pages.
 | Caching                | `Cache-Control: private, no-store`; the admin app never uses the page cache, so `caches.default` and other layers never store it.                               |
 | Search engines         | `X-Robots-Tag: noindex, nofollow` and `<meta name="robots" content="noindex">`; drafts never reach sitemaps, feeds, search or lists (live reads).               |
 | Referrer leaks         | `Referrer-Policy: no-referrer`, so links in the draft never send its address on.                                                                                |
-| Scripts in the page    | The theme preview's CSP with `sandbox`: no script runs, and no one can frame it.                                                                                |
+| Scripts in the page    | The theme preview's CSP with `sandbox allow-same-origin`: no script runs, no one can frame it, and photos load.                                                 |
 | Logs                   | The route logs neither the token nor draft text; refused requests log `/preview/draft/:token`. A host's own access log may keep addresses, as for upload links. |
 | The AI sharing drafts  | No MCP tool; the services refuse an AI actor.                                                                                                                   |
 

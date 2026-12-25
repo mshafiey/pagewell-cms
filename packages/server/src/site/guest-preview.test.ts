@@ -41,7 +41,7 @@ describe("guest preview link", () => {
     expect(res.headers.get("x-robots-tag")).toBe("noindex, nofollow");
     expect(res.headers.get("cache-control")).toBe("private, no-store");
     expect(res.headers.get("referrer-policy")).toBe("no-referrer");
-    expect(res.headers.get("content-security-policy")).toMatch(/sandbox$/);
+    expect(res.headers.get("content-security-policy")).toMatch(/sandbox allow-same-origin$/);
   });
 
   it("never puts the draft in the page cache, the public site, the sitemap, the feed or search", async () => {

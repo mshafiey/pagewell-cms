@@ -106,7 +106,7 @@ describe("guest preview link of a plugin item", () => {
     expect(res.headers.get("x-robots-tag")).toBe("noindex, nofollow");
     expect(res.headers.get("cache-control")).toBe("private, no-store");
     expect(res.headers.get("referrer-policy")).toBe("no-referrer");
-    expect(res.headers.get("content-security-policy")).toMatch(/sandbox$/);
+    expect(res.headers.get("content-security-policy")).toMatch(/sandbox allow-same-origin$/);
     await s.platform.background.settle();
     expect(s.platform.cache.entries.size).toBe(0);
     expect((await s.call("GET", "/en/books/soon/")).status).toBe(404);

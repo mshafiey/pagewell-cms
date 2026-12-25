@@ -36,7 +36,7 @@ describe("theme preview link", () => {
     const res = await site.call("GET", `/preview/theme/${token}`);
     expect(res.status).toBe(200);
     expect(await res.text()).toContain("Draft look: Page about");
-    expect(res.headers.get("content-security-policy")).toMatch(/sandbox$/);
+    expect(res.headers.get("content-security-policy")).toMatch(/sandbox allow-same-origin$/);
     expect(res.headers.get("cache-control")).toBe("no-store");
     expect(await (await site.call("GET", "/en/about/")).text()).not.toContain("Draft look");
   });
