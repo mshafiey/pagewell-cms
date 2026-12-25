@@ -63,3 +63,23 @@ describe("structured data", () => {
     ).toBe("طوفان به ساحل رسید");
   });
 });
+
+describe("the picture of a page", () => {
+  const seo = {
+    title: "Harbour",
+    path: "/en/works/harbour/",
+    image: "/media/harbour.jpg",
+    type: "article" as const,
+  };
+
+  it("has the site's address in front, for social cards and search engines", () => {
+    const { href } = new URL(seo.image, ctx.site.url);
+    expect(toHtml(seoTags(seo, ctx))).toContain(`<meta property="og:image" content="${href}">`);
+    expect(JSON.parse(ld(seoTags(seo, ctx)))).toMatchObject({ image: [href] });
+  });
+
+  it("does not stop a private preview, which has no site address", () => {
+    const preview = { ...ctx, site: { ...ctx.site, url: "" } };
+    expect(toHtml(seoTags(seo, preview))).toContain('content="/media/harbour.jpg"');
+  });
+});

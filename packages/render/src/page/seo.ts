@@ -58,7 +58,8 @@ export function seoTags(seo: Seo, c: RenderContext): Html {
   const desc = seo.description
     ? html`<meta name="description" content="${seo.description}"><meta property="og:description" content="${seo.description}">`
     : html``;
-  const imageUrl = seo.image ? new URL(seo.image, c.site.url).href : undefined;
+  // A private preview has no site address: the picture's own path is enough there.
+  const imageUrl = seo.image && c.site.url ? new URL(seo.image, c.site.url).href : seo.image;
   const image = imageUrl ? html`<meta property="og:image" content="${imageUrl}">` : html``;
   const alternates = (seo.alternates ?? []).map(
     (a) => html`<link rel="alternate" hreflang="${a.locale}" href="${c.site.url}${a.path}">`,
