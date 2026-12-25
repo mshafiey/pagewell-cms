@@ -6,13 +6,17 @@ import type { McpCall } from "./tool.js";
 
 // Instructions, prompts and resources: guidance for the AI app, never rights. Still stateless.
 
+/** The site's public address, or the admin's while no other is known. */
+export const siteUrlOf = ({ siteOrigin, deps }: Pick<McpCall, "siteOrigin" | "deps">): string =>
+  siteOrigin ?? new URL(deps.config.adminOrigin).origin;
+
 /** Composed per site on every connect: one query (`loadAiFacts`) plus the settings cache. */
 export async function instructionsFor(call: McpCall): Promise<string> {
   const [{ settings }, facts] = await Promise.all([
     getSettings(call.deps),
     loadAiFacts(call.deps, call.actor),
   ]);
-  return composeInstructions({ siteName: siteNameOf(settings), ...facts });
+  return composeInstructions({ siteName: siteNameOf(settings), siteUrl: siteUrlOf(call), ...facts });
 }
 
 type Prompt = { name: string; title: string; description: string; text: string };

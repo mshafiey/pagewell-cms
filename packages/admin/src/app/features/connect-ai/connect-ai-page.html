@@ -106,11 +106,13 @@
         <b class="block">{{ note.title }}</b>{{ note.text }}
       </div>
     }
-    <div class="flex flex-wrap items-center gap-2">
-      <code class="min-w-0 flex-1 break-all rounded-lg border border-border-strong bg-muted px-3 py-2" data-testid="mcp-url" dir="ltr">{{ store.mcpUrl }}</code>
-      <button pwButton data-testid="copy" (click)="copy('link', store.mcpUrl)">{{ copied() === "link" ? "Copied" : "Copy link" }}</button>
-    </div>
-    @if (copyFailed() === "link") {
+    @for (row of store.toPaste; track row.what) {
+      <div class="flex flex-wrap items-center gap-2">
+        <code class="min-w-0 flex-1 break-all rounded-lg border border-border-strong bg-muted px-3 py-2" dir="ltr">{{ row.text }}</code>
+        <button pwButton (click)="copy(row.what, row.text)">{{ copied() === row.what ? "Copied" : "Copy " + row.what }}</button>
+      </div>
+    }
+    @if (copyFailed()) {
       <p role="alert" class="text-sm text-danger" data-testid="copy-failed-link">Your browser did not allow copying. Select the text and copy it by hand.</p>
     }
     <ol class="grid gap-2 text-sm" data-testid="steps">

@@ -7,7 +7,14 @@ import { EMBED_SERVICE_NAMES } from "./limits.js";
 import { NAMED_TOOLS } from "./tools.js";
 import { composeWelcome } from "./welcome.js";
 
-const facts = { siteName: "S", profileEmpty: true, draftWaiting: true, openNotes: 2, canDraftProfile: true };
+const facts = {
+  siteName: "S",
+  siteUrl: "https://s.example",
+  profileEmpty: true,
+  draftWaiting: true,
+  openNotes: 2,
+  canDraftProfile: true,
+};
 const guides = buildGuides();
 const texts: [string, string][] = [
   ...Object.values(guides).map((g): [string, string] => [g.id, `${g.title}\n${g.when}\n${g.text}`]),

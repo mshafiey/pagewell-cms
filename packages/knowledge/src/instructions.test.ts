@@ -5,6 +5,7 @@ import { TOOLS_NOTE } from "./intro.js";
 
 const base = {
   siteName: "Example Studio",
+  siteUrl: "https://studio.example",
   profileEmpty: false,
   draftWaiting: false,
   openNotes: 0,
@@ -15,7 +16,8 @@ const words = (s: string) => s.split(/\s+/).filter(Boolean).length;
 describe("composeInstructions", () => {
   it("names the site as quoted data and keeps the drafts-only rule", () => {
     const text = composeInstructions(base);
-    expect(text).toContain('"Example Studio"');
+    expect(text).toContain('"Example Studio" at https://studio.example,');
+    expect(text).toContain("name this one before your first change");
     expect(text).toContain("cannot publish, delete or change settings");
     expect(text).toContain("get_site_info");
   });

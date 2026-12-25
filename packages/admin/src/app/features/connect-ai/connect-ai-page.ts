@@ -44,7 +44,7 @@ export class ConnectAiPage implements OnInit, OnDestroy {
     const name = this.store.connected()?.clientName.toLowerCase() ?? "";
     return AI_APPS.find((a) => name.includes(a.id)) ?? null;
   });
-  /** What was copied last: "link" or a sentence. */
+  /** What was copied last: "link", "name" or a sentence. */
   protected readonly copied = signal<string | null>(null);
   /** What the browser refused to copy (clipboard blocked or not allowed). */
   protected readonly copyFailed = signal<string | null>(null);

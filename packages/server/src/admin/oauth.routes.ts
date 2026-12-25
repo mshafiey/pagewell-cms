@@ -39,6 +39,8 @@ const origin = (c: Context<ServerEnv>) => c.env.platform.config.adminOrigin;
 const protectedResource = (c: Context<ServerEnv>) =>
   c.json({
     resource: mcpResourceUrl(origin(c)),
+    // What an AI app may show the person (RFC 9728): the address, so that two sites never look the same.
+    resource_name: new URL(c.env.platform.config.siteOrigin ?? origin(c)).host,
     authorization_servers: [origin(c)],
     scopes_supported: [MCP_SCOPE],
     bearer_methods_supported: ["header"],
