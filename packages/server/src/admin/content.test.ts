@@ -135,6 +135,17 @@ describe("admin API: structure, review and site", () => {
     }
   });
 
+  it("reads and refuses the AI note of a plugin item by its id", async () => {
+    const { call, cookie } = await withOwner();
+    const path = "/api/admin/ai-notes/items/01J00000000000000000000009";
+    const empty = await call("GET", path, { cookie });
+    expect(empty.status).toBe(200);
+    expect(await empty.json()).toEqual({ note: null });
+    expect((await call("PUT", path, { cookie, body: { text: "Longer" } })).status).toBe(404);
+    expect((await call("GET", path)).status).toBe(401);
+    expect((await call("GET", "/api/admin/ai-notes/items/x%20y", { cookie })).status).toBe(400);
+  });
+
   it("refuses every content route without a session", async () => {
     const { call } = await withOwner();
     for (const path of [

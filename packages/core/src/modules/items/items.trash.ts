@@ -5,6 +5,7 @@ import { items } from "../../db/schema/index.js";
 import type { SecretFreeDeps } from "../../deps.js";
 import { AppError } from "../../errors.js";
 import type { ContentType } from "../../plugins/contract.js";
+import { closeItemNote } from "../business/ai-notes.repo.js";
 import { deleteLinksOf } from "../preview-links/preview-links.repo.js";
 import { deleteTrashed } from "../trash/trash.repo.js";
 import { changed, findRow, toItem, updateSeen } from "./items.rows.js";
@@ -14,7 +15,7 @@ import { ITEMS_LIST_MAX, requirePublisher } from "./items.service.js";
 // its slug, and the weekly job deletes it after `TRASH_KEEP_DAYS`. People with the type's `publish`
 // permission only, never the AI. A trashed item is never live, so visitors see no change.
 
-/** Moves an item that is not live to the trash. Its guest preview links end, for good. */
+/** Moves an item that is not live to the trash. Its guest preview links end, for good, and its open AI note is done. */
 export async function trashItem(
   deps: SecretFreeDeps,
   actor: Actor,
@@ -28,7 +29,10 @@ export async function trashItem(
     throw new AppError("conflict", "This item is live: take it off the site before you move it to the trash");
   const now = deps.clock.now();
   const set = { trashedAt: now, updatedBy: actor.userId, updatedAt: now };
-  await updateSeen(deps, row, set, [deleteLinksOf(deps.db, "item", id)]);
+  await updateSeen(deps, row, set, [
+    deleteLinksOf(deps.db, "item", id),
+    closeItemNote(deps.db, id, now, actor.userId),
+  ]);
   await changed(deps, actor, type, id, "trash");
 }
 

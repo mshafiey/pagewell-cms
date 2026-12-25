@@ -101,9 +101,11 @@ export { type AiFacts, isProfileEmpty, loadAiFacts } from "./modules/business/ai
 export {
   addAiNote,
   finishAiNote,
+  getItemNote,
   listAiNotes,
   PROFILE_DRAFT,
   removeAiNote,
+  saveItemNote,
 } from "./modules/business/ai-notes.service.js";
 export {
   approveBusinessDraft,

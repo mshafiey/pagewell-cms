@@ -104,3 +104,4 @@ Each lasting design choice has one short record here (ADR 0001). Copy
 | [0098](0098-photos-and-no-name-in-a-plugin-form.md)         | Photos and "without my name" in a plugin's drawn form         | proposed |
 | [0099](0099-sample-categories-and-tags-of-a-plugin.md)      | Sample categories and tags of a plugin                        | proposed |
 | [0100](0100-the-admin-at-its-own-address.md)                | The admin at its own address                                  | proposed |
+| [0101](0101-ai-notes-on-plugin-items.md)                    | One AI note for each plugin item                              | accepted |
