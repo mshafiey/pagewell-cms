@@ -22,7 +22,7 @@ describe("the handshake revisions", () => {
     const site = await testSite();
     const reply = await site.rpc("initialize", { protocolVersion: "2025-06-18" });
     // Named by the address: two sites of one owner never look the same in an AI app.
-    const serverInfo = { name: "site.example.test", websiteUrl: "https://site.example.test" };
+    const serverInfo = { name: "site.example.test", title: "Site", websiteUrl: "https://site.example.test" };
     expect(reply.result).toMatchObject({ protocolVersion: "2025-06-18", serverInfo });
   });
 

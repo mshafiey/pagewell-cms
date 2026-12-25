@@ -34,6 +34,7 @@ export * from "./settings.js";
 export * from "./site-data.js";
 export * from "./site-draft.js";
 export * from "./site-setup.js";
+export * from "./site-short-name.js";
 export * from "./structured-data.js";
 export * from "./taxonomy.js";
 export * from "./theme.js";

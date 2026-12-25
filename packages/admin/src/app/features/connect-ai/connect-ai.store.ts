@@ -1,5 +1,5 @@
 import { computed, Injectable, inject, signal } from "@angular/core";
-import type { OAuthGrantSummary } from "@pagewell/schemas";
+import { type OAuthGrantSummary, siteShortName } from "@pagewell/schemas";
 import { firstValueFrom } from "rxjs";
 import { ApiError } from "../../core/api";
 import { ApiClient } from "../../core/api-client";
@@ -18,10 +18,10 @@ export class ConnectAiStore {
   private readonly api = inject(ApiClient);
   private timer: ReturnType<typeof setInterval> | undefined;
   readonly mcpUrl = `${globalThis.location.origin}/mcp`;
-  /** The name is one no other site has, so an AI app with many sites shows which one is which. */
+  /** In the order Claude asks for them: it makes a name from the link, and the person changes it after that. */
   readonly toPaste = [
-    { what: "name", text: new URL(siteOrigin()).host },
     { what: "link", text: this.mcpUrl },
+    { what: "name", text: siteShortName(new URL(siteOrigin()).host) },
   ];
   readonly check = signal<ConnectionCheck>("idle");
   /** `null` until loaded. */
