@@ -13,6 +13,7 @@ export {
   submitNewsletter,
 } from "../modules/forms/forms.service.js";
 export {
+  closedForSearch,
   findLiveItemList,
   findLiveItemPage,
   ITEM_LIST_MAX_PAGE,

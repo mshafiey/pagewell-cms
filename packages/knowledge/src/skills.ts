@@ -73,7 +73,8 @@ alt text. Each gap says what you may do. \`get_site_info\` part "seo" gives the 
 - You never change AI access or ownership codes: the owner does, in the admin panel under
   Settings, Connections.
 - What engines really read: the page itself, its title and description, dates, photos' alt texts and the
-  sitemap. \`llms.txt\` (the pages and newest posts) is only a proposal; most engines ignore it. Do not promise rankings.
+  sitemap. An app may keep a page out of search engines until it is ready (visitors still see it); the app's own
+  guide or tool says what is missing. \`llms.txt\` (the pages and newest posts) is only a proposal; most engines ignore it. Do not promise rankings.
 
 ## Then
 Offer to make the changes as a draft: a draft post with \`update_draft_post\`, a draft page with

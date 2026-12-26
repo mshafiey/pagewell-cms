@@ -55,6 +55,8 @@ export function checkItemPage(pluginId: string, page: PluginItemPage<unknown>): 
   if (typeof page.view !== "function") fail(pluginId, `page ${base}: view is not a function`);
   if (page.filter !== undefined && typeof page.filter !== "function")
     fail(pluginId, `page ${base}: filter is not a function`);
+  if (page.closedForSearch !== undefined && typeof page.closedForSearch !== "function")
+    fail(pluginId, `page ${base}: closedForSearch is not a function`);
   if (page.structuredData !== undefined && typeof page.structuredData !== "function")
     fail(pluginId, `page ${base}: structuredData is not a function`);
   if (page.feed !== undefined && typeof page.feed !== "function")

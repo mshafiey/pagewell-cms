@@ -31,6 +31,7 @@ export {
   type ItemPublishCall,
   type ItemQuery,
   type ItemReader,
+  type ItemSearchCall,
   type ItemStructuredDataCall,
   type ItemView,
   type ItemViewCall,

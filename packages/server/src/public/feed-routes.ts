@@ -1,4 +1,5 @@
 import {
+  closedForSearch,
   inSitemap,
   isPluginOn,
   itemLocaleFor,
@@ -65,7 +66,11 @@ export async function sitemapIndex(c: C) {
   return ok(c, buildSitemapIndex(originOf(c), settings.locales), "application/xml");
 }
 
-/** The pages of plugin items that opted in to the sitemap, while their plugin is on: one query per type. */
+/**
+ * The pages of plugin items that opted in to the sitemap, while their plugin is on: one query per type, and
+ * one more for a type that closes pages for search engines. When that check fails there is no sitemap: search
+ * engines keep the last one, where a shorter one would say that pages are gone.
+ */
 async function itemAddresses(c: C, plugins: PluginRegistry, settings: Settings, locale: Locale) {
   const entries = itemPages(plugins).filter(
     (e) => inSitemap(e.page) && isPluginOn(settings.plugins, e.pluginId),
@@ -74,8 +79,13 @@ async function itemAddresses(c: C, plugins: PluginRegistry, settings: Settings, 
     entries.map(async (entry) => {
       const at = itemLocaleFor(settings, entry, locale);
       const where = itemPageFilter(settings, entry);
-      const rows = await listLiveItemAddresses(c.get("deps").db, entry.type, at, SITEMAP_LIMIT, where);
-      return rows.map((r) => ({ parts: [entry.page.base, r.slug], lastmod: r.publishedAt ?? undefined }));
+      const [rows, closed] = await Promise.all([
+        listLiveItemAddresses(c.get("deps").db, entry.type, at, SITEMAP_LIMIT, where),
+        closedForSearch(c.get("deps"), settings, entry, locale),
+      ]);
+      return rows
+        .filter((r) => !closed.has(r.slug))
+        .map((r) => ({ parts: [entry.page.base, r.slug], lastmod: r.publishedAt ?? undefined }));
     }),
   );
   return lists.flat();

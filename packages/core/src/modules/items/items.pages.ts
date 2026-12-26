@@ -43,6 +43,28 @@ export const itemPageFilter = (settings: Settings, entry: ItemPageEntry): ItemFi
   entry.page.filter?.({ settings: (schema) => pluginSettingsIn(settings, entry.pluginId, schema) }) ??
   undefined;
 
+/**
+ * The slugs of the published items whose page in `locale` search engines may not see yet (ADR 0103), or
+ * whether the one with `slug` is among them. No query for a type without the rule. Throws when the plugin's
+ * check fails: the caller then keeps the pages closed.
+ */
+export async function closedForSearch(
+  { db }: Pick<PublicDeps, "db">,
+  settings: Settings,
+  entry: ItemPageEntry,
+  locale: Locale,
+  slug?: string,
+): Promise<ReadonlySet<string>> {
+  const slugs = await entry.page.closedForSearch?.({
+    db,
+    locale,
+    locales: settings.locales,
+    settings: (schema) => pluginSettingsIn(settings, entry.pluginId, schema),
+    ...(slug !== undefined && { slug }),
+  });
+  return new Set(slugs);
+}
+
 export type ItemPageView = { item: PublishedItem; view: ItemView };
 
 /**
