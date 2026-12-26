@@ -69,60 +69,63 @@
   line-height: 1.5;
 }
 
-[data-theme="dark"] {
-  color-scheme: dark;
-  --bg: #121118;
-  --glow: radial-gradient(900px 420px at 70% -10%, #1b2a4a 0%, rgb(27 42 74 / 0) 70%);
-  --surface: #1b1a23;
-  --subtle: #201f29;
-  --soft: #26252f;
-  --hover: #2a2934;
-  --fg: #f4f3f8;
-  --muted: #bdbace;
-  --fg-faint: #a29fb5;
-  --border: rgb(255 255 255 / 0.1);
-  --border-strong: rgb(255 255 255 / 0.2);
-  --ring: #60a5fa;
-  --backdrop: rgb(0 0 0 / 0.6);
-  --primary: #60a5fa;
-  --primary-hover: #93c5fd;
-  --primary-fg: #0b1220;
-  --primary-soft: #172554;
-  --primary-soft-fg: #bfdbfe;
-  --ai: #c4a6fb;
-  --ai-soft: #2b1f47;
-  --ai-soft-fg: #c4a6fb;
-  --brand-gradient: linear-gradient(135deg, #2563eb, #1d4ed8);
-  --hero-gradient: linear-gradient(120deg, #15203a 0%, #17223d 55%, #1a2440 100%);
-  --danger: #f05252;
-  --danger-hover: #f47272;
-  --danger-fg: #0f1014;
-  --danger-soft: #3a1b1d;
-  --danger-soft-fg: #fbb4b4;
-  --success-soft: #16301f;
-  --success-soft-fg: #8fdcaa;
-  --warning-soft: #33250f;
-  --warning-soft-fg: #f5c77e;
-  --tint-indigo: #232850;
-  --tint-indigo-fg: #aab4f8;
-  --tint-blue: #172741;
-  --tint-blue-fg: #8dbdf5;
-  --tint-violet: #2b1f47;
-  --tint-violet-fg: #c4a6fb;
-  --tint-pink: #3a1a2b;
-  --tint-pink-fg: #f4a3c9;
-  --tint-amber: #33250f;
-  --tint-amber-fg: #f5c77e;
-  --tint-teal: #12302b;
-  --tint-teal-fg: #7fdcc9;
-  --tint-green: #16301f;
-  --tint-green-fg: #8fdcaa;
-  --tint-grey: #26272f;
-  --tint-grey-fg: #c4c4cc;
-  --shadow-sm: 0 0 0 1px rgb(255 255 255 / 0.08), 0 1px 2px rgb(0 0 0 / 0.3);
-  --shadow-md: 0 0 0 1px rgb(255 255 255 / 0.08), 0 6px 16px rgb(0 0 0 / 0.4);
-  --shadow-lg: 0 0 0 1px rgb(255 255 255 / 0.08), 0 10px 30px rgb(0 0 0 / 0.5);
-  --shadow-brand: 0 10px 24px rgb(37 99 235 / 0.45);
+/* On the screen only: paper is white. */
+@media screen {
+  [data-theme="dark"] {
+    color-scheme: dark;
+    --bg: #121118;
+    --glow: radial-gradient(900px 420px at 70% -10%, #1b2a4a 0%, rgb(27 42 74 / 0) 70%);
+    --surface: #1b1a23;
+    --subtle: #201f29;
+    --soft: #26252f;
+    --hover: #2a2934;
+    --fg: #f4f3f8;
+    --muted: #bdbace;
+    --fg-faint: #a29fb5;
+    --border: rgb(255 255 255 / 0.1);
+    --border-strong: rgb(255 255 255 / 0.2);
+    --ring: #60a5fa;
+    --backdrop: rgb(0 0 0 / 0.6);
+    --primary: #60a5fa;
+    --primary-hover: #93c5fd;
+    --primary-fg: #0b1220;
+    --primary-soft: #172554;
+    --primary-soft-fg: #bfdbfe;
+    --ai: #c4a6fb;
+    --ai-soft: #2b1f47;
+    --ai-soft-fg: #c4a6fb;
+    --brand-gradient: linear-gradient(135deg, #2563eb, #1d4ed8);
+    --hero-gradient: linear-gradient(120deg, #15203a 0%, #17223d 55%, #1a2440 100%);
+    --danger: #f05252;
+    --danger-hover: #f47272;
+    --danger-fg: #0f1014;
+    --danger-soft: #3a1b1d;
+    --danger-soft-fg: #fbb4b4;
+    --success-soft: #16301f;
+    --success-soft-fg: #8fdcaa;
+    --warning-soft: #33250f;
+    --warning-soft-fg: #f5c77e;
+    --tint-indigo: #232850;
+    --tint-indigo-fg: #aab4f8;
+    --tint-blue: #172741;
+    --tint-blue-fg: #8dbdf5;
+    --tint-violet: #2b1f47;
+    --tint-violet-fg: #c4a6fb;
+    --tint-pink: #3a1a2b;
+    --tint-pink-fg: #f4a3c9;
+    --tint-amber: #33250f;
+    --tint-amber-fg: #f5c77e;
+    --tint-teal: #12302b;
+    --tint-teal-fg: #7fdcc9;
+    --tint-green: #16301f;
+    --tint-green-fg: #8fdcaa;
+    --tint-grey: #26272f;
+    --tint-grey-fg: #c4c4cc;
+    --shadow-sm: 0 0 0 1px rgb(255 255 255 / 0.08), 0 1px 2px rgb(0 0 0 / 0.3);
+    --shadow-md: 0 0 0 1px rgb(255 255 255 / 0.08), 0 6px 16px rgb(0 0 0 / 0.4);
+    --shadow-lg: 0 0 0 1px rgb(255 255 255 / 0.08), 0 10px 30px rgb(0 0 0 / 0.5);
+    --shadow-brand: 0 10px 24px rgb(37 99 235 / 0.45);
+  }
 }
 
 *,
@@ -576,5 +579,16 @@ table.card :where(th, td):first-child {
 @media (prefers-reduced-motion: reduce) {
   :where(button, .button, .press):active:not(:disabled) {
     translate: none;
+  }
+}
+
+/* On paper: the open page, without the glow behind it and the messages over it. */
+@media print {
+  body {
+    background: none;
+  }
+
+  pw-toaster {
+    display: none;
   }
 }
