@@ -55,6 +55,13 @@ const demo = definePlugin({
       handler: ({ locale, slug, title }: Note, { deps, actor }) =>
         saveItemDraft(deps, actor, note, { locale, slug, data: { title } }),
     });
+    const page = { icon: "note", group: "content", script: "main.js" } as const;
+    ctx.admin.page({ ...page, name: "notes", label: "Notes" });
+    ctx.admin.counter({
+      ...{ name: "waiting", one: "note to check", many: "notes to check", page: "notes" },
+      permission: "demo:publish",
+      count: () => 2,
+    });
     ctx.guides.add({ id: "demo-notes", title: "Notes", when: "Before a note.", text: "Keep it short." });
   },
 });
@@ -108,6 +115,17 @@ describe("plugins in the server", () => {
     expect(await rpc("demo_create_note_draft", { locale: "en", slug: "a", title: "A" })).toMatchObject({
       isError: true,
       text: expect.stringMatching(/Unknown tool/),
+    });
+  });
+
+  it("shows the numbers of the apps that are on to a signed-in person", async () => {
+    const { call, cookie, turnOn } = await site();
+    const waiting = async () => (await call("GET", "/api/admin/plugins/waiting", { cookie })).json();
+    expect((await call("GET", "/api/admin/plugins/waiting")).status).toBe(401);
+    expect(await waiting()).toEqual({ items: [] });
+    await turnOn();
+    expect(await waiting()).toEqual({
+      items: [{ path: "/apps/demo/notes", icon: "note", text: "2 notes to check" }],
     });
   });
 

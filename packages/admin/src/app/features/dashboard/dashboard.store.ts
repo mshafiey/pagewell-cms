@@ -1,5 +1,5 @@
 import { computed, Injectable, inject, signal } from "@angular/core";
-import type { AuditEntry, Post, PostCounts } from "@pagewell/schemas";
+import type { AuditEntry, Post, PostCounts, WaitingCount } from "@pagewell/schemas";
 import { firstValueFrom } from "rxjs";
 import { ApiClient } from "../../core/api-client";
 
@@ -21,6 +21,9 @@ export class DashboardStore {
   /** Newest audit rows; `null` without `audit:read`. */
   readonly activity = signal<AuditEntry[] | null>(null);
 
+  /** What waits in the apps, only numbers above 0 (ADR 0105). */
+  readonly waiting = signal<WaitingCount[]>([]);
+
   /** Drafts an AI assistant created or changed (seen in the loaded audit rows). */
   readonly aiDrafts = computed(() => {
     const ids = new Set(
@@ -37,15 +40,17 @@ export class DashboardStore {
     const get = <T>(path: string) => firstValueFrom(this.api.get<T>(path)).catch(() => null);
     const items = <T>(path: string) => get<Page<T>>(path).then((p) => p?.items ?? null);
     const size = (path: string) => get<unknown[]>(path).then((l) => l?.length ?? null);
-    const [counts, drafts, activity, pageCounts, categories] = await Promise.all([
+    const [counts, drafts, activity, pageCounts, categories, waiting] = await Promise.all([
       get<PostCounts>("posts/counts"),
       items<Post>("posts?status=draft&limit=20"),
       readsLog ? items<AuditEntry>("audit?limit=50") : null,
       get<PostCounts>("pages/counts"),
       size("categories"),
+      items<WaitingCount>("plugins/waiting"),
     ]);
     this.pageCounts.set(pageCounts);
     this.categories.set(categories);
+    this.waiting.set(waiting ?? []);
     this.counts.set(counts);
     this.drafts.set(drafts);
     this.activity.set(activity);

@@ -6,6 +6,7 @@ import { CORE_PERMISSIONS } from "../permissions/roles.js";
 import { registerInstalledApp } from "./apps.js";
 import { context, fail, pluginPrefix } from "./context.js";
 import type { PluginDefinition } from "./contract.js";
+import { checkCounters } from "./counters.js";
 import { registerPluginThemes } from "./design.js";
 import { registerPluginHead } from "./head.js";
 import type { InstalledPlugin, PluginRegistry } from "./installed.js";
@@ -36,6 +37,7 @@ function install(def: PluginDefinition): InstalledPlugin {
     mcpTools: [],
     guides: [],
     adminPages: [],
+    counters: [],
     screens: [],
     inboxes: [],
     samples: [],
@@ -61,6 +63,7 @@ function install(def: PluginDefinition): InstalledPlugin {
   };
   def.setup(context({ plugin, claim, known }));
   open = false;
+  checkCounters(plugin);
   // First in the list: the first matching route wins, so a plugin `/:id` route cannot shadow `/settings`.
   plugin.adminRoutes.unshift(...ownRoutes);
   return plugin;

@@ -532,6 +532,25 @@ export const open: OpenAdminPage<HTMLElement> = (host, call) => {
   `--primary-soft`, `--primary-soft-fg`, `--success-soft`, `--warning-soft`, `--danger-soft` (each with `-fg`), `--radius-md`,
   `--radius-xl`, `--shadow-sm`. Put your own rules below a class of your page: they share the document with the admin.
 
+### A number on "Your site"
+
+When something waits for a person in your app, say so on the admin's first screen (ADR 0105):
+
+```ts
+ctx.admin.counter({
+  name: "new-orders",
+  one: "new order",
+  many: "new orders",
+  page: "orders", // one of your own admin pages: a press opens it
+  permission: "shop:read_orders", // only these people see it
+  count: async ({ db }) =>
+    (await db.all<{ n: number }>(sql`SELECT count(*) AS n FROM shop_orders WHERE state = 'new'`))[0]?.n ?? 0,
+});
+```
+
+At most 3 for each plugin, one quick query each. Nothing shows at 0, while the plugin is off, or when the count fails or takes over
+2 seconds. Give a number only, never a name or a text.
+
 ## Fields on posts
 
 `ctx.postFields.add({ label, description, schema, fields: screenFields(schema) })` (once per plugin)

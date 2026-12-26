@@ -5,6 +5,7 @@ import { loadStoredSettings } from "../modules/settings/settings.load.js";
 import { isAiSafe, requirePermission } from "../permissions/permissions.js";
 import { blocks } from "./blocks.js";
 import type { PluginConfig, PluginContext, PluginDeps, PluginHookHandler } from "./contract.js";
+import { addCounter } from "./counters.js";
 import { forms } from "./forms.js";
 import { head } from "./head.js";
 import type { InstalledPlugin } from "./installed.js";
@@ -188,6 +189,7 @@ export function context(c: Collector): PluginContext {
         claim(`admin page ${parsed.data.name}`);
         plugin.adminPages.push(parsed.data);
       },
+      counter: (counter) => addCounter(c, counter),
     },
   };
 }

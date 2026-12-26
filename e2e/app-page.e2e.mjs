@@ -40,6 +40,10 @@ const shop = {
       phone: true,
       create: "New order",
     });
+    ctx.admin.counter({
+      ...{ name: "new", one: "new order", many: "new orders", page: "orders", permission: "posts:read" },
+      count: () => 2,
+    });
     ctx.admin.page({ ...page, name: "gone", label: "Gone", icon: "tag", group: "site", script: "gone.js" });
   },
 };
@@ -121,6 +125,13 @@ test("a page the person left cannot move them or rename the tab", async () => {
   await page.waitForFunction(() => window.wentLate);
   assert.equal(page.url(), `${origin}/apps/shop/orders/7`);
   assert.equal(await page.title(), "Shop: Order 7");
+});
+
+test("the first screen says what waits in the app, and a press opens the page", async () => {
+  const { page, origin } = env;
+  await page.goto(`${origin}/`);
+  await page.getByRole("link", { name: "2 new orders" }).click();
+  await heading("Orders");
 });
 
 test("a phone has the app's tab and its + button", async () => {

@@ -40,6 +40,14 @@
           <span class="text-sm font-semibold">Open →</span>
         </a>
       }
+      @for (w of store.waiting(); track w.path + w.text) {
+        <a [routerLink]="w.path" data-testid="app-waiting"
+          class="pw-press flex min-h-11 items-center gap-3 rounded-lg bg-primary-soft p-3 text-primary-soft-fg hover:opacity-90">
+          <pw-tile tint="blue" size="sm"><pw-icon [name]="icon(w.icon)" class="size-4" /></pw-tile>
+          <span class="min-w-0 flex-1 font-semibold">{{ w.text }}</span>
+          <span class="text-sm font-semibold">Open →</span>
+        </a>
+      }
       @if (store.drafts(); as drafts) {
         @if (lastDraft(); as d) {
           <a [routerLink]="['/posts', d.id]" data-testid="continue"

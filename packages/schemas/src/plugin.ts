@@ -51,6 +51,9 @@ export const PluginAdminPageSchema = z.strictObject({
 });
 export type PluginAdminPage = z.infer<typeof PluginAdminPageSchema>;
 
+/** One number of an app on "Your site" (ADR 0105): `text` is "3 new messages", `path` the page of the app it opens. */
+export type WaitingCount = { path: string; icon: string; text: string };
+
 /** What an app's page gets when it opens. */
 export type AdminPageCall = {
   /** The page's name, and what follows it in the address: an id, `new`, or null for the page itself. */

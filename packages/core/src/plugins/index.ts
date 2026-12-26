@@ -54,6 +54,7 @@ export {
   type JsonAnswer,
   type ParseIssue,
   type Parser,
+  type PluginAdminCounter,
   type PluginAdminRoute,
   type PluginBlock,
   type PluginConfig,
@@ -83,6 +84,7 @@ export {
   type PostStructuredDataCall,
   type StructuredDataMaker,
 } from "./contract.js";
+export { countWaiting } from "./counters.js";
 export { FORM_PHOTO_MAX_BYTES, FORM_PHOTOS_MAX } from "./form-photos.js";
 export {
   FORM_ENTRIES_MAX,

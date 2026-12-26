@@ -9,7 +9,7 @@ import { entryTitle } from "../../shared/content";
 import { shortDate } from "../../shared/short-date";
 import { Card } from "../../shared/ui/card";
 import { EmptyState } from "../../shared/ui/empty-state";
-import { Icon, type IconName } from "../../shared/ui/icon";
+import { Icon, type IconName, iconOr } from "../../shared/ui/icon";
 import { PageHeader } from "../../shared/ui/page-header";
 import { Tile, type Tint } from "../../shared/ui/tile";
 import { ApprovalsStore } from "../approvals/approvals.store";
@@ -42,6 +42,7 @@ export class Dashboard {
   protected readonly title = entryTitle;
   protected readonly when = shortDate;
   protected readonly plural = plural;
+  protected readonly icon = (name: string) => iconOr(name, "list");
 
   protected readonly approvals = inject(ApprovalsStore);
   private readonly sample = inject(SampleStore);
