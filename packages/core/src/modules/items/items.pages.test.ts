@@ -65,7 +65,10 @@ const registry = createPluginRegistry([
           template: "<h1>{{item.title}}</h1>",
           list: {
             title: () => "Books",
-            card: (i) => ({ title: i.data.title }),
+            card: (i, _locale, { settings }) => ({
+              title: i.data.title,
+              hidden: settings(hideParser).hideShelf,
+            }),
             template: "<ul></ul>",
             perPage: 2,
           },
@@ -183,6 +186,17 @@ describe("item pages: a filter from the plugin's settings", () => {
     expect(await listLiveItemSlugs(t.deps.db, type, "en", 10, { field: "shelf", not: "sea" })).toHaveLength(
       2,
     );
+  });
+
+  it("gives each card of a list the plugin's current settings", async () => {
+    const t = await site();
+    await addBook(t, "a", { title: "A", shelf: "sky" });
+    const { settings } = await loadStoredSettings(t.deps);
+    const cards = async (now: Settings) => (await findLiveItemList(t.deps, now, entry, "en", 1))?.cards;
+    expect(await cards(settings)).toEqual([{ slug: "a", data: { title: "A", hidden: "" } }]);
+    expect(await cards(hiding(settings, "sea"))).toEqual([
+      { slug: "a", data: { title: "A", hidden: "sea" } },
+    ]);
   });
 
   it("hides the matching items from the list, its count and pager, and their own pages", async () => {
