@@ -75,3 +75,5 @@ Option 3: `page` in `contentTypes.register`.
   whether the plugin is on or off. A clash the item already had (a plugin installed later) is not
   refused again; the AI's page and post tools warn about it, and `get_site_info` lists the bases
   (`appAddresses`).
+- A list card gets the plugin's settings (update): `list.card(item, locale, { settings })`. Without them a card could
+  not follow a switch that the item's own page follows, such as whether prices show.

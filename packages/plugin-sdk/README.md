@@ -127,6 +127,8 @@ page: {
   the plugin came keeps it, and the AI is warned. Pick a base an owner would not use as a page slug.
 - The theme's own `item-<base>.html` and `items-<base>.html` win over the plugin's templates. The list
   shows `perPage` items (at most 50, default 12) at `/<locale>/<base>/` and `/<locale>/<base>/<n>/`.
+- `list.card(item, locale, { settings })` reads your settings like `view` does, so a card and the item's own page
+  follow the same switch (for example, whether prices show). Pure and quick, no reads.
 - `filter({ settings })` decides from your settings which published items have pages: return
   `{ field, equals }` or `{ field, not }` on a top-level field (e.g. `{ field: "status", not: "sold" }`
   while a "hide sold" setting is on), or `null` for all. The rule runs in the query of the item page,

@@ -160,8 +160,8 @@ export type PluginItemPage<T> = {
   list?: {
     /** The page's title in the page's language. */
     title(locale: Locale): string;
-    /** One item as a list shows it: pure and quick, no reads. Fields as for `view`. */
-    card(item: PublishedItem & { data: T }, locale: Locale): Record<string, unknown>;
+    /** One item as a list shows it: pure and quick, no reads. Fields as for `view`; `call.settings` as there. */
+    card(item: PublishedItem & { data: T }, locale: Locale, call: ItemFilterCall): Record<string, unknown>;
     template: string;
     /** Items per page, 1 to 50. Default 12. */
     perPage?: number;

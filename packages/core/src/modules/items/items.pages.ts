@@ -1,5 +1,5 @@
 import type { Locale, PublishedItem, Settings } from "@pagewell/schemas";
-import type { ItemView } from "../../plugins/contract.js";
+import type { ItemFilterCall, ItemView } from "../../plugins/contract.js";
 import { DEFAULT_PER_PAGE, type ItemPageEntry } from "../../plugins/item-pages.js";
 import { pluginSettingsIn } from "../../plugins/settings.js";
 import { isPluginOn } from "../../plugins/state.js";
@@ -38,10 +38,14 @@ export const itemPageServed = (settings: Settings, entry: ItemPageEntry, locale:
 export const itemLocaleFor = (settings: Settings, entry: ItemPageEntry, locale: Locale): Locale =>
   entry.page.itemLocale === "main" ? settings.defaultLocale : locale;
 
+/** How the plugin's page reads its own current settings. */
+const settingsCall = (settings: Settings, entry: ItemPageEntry): ItemFilterCall => ({
+  settings: (schema) => pluginSettingsIn(settings, entry.pluginId, schema),
+});
+
 /** The page's `filter` for the plugin's current settings: which published items have pages. */
 export const itemPageFilter = (settings: Settings, entry: ItemPageEntry): ItemFilter | undefined =>
-  entry.page.filter?.({ settings: (schema) => pluginSettingsIn(settings, entry.pluginId, schema) }) ??
-  undefined;
+  entry.page.filter?.(settingsCall(settings, entry)) ?? undefined;
 
 /**
  * The slugs of the published items whose page in `locale` search engines may not see yet (ADR 0103), or
@@ -59,7 +63,7 @@ export async function closedForSearch(
     db,
     locale,
     locales: settings.locales,
-    settings: (schema) => pluginSettingsIn(settings, entry.pluginId, schema),
+    ...settingsCall(settings, entry),
     ...(slug !== undefined && { slug }),
   });
   return new Set(slugs);
@@ -82,7 +86,7 @@ export async function viewItem(
     item,
     locale,
     read: cappedReader(itemReader(deps.db), ITEM_VIEW_READS),
-    settings: (schema) => pluginSettingsIn(settings, entry.pluginId, schema),
+    ...settingsCall(settings, entry),
   });
   return view ? { item, view } : null;
 }
@@ -145,6 +149,7 @@ export async function findLiveItemList(
   ]);
   const pages = itemListPageCount(total, perPage);
   if (n > 1 && (rows.length === 0 || n > pages)) return null;
-  const cards = rows.map((r) => ({ slug: r.slug, data: list.card(r, locale) }));
+  const call = settingsCall(settings, entry);
+  const cards = rows.map((r) => ({ slug: r.slug, data: list.card(r, locale, call) }));
   return { title: list.title(locale), cards, total, perPage, pages };
 }
