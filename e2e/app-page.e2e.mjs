@@ -127,6 +127,28 @@ test("a page the person left cannot move them or rename the tab", async () => {
   assert.equal(await page.title(), "Shop: Order 7");
 });
 
+test("on paper only the page is there, in light colours", async () => {
+  const { page, origin } = env;
+  await page.goto(`${origin}/apps/shop/orders`);
+  await heading("Orders");
+  const theme = (mode) => page.evaluate((m) => document.documentElement.setAttribute("data-theme", m), mode);
+  const ground = () =>
+    page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--surface").trim());
+  await theme("dark");
+  const dark = await ground();
+  for (const width of [1280, 390]) {
+    await page.setViewportSize({ width, height: 800 });
+    await page.emulateMedia({ media: "print" });
+    await heading("Orders");
+    assert.notEqual(await ground(), dark);
+    const around = page.locator("pw-shell > *:visible, pw-shell .page > *:visible");
+    assert.deepEqual(await around.evaluateAll((all) => all.map((el) => el.localName)), ["div", "main"]);
+    await page.emulateMedia({ media: null });
+  }
+  await theme("light");
+  await page.setViewportSize({ width: 1280, height: 800 });
+});
+
 test("the first screen says what waits in the app, and a press opens the page", async () => {
   const { page, origin } = env;
   await page.goto(`${origin}/`);

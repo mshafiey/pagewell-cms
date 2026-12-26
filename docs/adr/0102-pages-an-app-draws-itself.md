@@ -40,3 +40,5 @@ Option 3.
 - The CSS variables the README names are now part of what plugins may use, so a change of a name needs a changeset.
 - A page can take the place of a form inbox too (update): with the inbox's name it gets the line in the menu, and only people with the
   inbox's permission see it. The inbox's routes and its ready screen (`/apps/<plugin>/inbox/<form>`) stay, so an old link still works.
+- Printing any screen of the admin prints only what is in the middle, always in light colours (update). So an app's page can be a paper,
+  such as an invoice, and the browser makes the PDF.

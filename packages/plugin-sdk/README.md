@@ -529,6 +529,8 @@ export const open: OpenAdminPage<HTMLElement> = (host, call) => {
   entries through the inbox routes (`/api/admin/plugins/<id>/inbox/<form>/entries`); they keep their rights and never answer the AI.
 - Read and save through `/api/admin/…` with the person's session: your screens' routes, `ctx.routes.admin`, the core's own. The server
   checks every right, so the page only decides what it shows.
+- Printing the page (`window.print()`) prints only your page, in light colours, without the menu. Hide your own buttons with
+  `@media print`; the browser saves it as a PDF, named after the title you set with `call.title`.
 - Plain headings, buttons, inputs and links already look like the admin's. For the rest use its CSS variables, which follow the dark
   mode: `--bg`, `--surface`, `--soft`, `--hover`, `--fg`, `--muted`, `--border`, `--border-strong`, `--primary`, `--primary-fg`,
   `--primary-soft`, `--primary-soft-fg`, `--success-soft`, `--warning-soft`, `--danger-soft` (each with `-fg`), `--radius-md`,

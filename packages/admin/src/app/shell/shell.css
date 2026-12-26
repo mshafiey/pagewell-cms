@@ -328,3 +328,24 @@ dialog::backdrop {
   block-size: 2.75rem;
   border-radius: var(--radius-md);
 }
+
+/* On paper: only the open page, nothing of the frame. */
+@media print {
+  :host {
+    display: block;
+    min-block-size: 0;
+    padding: 0;
+  }
+
+  aside,
+  header,
+  .dock,
+  dialog,
+  pw-sample-banner {
+    display: none;
+  }
+
+  main {
+    padding: 0;
+  }
+}
