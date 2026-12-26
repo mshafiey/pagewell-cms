@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, input } from "@angular/core";
 import type { EntryRow } from "../apps/inbox-view";
 
-/** What a visitor sent, field by field, as plain text: a link in it is words, not something to click. */
+/** What a visitor sent, field by field, as plain text: only an email address or phone number is a link. */
 @Component({
   selector: "pw-entry-rows",
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -20,7 +20,13 @@ import type { EntryRow } from "../apps/inbox-view";
     <dl>
       @for (row of rows(); track row.label) {
         <dt>{{ row.label }}</dt>
-        <dd dir="auto">{{ row.value }}</dd>
+        <dd dir="auto">
+          @if (row.href) {
+            <a [href]="row.href">{{ row.value }}</a>
+          } @else {
+            {{ row.value }}
+          }
+        </dd>
       }
     </dl>
   `,

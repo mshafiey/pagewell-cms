@@ -1,7 +1,7 @@
 import type { PluginScreenField } from "@pagewell/schemas";
 import { describe, expect, it } from "vitest";
 import { inboxPhotoUrl } from "./apps.api";
-import { entryRows, entryTitle, statusLabel } from "./inbox-view";
+import { contactLink, entryRows, entryTitle, statusLabel } from "./inbox-view";
 
 const fields: PluginScreenField[] = [
   { key: "headline", label: "Headline", kind: "textarea" },
@@ -18,6 +18,33 @@ describe("inbox entries in the admin", () => {
       { label: "Urgent", value: "Yes" },
       { label: "Tags", value: "roads, city" },
     ]);
+  });
+
+  it("give an email address and a phone number to press", () => {
+    const contact: PluginScreenField[] = [
+      { key: "email", label: "Email", kind: "text" },
+      { key: "phone", label: "Phone", kind: "text" },
+    ];
+    expect(entryRows(contact, { email: "sam+art@example.test", phone: "+49 (0)30 123-45" })).toEqual([
+      { label: "Email", value: "sam+art@example.test", href: "mailto:sam%2Bart@example.test" },
+      { label: "Phone", value: "+49 (0)30 123-45", href: "tel:+493012345" },
+    ]);
+  });
+
+  it("keeps the 0 of a number without a country code", () => {
+    expect(contactLink("phone", "(030) 123 45")).toBe("tel:03012345");
+  });
+
+  it.each([
+    ["email", "sam@example.test?bcc=eve@example.test"],
+    ["email", "sam@example.test,eve@example.test"],
+    ["email", "sam@example.test\nBcc: eve@example.test"],
+    ["email", "javascript:alert(1)"],
+    ["phone", "call me"],
+    ["phone", "123;ext=9#*"],
+    ["website", "https://example.test"],
+  ])("leave %s %j as words", (key, value) => {
+    expect(contactLink(key, value)).toBeUndefined();
   });
 
   it("take their first text field as title, cut to 80 characters", () => {
