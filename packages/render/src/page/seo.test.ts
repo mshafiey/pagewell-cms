@@ -42,6 +42,12 @@ describe("structured data", () => {
     });
   });
 
+  it("keeps a plugin's list of types on the core node", () => {
+    const structuredData = { "@type": ["VisualArtwork", "Product"], artMedium: "Oil" };
+    const node = JSON.parse(ld(seoTags({ ...article, structuredData }, ctx)));
+    expect(node).toMatchObject({ "@type": ["VisualArtwork", "Product"], artMedium: "Oil" });
+  });
+
   it("gives a page without a core node the plugin's node alone", () => {
     const structuredData = { "@type": "Event", name: "Open day" };
     const node = JSON.parse(ld(seoTags({ title: "Open day", path: "/en/open-day/", structuredData }, ctx)));

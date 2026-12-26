@@ -10,6 +10,8 @@ export const STRUCTURED_DATA_MAX_CHARS = 8000;
 
 /** `@type` is a schema.org type name: `NewsArticle`, `VisualArtwork`. */
 const TypeNameSchema = z.string().regex(/^[A-Z][A-Za-z]{1,49}$/, "Use a schema.org type name");
+/** One type, or up to three that are all true: `["VisualArtwork", "Product"]`. */
+const TypeSchema = z.union([TypeNameSchema, z.array(TypeNameSchema).min(1).max(3)]);
 /** Property names are plain names: no `@context` or other JSON-LD keywords besides `@type`. */
 const PropertyNameSchema = z.string().regex(/^(@type|[a-z][A-Za-z0-9]{0,49})$/, "Invalid property name");
 /** One line or a short text; no control characters except line breaks. */
@@ -40,7 +42,7 @@ const node = <V extends z.ZodType>(value: V) =>
   z
     .record(PropertyNameSchema, z.union([value, z.array(value).max(20)]))
     .refine((o) => Object.keys(o).length <= 30, "At most 30 properties")
-    .refine((o) => o["@type"] === undefined || TypeNameSchema.safeParse(o["@type"]).success, "Invalid @type")
+    .refine((o) => o["@type"] === undefined || TypeSchema.safeParse(o["@type"]).success, "Invalid @type")
     .refine(
       (o) =>
         Object.entries(o).every(
@@ -54,6 +56,6 @@ const Level2 = node(z.union([Scalar, Level3]));
 
 /** What a plugin returns: a top node with a `@type`, nested nodes two levels below it at most. */
 export const StructuredDataSchema = node(z.union([Scalar, Level2]))
-  .refine((o) => typeof o["@type"] === "string", "Give a @type")
+  .refine((o) => o["@type"] !== undefined, "Give a @type")
   .refine((o) => JSON.stringify(o).length <= STRUCTURED_DATA_MAX_CHARS, "Structured data is too large");
-export type StructuredData = { "@type": string } & Record<string, unknown>;
+export type StructuredData = { "@type": string | string[] } & Record<string, unknown>;

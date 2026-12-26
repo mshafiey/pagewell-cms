@@ -43,3 +43,5 @@ Option 3.
   know what is private. The SDK README says so.
 - Two plugins that both describe posts do not merge; the first one wins.
 - The core size budget grows by 2 KiB and the server budget by 1 KiB.
+- `@type` may be a list of up to three type names (update): one page can be true as two things, such as a work of art
+  that is for sale (`VisualArtwork` and `Product`), and search engines read a price only on a `Product`.
