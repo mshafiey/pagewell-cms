@@ -7,7 +7,7 @@ const ENTRIES = 60;
 /** One entry each second, "Idea 1" the oldest. */
 const seedRow = (_, i) => {
   const at = new Date(Date.UTC(2026, 0, 1, 0, 0, i)).toISOString();
-  return `('01J${String(i).padStart(23, "0")}', '{"headline":"Idea ${i + 1}"}', 'x', '${at}')`;
+  return `('01J${String(i).padStart(23, "0")}', '{"headline":"Idea ${i + 1}","email":"idea${i + 1}@example.test"}', 'x', '${at}')`;
 };
 const SEED = `INSERT INTO desk_ideas (id, data, ip_hash, created_at)
 VALUES ${Array.from({ length: ENTRIES }, seedRow).join(", ")}`;
@@ -31,7 +31,10 @@ const desk = definePlugin({
         label: "Story ideas",
         permission: "posts:read",
         statuses: ["new", "used"],
-        fields: [{ key: "headline", label: "Headline", kind: "text" }],
+        fields: [
+          { key: "headline", label: "Headline", kind: "text" },
+          { key: "email", label: "Email", kind: "text" },
+        ],
       },
     });
   },
@@ -59,6 +62,11 @@ test("an inbox shows its older entries with Show more, one status at a time", as
   await button("Idea 1").click();
   assert.equal(await rows(), ENTRIES);
   assert.equal(await button("Show more").count(), 0);
+
+  assert.equal(
+    await page.getByRole("link", { name: "idea1@example.test" }).getAttribute("href"),
+    "mailto:idea1@example.test",
+  );
 
   await button("Mark as Used").click();
   await button("Mark as New").waitFor();
