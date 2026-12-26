@@ -58,6 +58,14 @@ const DONE_FOR_YOU = [
             <span>Let AI companies learn from my posts<span class="block text-xs text-fg-muted">Used to train their AI. No link back to you.</span></span>
           </label>
         </section>
+        <section pwPanel aria-labelledby="gf-tell">
+          <h2 id="gf-tell" class="mb-1 font-semibold">Bing and others</h2>
+          <p class="mb-3 text-sm text-fg-muted">They hear of each new, changed or removed page, so they look sooner. Only the addresses of public pages are sent. Google does not take part.</p>
+          <label class="flex items-start gap-3 text-sm">
+            <input type="checkbox" role="switch" name="tell-search" [checked]="tell()" (change)="toggleTell($any($event.target).checked)" />
+            <span>Tell them when a page changes</span>
+          </label>
+        </section>
         <section pwPanel aria-labelledby="gf-tips">
           <h2 id="gf-tips" class="mb-3 font-semibold">Tips · {{ tips().length }} left</h2>
           @for (t of tips(); track t.id) {
@@ -89,12 +97,15 @@ export class GetFoundPage implements OnInit {
   protected readonly failure = signal<string | null>(null);
   protected readonly search = signal(true);
   protected readonly training = signal(false);
+  protected readonly tell = signal(false);
   protected readonly tips = computed(() => buildTips(this.health()?.facts));
 
   async ngOnInit(): Promise<void> {
     try {
       await this.settings.load();
-      const ai = this.settings.settings()?.aiAccess;
+      const site = this.settings.settings();
+      const ai = site?.aiAccess;
+      this.tell.set(site?.tellSearchEngines ?? false);
       this.search.set(ai?.search ?? true);
       this.training.set(ai?.training ?? false);
     } catch (err) {
@@ -115,6 +126,17 @@ export class GetFoundPage implements OnInit {
       return this.failure.set(apiErrorMessage(err, "Could not save."));
     }
     await this.refresh();
+  }
+
+  protected async toggleTell(on: boolean): Promise<void> {
+    this.tell.set(on);
+    this.failure.set(null);
+    try {
+      await this.settings.save({ tellSearchEngines: on });
+    } catch (err) {
+      this.tell.set(!on);
+      this.failure.set(apiErrorMessage(err, "Could not save."));
+    }
   }
 
   private async refresh(): Promise<void> {

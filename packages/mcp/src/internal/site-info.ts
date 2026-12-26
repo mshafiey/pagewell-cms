@@ -30,7 +30,7 @@ const APPS_NOTE =
   "Only the owner or an admin turns an app on or off and changes its settings, under Apps in the admin panel. A guide of an app is in get_guide while the app is on.";
 
 const SEO_NOTE =
-  "Read only. check_seo lists the gaps with their items and what you may do. AI access and ownership codes are the owner's to change in the admin panel, under Settings, Search engines and AI.";
+  "Read only. check_seo lists the gaps with their items and what you may do. AI access and ownership codes are the owner's to change in the admin panel, under Settings, Search engines and AI; the message to Bing and others (tellsSearchEngines) under Get found.";
 
 // The draft is text nobody approved yet: the AI may update it, never write in its voice.
 const NOT_APPROVED =

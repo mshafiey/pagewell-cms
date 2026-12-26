@@ -48,6 +48,8 @@ const SettingsShape = {
   plugins: PluginStateSchema,
   verification: VerificationSchema.optional(),
   aiAccess: AiAccessSchema.optional(),
+  /** Tell Bing and other search engines (IndexNow) about each new, changed or removed page (ADR 0104). Missing: off. */
+  tellSearchEngines: z.boolean().optional(),
   /** A site set up new shows "under construction" while it has no theme. Set by site setup only. */
   construction: z.boolean().optional(),
   /** Plugin id → that plugin's own settings. The plugin checks the content with its schema when it saves. */

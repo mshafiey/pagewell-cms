@@ -292,6 +292,7 @@ export {
 export type { SeoGapItem } from "./modules/seo/seo.repo.js";
 export { type SeoFacts, type SeoLevel, seoLevel, seoScore } from "./modules/seo/seo.rules.js";
 export { getSeoHealth, type SeoHealth } from "./modules/seo/seo.service.js";
+export { type OpenPages, tellSearchEngines } from "./modules/seo/tell-search.js";
 export { DEFAULT_BRAND, DEFAULT_SETTINGS } from "./modules/settings/settings.defaults.js";
 export {
   loadStoredSettings,

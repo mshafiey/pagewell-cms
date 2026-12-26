@@ -57,7 +57,7 @@ describe("runJobs", () => {
     });
     expect((await site.call("GET", "/en/later/")).status).toBe(200);
     const weekly = [];
-    for (let run = 0; run < 4; run++) weekly.push((await server.runJobs(platform)).ran.slice(3));
+    for (let run = 0; run < 4; run++) weekly.push((await server.runJobs(platform)).ran.slice(4));
     expect(weekly).toEqual([
       ["weekly backup"],
       ["purge old trash"],
@@ -69,6 +69,7 @@ describe("runJobs", () => {
       "publish due content",
       "rebuild search index",
       "send webhooks",
+      "tell the search engines",
     ]);
     platform.clock.advance(8 * 24 * 3600 * 1000);
     expect((await server.runJobs(platform)).ran).toContain("weekly backup");

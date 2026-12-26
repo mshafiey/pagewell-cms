@@ -1,29 +1,16 @@
-import {
-  closedForSearch,
-  inSitemap,
-  isPluginOn,
-  itemLocaleFor,
-  itemPageFilter,
-  itemPages,
-  listCategoryNames,
-  listLiveAddresses,
-  listLiveCards,
-  listLiveItemAddresses,
-  listPublishedPages,
-  type PluginRegistry,
-} from "@pagewell/core/public";
+import { listLiveCards, listPublishedPages, type PluginRegistry } from "@pagewell/core/public";
 import { href } from "@pagewell/render";
 import { DEFAULT_AI_ACCESS, type Locale, type Settings } from "@pagewell/schemas";
 import type { Context } from "hono";
 import type { PublicEnv } from "../env.js";
 import { BROWSER_CACHE } from "./cache.js";
 import { buildLlms, buildRobots, buildRss, buildSitemap, buildSitemapIndex } from "./feeds.js";
+import { openPages } from "./open-pages.js";
 import { settingsOf } from "./site.js";
 
 // robots.txt, llms.txt, the sitemaps and RSS. Kept in the page cache like pages (version + path).
 
 type C = Context<PublicEnv>;
-const SITEMAP_LIMIT = 5000;
 const RSS_ITEMS = 20;
 const LLMS_PAGES = 200;
 const LLMS_POSTS = 50;
@@ -66,31 +53,6 @@ export async function sitemapIndex(c: C) {
   return ok(c, buildSitemapIndex(originOf(c), settings.locales), "application/xml");
 }
 
-/**
- * The pages of plugin items that opted in to the sitemap, while their plugin is on: one query per type, and
- * one more for a type that closes pages for search engines. When that check fails there is no sitemap: search
- * engines keep the last one, where a shorter one would say that pages are gone.
- */
-async function itemAddresses(c: C, plugins: PluginRegistry, settings: Settings, locale: Locale) {
-  const entries = itemPages(plugins).filter(
-    (e) => inSitemap(e.page) && isPluginOn(settings.plugins, e.pluginId),
-  );
-  const lists = await Promise.all(
-    entries.map(async (entry) => {
-      const at = itemLocaleFor(settings, entry, locale);
-      const where = itemPageFilter(settings, entry);
-      const [rows, closed] = await Promise.all([
-        listLiveItemAddresses(c.get("deps").db, entry.type, at, SITEMAP_LIMIT, where),
-        closedForSearch(c.get("deps"), settings, entry, locale),
-      ]);
-      return rows
-        .filter((r) => !closed.has(r.slug))
-        .map((r) => ({ parts: [entry.page.base, r.slug], lastmod: r.publishedAt ?? undefined }));
-    }),
-  );
-  return lists.flat();
-}
-
 /** `/sitemap-{locale}.xml` and `/rss-{locale}.xml`, for a language the site uses. */
 export async function localeFeed(c: C, plugins: PluginRegistry = []) {
   const [kind, rest = ""] = (c.req.param("file") ?? "").split("-");
@@ -100,16 +62,8 @@ export async function localeFeed(c: C, plugins: PluginRegistry = []) {
   const deps = c.get("deps");
   const url = (parts: string[]) => new URL(href(locale, parts), originOf(c)).href;
   if (kind === "sitemap") {
-    const [rows, cats, items] = await Promise.all([
-      listLiveAddresses(deps, locale, SITEMAP_LIMIT),
-      listCategoryNames(deps, locale),
-      itemAddresses(c, plugins, settings, locale),
-    ]);
-    const addresses = rows.map((r) => ({ loc: url([r.slug]), lastmod: r.updatedAt }));
-    const catUrls = cats.map((r) => ({ loc: url(["category", r.slug]) }));
-    const itemUrls = items.map((i) => ({ loc: url(i.parts), lastmod: i.lastmod }));
-    const all = [{ loc: url([]) }, ...catUrls, ...addresses, ...itemUrls].slice(0, SITEMAP_LIMIT);
-    return ok(c, buildSitemap(all), "application/xml");
+    const pages = await openPages({ deps, origin: originOf(c), plugins, settings }, locale);
+    return ok(c, buildSitemap(pages), "application/xml");
   }
   const rows = await listLiveCards(deps, locale, { limit: RSS_ITEMS });
   const items = rows.map((r) => ({ ...r, url: url([r.slug]) }));

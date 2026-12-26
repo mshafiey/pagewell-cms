@@ -72,6 +72,8 @@ or Bing ownership code is set, and the posts, pages and photos that lack a searc
 alt text. Each gap says what you may do. \`get_site_info\` part "seo" gives the same state without the lists.
 - You never change AI access or ownership codes: the owner does, in the admin panel under
   Settings, Connections.
+- \`tellsSearchEngines\`: the site sends Bing and others the address of each new, changed or removed page, so they look
+  sooner (Google does not take part). Off until the owner turns it on in the admin panel under Get found.
 - What engines really read: the page itself, its title and description, dates, photos' alt texts and the
   sitemap. An app may keep a page out of search engines until it is ready (visitors still see it); the app's own
   guide or tool says what is missing. \`llms.txt\` (the pages and newest posts) is only a proposal; most engines ignore it. Do not promise rankings.

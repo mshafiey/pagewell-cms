@@ -12,7 +12,7 @@ import { getSeoHealth, type SeoHealth } from "./seo.service.js";
 
 // What the owner's AI sees of SEO (read only): the "get found" score and settings, and a list of
 // gaps with the items behind them. The AI fixes content only as drafts or proposals; the settings
-// (AI access, ownership codes) are the owner's to change in the admin panel.
+// (AI access, ownership codes, the message to search engines) are the owner's to change in the admin panel.
 
 /** Most items one gap names; `count` says how many there are in all. */
 export const SEO_GAP_ITEMS = 10;
@@ -21,6 +21,8 @@ export const SEO_GAP_ITEMS = 10;
 export type SeoOverview = SeoHealth & {
   aiAccess: AiAccess;
   ownershipCodes: { google: boolean; bing: boolean };
+  /** Bing and others get a message about each changed page (ADR 0104). */
+  tellsSearchEngines: boolean;
 };
 
 export async function getSeoOverview(deps: Deps, actor: Actor): Promise<SeoOverview> {
@@ -33,6 +35,7 @@ export async function getSeoOverview(deps: Deps, actor: Actor): Promise<SeoOverv
       google: Boolean(settings.verification?.google),
       bing: Boolean(settings.verification?.bing),
     },
+    tellsSearchEngines: settings.tellSearchEngines ?? false,
   };
 }
 
