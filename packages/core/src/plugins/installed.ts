@@ -19,6 +19,7 @@ import type {
   ContentType,
   JsonAnswer,
   Parser,
+  PluginAdminCounter,
   PluginGuide,
   PluginHookHandler,
   PluginSampleCategory,
@@ -115,6 +116,8 @@ export type InstalledPlugin = PluginManifest & {
   mcpTools: InstalledMcpTool[];
   guides: PluginGuide[];
   adminPages: PluginAdminPage[];
+  /** Numbers on the admin's first screen (ADR 0105). */
+  counters: PluginAdminCounter[];
   screens: PluginScreen[];
   /** Admin inboxes of its forms (ADR 0050). */
   inboxes: (PluginInbox & { permission: Permission })[];

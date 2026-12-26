@@ -515,6 +515,20 @@ export type PluginHeadDef = {
   tags(settings: unknown): readonly HeadTag[];
 };
 
+/** "3 new messages" on the admin's first screen, "Your site" (ADR 0105). Nothing shows while the number is 0. */
+export type PluginAdminCounter = {
+  name: string;
+  /** The words after the number, for 1 and for more: "new message", "new messages". */
+  one: string;
+  many: string;
+  /** The name of the plugin's own admin page it opens. */
+  page: string;
+  /** Who sees it. */
+  permission: Permission;
+  /** One quick query: a number, never what it counts. */
+  count(deps: PluginDeps): number | Promise<number>;
+};
+
 /** A text the AI can read with `get_guide`. The id starts with `<plugin id>-`. */
 export type PluginGuide = { id: string; title: string; when: string; text: string };
 
@@ -583,7 +597,11 @@ export type PluginContext = {
     posts(list: readonly PluginSamplePost[]): void;
   };
   /** A page the plugin draws itself inside the admin's frame, at `/apps/<plugin id>/<name>` (ADR 0102). */
-  admin: { page(page: PluginAdminPage): void };
+  admin: {
+    page(page: PluginAdminPage): void;
+    /** A number of what waits for a person, on the admin's first screen; at most 3 (ADR 0105). */
+    counter(counter: PluginAdminCounter): void;
+  };
 };
 
 export type PluginDefinition = PluginManifest & {

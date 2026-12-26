@@ -9,6 +9,7 @@ import {
   setPluginOn,
 } from "@pagewell/core";
 import {
+  countWaiting,
   findPlugin,
   isPluginOn,
   listPlugins,
@@ -98,6 +99,13 @@ export function pluginAdminRoutes(registry: PluginRegistry): Hono<ServerEnv> {
       const items = listPlugins(registry, plugins, (p) => can(actor, p)).map((p) =>
         manage ? p : { ...p, settings: [] },
       );
+      return c.json({ items });
+    })
+    .get("/waiting", async (c) => {
+      // The numbers on "Your site" (ADR 0105): each only for a person with its counter's permission.
+      const deps = c.get("deps");
+      const { plugins } = (await getSettings(deps)).settings;
+      const items = await countWaiting(registry, plugins, deps, (p) => can(c.get("actor"), p));
       return c.json({ items });
     })
     .put("/:id", validate("json", PluginSwitchSchema), async (c) => {

@@ -44,6 +44,7 @@ export {
   listTrashedItems,
   type Parser,
   PLUGIN_FORM_INPUTS_MAX,
+  type PluginAdminCounter,
   type PluginAdminRoute,
   type PluginBlock,
   type PluginConfig,
