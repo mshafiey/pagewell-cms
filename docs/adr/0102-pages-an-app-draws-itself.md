@@ -38,3 +38,5 @@ Option 3.
   plugin's code on the server. The admin API still checks every right.
 - A site without such an app has the same menu and the same phone bar as before.
 - The CSS variables the README names are now part of what plugins may use, so a change of a name needs a changeset.
+- A page can take the place of a form inbox too (update): with the inbox's name it gets the line in the menu, and only people with the
+  inbox's permission see it. The inbox's routes and its ready screen (`/apps/<plugin>/inbox/<form>`) stay, so an old link still works.

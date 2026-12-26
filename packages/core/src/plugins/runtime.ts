@@ -44,7 +44,7 @@ export function attachPluginHooks(registry: PluginRegistry, deps: Deps): void {
 
 /**
  * Every installed plugin with its status, for the Apps screen. An off plugin shows no admin pages or
- * screens; an inbox shows only to those `may` open it (its permission).
+ * screens; an inbox, and the plugin's own page of that name, only to those `may` open it (its permission).
  */
 export function listPlugins(
   registry: PluginRegistry,
@@ -53,17 +53,18 @@ export function listPlugins(
 ): PluginInfo[] {
   return registry.map((plugin) => {
     const on = isPluginOn(state, plugin.id);
+    const closed = new Set(plugin.inboxes.flatMap((i) => (may(i.permission) ? [] : [i.name])));
     return {
       id: plugin.id,
       about: plugin.about,
       version: plugin.version,
       plan: plugin.plan,
       status: (on && state[plugin.id]) || "off",
-      admin: on ? plugin.adminPages : [],
+      admin: on ? plugin.adminPages.filter((page) => !closed.has(page.name)) : [],
       screens: on ? plugin.screens : [],
       settings: on ? plugin.settingsFields : [],
       inboxes: on
-        ? plugin.inboxes.flatMap(({ permission, ...inbox }) => (may(permission) ? [inbox] : []))
+        ? plugin.inboxes.flatMap(({ permission: _, ...inbox }) => (closed.has(inbox.name) ? [] : [inbox]))
         : [],
       postFields:
         on && plugin.postFields

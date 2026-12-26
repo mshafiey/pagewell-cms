@@ -501,7 +501,7 @@ When the ready form is not enough, draw the page yourself (ADR 0102). The menu a
 
 ```ts
 ctx.admin.page({
-  name: "orders", // at /apps/<id>/orders; the name of one of your screens takes that screen's place
+  name: "orders", // at /apps/<id>/orders; the name of one of your screens or inboxes takes its place
   label: "Orders",
   icon: "tag", // a name from the admin's icon list; an unknown one shows a list icon
   group: "content", // or "site"
@@ -525,6 +525,8 @@ export const open: OpenAdminPage<HTMLElement> = (host, call) => {
 - `call.item` is what follows the name in the address: an id, `new`, or null for the page itself. `open` runs again for each one.
 - A plain link below `call.admin`, or `call.go("/media")`, opens another screen without a reload. `call.keep("7")` puts the id of a new
   item in the address after its first save, and the page stays open.
+- A page with the name of a form inbox takes its line in the menu, and only people with the inbox's permission see it. Read the
+  entries through the inbox routes (`/api/admin/plugins/<id>/inbox/<form>/entries`); they keep their rights and never answer the AI.
 - Read and save through `/api/admin/…` with the person's session: your screens' routes, `ctx.routes.admin`, the core's own. The server
   checks every right, so the page only decides what it shows.
 - Plain headings, buttons, inputs and links already look like the admin's. For the rest use its CSS variables, which follow the dark

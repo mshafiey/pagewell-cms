@@ -36,7 +36,7 @@ const pageFile = (type: "js" | "css") =>
 /**
  * A page an app draws itself, inside the admin's frame at `/apps/<id>/<name>` (ADR 0102). `script` is a module of
  * the site's `assets/app-pages/<id>/` that exports `open` (`OpenAdminPage`); `style` is a stylesheet beside it. With
- * the name of a schema screen it takes that screen's place. `phone`: a tab of the phone's bar. `create`: the label of
+ * the name of a schema screen or a form inbox it takes that one's place. `phone`: a tab of the phone's bar. `create`: the label of
  * the phone's + button, which opens `/apps/<id>/<name>/new`.
  */
 export const PluginAdminPageSchema = z.strictObject({
