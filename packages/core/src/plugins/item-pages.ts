@@ -47,6 +47,28 @@ function checkSitemap(pluginId: string, page: PluginItemPage<unknown>): void {
     );
 }
 
+const PARAM = /^[a-z][a-z0-9_-]{0,29}$/;
+const MAX_PARAMS = 12;
+
+const areParams = (params: unknown): boolean =>
+  Array.isArray(params) &&
+  params.length > 0 &&
+  params.length <= MAX_PARAMS &&
+  new Set(params).size === params.length &&
+  params.every((p) => PARAM.test(p));
+
+/** `list.find`: plain names, each once, and functions. */
+function checkFind(pluginId: string, { base, list }: PluginItemPage<unknown>): void {
+  const find = list?.find;
+  if (!find) return;
+  const { params, choose, more } = find;
+  if (!areParams(params))
+    fail(pluginId, `page ${base}: find.params are 1 to ${MAX_PARAMS} different names like "kind"`);
+  if (typeof choose !== "function") fail(pluginId, `page ${base}: find.choose is not a function`);
+  if (more !== undefined && typeof more !== "function")
+    fail(pluginId, `page ${base}: find.more is not a function`);
+}
+
 /** `page` of `contentTypes.register`: a safe base and templates that pass the theme checks. */
 export function checkItemPage(pluginId: string, page: PluginItemPage<unknown>): void {
   const { base } = page;
@@ -68,6 +90,7 @@ export function checkItemPage(pluginId: string, page: PluginItemPage<unknown>): 
   const per = page.list.perPage ?? DEFAULT_PER_PAGE;
   if (!Number.isInteger(per) || per < 1 || per > MAX_PER_PAGE)
     fail(pluginId, `page ${base}: perPage is 1 to ${MAX_PER_PAGE}`);
+  checkFind(pluginId, page);
   checkLook(pluginId, `items-${base}`, page.list.template, "");
 }
 

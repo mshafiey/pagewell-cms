@@ -165,19 +165,23 @@ export function itemRouteData(site: SiteView, item: ItemInput & { title: string;
   return { ...siteBase(site), item: data };
 }
 
-/** A plugin item list page: `list` (title, url), `items`, `total` and `pager` (`{{>pw.pager}}`). */
+/** A plugin item list page: `list` (title, url), `find` (the plugin's filters, ADR 0106), `items`, `total` and `pager` (`{{>pw.pager}}`). */
 export function itemListRouteData(
   site: SiteView,
-  list: { title: string; url: string },
+  list: { title: string; url: string; find?: Record<string, unknown> },
   items: readonly ItemInput[],
   total: number,
   pager: { pages: (Link & { n: number; current: boolean })[]; newerHref?: string; olderHref?: string },
 ) {
   const shown = items.map((i) => itemOf(site, i));
   withOwnFields(shown);
+  const { find, ...named } = list;
+  const own = find && itemFields(find, site.ctx);
+  if (own) withOwnFields(own);
   return {
     ...siteBase(site),
-    list,
+    list: named,
+    ...(own && { find: own }),
     items: shown,
     total,
     pager: {

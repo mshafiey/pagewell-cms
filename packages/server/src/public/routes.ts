@@ -16,7 +16,7 @@ import { BROWSER_CACHE, MOVED_CACHE, pageCache } from "./cache.js";
 import { onError, withDeps } from "./context.js";
 import { llmsTxt, localeFeed, robotsTxt, sitemapIndex } from "./feed-routes.js";
 import { pageHeaders } from "./headers.js";
-import { itemListPage, itemPage } from "./item-pages.js";
+import { chosenLists, itemListPage, itemPage } from "./item-pages.js";
 import { categoryPage, homePage, slugPage } from "./pages.js";
 import { notFoundPage, searchPage } from "./search.js";
 import { settingsOf } from "./site.js";
@@ -50,7 +50,7 @@ function slashTarget(c: C): string | null {
   if (path.endsWith("/") || path.split("/").pop()?.includes(".")) return null;
   const here = new URL(c.req.url);
   const target = new URL(`${path}/`, here.origin);
-  return target.origin === here.origin && !/^\/[/\\]/.test(path) ? target.pathname : null;
+  return target.origin === here.origin && !/^\/[/\\]/.test(path) ? target.pathname + here.search : null;
 }
 
 /** Not a page: a stored redirect, the missing trailing slash, `/en/home/`, or the 404 page. Counted first: a miss costs queries. */
@@ -141,9 +141,19 @@ function itemRoutes(app: Hono<PublicEnv>, entry: ItemPageEntry) {
   });
 }
 
+const tooMany = (c: C) =>
+  c.text("Too many requests", 429, { "retry-after": "60", "cache-control": "no-store" });
+
 export function liveRoutes(csp: string, siteOrigin?: string, plugins: PluginRegistry = []): Hono<PublicEnv> {
   const app = new Hono<PublicEnv>({ strict: true });
-  app.use("*", pageHeaders(csp), fileGuard, withDeps(siteOrigin), pageCache);
+  const isChosenList = chosenLists(plugins);
+  app.use("*", pageHeaders(csp), fileGuard, withDeps(siteOrigin));
+  // A narrowed list is drawn for each request, so it has the limit of the search page and no place in the store.
+  app.use("*", async (c, next) => {
+    if (!isChosenList(c.req.path, new URL(c.req.url).searchParams)) return pageCache(c, next);
+    const { success } = await c.env.platform.rateLimit.limit("public", clientIp(c));
+    return success ? next() : tooMany(c);
+  });
   app.get("/", async (c) => {
     const { settings } = await settingsOf(c);
     const to = await preferredLocale(c, settings.locales, settings.defaultLocale);
@@ -165,8 +175,7 @@ export function liveRoutes(csp: string, siteOrigin?: string, plugins: PluginRegi
   );
   app.get(`/:locale${L}/search/`, async (c) => {
     const { success } = await c.env.platform.rateLimit.limit("public", clientIp(c));
-    if (!success)
-      return c.text("Too many requests", 429, { "retry-after": "60", "cache-control": "no-store" });
+    if (!success) return tooMany(c);
     const html = await searchPage(c, localeOf(c), plugins);
     return html === null ? c.notFound() : c.html(html, 200, { "cache-control": "no-store" });
   });

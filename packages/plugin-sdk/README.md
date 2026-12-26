@@ -127,6 +127,11 @@ page: {
   the plugin came keeps it, and the AI is warned. Pick a base an owner would not use as a page slug.
 - The theme's own `item-<base>.html` and `items-<base>.html` win over the plugin's templates. The list
   shows `perPage` items (at most 50, default 12) at `/<locale>/<base>/` and `/<locale>/<base>/<n>/`.
+- `list.find` lets visitors narrow and sort the list by its address, such as `/en/faq/?topic=price&sort=question`: `params` names what an
+  address may carry, `choose({ asked, read, settings })` answers `{ chosen, where, order }` for the values it knows, and `more` gives the
+  template its filters as `find` (`read.values` counts them). Such a page is never stored and is `noindex`. Links in `find` are
+  full paths (`/en/faq/?topic=price`). `read` does not know the page's own `filter`: pass `filter` on to `values` and `count`, or a number
+  tells of hidden items. Tell the AI the addresses in the plugin's guide.
 - `list.card(item, locale, { settings })` reads your settings like `view` does, so a card and the item's own page
   follow the same switch (for example, whether prices show). Pure and quick, no reads.
 - `filter({ settings })` decides from your settings which published items have pages: return

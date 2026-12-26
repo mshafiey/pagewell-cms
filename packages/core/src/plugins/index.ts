@@ -3,11 +3,15 @@
 
 export { PLUGIN_FORM_INPUTS_MAX, type PluginFormInput, type PluginFormView } from "@pagewell/render";
 export { listItemRevisions, restoreItemRevision } from "../modules/items/items.history.js";
-export { ITEM_VIEW_READS } from "../modules/items/items.pages.js";
+export { ITEM_LIST_READS, ITEM_VIEW_READS } from "../modules/items/items.pages.js";
 export {
   type ItemFilter,
+  type ItemOrder,
   type ItemQuery,
   type ItemReader,
+  type ItemRule,
+  type ItemValue,
+  type ItemWhere,
   itemReader,
   PUBLIC_ITEMS_MAX,
 } from "../modules/items/items.public.js";
@@ -46,6 +50,9 @@ export {
   type FormStore,
   type ItemFeedEntry,
   type ItemFilterCall,
+  type ItemFindCall,
+  type ItemListChoice,
+  type ItemListFind,
   type ItemPublishCall,
   type ItemSearchCall,
   type ItemStructuredDataCall,

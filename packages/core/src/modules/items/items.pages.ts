@@ -1,15 +1,24 @@
 import type { Locale, PublishedItem, Settings } from "@pagewell/schemas";
-import type { ItemFilterCall, ItemView } from "../../plugins/contract.js";
+import type { ItemFilterCall, ItemFindCall, ItemListFind, ItemView } from "../../plugins/contract.js";
 import { DEFAULT_PER_PAGE, type ItemPageEntry } from "../../plugins/item-pages.js";
 import { pluginSettingsIn } from "../../plugins/settings.js";
 import { isPluginOn } from "../../plugins/state.js";
 import type { PublicDeps } from "../../public/public-deps.js";
-import { ITEM_LIST_MAX_OFFSET, type ItemFilter, type ItemReader, itemReader } from "./items.public.js";
+import {
+  ITEM_LIST_MAX_OFFSET,
+  type ItemFilter,
+  type ItemOrder,
+  type ItemReader,
+  type ItemWhere,
+  itemReader,
+} from "./items.public.js";
 
 // The reads of plugin item pages (ADR 0042): published items only, only while the plugin is on.
 
 /** The most reads one item view may make: its page stays a handful of queries. */
 export const ITEM_VIEW_READS = 4;
+/** The most reads a list may make for what a visitor chooses: its filters and their numbers (ADR 0106). */
+export const ITEM_LIST_READS = 8;
 
 /** A reader that fails after `max` calls, so a plugin cannot spend the request's query budget. */
 function cappedReader(read: ItemReader, max: number): ItemReader {
@@ -17,15 +26,16 @@ function cappedReader(read: ItemReader, max: number): ItemReader {
   const counted =
     <A extends unknown[], R>(fn: (...a: A) => R) =>
     (...a: A): R => {
-      if (++used > max) throw new Error(`An item page view may read at most ${max} times`);
+      if (++used > max) throw new Error(`An item page may read at most ${max} times`);
       return fn(...a);
     };
-  const { item, items, list, count, byIds } = read;
+  const { item, items, list, count, values, byIds } = read;
   return {
     item: counted(item),
     items: counted(items),
     list: counted(list),
     count: counted(count),
+    values: counted(values),
     byIds: counted(byIds),
   };
 }
@@ -126,15 +136,53 @@ export type ItemListPage = {
   perPage: number;
   /** Pages the pager may link to (`itemListPageCount`). */
   pages: number;
+  /** What the visitor chose, as the plugin accepted it. Empty: the plain list. */
+  chosen: Readonly<Record<string, string>>;
+  /** What the plugin gives the template as `find`. */
+  find?: Record<string, unknown>;
 };
 
-/** Page `n` of a type's list page, or null (no list, off, past the last page or the bound). Two queries. */
+/** Only the names the page declares, each once, and never a long text. */
+const PARAM_MAX = 100;
+export const listParams = (entry: ItemPageEntry, query: URLSearchParams): Record<string, string> =>
+  Object.fromEntries(
+    (entry.page.list?.find?.params ?? []).flatMap((name) => {
+      const value = query.get(name)?.trim();
+      return value && value.length <= PARAM_MAX ? [[name, value]] : [];
+    }),
+  );
+
+/** Keeps the declared names only, in their order, so that one choice has one address. */
+const inOrder = (params: readonly string[], chosen: Readonly<Record<string, string>>) =>
+  Object.fromEntries(params.flatMap((name) => (chosen[name] ? [[name, chosen[name]]] : [])));
+
+/** What the visitor chose, together with the page's own filter: a choice can only take more away. */
+async function listChoice(
+  find: ItemListFind | undefined,
+  call: ItemFindCall,
+  asked: Readonly<Record<string, string>>,
+): Promise<{ chosen: Record<string, string>; where?: ItemWhere; order?: ItemOrder }> {
+  const own = call.filter;
+  const choice = find && Object.keys(asked).length > 0 ? await find.choose({ ...call, asked }) : null;
+  if (!find || !choice) return { chosen: {}, ...(own && { where: own }) };
+  return {
+    chosen: inOrder(find.params, choice.chosen),
+    where: [...(own ? [own] : []), ...(choice.where ?? [])],
+    ...(choice.order && { order: choice.order }),
+  };
+}
+
+/**
+ * Page `n` of a type's list page, or null (no list, off, past the last page or the bound). Two queries, and up to `ITEM_LIST_READS`
+ * more for a list a visitor can narrow (`asked`: `listParams` of the address).
+ */
 export async function findLiveItemList(
   deps: Pick<PublicDeps, "db">,
   settings: Settings,
   entry: ItemPageEntry,
   locale: Locale,
   n: number,
+  asked: Readonly<Record<string, string>> = {},
 ): Promise<ItemListPage | null> {
   const list = entry.page.list;
   if (!list || !itemPageServed(settings, entry, locale)) return null;
@@ -142,14 +190,25 @@ export async function findLiveItemList(
   if (!pageInBounds(n, perPage)) return null;
   const at = itemLocaleFor(settings, entry, locale);
   const read = itemReader(deps.db);
-  const where = itemPageFilter(settings, entry);
-  const [rows, total] = await Promise.all([
-    read.list(entry.type, at, { limit: perPage, offset: (n - 1) * perPage, ...(where && { where }) }),
+  const call = settingsCall(settings, entry);
+  const own = itemPageFilter(settings, entry);
+  const shown: ItemFindCall = {
+    ...{ ...call, locale, itemLocale: at },
+    read: cappedReader(read, ITEM_LIST_READS),
+    ...(own && { filter: own }),
+  };
+  const { chosen, where, order } = await listChoice(list.find, shown, asked);
+  const [rows, total, find] = await Promise.all([
+    read.list(entry.type, at, {
+      ...{ limit: perPage, offset: (n - 1) * perPage },
+      ...(where && { where }),
+      ...(order && { order }),
+    }),
     read.count(entry.type, at, where),
+    list.find?.more?.({ ...shown, chosen }),
   ]);
   const pages = itemListPageCount(total, perPage);
   if (n > 1 && (rows.length === 0 || n > pages)) return null;
-  const call = settingsCall(settings, entry);
   const cards = rows.map((r) => ({ slug: r.slug, data: list.card(r, locale, call) }));
-  return { title: list.title(locale), cards, total, perPage, pages };
+  return { title: list.title(locale), cards, total, perPage, pages, chosen, ...(find && { find }) };
 }

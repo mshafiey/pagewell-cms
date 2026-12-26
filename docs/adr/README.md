@@ -109,3 +109,4 @@ Each lasting design choice has one short record here (ADR 0001). Copy
 | [0103](0103-an-app-closes-a-page-for-search-engines.md)     | An app closes single pages for search engines                 | accepted |
 | [0104](0104-search-engines-hear-of-each-change.md)          | Search engines hear of each change                            | accepted |
 | [0105](0105-numbers-of-an-app-on-the-first-screen.md)       | Numbers of an app on the first screen                         | accepted |
+| [0106](0106-lists-a-visitor-narrows.md)                     | Lists a visitor narrows                                       | proposed |

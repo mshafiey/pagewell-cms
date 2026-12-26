@@ -4,6 +4,9 @@ import {
   findLiveItemPage,
   type ItemPageEntry,
   type ItemPageView,
+  itemPages,
+  listParams,
+  type PluginRegistry,
 } from "@pagewell/core/public";
 import {
   href,
@@ -135,28 +138,65 @@ export async function itemPage(c: C, entry: ItemPageEntry, locale: Locale, slug:
   return html && state === "unknown" ? c.html(html, 200, { "cache-control": "no-store" }) : html;
 }
 
+/** `/<locale>/<base>/` or page n of it. */
+const LIST_PATH = /^\/[^/]+\/([^/]+)\/(?:[1-9][0-9]*\/)?$/;
+
+/**
+ * Whether an address asks for a list with a visitor's choice (ADR 0106): such a page is never stored. `path` is the decoded one the
+ * routes match on, or `/en/w%6Frks/` would be a list for them and not for the store.
+ */
+export function chosenLists(plugins: PluginRegistry): (path: string, query: URLSearchParams) => boolean {
+  const lists = new Map(
+    itemPages(plugins).flatMap((e) => (e.page.list?.find ? [[e.page.base, e] as const] : [])),
+  );
+  return (path, query) => {
+    const entry = query.size > 0 ? lists.get(LIST_PATH.exec(path)?.[1] ?? "") : undefined;
+    return entry !== undefined && Object.keys(listParams(entry, query)).length > 0;
+  };
+}
+
 /** `/<locale>/<base>/` and page n at `/<locale>/<base>/<n>/`. */
 export async function itemListPage(c: C, entry: ItemPageEntry, locale: Locale, n: number) {
   const { settings } = await settingsOf(c);
-  const found = await findLiveItemList(c.get("deps"), settings, entry, locale, n);
+  const asked = listParams(entry, new URL(c.req.url).searchParams);
+  const found = await findLiveItemList(c.get("deps"), settings, entry, locale, n, asked);
   if (!found) return null;
   const { base } = entry.page;
-  const live = await loadSite(c, locale, viewMediaIds(found.cards.map((card) => card.data)), settings);
+  const live = await loadSite(
+    c,
+    locale,
+    viewMediaIds([...found.cards.map((card) => card.data), found.find]),
+    settings,
+  );
   if (!live.localeOk) return null;
-  const at = (k: number) => href(locale, [base, ...(k > 1 ? [String(k)] : [])]);
+  const query = new URLSearchParams(found.chosen).toString();
+  const keep = query && `?${query}`;
+  const plain = (k: number) => href(locale, [base, ...(k > 1 ? [String(k)] : [])]);
+  const at = (k: number) => `${plain(k)}${keep}`;
   const count = found.pages;
   const pager = {
     pages: windowOf(count, n).map((k) => ({ n: k, href: at(k), current: k === n })),
     ...(n > 1 && { newerHref: at(n - 1) }),
     ...(n < count && { olderHref: at(n + 1) }),
   };
-  const alternates = n === 1 ? settings.locales.map((l) => ({ locale: l, path: href(l, [base]) })) : [];
-  const seo: Seo = { title: found.title, path: at(n), alternates };
+  // Page 2 of one language is not page 2 of another, so the language switch goes to the first page of the choice.
+  const alternates =
+    n === 1 || keep ? settings.locales.map((l) => ({ locale: l, path: `${href(l, [base])}${keep}` })) : [];
+  // A narrowed list repeats the plain one: search engines are sent there.
+  const seo: Seo = {
+    title: found.title,
+    path: keep ? plain(1) : at(n),
+    alternates,
+    ...(keep && { noindex: true }),
+  };
   const items = found.cards.map((card) => ({ url: href(locale, [base, card.slug]), data: card.data }));
-  const list = { title: found.title, url: at(1) };
+  const list = { title: found.title, url: plain(1), ...(found.find && { find: found.find }) };
   const data = () => ({
     site: live.site,
     data: itemListRouteData(live.site, list, items, found.total, pager),
   });
-  return drawPage(themed(live, entry), seo, `items-${base}`, data, c.get("deps").log);
+  const html = await drawPage(themed(live, entry), seo, `items-${base}`, data, c.get("deps").log);
+  return typeof html === "string" && Object.keys(asked).length > 0
+    ? c.html(html, 200, { "cache-control": "no-store" })
+    : html;
 }
