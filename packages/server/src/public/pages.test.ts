@@ -60,6 +60,18 @@ describe("public site: live pages", () => {
     expect(csp).toMatch(/frame-src [^;]*https:\/\/captcha\.example\.test/);
   });
 
+  it("never serves the page of another site that shares the cache", async () => {
+    const one = await testSite(["en"], { public: { siteOrigin: "https://one.example.test" } });
+    const two = await testSite(["en"], { public: { siteOrigin: "https://two.example.test" } });
+    two.platform.cache = one.platform.cache;
+    await one.call("GET", "/en/");
+    await one.platform.background.settle();
+    const page = await two.call("GET", "/en/");
+    expect(page.headers.get("x-cache")).toBeNull();
+    expect(await page.text()).toContain('rel="canonical" href="https://two.example.test/en/"');
+    expect((await one.call("GET", "/en/")).headers.get("x-cache")).toBe("hit");
+  });
+
   it("keeps a drawn page until the site changes, then draws it again", async () => {
     const site = await testSite();
     await addPost(site, "en", "first", { title: "First one" });
