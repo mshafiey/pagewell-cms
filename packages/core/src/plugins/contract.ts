@@ -108,6 +108,16 @@ export type ItemViewCall<T> = {
 /** What a page's `filter` gets: the plugin's settings parsed by `schema` (the defaults when unset). */
 export type ItemFilterCall = { settings<S>(schema: Parser<S>): S };
 
+/** What a page's `closedForSearch` gets. `settings` is the plugin's, parsed by `schema`. */
+export type ItemSearchCall = ItemFilterCall & {
+  db: PluginDeps["db"];
+  /** The language of the pages asked about, and every language of the site. */
+  locale: Locale;
+  locales: readonly Locale[];
+  /** Only this item matters (its page is being drawn). Missing: every published item (the sitemap). */
+  slug?: string;
+};
+
 /**
  * What a visitor sees of one item. `data` goes to the template as `item` after the theme rules: every
  * text is escaped, a field ending in `Html` is dropped, a rich-text field `x` becomes `xHtml` (the core
@@ -162,6 +172,12 @@ export type PluginItemPage<T> = {
    * the sitemap, so they always agree. `null` or no function: every published item.
    */
   filter?(call: ItemFilterCall): ItemFilter | null;
+  /**
+   * The slugs of published items whose page in `locale` is not ready for search engines (e.g. its own
+   * text is missing). Visitors still see the page; core marks it `noindex` and leaves it out of the
+   * sitemap (ADR 0103). One quick query on published rows, for `slug` alone when it is given.
+   */
+  closedForSearch?(call: ItemSearchCall): Promise<readonly string[]>;
   /**
    * schema.org data for the item's live page, e.g. `{ "@type": "VisualArtwork", artMedium: … }`. Goes
    * on the page's `Article` node: your `@type` and extra properties, core's title, address and date

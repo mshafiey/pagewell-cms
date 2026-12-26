@@ -1,4 +1,5 @@
 import {
+  closedForSearch,
   findLiveItemList,
   findLiveItemPage,
   type ItemPageEntry,
@@ -102,19 +103,36 @@ export async function drawItem(
   entry: ItemPageEntry,
   locale: Locale,
   found: ItemPageView,
+  noindex = false,
 ) {
   const load: SiteLoader = (media) => loadSite(c, locale, media, settings);
   const d = await itemDrawing(load, settings, entry, locale, found);
   if (!d) return null;
   const { log } = c.get("deps");
-  return drawPage(d.live, withItemData(d.live.site, d.seo, entry, found, log), d.kind, d.data, log);
+  const seo = { ...d.seo, ...(noindex && { noindex }) };
+  return drawPage(d.live, withItemData(d.live.site, seo, entry, found, log), d.kind, d.data, log);
+}
+
+/** Whether search engines may see the page. `unknown`: the plugin's check failed. */
+async function searchState(c: C, settings: Settings, entry: ItemPageEntry, locale: Locale, slug: string) {
+  const deps = c.get("deps");
+  try {
+    return (await closedForSearch(deps, settings, entry, locale, slug)).has(slug) ? "closed" : "open";
+  } catch (error) {
+    deps.log.error("cannot tell if a page is for search engines", { type: entry.type.id, error });
+    return "unknown";
+  }
 }
 
 /** `/<locale>/<base>/<slug>/`: a published item while its plugin is on. */
 export async function itemPage(c: C, entry: ItemPageEntry, locale: Locale, slug: string) {
   const { settings } = await settingsOf(c);
   const found = await findLiveItemPage(c.get("deps"), settings, entry, locale, slug);
-  return found && drawItem(c, settings, entry, locale, found);
+  if (!found) return null;
+  const state = await searchState(c, settings, entry, locale, found.item.slug);
+  const html = await drawItem(c, settings, entry, locale, found, state !== "open");
+  // A failed check closes this one answer only: it is not kept.
+  return html && state === "unknown" ? c.html(html, 200, { "cache-control": "no-store" }) : html;
 }
 
 /** `/<locale>/<base>/` and page n at `/<locale>/<base>/<n>/`. */

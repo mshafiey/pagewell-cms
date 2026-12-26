@@ -47,6 +47,7 @@ export {
   type ItemFeedEntry,
   type ItemFilterCall,
   type ItemPublishCall,
+  type ItemSearchCall,
   type ItemStructuredDataCall,
   type ItemView,
   type ItemViewCall,

@@ -133,6 +133,10 @@ page: {
   the list (its count and pager), the sitemap and site search, so they always agree.
 - Every item page is in the sitemap. To leave a type out, say why: `sitemap: { off: "Each work repeats its
   gallery page." }` (10 to 200 characters); `false` fails the start (ADR 0058).
+- `closedForSearch({ db, locale, locales, slug, settings })` keeps single pages from search engines until they
+  are ready, for example while a text is missing: return the slugs of those published items (ADR 0103). Visitors see
+  the pages as before; core adds `noindex` and leaves them out of the sitemap. Ask only published rows, in one quick
+  query, and only for `slug` when it is given. Tell the owner and the AI what is missing (an admin page, a tool, a guide).
 - `feed(data, locale)` puts the type in the published-items feed (`/api/public/feed`, ADR 0062), which
   other sites and apps read: return `{ title, summary?, image? }` (`image` is a media id) with only what
   the item's page shows, or `null` to leave an item out. Pure and quick, no reads. No `feed`: not in it.
