@@ -134,6 +134,24 @@ describe("form inboxes", () => {
     });
   });
 
+  it("hides a page that takes the inbox's place from people without the inbox's permission", async () => {
+    const page = { icon: "mail", group: "content", script: "main.js" } as const;
+    const base = desk({}, TABLE, "deskpage");
+    const own = definePlugin({
+      ...base,
+      setup(ctx) {
+        base.setup(ctx);
+        ctx.admin.page({ ...page, name: "idea", label: "Ideas" });
+        ctx.admin.page({ ...page, name: "board", label: "Board" });
+      },
+    });
+    const registry = createPluginRegistry([own]);
+    const pages = (may?: (p: string) => boolean) =>
+      listPlugins(registry, { deskpage: "on" }, may)[0]?.admin.map((p) => p.name);
+    expect(pages()).toEqual(["idea", "board"]);
+    expect(pages((p) => p !== "posts:read")).toEqual(["board"]);
+  });
+
   it("refuses at start a table without a status or post_id column and a post status it does not have", () => {
     const noStatus = TABLE.replace("status TEXT NOT NULL DEFAULT 'new', ", "");
     expect(() => createPluginRegistry([desk({}, noStatus, "deska")])).toThrow(/status TEXT/);

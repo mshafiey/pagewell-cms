@@ -63,6 +63,15 @@ test("a page an app draws itself takes the place of the ready screen, in its par
   expect(site?.items).toContainEqual({ path: "/apps/recipes/look", label: "Look", icon: "list" });
 });
 
+test("a page with the name of an inbox takes its line in the menu, and no other app's", () => {
+  const page = { name: "idea", label: "Messages", icon: "mail", group: "content", script: "a.js" };
+  const own = { ...app, admin: [page] } as unknown as PluginInfo;
+  const all = paths("owner", [own, { ...app, id: "other" }]);
+  expect(all).toContain("/apps/recipes/idea");
+  expect(all).not.toContain("/apps/recipes/inbox/idea");
+  expect(all).toContain("/apps/other/inbox/idea");
+});
+
 test("the phone's bar has the tabs and the + button an app names, else posts", () => {
   const usual = phoneBar([app]);
   expect(usual.tabs.map((t) => t.path)).toEqual(["/", "/posts", "/edit"]);

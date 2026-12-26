@@ -26,26 +26,31 @@ const appPages = (apps: PluginInfo[], group: PluginAdminPage["group"]): NavItem[
     .filter((l) => l.page.group === group)
     .map(pageItem);
 
-/** The ready screens, but not one an app draws itself. */
-const appScreens = (apps: PluginInfo[]): NavItem[] => {
-  const own = new Set(adminPages(apps).map((l) => pageItem(l).path));
-  return screenLinks(apps)
-    .map(
-      (l): NavItem => ({
-        path: `/apps/${l.plugin}/${l.screen.name}`,
-        label: l.screen.label,
-        icon: "list",
-      }),
-    )
-    .filter((item) => !own.has(item.path));
+/** Whether the app draws the screen or inbox with this name itself (ADR 0102). */
+const drawnByApp = (apps: PluginInfo[]) => {
+  const own = new Set(adminPages(apps).map((l) => `${l.plugin}/${l.page.name}`));
+  return (plugin: string, name: string) => own.has(`${plugin}/${name}`);
 };
 
-const appInboxes = (apps: PluginInfo[]): NavItem[] =>
-  inboxLinks(apps).map((l) => ({
-    path: `/apps/${l.plugin}/inbox/${l.inbox.name}`,
-    label: l.inbox.label,
-    icon: "mail",
-  }));
+/** The ready screens, but not one an app draws itself. */
+const appScreens = (apps: PluginInfo[]): NavItem[] => {
+  const drawn = drawnByApp(apps);
+  return screenLinks(apps)
+    .filter((l) => !drawn(l.plugin, l.screen.name))
+    .map((l) => ({ path: `/apps/${l.plugin}/${l.screen.name}`, label: l.screen.label, icon: "list" }));
+};
+
+/** The ready inboxes, but not one an app draws itself. */
+const appInboxes = (apps: PluginInfo[]): NavItem[] => {
+  const drawn = drawnByApp(apps);
+  return inboxLinks(apps)
+    .filter((l) => !drawn(l.plugin, l.inbox.name))
+    .map((l) => ({
+      path: `/apps/${l.plugin}/inbox/${l.inbox.name}`,
+      label: l.inbox.label,
+      icon: "mail",
+    }));
+};
 
 const appSettings = (apps: PluginInfo[]): NavItem[] =>
   settingsApps(apps).map((p) => ({
