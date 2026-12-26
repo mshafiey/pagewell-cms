@@ -18,7 +18,7 @@ import type { Actor } from "../actor.js";
 import type { Migration } from "../db/migrate.js";
 import type { SecretFreeConfig, SecretFreeDeps } from "../deps.js";
 import type { HookEvents } from "../hooks.js";
-import type { ItemFilter, ItemReader } from "../modules/items/items.public.js";
+import type { ItemFilter, ItemOrder, ItemReader, ItemRule } from "../modules/items/items.public.js";
 import type { BlockLoadCall } from "../modules/live/block-data.js";
 import type { PluginPermission } from "../permissions/permissions.js";
 import type { PublicDeps } from "../public/public-deps.js";
@@ -108,6 +108,38 @@ export type ItemViewCall<T> = {
 /** What a page's `filter` gets: the plugin's settings parsed by `schema` (the defaults when unset). */
 export type ItemFilterCall = { settings<S>(schema: Parser<S>): S };
 
+/** What a list's `find` gets. `read` finds published items only, at most `ITEM_LIST_READS` calls for the whole page. */
+export type ItemFindCall = ItemFilterCall & {
+  /** The language of the page, and the one its items are saved in. */
+  locale: Locale;
+  itemLocale: Locale;
+  read: ItemReader;
+  /** The page's own `filter`, for numbers that agree with the list. */
+  filter?: ItemFilter;
+};
+/** What a visitor chose, once the plugin accepted it. */
+export type ItemListChoice = {
+  /** The accepted part of what was asked: it stays in the links to other pages and languages. */
+  chosen: Readonly<Record<string, string>>;
+  /** All must match, together with the page's own `filter`. */
+  where?: readonly ItemRule[];
+  order?: ItemOrder;
+};
+/**
+ * A list that visitors narrow and sort by its address: `/en/books/?shelf=sea&sort=title` (ADR 0106). Such a page is drawn for each
+ * request, is never stored and is `noindex`; it works without script.
+ */
+export type ItemListFind = {
+  /** The names an address may carry, at most 12: `[a-z][a-z0-9_-]*`. All others are ignored. */
+  params: readonly string[];
+  /** Checks what was `asked` (raw text of a visitor, declared names only). Leave out what is not valid; `null`: the plain list. */
+  choose(
+    call: ItemFindCall & { asked: Readonly<Record<string, string>> },
+  ): ItemListChoice | null | Promise<ItemListChoice | null>;
+  /** More for the template as `find`, e.g. the filters with their numbers. Runs for the plain list too. */
+  more?(call: ItemFindCall & { chosen: Readonly<Record<string, string>> }): Promise<Record<string, unknown>>;
+};
+
 /** What a page's `closedForSearch` gets. `settings` is the plugin's, parsed by `schema`. */
 export type ItemSearchCall = ItemFilterCall & {
   db: PluginDeps["db"];
@@ -165,6 +197,8 @@ export type PluginItemPage<T> = {
     template: string;
     /** Items per page, 1 to 50. Default 12. */
     perPage?: number;
+    /** Filters and orders a visitor chooses. */
+    find?: ItemListFind;
   };
   /**
    * Which published items have pages, from the plugin's settings (e.g. no page for sold works while a

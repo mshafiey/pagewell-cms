@@ -198,7 +198,7 @@ clean-words check passes.
       a plugin's own `scripts`, served by the site, ADR 0081; `plugin-analytics` adds the Cloudflare counter, and Google Analytics after consent); settings (`settings` with defaults, core
       `GET`/`PUT …/settings` for `settings:manage`, `readPluginSettings`, a form at
       `/apps/<id>/settings`, ADR 0039); public pages (`page` on a content type: item and list pages
-      drawn by the theme, published only, opt-in sitemap and search, rebuilt by the search job, ADR 0042; a `filter` from settings, ADR 0046); a form's own switch
+      drawn by the theme, published only, opt-in sitemap and search, rebuilt by the search job, ADR 0042; a `filter` from settings, ADR 0046; lists a visitor narrows, ADR 0106); a form's own switch
       and hourly limit (`enabledBy` a boolean setting, `perHour` 1 to 5, ADR 0043) and a switch per optional field (`fieldsEnabledBy`, ADR 0089); the AI's design
       tools list the blocks and themes of plugins that are on (`description` and `sample`, ADR 0044);
       block-data loaders (`load` on a block reads published posts and items when drawn, 6 reads a

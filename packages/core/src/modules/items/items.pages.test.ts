@@ -16,7 +16,13 @@ import {
   ITEM_VIEW_READS,
   itemListPageCount,
 } from "./items.pages.js";
-import { ITEM_LIST_MAX_OFFSET, itemReader, listLiveItemSlugs } from "./items.public.js";
+import {
+  ITEM_LIST_MAX_OFFSET,
+  type ItemRule,
+  type ItemWhere,
+  itemReader,
+  listLiveItemSlugs,
+} from "./items.public.js";
 import { publishItem, saveItemDraft, unpublishItem } from "./items.service.js";
 
 // The reads of plugin item pages and their search rows (ADR 0042).
@@ -260,5 +266,95 @@ describe("item pages: search", () => {
     const t = await site();
     await addBook(t, "draft", { title: "Hidden", shelf: "secrets" }, false);
     expect((await searchContent(t.deps, { q: "secrets", itemTypes: [type.id] })).items).toEqual([]);
+  });
+});
+
+describe("item reader: rules, orders and values (ADR 0106)", () => {
+  const add = async (t: TestDeps, slug: string, data: Record<string, unknown>) =>
+    addBook(t, slug, { title: slug, ...data } as Book);
+  async function shelf() {
+    const t = await site();
+    await add(t, "a", { shelf: "sea", size: { w: 10, h: 40 }, name: { en: "beta" } });
+    await add(t, "b", { shelf: "sky", size: { w: 90, h: 20 }, name: { en: "Alpha" } });
+    await add(t, "c", { shelf: "sea" });
+    const read = itemReader(t.deps.db);
+    const slugs = async (where: ItemWhere) =>
+      (await read.list(type, "en", { where })).map((i) => i.slug).sort();
+    return { t, read, slugs };
+  }
+
+  it("keeps ranges, groups and any of several rules, and never an item without the field", async () => {
+    const { slugs, read } = await shelf();
+    expect(await slugs([{ field: "size.h", from: 20, below: 40 }])).toEqual(["b"]);
+    expect(await slugs([{ field: "size.h", from: 40 }])).toEqual(["a"]);
+    expect(await slugs([{ field: "size.w", below: 1000 }])).toEqual(["a", "b"]);
+    const longest: ItemRule = {
+      anyOf: [
+        { field: "size.w", from: 30 },
+        { field: "size.h", from: 30 },
+      ],
+    };
+    expect(await slugs([longest])).toEqual(["a", "b"]);
+    expect(await slugs([longest, { field: "shelf", equals: "sea" }])).toEqual(["a"]);
+    expect(await slugs([{ field: "name.en", equals: "Alpha" }])).toEqual(["b"]);
+    expect(await slugs([{ field: "name.en", not: "Alpha" }])).toEqual(["a", "c"]);
+    expect(await slugs([{ anyOf: [] }])).toEqual([]);
+    expect(await slugs([{ field: "shelf", from: 0 }])).toEqual([]);
+    expect(await read.count(type, "en", [longest])).toBe(2);
+  });
+
+  it("orders by a field, without capital letters, and puts items without it last", async () => {
+    const { read } = await shelf();
+    const by = async (field: string, direction: "asc" | "desc") =>
+      (await read.list(type, "en", { order: { field, direction } })).map((i) => i.slug);
+    expect(await by("name.en", "asc")).toEqual(["b", "a", "c"]);
+    expect(await by("size.h", "desc")).toEqual(["a", "b", "c"]);
+  });
+
+  it("gives the values of a field with their numbers, of published items that match", async () => {
+    const { t, read } = await shelf();
+    await addBook(t, "d", { title: "D", shelf: "draft" }, false);
+    expect(await read.values(type, "en", "shelf")).toEqual([
+      { value: "sea", count: 2 },
+      { value: "sky", count: 1 },
+    ]);
+    expect(await read.values(type, "en", "name.en", { field: "shelf", equals: "sea" })).toEqual([
+      { value: "beta", count: 1 },
+    ]);
+  });
+
+  it("refuses names, ranges and numbers of rules that are not safe", async () => {
+    const { read } = await shelf();
+    const list = (where: ItemWhere) => read.list(type, "en", { where });
+    for (const field of ["a') --", "a.b.c", 'a."b', "a."]) {
+      await expect(list([{ field, from: 1 }])).rejects.toThrow(/Not a field name/);
+      await expect(read.values(type, "en", field)).rejects.toThrow(/Not a field name/);
+      await expect(read.list(type, "en", { order: { field, direction: "asc" } })).rejects.toThrow(
+        /field name/,
+      );
+    }
+    await expect(list([{ field: "a", from: Number.NaN }])).rejects.toThrow(/Not a range/);
+    await expect(list([{ field: "a" }])).rejects.toThrow(/Not a range/);
+    await expect(list(Array(31).fill({ field: "a", equals: 1 }))).rejects.toThrow(/at most 30/);
+    await expect(list(Array(11).fill({ field: "a", from: 1, below: 2 }))).rejects.toThrow(/at most 30/);
+  });
+});
+
+describe("item pages: what a list lets visitors choose", () => {
+  const page = (find: unknown) => ({
+    base: "bad",
+    view: () => null,
+    template: "<p></p>",
+    list: { title: () => "", card: () => ({}), template: "<p></p>", find },
+  });
+  it("is checked at start", () => {
+    const choose = () => null;
+    for (const params of [[], ["Kind"], ["a", "a"], ["a=b"], Array.from({ length: 13 }, (_, i) => `p${i}`)])
+      expect(() => checkItemPage("bad", page({ params, choose }) as never)).toThrow(/find.params/);
+    expect(() => checkItemPage("bad", page({ params: ["a"] }) as never)).toThrow(/find.choose/);
+    expect(() => checkItemPage("bad", page({ params: ["a"], choose, more: 1 }) as never)).toThrow(
+      /find.more/,
+    );
+    expect(() => checkItemPage("ok", page({ params: ["a"], choose }) as never)).not.toThrow();
   });
 });

@@ -22,7 +22,8 @@ const SEARCH = /\/search\/$/;
  * published site bumps the version, so an old page is never served. The configured site origin is in the key, as
  * Cloudflare shares one store among all Workers of a zone. Absolute links come from it too, never from the `Host`
  * header, so one key serves every host name. Query strings never change a page (except `?tag=` on a category), so
- * they do not split the cache. Pages and 404 pages are stored; redirects and `no-store` answers never.
+ * they do not split the cache. Pages and 404 pages are stored; redirects and `no-store` answers never. A list a
+ * visitor narrowed never comes here (`chosenLists`).
  */
 export const pageCache = createMiddleware<PublicEnv>(async (c, next) => {
   if ((c.req.method !== "GET" && c.req.method !== "HEAD") || SEARCH.test(c.req.path)) return next();
