@@ -107,3 +107,4 @@ Each lasting design choice has one short record here (ADR 0001). Copy
 | [0101](0101-ai-notes-on-plugin-items.md)                    | One AI note for each plugin item                              | accepted |
 | [0102](0102-pages-an-app-draws-itself.md)                   | Pages an app draws itself, inside the admin                   | accepted |
 | [0103](0103-an-app-closes-a-page-for-search-engines.md)     | An app closes single pages for search engines                 | accepted |
+| [0104](0104-search-engines-hear-of-each-change.md)          | Search engines hear of each change                            | accepted |

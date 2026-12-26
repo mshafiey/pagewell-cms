@@ -1,9 +1,15 @@
-import { AppError, type PluginRegistry, pluginHeadHosts, pluginScript } from "@pagewell/core/public";
+import {
+  AppError,
+  type PluginRegistry,
+  pluginHeadHosts,
+  pluginScript,
+  searchKey,
+} from "@pagewell/core/public";
 import { Hono } from "hono";
 import type { PublicEnv } from "../env.js";
 import { serveMediaFile } from "../internal/media-file.js";
 import { publicApi } from "./api.js";
-import { apiHeaders, onError, withDeps } from "./context.js";
+import { apiHeaders, onError, siteOriginOf, withDeps } from "./context.js";
 import { pageCsp } from "./headers.js";
 import { pluginPublicRoutes } from "./plugins.js";
 import { publishedFeedApi } from "./published-feed.js";
@@ -25,6 +31,8 @@ const SCRIPT_HEADERS = {
   "cross-origin-resource-policy": "same-origin",
 };
 
+const KEY_HEADERS = { "cache-control": "no-store", "x-robots-tag": "noindex" };
+
 /**
  * The public site: live pages, feeds, media files and the public JSON API. Reads published rows
  * only, through `@pagewell/core/public` (a lint rule keeps it so). Built once; the platform comes
@@ -43,6 +51,14 @@ export function createPublicApp(options: PublicOptions = {}): Hono<PublicEnv> {
     return code === null
       ? c.text("Not found", 404, { "cache-control": "no-store" })
       : c.body(code, 200, SCRIPT_HEADERS);
+  });
+  // The proof for search engines that a message about changed pages is ours (ADR 0104): no database.
+  app.on(["GET", "HEAD"], "/:file{[0-9a-f]{32}\\.txt}", async (c) => {
+    const { config } = c.env.platform;
+    const key = await searchKey(config, siteOriginOf(options.siteOrigin, config));
+    return c.req.path === `/${key}.txt`
+      ? c.text(key, 200, KEY_HEADERS)
+      : c.text("Not found", 404, KEY_HEADERS);
   });
   app.use("/api/*", apiHeaders, withDeps(options.siteOrigin));
   app.route("/api/public/plugins", pluginPublicRoutes(options.plugins ?? []));

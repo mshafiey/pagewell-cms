@@ -96,6 +96,7 @@ export {
   type SearchResult,
   searchContent,
 } from "../modules/search/search.service.js";
+export { searchKey } from "../modules/seo/search-key.js";
 export { liveBrand } from "../modules/settings/settings.defaults.js";
 export { loadStoredSettings, type SettingsSnapshot } from "../modules/settings/settings.load.js";
 export { themeWithBlocks } from "../plugins/blocks.js";

@@ -25,7 +25,7 @@ export const SEO_TOOLS: McpTool[] = [
     name: "check_seo",
     readOnly: true,
     description:
-      'Check how well the live site can be found by search engines and AI answer tools. Gives the "get found" score, AI access (search, training), which ownership codes are set, and the gaps: each with a count, up to 10 items (type, id, language, title) and `fix`, what you may do about it. You never change AI access or ownership codes: content fixes are drafts or proposals the owner approves. Read get_guide "seo-review" first.',
+      'Check how well the live site can be found by search engines and AI answer tools. Gives the "get found" score, AI access (search, training), which ownership codes are set, whether Bing and others hear of each changed page (`tellsSearchEngines`), and the gaps: each with a count, up to 10 items (type, id, language, title) and `fix`, what you may do about it. You never change AI access, the codes or this message: content fixes are drafts or proposals the owner approves. Read get_guide "seo-review" first.',
     input: McpEmptyInputSchema,
     handler: async (_input, { deps, actor }) => {
       const audit = await checkSeoGaps(deps, actor);

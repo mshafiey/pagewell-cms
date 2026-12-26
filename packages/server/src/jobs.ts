@@ -11,9 +11,12 @@ import {
   registerSiteVersion,
   registerWebhookOutbox,
   runWeeklyBackup,
+  tellSearchEngines,
 } from "@pagewell/core";
 import { attachPluginHooks, itemPages, type PluginRegistry, pluginJobs } from "@pagewell/core/plugins";
 import type { Kv, Platform } from "@pagewell/core/ports";
+import { createPublicDeps } from "@pagewell/core/public";
+import { openPages } from "./public/open-pages.js";
 
 /** How often the adapter should call `runJobs`: scheduled posts go live at most this late. */
 export const JOBS_EVERY_MINUTES = 5;
@@ -64,6 +67,17 @@ const WEEKLY: readonly Job[] = [
   ["purge deleted media", purgeDeletedMedia],
 ];
 
+/** Tells the search engines about changed pages, on a run where nothing else happened (ADR 0104). */
+const tellSearch = (platform: Platform, plugins: PluginRegistry, origin: string): Job => [
+  "tell the search engines",
+  (deps) =>
+    tellSearchEngines(deps, origin, async (settings) => {
+      const site = { deps: createPublicDeps(platform, crypto.randomUUID()), origin, plugins, settings };
+      const lists = await Promise.all(settings.locales.map((locale) => openPages(site, locale)));
+      return Object.fromEntries(lists.flat().map(({ loc, lastmod = "" }) => [loc, lastmod]));
+    }),
+];
+
 export type JobsReport = { ran: string[]; failed: string[] };
 
 /** True when every job ran and returned 0. */
@@ -103,6 +117,7 @@ async function runWeeklyStep(deps: Deps, kv: Kv, plugins: PluginRegistry, report
 /**
  * The site's background work, called by the adapter's timer every few minutes. Every call stays under
  * 50 database queries (ADR 0085): frequent jobs run on every call, weekly ones one per idle call.
+ * A run that tells the search engines about changed pages does nothing after it.
  * Plugin jobs run after core's, only while their plugin is on. `siteOrigin`: for webhook links, or null.
  */
 export async function runJobs(
@@ -118,6 +133,12 @@ export async function runJobs(
   registerWebhookOutbox(deps);
   const report: JobsReport = { ran: [], failed: [] };
   const idle = await runAll(deps, frequent(plugins, siteOrigin), report);
+  if (idle && siteOrigin !== null) {
+    const failed = report.failed.length;
+    const quiet = await runAll(deps, [tellSearch(platform, plugins, siteOrigin)], report);
+    // It read every open page: the plugins' jobs and the weekly ones wait for the next run.
+    if (!quiet && report.failed.length === failed) return report;
+  }
   await runAll(deps, ofPlugins(plugins, "run"), report);
   if (!idle || (await platform.kv.get(WEEKLY_KEY)) !== null) return report;
   await runWeeklyStep(deps, platform.kv, plugins, report);
