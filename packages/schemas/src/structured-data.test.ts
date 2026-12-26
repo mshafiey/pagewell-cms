@@ -27,6 +27,14 @@ describe("structured data from plugins", () => {
     expect(ok({ "@type": "NewsArticle", "@id": "x" })).toBe(false);
   });
 
+  it("takes a list of up to three types, each a schema.org type name", () => {
+    expect(ok({ "@type": ["VisualArtwork", "Product"], name: "Blue sea" })).toBe(true);
+    expect(ok({ "@type": [] })).toBe(false);
+    expect(ok({ "@type": ["VisualArtwork", "product"] })).toBe(false);
+    expect(ok({ "@type": ["VisualArtwork", 1] })).toBe(false);
+    expect(ok({ "@type": ["Thing", "Product", "Book", "Movie"] })).toBe(false);
+  });
+
   it("allows only http(s) addresses in address properties", () => {
     expect(ok({ "@type": "Thing", url: "javascript:alert(1)" })).toBe(false);
     expect(ok({ "@type": "Thing", image: ["https://ok.example/a.png", "data:image/png;base64,AA"] })).toBe(

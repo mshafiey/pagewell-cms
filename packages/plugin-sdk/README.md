@@ -177,6 +177,7 @@ core's title, address, date, image and writer win. Only live pages get it, never
   A node that throws or does not fit is dropped and logged; the page keeps core's node.
 - Return only what the page shows: never a value a setting hides (a price, an account).
 - For posts, the first plugin that is on and returns a node is used.
+- `@type` may be a list of up to three types that are all true of the page, for example `["VisualArtwork", "Product"]`.
 
 ## Page blocks
 
