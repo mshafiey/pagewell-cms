@@ -39,7 +39,7 @@
     "@pagewell/admin": "workspace:*",
     "@pagewell/core": "workspace:*",
     "@pagewell/server": "workspace:*",
-    "hono": "4.13.27"
+    "hono": "5.0.3"
   },
   "pagewell": {
     "gzipBudget": 12288
