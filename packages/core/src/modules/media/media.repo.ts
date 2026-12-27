@@ -141,12 +141,13 @@ const hasWidth = (width: MediaVariantWidth) =>
 
 /**
  * Claims a width before its file is stored, in one conditional statement, so a width is written once
- * even with parallel requests. False when it is already taken (or the media is gone). `bytes` is the
- * copy's size: the quota counts what is stored.
+ * even with parallel requests. False when it is already taken, the media is gone, or its file was
+ * replaced meanwhile (`key` is the file the copy was made from). `bytes` is the copy's size: the quota
+ * counts what is stored.
  */
 export async function claimVariantWidth(
   db: Db,
-  id: string,
+  { id, key }: Pick<Media, "id" | "key">,
   width: MediaVariantWidth,
   bytes: number,
 ): Promise<boolean> {
@@ -156,18 +157,23 @@ export async function claimVariantWidth(
       variants: sql`json_insert(${media.variants}, '$[#]', ${width})`,
       variantBytes: sql`${media.variantBytes} + ${bytes}`,
     })
-    .where(and(eq(media.id, id), isNull(media.deletedAt), sql`not ${hasWidth(width)}`))
+    .where(and(eq(media.id, id), eq(media.key, key), isNull(media.deletedAt), sql`not ${hasWidth(width)}`))
     .returning({ id: media.id });
   return rows.length > 0;
 }
 
-/** Undoes a claim when storing the file failed. */
-export async function releaseVariantWidth(db: Db, id: string, width: MediaVariantWidth, bytes: number) {
+/** Undoes a claim when storing the file failed. Not on a row whose file was replaced meanwhile. */
+export async function releaseVariantWidth(
+  db: Db,
+  { id, key }: Pick<Media, "id" | "key">,
+  width: MediaVariantWidth,
+  bytes: number,
+) {
   const rest = sql`(select json_group_array(value) from json_each(${media.variants}) where value != ${width})`;
   await db
     .update(media)
     .set({ variants: rest, variantBytes: sql`max(0, ${media.variantBytes} - ${bytes})` })
-    .where(eq(media.id, id));
+    .where(and(eq(media.id, id), eq(media.key, key)));
 }
 
 /** False when the row is missing or already deleted. */

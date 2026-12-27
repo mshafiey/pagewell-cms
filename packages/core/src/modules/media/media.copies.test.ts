@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import type { Actor } from "../../actor.js";
 import { halvingPictureSizes } from "../../ports/pictures.js";
 import type { TestDeps } from "../../testing/index.js";
-import { COPIES_CURSOR_KEY, makeMissingCopies } from "./media.copies.js";
+import { COPIES_CURSOR_KEY, makeCopies, makeMissingCopies } from "./media.copies.js";
 import { replaceMediaFile } from "./media.replace.js";
 import { addMediaVariant, uploadMedia } from "./media.service.js";
 import { fileOf, mediaTestDeps, SAMPLES, USER } from "./media.test-utils.js";
@@ -73,6 +73,24 @@ describe("copies made on the server", () => {
     expect(t.storage.files.get(copyKey(media.key, 480))?.body.byteLength).toBe(1000);
   });
 
+  it("of a file that was replaced meanwhile are dropped: the new file's row never lists them", async () => {
+    const photo = await upload();
+    const quiet = { ...t.deps, pictures: undefined };
+    let replaced: Promise<unknown> | undefined;
+    // The photo gets a new file while the copies of the old one are being made.
+    t.deps.pictures = {
+      async resize(body) {
+        replaced ??= replaceMediaFile(quiet, editor, photo.id, png(), fileOf(SAMPLES.png, 2000));
+        await replaced;
+        return body.slice(0, 1000);
+      },
+    };
+    const after = await makeCopies(t.deps, photo, fileOf(SAMPLES.png, 2000));
+    expect(after.key).not.toBe(photo.key);
+    expect(after.variants).toEqual([]);
+    expect(t.storage.files.has(copyKey(photo.key, 480))).toBe(false);
+  });
+
   it("are made again for a new version of the file, and no PDF gets one", async () => {
     const pictures = halvingPictureSizes();
     t.deps.pictures = pictures;
@@ -121,6 +139,20 @@ describe("copies for the photos already stored", () => {
     const pdf = { filename: "a.pdf", mimeType: "application/pdf" as const, size: 500, alt: [] };
     await uploadMedia(t.deps, editor, { ...pdf, width: null, height: null }, fileOf(SAMPLES.pdf, 500));
     await t.deps.storage.delete([gone.key]);
+    t.deps.pictures = halvingPictureSizes();
+    expect(await makeMissingCopies(t.deps)).toBe(3);
+    expect(t.storage.files.has(copyKey(fine.key, 480))).toBe(true);
+  });
+
+  it("goes past a photo whose file cannot be read", async () => {
+    const broken = await upload();
+    t.clock.advance(1000);
+    const fine = await upload();
+    const { get } = t.deps.storage;
+    t.deps.storage.get = async (key) => {
+      if (key === broken.key) throw new Error("storage is down for this file");
+      return get(key);
+    };
     t.deps.pictures = halvingPictureSizes();
     expect(await makeMissingCopies(t.deps)).toBe(3);
     expect(t.storage.files.has(copyKey(fine.key, 480))).toBe(true);

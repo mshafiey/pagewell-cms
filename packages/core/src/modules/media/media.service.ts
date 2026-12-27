@@ -164,7 +164,7 @@ export async function addMediaVariant(
   checkFile(body, media.mimeType);
   if (body.byteLength > media.size) throw fileError("A size must not be larger than the original");
   await checkQuota(deps, actor, body.byteLength);
-  if (!(await claimVariantWidth(deps.db, id, width, body.byteLength)))
+  if (!(await claimVariantWidth(deps.db, media, width, body.byteLength)))
     throw new AppError("conflict", "This size already exists");
   try {
     await deps.storage.put(
@@ -173,7 +173,7 @@ export async function addMediaVariant(
       httpMetadataFor(media.mimeType, media.filename),
     );
   } catch (err) {
-    await releaseVariantWidth(deps.db, id, width, body.byteLength);
+    await releaseVariantWidth(deps.db, media, width, body.byteLength);
     throw err;
   }
   await audit(deps, actor, "variant", id, { width });

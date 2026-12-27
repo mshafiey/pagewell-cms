@@ -26,17 +26,5 @@ export function createDeps(platform: Platform, requestId: string): Deps {
   assertCoreConfig(platform.config);
   const log = createLogger(requestId, platform.log);
   const { db, kv, storage, pictures, fetch, clock, ids, config } = platform;
-  // An optional port is left out, not set to `undefined` (`exactOptionalPropertyTypes`).
-  return {
-    db,
-    kv,
-    storage,
-    ...(pictures && { pictures }),
-    fetch,
-    clock,
-    ids,
-    config,
-    hooks: createHooks(log),
-    log,
-  };
+  return { db, kv, storage, pictures, fetch, clock, ids, config, hooks: createHooks(log), log };
 }

@@ -34,7 +34,7 @@ export async function makeCopies(deps: Deps, media: Media, body: ArrayBuffer): P
       try {
         const copy = await pictures.resize(body, media.mimeType, width);
         if (!fits(copy, media)) return deps.log.warn("media.copy_refused", { id: media.id, width });
-        if (!(await claimVariantWidth(deps.db, media.id, width, copy.byteLength))) return;
+        if (!(await claimVariantWidth(deps.db, media, width, copy.byteLength))) return;
         try {
           await deps.storage.put(
             variantKey(media.key, width),
@@ -42,7 +42,7 @@ export async function makeCopies(deps: Deps, media: Media, body: ArrayBuffer): P
             httpMetadataFor(media.mimeType, media.filename),
           );
         } catch (error) {
-          await releaseVariantWidth(deps.db, media.id, width, copy.byteLength);
+          await releaseVariantWidth(deps.db, media, width, copy.byteLength);
           throw error;
         }
       } catch (error) {
@@ -50,7 +50,13 @@ export async function makeCopies(deps: Deps, media: Media, body: ArrayBuffer): P
       }
     }),
   );
-  return (await findMedia(deps.db, media.id)) ?? media;
+  try {
+    return (await findMedia(deps.db, media.id)) ?? media;
+  } catch (error) {
+    // The photo is stored: a failed read of its new copies must not turn the upload into an error.
+    deps.log.warn("media.copy_failed", { id: media.id, error });
+    return media;
+  }
 }
 
 /** Where the job below is in the library: the id of the last photo it looked at, or `done`. */
@@ -77,11 +83,16 @@ export async function makeMissingCopies(deps: Deps): Promise<number> {
   const reached = todo.length === PHOTOS_PER_RUN ? todo.at(-1) : rows.at(-1);
   let made = 0;
   for (const row of todo) {
-    const file = await deps.storage.get(row.key);
-    if (!file) continue;
-    const body = await new Response(file.body).arrayBuffer();
-    const after = await makeCopies(deps, { ...row, alt: [] }, body);
-    made += after.variants.length - row.variants.length;
+    try {
+      const file = await deps.storage.get(row.key);
+      if (!file) continue;
+      const body = await new Response(file.body).arrayBuffer();
+      const after = await makeCopies(deps, { ...row, alt: [] }, body);
+      made += after.variants.length - row.variants.length;
+    } catch (error) {
+      // One unreadable file must not hold up the photos after it: it gets another try next round.
+      deps.log.warn("media.copy_failed", { id: row.id, error });
+    }
   }
   const next = rows.length < LOOK_AT && reached === rows.at(-1) ? DONE : (reached?.id ?? DONE);
   await deps.kv.put(COPIES_CURSOR_KEY, next, { expirationTtl: ROUND_SECONDS });
