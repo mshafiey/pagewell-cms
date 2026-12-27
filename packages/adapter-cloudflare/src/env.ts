@@ -1,6 +1,6 @@
 import type { CoreConfig } from "@pagewell/core/ports";
 import { EMAIL_SETTINGS } from "@pagewell/server";
-import type { D1Database, Fetcher, KVNamespace, R2Bucket } from "./bindings.js";
+import type { D1Database, Fetcher, ImagesBinding, KVNamespace, R2Bucket } from "./bindings.js";
 
 /**
  * The Worker's environment: the bindings of the Wrangler config, its vars and its secrets. Rate-limit
@@ -11,6 +11,8 @@ export type CloudflareEnv = {
   MEDIA: R2Bucket;
   KV: KVNamespace;
   ASSETS: Fetcher;
+  /** Optional: the Images binding. With it the site makes the smaller copies of every photo itself (ADR 0107). */
+  IMAGES?: ImagesBinding;
   /** Secret: signs sign-ins; 32+ random bytes. */
   PAGEWELL_SECRET?: string;
   /** Var: the site's https address (`http://localhost:8787` in `wrangler dev`). */

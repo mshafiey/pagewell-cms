@@ -19,6 +19,7 @@ import { type CloudflareEnv, coreConfigOf, turnstileKeysOf } from "./env.js";
 import { workerFetch } from "./fetch.js";
 import { workersKv } from "./kv.js";
 import { edgePageCache } from "./page-cache.js";
+import { bindingPictureSizes } from "./pictures.js";
 import { r2Storage } from "./r2.js";
 import { bindingRateLimiter } from "./rate-limit.js";
 
@@ -71,6 +72,7 @@ export function createCloudflarePlatform(
   return {
     db: d1Db(env.DB),
     storage: r2Storage(env.MEDIA),
+    ...(env.IMAGES && { pictures: bindingPictureSizes(env.IMAGES) }),
     kv: workersKv(env.KV),
     cache: options.cache ? edgePageCache(options.cache) : defaultCache(),
     background: waitUntilBackground(ctx, log),

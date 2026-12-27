@@ -4,6 +4,7 @@ import type { Deps } from "../../deps.js";
 import { AppError } from "../../errors.js";
 import { recordAudit } from "../audit/audit.service.js";
 import { emitSiteChanged, requireHumanPermission } from "../site-changed.js";
+import { makeCopies } from "./media.copies.js";
 import { replaceMediaRow } from "./media.repo.js";
 import { allKeys, httpMetadataFor, mediaKey } from "./media.rules.js";
 import { checkFile, checkQuota, getMedia } from "./media.service.js";
@@ -73,5 +74,5 @@ export async function replaceMediaFile(
   } catch {
     deps.log.warn("media.replace: old files not deleted", { id });
   }
-  return next;
+  return makeCopies(deps, next, body);
 }

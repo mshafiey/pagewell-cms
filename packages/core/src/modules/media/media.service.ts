@@ -16,6 +16,7 @@ import { requirePermission } from "../../permissions/permissions.js";
 import { recordAudit } from "../audit/audit.service.js";
 import { assertMayAddContent } from "../content-guard.js";
 import { emitSiteChanged, requireHumanPermission } from "../site-changed.js";
+import { makeCopies } from "./media.copies.js";
 import {
   claimVariantWidth,
   deleteMediaRows,
@@ -129,7 +130,7 @@ export async function uploadMedia(
     throw err;
   }
   await audit(deps, actor, "create", id, { mimeType: media.mimeType, size: media.size });
-  return media;
+  return makeCopies(deps, media, body);
 }
 
 function checkVariantAllowed(deps: Deps, actor: Actor, media: Media, width: MediaVariantWidth) {
