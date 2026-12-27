@@ -1,5 +1,5 @@
 import type { Media, MediaVariantWidth } from "@pagewell/schemas";
-import { and, desc, eq, exists, inArray, isNotNull, isNull, lt, or, sql } from "drizzle-orm";
+import { and, asc, desc, eq, exists, gt, inArray, isNotNull, isNull, lt, ne, or, sql } from "drizzle-orm";
 import { type Db, runBatch } from "../../db/db.js";
 import { media, mediaTranslations } from "../../db/schema/index.js";
 
@@ -68,6 +68,16 @@ export async function listMediaRows(
   return withAlt(db, rows);
 }
 
+/** Live photos in the order they were stored, after `afterId`: for the job that makes missing copies. One query. */
+export async function listPhotosAfter(db: Db, afterId: string, limit: number): Promise<Row[]> {
+  return db
+    .select(columns)
+    .from(media)
+    .where(and(isNull(media.deletedAt), ne(media.mimeType, "application/pdf"), gt(media.id, afterId)))
+    .orderBy(asc(media.id))
+    .limit(limit);
+}
+
 /** One live media item, or undefined when missing or deleted. */
 export async function findMedia(db: Db, id: string): Promise<Media | undefined> {
   const rows = await db
@@ -120,7 +130,7 @@ export async function replaceMediaRow(db: Db, m: Row): Promise<boolean> {
   const { id, filename: _name, ...file } = m;
   const rows = await db
     .update(media)
-    .set({ ...file, contentHash: null })
+    .set({ ...file, variantBytes: 0, contentHash: null })
     .where(and(eq(media.id, id), isNull(media.deletedAt)))
     .returning({ id: media.id });
   return rows.length > 0;
@@ -131,21 +141,33 @@ const hasWidth = (width: MediaVariantWidth) =>
 
 /**
  * Claims a width before its file is stored, in one conditional statement, so a width is written once
- * even with parallel requests. False when it is already taken (or the media is gone).
+ * even with parallel requests. False when it is already taken (or the media is gone). `bytes` is the
+ * copy's size: the quota counts what is stored.
  */
-export async function claimVariantWidth(db: Db, id: string, width: MediaVariantWidth): Promise<boolean> {
+export async function claimVariantWidth(
+  db: Db,
+  id: string,
+  width: MediaVariantWidth,
+  bytes: number,
+): Promise<boolean> {
   const rows = await db
     .update(media)
-    .set({ variants: sql`json_insert(${media.variants}, '$[#]', ${width})` })
+    .set({
+      variants: sql`json_insert(${media.variants}, '$[#]', ${width})`,
+      variantBytes: sql`${media.variantBytes} + ${bytes}`,
+    })
     .where(and(eq(media.id, id), isNull(media.deletedAt), sql`not ${hasWidth(width)}`))
     .returning({ id: media.id });
   return rows.length > 0;
 }
 
 /** Undoes a claim when storing the file failed. */
-export async function releaseVariantWidth(db: Db, id: string, width: MediaVariantWidth) {
+export async function releaseVariantWidth(db: Db, id: string, width: MediaVariantWidth, bytes: number) {
   const rest = sql`(select json_group_array(value) from json_each(${media.variants}) where value != ${width})`;
-  await db.update(media).set({ variants: rest }).where(eq(media.id, id));
+  await db
+    .update(media)
+    .set({ variants: rest, variantBytes: sql`max(0, ${media.variantBytes} - ${bytes})` })
+    .where(eq(media.id, id));
 }
 
 /** False when the row is missing or already deleted. */
@@ -175,10 +197,10 @@ export async function deleteMediaRows(db: Db, ids: string[]) {
 
 /**
  * Bytes in storage by this site's media (deleted rows too, until purged) and by one person since `since`.
- * Each variant counts as its original's size: a variant is never larger. One query.
+ * A photo counts with the bytes of its copies (`variant_bytes`). One query.
  */
 export async function mediaUsage(db: Db, userId: string, since: string) {
-  const bytes = sql<number>`${media.size} * (1 + json_array_length(${media.variants}))`;
+  const bytes = sql<number>`${media.size} + ${media.variantBytes}`;
   const [row] = await db
     .select({
       total: sql<number>`coalesce(sum(${bytes}), 0)`,

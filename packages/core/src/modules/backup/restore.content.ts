@@ -70,6 +70,8 @@ function checkMedia({ media }: ExportRows, problems: string[]) {
     if (row.mimeType === "application/pdf" && row.variants.length > 0)
       problems.push(`${name}: a PDF has no smaller copies`);
     if (row.size > MEDIA_MAX_BYTES[row.mimeType]) problems.push(`${name}: the file is too large`);
+    if (row.variantBytes > row.size * row.variants.length)
+      problems.push(`${name}: its smaller copies are larger than the file`);
   }
 }
 

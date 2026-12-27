@@ -131,6 +131,7 @@ export {
 } from "./modules/forms/messages.service.js";
 export { readSiteVersion, registerSiteVersion } from "./modules/live/site-version.js";
 export { fixOwnMediaAlt } from "./modules/media/media.alt.js";
+export { COPIES_CURSOR_KEY, makeMissingCopies } from "./modules/media/media.copies.js";
 export { type UploadOnce, uploadMediaOnce } from "./modules/media/media.once.js";
 export { listMediaWithOrigin } from "./modules/media/media.origin.js";
 export { replaceMediaFile } from "./modules/media/media.replace.js";

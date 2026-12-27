@@ -134,15 +134,19 @@ export const EXPORT_ROW_SCHEMAS = {
     updatedAt: DateTimeSchema,
     trashedAt: DateTimeSchema.nullable(),
   }),
-  media: z.strictObject({
-    ...mediaFields,
-    uploadedBy: person,
-    contentHash: z
-      .string()
-      .regex(/^[0-9a-f]{64}$/, "Invalid hash")
-      .nullable(),
-    deletedAt: DateTimeSchema.nullable(),
-  }),
+  media: z
+    .strictObject({
+      ...mediaFields,
+      uploadedBy: person,
+      contentHash: z
+        .string()
+        .regex(/^[0-9a-f]{64}$/, "Invalid hash")
+        .nullable(),
+      deletedAt: DateTimeSchema.nullable(),
+      /** Bytes of the stored copies. A file made before this field has none: each copy then counts as its photo. */
+      variantBytes: z.number().int().min(0).optional(),
+    })
+    .transform((row) => ({ ...row, variantBytes: row.variantBytes ?? row.size * row.variants.length })),
   media_translations: z.strictObject({ mediaId: IdSchema, ...MediaAltSchema.shape }),
 };
 

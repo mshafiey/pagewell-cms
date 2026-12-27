@@ -55,11 +55,11 @@ export const STARTER_MORE_SECTIONS: Record<string, string> = {
   ),
   "section-walk.html": s(
     "walk",
-    `<div class="split">{{#photo}}<div class="ph">{{>pw.picture}}</div>{{/photo}}<div>{{#kicker}}<span class="kick">{{kicker}}</span>{{/kicker}}<h2>{{heading}}</h2>${WALK_FACTS}{{#body}}<p class="pre">{{body}}</p>{{/body}}${LINK}</div></div>`,
+    `<div class="split">{{#photo}}<div class="ph">{{>pw.pictureHalf}}</div>{{/photo}}<div>{{#kicker}}<span class="kick">{{kicker}}</span>{{/kicker}}<h2>{{heading}}</h2>${WALK_FACTS}{{#body}}<p class="pre">{{body}}</p>{{/body}}${LINK}</div></div>`,
   ),
   "section-walks.html": s(
     "walks",
-    `${H}<div class="grid">{{#items}}<article class="item">{{#photo}}<div class="ph">{{>pw.picture}}</div>{{/photo}}{{#region}}<span class="kick">{{region}}</span>{{/region}}<h3>{{name}}</h3>{{#level}}<span class="tag">{{level}}</span>{{/level}}${WALK_FACTS}{{#text}}<p class="pre">{{text}}</p>{{/text}}${LINK}</article>{{/items}}</div>`,
+    `${H}<div class="grid">{{#items}}<article class="item">{{#photo}}<div class="ph">{{>pw.pictureCard}}</div>{{/photo}}{{#region}}<span class="kick">{{region}}</span>{{/region}}<h3>{{name}}</h3>{{#level}}<span class="tag">{{level}}</span>{{/level}}${WALK_FACTS}{{#text}}<p class="pre">{{text}}</p>{{/text}}${LINK}</article>{{/items}}</div>`,
   ),
   "section-books.html": s(
     "books",

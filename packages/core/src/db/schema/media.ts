@@ -25,6 +25,8 @@ export const media = sqliteTable(
     contentHash: text("content_hash"),
     /** Soft delete: hidden at once, files removed by a later job. */
     deletedAt: text("deleted_at"),
+    /** Bytes of all the stored copies together, for the quota (ADR 0107). */
+    variantBytes: integer("variant_bytes").notNull().default(0),
   },
   (t) => [
     index("media_list").on(t.createdAt, t.id),

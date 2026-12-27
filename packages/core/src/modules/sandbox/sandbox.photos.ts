@@ -47,6 +47,7 @@ export async function samplePhotos(files: Assets, photos: readonly SamplePhoto[]
       width: p.width,
       height: p.height,
       variants: VARIANTS,
+      variantBytes: bodies.slice(1).reduce((sum, body) => sum + body.byteLength, 0),
       uploadedBy: ctx.userId,
       createdAt: ctx.now,
     });

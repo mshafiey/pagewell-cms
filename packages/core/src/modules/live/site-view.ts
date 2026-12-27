@@ -8,6 +8,7 @@ import {
   type RenderContext,
   type SiteCategory,
   type SiteView,
+  shareImageUrl,
 } from "@pagewell/render";
 import type { Brand, CategoryColor, CategoryIcon, List, Locale, Menu, Settings } from "@pagewell/schemas";
 import { pluginWordsIn } from "../../plugins/words.js";
@@ -63,6 +64,7 @@ export async function loadMedia(
       {
         url: mediaUrl(m.key),
         ...withSrcset(mediaSrcset(m.key, m.width, m.variants)),
+        ...(m.variants.includes(1600) && { share: shareImageUrl(m.key, m.variants) }),
         ...(m.alt && { alt: m.alt }),
         ...(m.width && { width: m.width }),
         ...(m.height && { height: m.height }),

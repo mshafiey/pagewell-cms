@@ -8,13 +8,13 @@ const s = (kind: string, inner: string, extra = "") =>
 const LINK = '{{#link}}<a class="more" href="{{href}}">{{label}}</a>{{/link}}';
 
 /** A card of `cards` and `services`: photo, title, words and a link. */
-const CARD = `<article class="item">{{#photo}}<div class="ph">{{>pw.picture}}</div>{{/photo}}<h3>{{title}}</h3>{{#body}}<p class="pre">{{body}}</p>{{/body}}${LINK}</article>`;
+const CARD = `<article class="item">{{#photo}}<div class="ph">{{>pw.pictureCard}}</div>{{/photo}}<h3>{{title}}</h3>{{#body}}<p class="pre">{{body}}</p>{{/body}}${LINK}</article>`;
 
 export const STARTER_TEXT_SECTIONS: Record<string, string> = {
-  "section-hero.html": `<section class="s s-hero{{#photo}} with-photo{{/photo}}"><div class="in"><div class="hero-words"><h1>{{heading}}</h1>{{#subheading}}<p class="lede pre">{{subheading}}</p>{{/subheading}}{{#cta}}<a class="btn" href="{{href}}">{{label}}</a>{{/cta}}</div>{{#photo}}<div class="ph">{{>pw.picture}}</div>{{/photo}}</div></section>`,
+  "section-hero.html": `<section class="s s-hero{{#photo}} with-photo{{/photo}}"><div class="in"><div class="hero-words"><h1>{{heading}}</h1>{{#subheading}}<p class="lede pre">{{subheading}}</p>{{/subheading}}{{#cta}}<a class="btn" href="{{href}}">{{label}}</a>{{/cta}}</div>{{#photo}}<div class="ph">{{>pw.pictureHalf}}</div>{{/photo}}</div></section>`,
   "section-text-image.html": s(
     "text-image",
-    `<div class="split">{{#photo}}<div class="ph">{{>pw.picture}}</div>{{/photo}}<div>${H}<div class="prose">{{bodyHtml}}</div></div></div>`,
+    `<div class="split">{{#photo}}<div class="ph">{{>pw.pictureHalf}}</div>{{/photo}}<div>${H}<div class="prose">{{bodyHtml}}</div></div></div>`,
     " side-{{imageSide}}",
   ),
   "section-side-text.html": s(
@@ -25,7 +25,7 @@ export const STARTER_TEXT_SECTIONS: Record<string, string> = {
   "section-services.html": s("services", `${H}<div class="grid">{{#items}}${CARD}{{/items}}</div>`),
   "section-team.html": s(
     "team",
-    `${H}<div class="grid">{{#members}}<article class="item person">{{#photo}}<div class="ph">{{>pw.picture}}</div>{{/photo}}<h3>{{name}}</h3>{{#role}}<p class="meta">{{role}}</p>{{/role}}{{#email}}<a href="mailto:{{email}}">{{email}}</a>{{/email}}</article>{{/members}}</div>`,
+    `${H}<div class="grid">{{#members}}<article class="item person">{{#photo}}<div class="ph">{{>pw.pictureCard}}</div>{{/photo}}<h3>{{name}}</h3>{{#role}}<p class="meta">{{role}}</p>{{/role}}{{#email}}<a href="mailto:{{email}}">{{email}}</a>{{/email}}</article>{{/members}}</div>`,
   ),
   "section-testimonials.html": s(
     "testimonials",
@@ -49,11 +49,11 @@ export const STARTER_TEXT_SECTIONS: Record<string, string> = {
   ),
   "section-photo-quote.html": s(
     "photo-quote",
-    `<figure class="split">{{#photo}}<div class="ph">{{>pw.picture}}</div>{{/photo}}<div><blockquote>{{quote}}</blockquote>{{#author}}<figcaption><b>{{author}}</b>{{#role}} · {{role}}{{/role}}</figcaption>{{/author}}</div></figure>`,
+    `<figure class="split">{{#photo}}<div class="ph">{{>pw.pictureHalf}}</div>{{/photo}}<div><blockquote>{{quote}}</blockquote>{{#author}}<figcaption><b>{{author}}</b>{{#role}} · {{role}}{{/role}}</figcaption>{{/author}}</div></figure>`,
   ),
   "section-mosaic.html": s(
     "mosaic",
-    `${H}<div class="mosaic">{{#photos}}<div class="ph">{{>pw.picture}}</div>{{/photos}}</div>`,
+    `${H}<div class="mosaic">{{#photos}}<div class="ph">{{>pw.pictureCard}}</div>{{/photos}}</div>`,
   ),
   "section-stats.html": s(
     "stats",

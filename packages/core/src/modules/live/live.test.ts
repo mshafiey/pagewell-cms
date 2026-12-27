@@ -229,5 +229,13 @@ describe("live photos", () => {
     const base = `/media/2026/01/${sized.toLowerCase()}`;
     expect(media[sized]?.srcset).toBe(`${base}-480.png 480w, ${base}-960.png 960w, ${base}.png 1600w`);
     expect(media[old]).toEqual({ url: `/media/2026/01/${old.toLowerCase()}.png`, width: 4, height: 3 });
+    expect(media[sized]?.share).toBeUndefined();
+  });
+
+  it("gives a photo with a 1600 px copy that copy to share", async () => {
+    const id = "01JC0000000000000000000P16";
+    await insertMedia(t.deps.db, { ...photo(id, []), width: 4000, height: 3000, variants: [480, 1600] });
+    const media = await loadMedia(t.deps, "en", [id]);
+    expect(media[id]?.share).toBe(`/media/2026/01/${id.toLowerCase()}-1600.png`);
   });
 });

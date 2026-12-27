@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import type { Actor } from "../../actor.js";
 import { halvingPictureSizes } from "../../ports/pictures.js";
 import type { TestDeps } from "../../testing/index.js";
+import { COPIES_CURSOR_KEY, makeMissingCopies } from "./media.copies.js";
 import { replaceMediaFile } from "./media.replace.js";
 import { addMediaVariant, uploadMedia } from "./media.service.js";
 import { fileOf, mediaTestDeps, SAMPLES, USER } from "./media.test-utils.js";
@@ -33,7 +34,7 @@ describe("copies made on the server", () => {
     t.deps.pictures = halvingPictureSizes();
     for (const actor of [editor, ai]) {
       const media = await upload(actor);
-      expect(media.variants).toEqual([480, 960]);
+      expect(media.variants).toEqual([240, 480, 960]);
       expect(t.storage.files.get(copyKey(media.key, 480))?.http.contentType).toBe("image/png");
       expect(t.storage.files.has(copyKey(media.key, 960))).toBe(true);
       expect(t.storage.files.has(copyKey(media.key, 1600))).toBe(false);
@@ -50,9 +51,9 @@ describe("copies made on the server", () => {
   it("never stop an upload: a failed or wrong copy is left out and logged", async () => {
     t.deps.pictures = {
       async resize(body, _type, width) {
-        if (width === 480) throw new Error("the host says no");
-        // Not smaller than the photo, and not a PNG.
-        return width === 960 ? new ArrayBuffer(body.byteLength + 1) : body;
+        if (width === 240) throw new Error("the host says no");
+        // Larger than the photo, or not a picture at all.
+        return width === 480 ? new Uint8Array([...new Uint8Array(body), 0]).buffer : new ArrayBuffer(64);
       },
     };
     const media = await upload();
@@ -78,12 +79,51 @@ describe("copies made on the server", () => {
     const media = await upload();
     const next = await replaceMediaFile(t.deps, editor, media.id, png(), fileOf(SAMPLES.png, 2000));
     expect(next.key).not.toBe(media.key);
-    expect(next.variants).toEqual([480, 960]);
+    expect(next.variants).toEqual([240, 480, 960]);
     expect(t.storage.files.has(copyKey(next.key, 960))).toBe(true);
     expect(t.storage.files.has(copyKey(media.key, 960))).toBe(false);
     const made = pictures.made.length;
     const pdf = { filename: "a.pdf", mimeType: "application/pdf" as const, size: 500, alt: [] };
     await uploadMedia(t.deps, editor, { ...pdf, width: null, height: null }, fileOf(SAMPLES.pdf, 500));
     expect(pictures.made.length).toBe(made);
+  });
+});
+
+describe("copies for the photos already stored", () => {
+  it("makes them a few photos per run, oldest first, and then rests for the week", async () => {
+    // Five photos stored while the site could not make copies.
+    const stored = [];
+    for (let i = 0; i < 5; i++) {
+      stored.push(await upload());
+      t.clock.advance(1000);
+    }
+    expect(await makeMissingCopies(t.deps)).toBe(0);
+    const pictures = halvingPictureSizes();
+    t.deps.pictures = pictures;
+
+    expect(await makeMissingCopies(t.deps)).toBe(9);
+    expect(t.storage.files.has(copyKey(stored[0]?.key ?? "", 240))).toBe(true);
+    expect(t.storage.files.has(copyKey(stored[3]?.key ?? "", 240))).toBe(false);
+    expect(await makeMissingCopies(t.deps)).toBe(6);
+    expect(t.storage.files.has(copyKey(stored[4]?.key ?? "", 960))).toBe(true);
+    expect(await t.deps.kv.get(COPIES_CURSOR_KEY)).toBe("done");
+
+    const made = pictures.made.length;
+    expect(await makeMissingCopies(t.deps)).toBe(0);
+    expect(pictures.made.length).toBe(made);
+  });
+
+  it("goes past a photo whose copies fail or whose file is gone, and leaves a PDF alone", async () => {
+    const gone = await upload();
+    t.clock.advance(1000);
+    const fine = await upload();
+    t.clock.advance(1000);
+    const pdf = { filename: "a.pdf", mimeType: "application/pdf" as const, size: 500, alt: [] };
+    await uploadMedia(t.deps, editor, { ...pdf, width: null, height: null }, fileOf(SAMPLES.pdf, 500));
+    await t.deps.storage.delete([gone.key]);
+    t.deps.pictures = halvingPictureSizes();
+    expect(await makeMissingCopies(t.deps)).toBe(3);
+    expect(t.storage.files.has(copyKey(fine.key, 480))).toBe(true);
+    expect(await t.deps.kv.get(COPIES_CURSOR_KEY)).toBe("done");
   });
 });

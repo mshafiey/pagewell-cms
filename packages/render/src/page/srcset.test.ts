@@ -6,7 +6,7 @@ import { PLATFORM_TEMPLATES } from "./platform.js";
 import { photoOf } from "./sections.js";
 import { row, siteOf } from "./site.test-utils.js";
 import { cardOf } from "./site-data.js";
-import { mediaSrcset, PHOTO_SIZES } from "./urls.js";
+import { mediaSrcset, PHOTO_SIZES, PICTURE_PLACES, shareImageUrl } from "./urls.js";
 
 const KEY = "media/2026/11/a.webp";
 const SRCSET = "/media/2026/11/a-480.webp 480w, /media/2026/11/a-960.webp 960w, /media/2026/11/a.webp 1600w";
@@ -44,6 +44,27 @@ describe("photos with smaller copies", () => {
     expect(picture(photo)).toBe(
       `<img src="/${KEY}" srcset="${SRCSET}" sizes="${PHOTO_SIZES}" alt="A bowl" width="1600" height="900" loading="lazy" decoding="async">`,
     );
+  });
+
+  it("a picture in a named place says how wide it shows there, so a card takes a small copy", () => {
+    const photo = photoOf({ url: `/${KEY}`, srcset: SRCSET, width: 1600, height: 900 });
+    for (const [place, sizes] of Object.entries(PICTURE_PLACES)) {
+      const out = renderTemplate(PLATFORM_TEMPLATES[place] ?? [], { photo }, PLATFORM_TEMPLATES);
+      expect(out, place).toContain(`srcset="${SRCSET}" sizes="${sizes}"`);
+    }
+    expect(PICTURE_PLACES["pw.pictureCard"]).toContain("340px");
+    const cover = renderTemplate(
+      PLATFORM_TEMPLATES["pw.pictureSmall"] ?? [],
+      { cover: photo },
+      PLATFORM_TEMPLATES,
+    );
+    expect(cover).toContain('sizes="120px"');
+  });
+
+  it("a page shares the 1600 px copy when it is stored, else the photo itself", () => {
+    expect(shareImageUrl(KEY, [480, 1600])).toBe("/media/2026/11/a-1600.webp");
+    expect(shareImageUrl(KEY, [480, 960])).toBe(`/${KEY}`);
+    expect(shareImageUrl(KEY, null)).toBe(`/${KEY}`);
   });
 
   it("pw.picture keeps the plain src for an old photo without copies", () => {

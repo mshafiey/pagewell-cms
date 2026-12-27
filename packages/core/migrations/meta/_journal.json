@@ -57,6 +57,13 @@
       "when": 1797939804108,
       "tag": "0007_item_trash",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "6",
+      "when": 1798385580116,
+      "tag": "0008_media_variant_bytes",
+      "breakpoints": true
     }
   ]
 }

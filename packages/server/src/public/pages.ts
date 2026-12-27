@@ -22,6 +22,7 @@ import {
   type PageInput,
   postRouteData,
   type Seo,
+  shareImageUrl,
   viewMediaIds,
 } from "@pagewell/render";
 import type { Block, Locale } from "@pagewell/schemas";
@@ -114,7 +115,7 @@ async function postPage(c: C, locale: Locale, slug: string, post: LivePost) {
     alternates: alternates(slugs, live),
     ...(post.authorName && { author: post.authorName }),
     ...(description && { description }),
-    ...(post.coverKey && { image: mediaUrl(post.coverKey) }),
+    ...(post.coverKey && { image: shareImageUrl(post.coverKey, post.coverVariants) }),
   };
   const more = {
     tags: tags.map((t) => ({ name: t.name, ...(cat && { url: tagUrl(t.slug) }) })),

@@ -59,7 +59,7 @@ What the business is and how it sounds. You read it before you write anything.
 - "Use one of my photos on the page." (\`list_media\` shows the photos the site already has; \`search\` finds one by its name or its text)
 - "The text of that photo is wrong." (\`update_media_alt\`: only a photo you uploaded that is not live yet; for any other, tell the owner to change it under Photos)
 - A photo gets smaller copies, so phones load it fast: also the photos you upload, when the site's host can make
-  them. Never make a photo smaller yourself: send the full photo.
+  them. Never make a photo smaller yourself: send the full photo. Pages show a copy; the full photo is kept.
 `;
 
 const AFTER_GUIDES = `

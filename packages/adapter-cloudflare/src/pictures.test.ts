@@ -29,7 +29,10 @@ describe("bindingPictureSizes", () => {
     const { binding, asked } = fakeImages(() => new Response("small"));
     const copy = await bindingPictureSizes(binding).resize(new ArrayBuffer(8), "image/jpeg", 480);
     expect(new TextDecoder().decode(copy)).toBe("small");
-    expect(asked).toEqual([true, { width: 480, fit: "scale-down" }, { format: "image/jpeg" }]);
+    expect(asked).toEqual([true, { width: 480, fit: "scale-down" }, { format: "image/jpeg", quality: 82 }]);
+    const png = fakeImages(() => new Response("small"));
+    await bindingPictureSizes(png.binding).resize(new ArrayBuffer(8), "image/png", 480);
+    expect(png.asked.at(-1)).toEqual({ format: "image/png" });
   });
 
   it("fails when Images refuses, and never sends a type Images does not read", async () => {

@@ -26,7 +26,7 @@ const LAYOUT = `<a class="skip" href="#main">{{words.skip}}</a>
 const PAGE = `<article class="page">{{^page.isHome}}<header class="in phead"><h1>{{page.title}}</h1></header>{{/page.isHome}}{{#page.sections}}{{>section}}{{/page.sections}}</article>`;
 
 /** A post card: photo, title, summary, category and date. */
-const CARD = `<article class="card"><a class="card-link" href="{{url}}"><div class="ph">{{>pw.picture}}</div><h3>{{title}}</h3></a>{{#summary}}<p>{{summary}}</p>{{/summary}}<p class="meta">{{#category}}<a href="{{url}}">{{name}}</a> · {{/category}}<time datetime="{{publishedAt}}">{{date}}</time></p></article>`;
+const CARD = `<article class="card"><a class="card-link" href="{{url}}"><div class="ph">{{>pw.pictureCard}}</div><h3>{{title}}</h3></a>{{#summary}}<p>{{summary}}</p>{{/summary}}<p class="meta">{{#category}}<a href="{{url}}">{{name}}</a> · {{/category}}<time datetime="{{publishedAt}}">{{date}}</time></p></article>`;
 
 const POST = `{{#post}}<article class="in narrow post">
 <header class="phead">{{#category}}<a class="kick" href="{{url}}">{{name}}</a>{{/category}}<h1>{{title}}</h1>

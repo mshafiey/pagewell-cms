@@ -113,7 +113,7 @@ export class PhotoPicker {
     }
   }
 
-  /** One file at a time: each photo's copies are drawn in this browser, which takes memory. */
+  /** One file at a time: a large photo is drawn in this browser, which takes memory. */
   protected async upload(event: Event): Promise<void> {
     const input = event.target as HTMLInputElement;
     this.busy.set(true);

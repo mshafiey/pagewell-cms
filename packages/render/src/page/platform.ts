@@ -5,7 +5,7 @@ import { type Parts, parseTemplate } from "../theme-engine.js";
 import { chartFigure } from "./chart.js";
 import { contactForm, hasTopics, newsletterForm, recommendForm, topicForm } from "./forms.js";
 import type { RenderContext } from "./types.js";
-import { PHOTO_SIZES } from "./urls.js";
+import { PICTURE_PLACES } from "./urls.js";
 import { UI } from "./words.js";
 
 // What the platform draws for a theme: what needs the server (forms with their script and keys, the
@@ -13,7 +13,15 @@ import { UI } from "./words.js";
 // its size). Our own templates and markup with escaped words, so they may do what a theme may not.
 
 // Smaller copies when stored (`srcset`), so a phone loads a small file; else the original alone.
-const IMG = `<img src="{{url}}"{{#srcset}} srcset="{{srcset}}" sizes="${PHOTO_SIZES}"{{/srcset}} alt="{{alt}}"{{#width}} width="{{width}}"{{/width}}{{#height}} height="{{height}}"{{/height}} loading="lazy" decoding="async">`;
+const img = (sizes: string) =>
+  `<img src="{{url}}"{{#srcset}} srcset="{{srcset}}" sizes="${sizes}"{{/srcset}} alt="{{alt}}"{{#width}} width="{{width}}"{{/width}}{{#height}} height="{{height}}"{{/height}} loading="lazy" decoding="async">`;
+// The photo of the thing at hand: a section's `photo` or a post's `cover`, at the width of its place.
+const pictures = Object.fromEntries(
+  Object.entries(PICTURE_PLACES).map(([name, sizes]) => [
+    name,
+    `{{#photo}}${img(sizes)}{{/photo}}{{^photo}}{{#cover}}${img(sizes)}{{/cover}}{{/photo}}`,
+  ]),
+);
 
 const SOURCES: Record<string, string> = {
   // A named group, not a `nav`: a theme may show it in the header and the footer, and two landmarks of one name clash.
@@ -21,8 +29,7 @@ const SOURCES: Record<string, string> = {
     '<div class="pw-languages" role="group" aria-label="{{words.language}}">{{#locales}}<a href="{{switch.url}}" hreflang="{{locale}}" lang="{{locale}}"{{#current}} aria-current="page"{{/current}}{{^current}} rel="nofollow"{{/current}}>{{name}}</a> {{/locales}}</div>',
   "pw.pager":
     '{{#pager}}<nav class="pw-pager">{{#newer}}<a href="{{newer}}" rel="prev">←</a> {{/newer}}{{#pages}}<a href="{{url}}"{{#current}} aria-current="page"{{/current}}>{{n}}</a> {{/pages}}{{#older}}<a href="{{older}}" rel="next">→</a>{{/older}}</nav>{{/pager}}',
-  // The photo of the thing at hand: a section's `photo` or a post's `cover`.
-  "pw.picture": `{{#photo}}${IMG}{{/photo}}{{^photo}}{{#cover}}${IMG}{{/cover}}{{/photo}}`,
+  ...pictures,
   // A theme cannot load a photo from a `url` field itself. The logo's alt falls back to the site name.
   "pw.logo":
     '{{#brand.logo}}<img class="pw-logo" src="{{url}}" alt="{{alt}}{{^alt}}{{site.name}}{{/alt}}"{{#width}} width="{{width}}"{{/width}}{{#height}} height="{{height}}"{{/height}} decoding="async">{{/brand.logo}}',

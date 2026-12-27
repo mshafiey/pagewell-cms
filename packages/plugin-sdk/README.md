@@ -112,7 +112,9 @@ page: {
   every publish and unpublish.
 - `view` returns only what visitors may see. The theme draws `item` with the theme rules: text is
   escaped, a field ending in `Html` is dropped, a rich-text field `x` becomes `xHtml`, an object with
-  a `mediaId` gets its `photo` (with `srcset`), and a `url` or `href` stays only as a site path or an
+  a `mediaId` gets its `photo` (with `srcset`: the stored copies of 240, 480, 960 and 1600 px and the photo itself; print it with
+  `{{>pw.picture}}`, or `{{>pw.pictureHalf}}`, `{{>pw.pictureCard}}` or `{{>pw.pictureSmall}}` for a smaller place, or write your own
+  `<img src="{{url}}" srcset="{{srcset}}" sizes="...">` with the width of your place), and a `url` or `href` stays only as a site path or an
   http(s) link. An `alt` next to the `mediaId` (pick the page's language in `view`) wins over the
   media library's alt text; without one the library's alt in the page's language is used. `title`, `description` and `image` (a media id) fill the SEO and Open Graph tags.
 - A video or sound: give the link as `playerLink` in the view data (one, or one per object of a list) and print

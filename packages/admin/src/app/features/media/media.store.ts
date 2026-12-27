@@ -1,9 +1,9 @@
 import { Injectable, inject, signal } from "@angular/core";
-import type { CreateMediaInput, Media, MediaUse, MediaUses, UpdateMediaInput } from "@pagewell/schemas";
+import type { Media, MediaUse, MediaUses, UpdateMediaInput } from "@pagewell/schemas";
 import { firstValueFrom } from "rxjs";
+import { Api } from "../../core/api";
 import { ApiClient } from "../../core/api-client";
-import { cleanFilename } from "../../media/media.api";
-import { resizeImage, webpName } from "./resize";
+import { uploadFile } from "../../media/media.api";
 
 interface MediaList {
   items: Media[];
@@ -13,10 +13,11 @@ interface MediaList {
 export const mediaUrl = (m: Pick<Media, "key">, width?: number): string =>
   width ? `/${m.key.replace(/(\.[^.]+)$/, `-${width}$1`)}` : `/${m.key}`;
 
-/** Media list, upload (with in-browser resize), alt text. All HTTP goes through ApiClient. */
+/** Media list, upload, alt text. Files go through `Api`, the rest through ApiClient. */
 @Injectable({ providedIn: "root" })
 export class MediaStore {
   private readonly api = inject(ApiClient);
+  private readonly files = inject(Api);
 
   readonly items = signal<Media[]>([]);
   readonly nextCursor = signal<string | null>(null);
@@ -39,56 +40,22 @@ export class MediaStore {
     }
   }
 
-  /** Images are re-encoded to WebP and get variants; PDFs go up as they are. */
-  private async prepare(file: File, alt: Media["alt"]) {
-    const isPdf = file.type === "application/pdf";
-    const resized = isPdf ? null : await resizeImage(file);
-    const body = resized?.original ?? file;
-    const meta: CreateMediaInput = {
-      filename: cleanFilename(isPdf ? file.name : webpName(file.name)),
-      mimeType: isPdf ? "application/pdf" : "image/webp",
-      size: body.size,
-      ...(resized ? { width: resized.width, height: resized.height } : {}),
-      alt,
-    };
-    return {
-      body,
-      query: `meta=${encodeURIComponent(JSON.stringify(meta))}`,
-      variants: resized?.variants ?? [],
-    };
-  }
-
   private put(media: Media): void {
     this.items.set(this.items().map((m) => (m.id === media.id ? media : m)));
   }
 
-  /** A failed variant is not fatal: the original is stored and the page falls back to it. */
-  private async sendVariants(first: Media, variants: { width: number; blob: Blob }[]): Promise<Media> {
-    let media = first;
-    for (const v of variants) {
-      try {
-        media = await firstValueFrom(this.api.put<Media>(`media/${media.id}/variants/${v.width}`, v.blob));
-        this.put(media);
-      } catch {
-        break;
-      }
-    }
-    return media;
-  }
-
+  /** A photo goes up as it is and gets its smaller copies (ADR 0107); a PDF goes up as it is. */
   async upload(file: File, alt: Media["alt"]): Promise<Media> {
-    const { body, query, variants } = await this.prepare(file, alt);
-    const media = await firstValueFrom(this.api.post<Media>(`media?${query}`, body));
+    const media = await uploadFile(this.files, file, { alt });
     this.items.set([media, ...this.items()]);
-    return this.sendVariants(media, variants);
+    return media;
   }
 
   /** 24.12: a new version of the file: same id, so posts and pages need no change. */
   async replace(id: string, file: File): Promise<Media> {
-    const { body, query, variants } = await this.prepare(file, []);
-    const media = await firstValueFrom(this.api.put<Media>(`media/${id}/file?${query}`, body));
+    const media = await uploadFile(this.files, file, { replaces: id });
     this.put(media);
-    return this.sendVariants(media, variants);
+    return media;
   }
 
   async get(id: string): Promise<Media> {
