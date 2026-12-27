@@ -14,8 +14,15 @@ import type { ShownList } from "./lists.js";
 // What the caller (the public server, the admin preview) hands the page renderer: plain data, already
 // published and checked. The renderer reads no database and knows no host.
 
-/** `srcset`: from `mediaSrcset`, only when smaller copies are stored. */
-export type MediaRef = { url: string; srcset?: string; alt?: string; width?: number; height?: number };
+/** `srcset`: from `mediaSrcset`, only when smaller copies are stored. `share`: from `shareImageUrl`, for `og:image`. */
+export type MediaRef = {
+  url: string;
+  srcset?: string;
+  share?: string;
+  alt?: string;
+  width?: number;
+  height?: number;
+};
 /** `children`: the second level of a menu. */
 export type NavLink = { label: string; href: string; children?: readonly NavLink[] };
 

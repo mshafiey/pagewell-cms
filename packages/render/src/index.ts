@@ -41,7 +41,7 @@ export type {
   SiteCategory,
   SiteView,
 } from "./page/types.js";
-export { href, mediaSrcset, mediaUrl, PHOTO_SIZES } from "./page/urls.js";
+export { href, mediaSrcset, mediaUrl, PHOTO_SIZES, PICTURE_PLACES, shareImageUrl } from "./page/urls.js";
 export { themeWords, UI, type Ui } from "./page/words.js";
 export {
   type EmbedLabels,

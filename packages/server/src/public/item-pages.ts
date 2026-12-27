@@ -83,7 +83,8 @@ export async function itemDrawing(
   const live = await load(viewMediaIds([view.data, view.image && { mediaId: view.image }]));
   if (!live.localeOk) return null;
   const path = href(locale, [entry.page.base, item.slug]);
-  const image = view.image ? live.site.ctx.media[view.image]?.url : undefined;
+  const photo = view.image ? live.site.ctx.media[view.image] : undefined;
+  const image = photo?.share ?? photo?.url;
   const seo: Seo = {
     title: view.title,
     path,

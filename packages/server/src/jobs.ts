@@ -2,6 +2,7 @@ import {
   createDeps,
   type Deps,
   deliverWebhooks,
+  makeMissingCopies,
   publishDueContent,
   purgeDeletedMedia,
   purgeOldAudit,
@@ -37,7 +38,8 @@ const ofPlugins = (plugins: PluginRegistry, every: "run" | "week"): Job[] =>
 /**
  * Every run: due posts and pages go live (one query when none is due), then the search index catches
  * up, plugin items included (every registered content type, so a plugin turned on again is ready),
- * then the webhook's waiting changes are sent (ADR 0063).
+ * then the webhook's waiting changes are sent (ADR 0063), then a few stored photos get the smaller
+ * copies they lack (ADR 0107; one key read when the library is done).
  */
 const frequent = (plugins: PluginRegistry, origin: string | null): Job[] => [
   ["publish due content", publishDueContent],
@@ -57,6 +59,7 @@ const frequent = (plugins: PluginRegistry, origin: string | null): Job[] => [
         itemBase: (type) => itemPages(plugins).find((e) => e.type.id === type)?.page.base,
       }),
   ],
+  ["make missing photo copies", makeMissingCopies],
 ];
 
 /** Once a week, one job per quiet run: the backup first, then the clean-ups. */

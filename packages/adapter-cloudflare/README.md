@@ -18,6 +18,7 @@ export default createWorker({ plugins: config.plugins ?? [] });
 | --------------- | ----------------------------------------------------------------------------------------------------------- |
 | `Db`            | `d1Db(DB)`: Drizzle over D1; a batch is one transaction                                                     |
 | `Storage`       | `r2Storage(MEDIA)`                                                                                          |
+| `PictureSizes`  | `bindingPictureSizes(IMAGES)`, only when the Wrangler config has `"images": { "binding": "IMAGES" }`        |
 | `Kv`            | `workersKv(KV)` (free plan: 1,000 writes a day)                                                             |
 | `PageCache`     | `edgePageCache(caches.default)`: per data center                                                            |
 | `Background`    | `ctx.waitUntil`, failures logged                                                                            |

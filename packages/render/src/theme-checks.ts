@@ -11,6 +11,9 @@ export const PLATFORM_PARTS = new Set([
   "pw.languages",
   "pw.pager",
   "pw.picture",
+  "pw.pictureHalf",
+  "pw.pictureCard",
+  "pw.pictureSmall",
   "pw.logo",
   "body",
   // `{{>section}}`: the section at hand by its kind, unless the theme has its own `section.html`.

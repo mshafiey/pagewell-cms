@@ -52,12 +52,12 @@ describe("runJobs", () => {
     const server = createServer();
     const first = await server.runJobs(platform);
     expect(first).toEqual({
-      ran: ["publish due content", "rebuild search index", "send webhooks"],
+      ran: ["publish due content", "rebuild search index", "send webhooks", "make missing photo copies"],
       failed: [],
     });
     expect((await site.call("GET", "/en/later/")).status).toBe(200);
     const weekly = [];
-    for (let run = 0; run < 4; run++) weekly.push((await server.runJobs(platform)).ran.slice(4));
+    for (let run = 0; run < 4; run++) weekly.push((await server.runJobs(platform)).ran.slice(5));
     expect(weekly).toEqual([
       ["weekly backup"],
       ["purge old trash"],
@@ -69,6 +69,7 @@ describe("runJobs", () => {
       "publish due content",
       "rebuild search index",
       "send webhooks",
+      "make missing photo copies",
       "tell the search engines",
     ]);
     platform.clock.advance(8 * 24 * 3600 * 1000);

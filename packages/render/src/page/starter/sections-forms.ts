@@ -20,7 +20,7 @@ export const STARTER_FORM_SECTIONS: Record<string, string> = {
   ),
   "section-recommend.html": s(
     "recommend",
-    `<div class="split">{{#photo}}<div class="ph">{{>pw.picture}}</div>{{/photo}}<div>{{#kicker}}<span class="kick">{{kicker}}</span>{{/kicker}}${H}${INTRO}{{formHtml}}</div></div>`,
+    `<div class="split">{{#photo}}<div class="ph">{{>pw.pictureHalf}}</div>{{/photo}}<div>{{#kicker}}<span class="kick">{{kicker}}</span>{{/kicker}}${H}${INTRO}{{formHtml}}</div></div>`,
   ),
   "section-chart.html": s("chart", `${H}${INTRO}{{chartHtml}}`),
   "section-embed.html": s("embed", `${H}<div class="players">{{embedHtml}}</div>`),

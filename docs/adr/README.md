@@ -110,3 +110,4 @@ Each lasting design choice has one short record here (ADR 0001). Copy
 | [0104](0104-search-engines-hear-of-each-change.md)          | Search engines hear of each change                            | accepted |
 | [0105](0105-numbers-of-an-app-on-the-first-screen.md)       | Numbers of an app on the first screen                         | accepted |
 | [0106](0106-lists-a-visitor-narrows.md)                     | Lists a visitor narrows                                       | proposed |
+| [0107](0107-copies-of-a-photo-made-on-the-server.md)        | Copies of a photo made on the server                          | proposed |

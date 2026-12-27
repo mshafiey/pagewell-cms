@@ -27,11 +27,11 @@ export const STARTER_LIST_SECTIONS: Record<string, string> = {
   ),
   "section-list-hours.html": s(
     "list-hours",
-    `<div class="split">{{#photo}}<div class="ph">{{>pw.picture}}</div>{{/photo}}<div>${HEAD}<ul class="rows">{{#list.entries}}<li><div><b>{{days}}</b>{{#note}}<p class="meta pre">{{note}}</p>{{/note}}</div><span>{{hours}}</span></li>{{/list.entries}}</ul></div></div>`,
+    `<div class="split">{{#photo}}<div class="ph">{{>pw.pictureHalf}}</div>{{/photo}}<div>${HEAD}<ul class="rows">{{#list.entries}}<li><div><b>{{days}}</b>{{#note}}<p class="meta pre">{{note}}</p>{{/note}}</div><span>{{hours}}</span></li>{{/list.entries}}</ul></div></div>`,
   ),
   "section-list-people.html": s(
     "list-people",
-    `${HEAD}<div class="grid">{{#list.entries}}<article class="item person">{{#photo}}<div class="ph">{{>pw.picture}}</div>{{/photo}}<h3>${linked("name")}</h3>{{#role}}<p class="meta">{{role}}</p>{{/role}}{{#email}}<a href="mailto:{{email}}">{{email}}</a>{{/email}}</article>{{/list.entries}}</div>`,
+    `${HEAD}<div class="grid">{{#list.entries}}<article class="item person">{{#photo}}<div class="ph">{{>pw.pictureCard}}</div>{{/photo}}<h3>${linked("name")}</h3>{{#role}}<p class="meta">{{role}}</p>{{/role}}{{#email}}<a href="mailto:{{email}}">{{email}}</a>{{/email}}</article>{{/list.entries}}</div>`,
   ),
   "section-list-questions.html": s(
     "list-questions",
@@ -59,6 +59,6 @@ export const STARTER_LIST_SECTIONS: Record<string, string> = {
   ),
   "section-slider.html": s(
     "slider",
-    `${H}<div class="slides">{{#slides}}<figure class="slide"><div class="ph">{{>pw.picture}}</div><figcaption>{{#title}}<b>{{#href}}<a href="{{href}}">{{/href}}{{title}}{{#href}}</a>{{/href}}</b>{{/title}}{{#caption}}<p>{{caption}}</p>{{/caption}}</figcaption></figure>{{/slides}}</div>`,
+    `${H}<div class="slides">{{#slides}}<figure class="slide"><div class="ph">{{>pw.pictureCard}}</div><figcaption>{{#title}}<b>{{#href}}<a href="{{href}}">{{/href}}{{title}}{{#href}}</a>{{/href}}</b>{{/title}}{{#caption}}<p>{{caption}}</p>{{/caption}}</figcaption></figure>{{/slides}}</div>`,
   ),
 };

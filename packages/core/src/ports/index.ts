@@ -13,6 +13,7 @@ export { createIds, type Ids, seqIds, ulid } from "./ids.js";
 export { type Kv, type MemoryKv, MIN_KV_TTL_SECONDS, memoryKv } from "./kv.js";
 export { type LogEntry, memoryLogSink } from "./log-sink.js";
 export { type MemoryPageCache, memoryPageCache, type PageCache } from "./page-cache.js";
+export { halvingPictureSizes, type PictureSizes } from "./pictures.js";
 export {
   adminUrlOf,
   assertCoreConfig,

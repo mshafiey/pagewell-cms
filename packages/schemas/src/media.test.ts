@@ -56,10 +56,10 @@ describe("media queries", () => {
 
 describe("photo sizes", () => {
   it("plans only the fixed widths narrower than the image, so nothing is upscaled", () => {
-    expect(variantWidthsFor(4000)).toEqual([480, 960, 1600]);
-    expect(variantWidthsFor(1600)).toEqual([480, 960]);
-    expect(variantWidthsFor(900)).toEqual([480]);
-    expect(variantWidthsFor(480)).toEqual([]);
+    expect(variantWidthsFor(4000)).toEqual([240, 480, 960, 1600]);
+    expect(variantWidthsFor(1600)).toEqual([240, 480, 960]);
+    expect(variantWidthsFor(900)).toEqual([240, 480]);
+    expect(variantWidthsFor(240)).toEqual([]);
   });
 
   it("keeps the ratio when it scales the height, and never gives 0 px", () => {

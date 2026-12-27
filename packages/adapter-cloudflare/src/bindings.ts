@@ -33,6 +33,15 @@ export type KVNamespace = {
   delete(key: string): Promise<void>;
 };
 
+/** One step of the Images binding: an image that can still be changed, or written out. */
+export type ImageTransformer = {
+  transform(options: { width?: number; fit?: "scale-down" }): ImageTransformer;
+  output(options: { format: string; quality?: number }): Promise<{ response(): Response }>;
+};
+
+/** The Images binding (`IMAGES`): resizes the bytes of a picture on Cloudflare's side. */
+export type ImagesBinding = { input(stream: ReadableStream<Uint8Array>): ImageTransformer };
+
 /** A rate-limit binding: its limit and period are set in the Wrangler config. */
 export type RateLimitBinding = { limit(options: { key: string }): Promise<{ success: boolean }> };
 

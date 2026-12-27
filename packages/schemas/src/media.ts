@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { DateTimeSchema, IdSchema, LocaleSchema, perLocale, requiredText } from "./common.js";
-import { MEDIA_MIME_TYPES, MEDIA_VARIANT_WIDTHS } from "./media-files.js";
+import { MEDIA_IMAGE_MAX_BYTES, MEDIA_MIME_TYPES, MEDIA_VARIANT_WIDTHS } from "./media-files.js";
 import { PaginationQuerySchema } from "./pagination.js";
 
 export * from "./media-files.js";
@@ -14,10 +14,10 @@ export const MEDIA_MAX_PIXELS = 20_000;
 
 /** Max size per type. Images are re-encoded in the browser first, so they stay small. */
 export const MEDIA_MAX_BYTES: Record<MediaMimeType, number> = {
-  "image/jpeg": 5 * 1024 * 1024,
-  "image/png": 5 * 1024 * 1024,
-  "image/webp": 5 * 1024 * 1024,
-  "image/avif": 5 * 1024 * 1024,
+  "image/jpeg": MEDIA_IMAGE_MAX_BYTES,
+  "image/png": MEDIA_IMAGE_MAX_BYTES,
+  "image/webp": MEDIA_IMAGE_MAX_BYTES,
+  "image/avif": MEDIA_IMAGE_MAX_BYTES,
   "application/pdf": MAX_MEDIA_BYTES,
 };
 

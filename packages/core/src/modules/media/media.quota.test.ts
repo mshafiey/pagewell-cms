@@ -19,8 +19,8 @@ const HOUR = 60 * 60_000;
 let seq = 0;
 const ago = (ms: number) => new Date(Date.parse(t.clock.now()) - ms).toISOString();
 
-/** A row as if uploaded earlier, without its bytes (only `size` and `variants` count). */
-async function existing(size: number, opts: { by?: string; at?: string; variants?: (480 | 960)[] } = {}) {
+/** A row as if uploaded earlier, without its bytes (only `size` and the bytes of its copies count). */
+async function existing(size: number, opts: { by?: string; at?: string; copies?: number } = {}) {
   seq += 1;
   const id = `01J0000000000000000000M${String(seq).padStart(3, "0")}`;
   await t.deps.db.insert(media).values({
@@ -31,7 +31,8 @@ async function existing(size: number, opts: { by?: string; at?: string; variants
     size,
     width: 1200,
     height: 800,
-    variants: opts.variants ?? [],
+    variants: opts.copies ? [480, 960] : [],
+    variantBytes: opts.copies ?? 0,
     uploadedBy: opts.by ?? USER,
     createdAt: opts.at ?? t.clock.now(),
   });
@@ -50,12 +51,12 @@ beforeEach(async () => {
 });
 
 describe("mediaUsage", () => {
-  it("counts each size as its original, deleted rows too, and one person's last 24 hours", async () => {
-    await existing(1000, { variants: [480, 960] });
+  it("counts a photo with the bytes of its copies, deleted rows too, and one person's last 24 hours", async () => {
+    await existing(1000, { copies: 300 });
     await existing(500, { by: OTHER });
     await existing(200, { at: ago(25 * HOUR) });
     await t.deps.db.update(media).set({ deletedAt: t.clock.now() });
-    expect(await mediaUsage(t.deps.db, USER, ago(24 * HOUR))).toEqual({ total: 3700, recentByUser: 3000 });
+    expect(await mediaUsage(t.deps.db, USER, ago(24 * HOUR))).toEqual({ total: 2000, recentByUser: 1300 });
   });
 });
 

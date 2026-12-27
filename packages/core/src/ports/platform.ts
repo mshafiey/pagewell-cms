@@ -9,6 +9,7 @@ import type { OutgoingFetch } from "./fetch.js";
 import type { Ids } from "./ids.js";
 import type { Kv } from "./kv.js";
 import type { PageCache } from "./page-cache.js";
+import type { PictureSizes } from "./pictures.js";
 import type { RateLimiter } from "./rate-limit.js";
 import type { Storage } from "./storage.js";
 
@@ -86,6 +87,8 @@ export function assertCoreConfig(config: CoreConfig): void {
 export type Platform = {
   db: Db;
   storage: Storage;
+  /** Smaller copies of photos, made on the server. Missing: the browser makes them (ADR 0107). */
+  pictures?: PictureSizes;
   kv: Kv;
   cache: PageCache;
   background: Background;
