@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import type { Actor } from "../../actor.js";
 import { halvingPictureSizes } from "../../ports/pictures.js";
 import type { TestDeps } from "../../testing/index.js";
+import { readSiteVersion } from "../live/site-version.js";
 import { COPIES_CURSOR_KEY, makeCopies, makeMissingCopies } from "./media.copies.js";
 import { replaceMediaFile } from "./media.replace.js";
 import { addMediaVariant, uploadMedia } from "./media.service.js";
@@ -119,7 +120,10 @@ describe("copies for the photos already stored", () => {
     const pictures = halvingPictureSizes();
     t.deps.pictures = pictures;
 
+    const version = await readSiteVersion(t.deps);
     expect(await makeMissingCopies(t.deps)).toBe(9);
+    // Stored pages still list the old copies: they are made stale, once per run.
+    expect(await readSiteVersion(t.deps)).toBe(version + 1);
     expect(t.storage.files.has(copyKey(stored[0]?.key ?? "", 240))).toBe(true);
     expect(t.storage.files.has(copyKey(stored[3]?.key ?? "", 240))).toBe(false);
     expect(await makeMissingCopies(t.deps)).toBe(6);
@@ -127,7 +131,9 @@ describe("copies for the photos already stored", () => {
     expect(await t.deps.kv.get(COPIES_CURSOR_KEY)).toBe("done");
 
     const made = pictures.made.length;
+    const after = await readSiteVersion(t.deps);
     expect(await makeMissingCopies(t.deps)).toBe(0);
+    expect(await readSiteVersion(t.deps)).toBe(after);
     expect(pictures.made.length).toBe(made);
   });
 
