@@ -68,7 +68,8 @@ takes the smallest stored copy that is sharp there. The starter theme uses them.
 **The photos already stored get their copies.** A job in every `runJobs` call looks at the library from the oldest
 photo on and makes the missing copies of at most three photos per call. It remembers where it is in one KV key;
 when it reaches the end it rests for a week and then looks again, so a copy that failed once gets another try.
-With no port it does nothing; with the library done it costs one key read.
+With no port it does nothing; with the library done it costs one key read. A call that made a copy raises the
+site version, so the stored pages, which list a photo's copies, are drawn again.
 
 **The quota counts what is stored.** A new column, `media.variant_bytes`, holds the bytes of a photo's copies. Usage
 is `size + variant_bytes`. Before, each copy counted as its photo's size: with four copies a 5 MB photo would have

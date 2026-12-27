@@ -1,5 +1,6 @@
 import { type Media, variantWidthsFor } from "@pagewell/schemas";
 import type { Deps } from "../../deps.js";
+import { siteVersionBump } from "../live/site-version.js";
 import { claimVariantWidth, findMedia, listPhotosAfter, releaseVariantWidth } from "./media.repo.js";
 import { httpMetadataFor, sniffMimeType, variantKey } from "./media.rules.js";
 
@@ -94,6 +95,8 @@ export async function makeMissingCopies(deps: Deps): Promise<number> {
       deps.log.warn("media.copy_failed", { id: row.id, error });
     }
   }
+  // The pages that show these photos are stored with their old list of copies: make them stale.
+  if (made > 0) await siteVersionBump(deps.db, deps.clock.now());
   const next = rows.length < LOOK_AT && reached === rows.at(-1) ? DONE : (reached?.id ?? DONE);
   await deps.kv.put(COPIES_CURSOR_KEY, next, { expirationTtl: ROUND_SECONDS });
   return made;
