@@ -42,6 +42,16 @@ describe("upload_media_to_draft", () => {
     ]);
   });
 
+  it("cleans a file name the library does not take, and keeps its letters", async () => {
+    const site = await testSite();
+    expect(await upload(site, { filename: "Old+harbour,%20dawn.png" })).toMatchObject({
+      filename: "Old-harbour--20dawn.png",
+    });
+    expect(await upload(site, { filename: "گل+سرخ.png", dataBase64: pngBase64(2) })).toMatchObject({
+      filename: "گل-سرخ.png",
+    });
+  });
+
   it("gives the earlier id for the same file again", async () => {
     const site = await testSite();
     const first = await upload(site);

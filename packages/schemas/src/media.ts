@@ -34,6 +34,20 @@ export const MediaVariantWidthSchema = z.literal(MEDIA_VARIANT_WIDTHS);
 
 // Letters, digits, space and `._()-` only; no leading dot. Keeps Content-Disposition safe.
 const FILENAME_PATTERN = /^(?!\.)[\p{L}\p{N} ._()-]+$/u;
+
+/**
+ * A file name the library takes. Phones, browsers and image tools name photos with `:`, `+`, `,` or `%`;
+ * each becomes `-`, so the upload is not refused for its name.
+ */
+export function cleanFilename(name: string): string {
+  const cleaned = name
+    .normalize("NFC")
+    .slice(-200)
+    .replace(/[^\p{L}\p{N} ._()-]/gu, "-")
+    .replace(/^[ .]+/, "");
+  return cleaned || "file";
+}
+
 const KEY_PATTERN = /^[a-z0-9][a-z0-9/._-]*$/;
 
 export const MediaAltSchema = z.object({ locale: LocaleSchema, alt: requiredText(250) });

@@ -1,4 +1,10 @@
-import { type CreateMediaInput, type Media, variantKey, variantWidthsFor } from "@pagewell/schemas";
+import {
+  type CreateMediaInput,
+  cleanFilename,
+  type Media,
+  variantKey,
+  variantWidthsFor,
+} from "@pagewell/schemas";
 import type { Api } from "../core/api";
 import { browserImages, type ImageTools } from "./resize";
 
@@ -8,18 +14,6 @@ export const listMedia = (api: Api, cursor?: string | null) =>
   api.get<MediaPage>(`media?limit=48${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ""}`);
 
 export const readMedia = (api: Api, id: string) => api.get<Media>(`media/${encodeURIComponent(id)}`);
-
-/**
- * A file name the server takes: letters, digits, spaces and `._()-` only, no leading dot. A phone
- * names photos with `:` or `#` at times; those become `-` instead of a refused upload.
- */
-export function cleanFilename(name: string): string {
-  const cleaned = name
-    .normalize("NFC")
-    .replace(/[^\p{L}\p{N} ._()-]/gu, "-")
-    .replace(/^\.+/, "");
-  return cleaned.slice(-200) || "file";
-}
 
 /** Where the admin shows a photo small: its 480 px copy when it has one, else the file itself. */
 export const thumbnailUrl = (media: Media) =>
