@@ -23,6 +23,7 @@ import {
 import type { Locale, Settings } from "@pagewell/schemas";
 import type { Context } from "hono";
 import type { PublicEnv } from "../env.js";
+import { keepReads } from "./cache.js";
 import { drawPage } from "./draw.js";
 import { windowOf } from "./pages.js";
 import { type LiveSite, loadSite, settingsOf } from "./site.js";
@@ -160,7 +161,7 @@ export function chosenLists(plugins: PluginRegistry): (path: string, query: URLS
 export async function itemListPage(c: C, entry: ItemPageEntry, locale: Locale, n: number) {
   const { settings } = await settingsOf(c);
   const asked = listParams(entry, new URL(c.req.url).searchParams);
-  const found = await findLiveItemList(c.get("deps"), settings, entry, locale, n, asked);
+  const found = await findLiveItemList(c.get("deps"), settings, entry, locale, n, asked, keepReads(c));
   if (!found) return null;
   const { base } = entry.page;
   const live = await loadSite(
