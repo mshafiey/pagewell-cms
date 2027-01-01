@@ -1,5 +1,5 @@
 import type { Locale } from "@pagewell/schemas";
-import { and, asc, desc, eq, inArray, isNull } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, sql } from "drizzle-orm";
 import { inIds } from "../../db/db.js";
 import {
   media,
@@ -35,7 +35,8 @@ export async function listLiveMedia(deps: ReadDeps, locale: Locale, ids: readonl
     })
     .from(media)
     .leftJoin(mediaTranslations, eq(mediaTranslations.mediaId, media.id))
-    .where(and(inIds(media.id, ids), isNull(media.deletedAt)));
+    // `+` keeps the database off the index of `deleted_at`: nearly every photo is in it, so it would read them all.
+    .where(and(inIds(media.id, ids), sql`+${media.deletedAt} IS NULL`));
   const byId = new Map<string, Omit<(typeof rows)[number], "locale">>();
   for (const { locale: l, ...row } of rows) if (l === locale || !byId.has(row.id)) byId.set(row.id, row);
   return [...byId.values()];

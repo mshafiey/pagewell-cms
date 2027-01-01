@@ -1,4 +1,5 @@
 import type { Media } from "@pagewell/schemas";
+import { sql } from "drizzle-orm";
 import { beforeAll, describe, expect, it } from "vitest";
 import type { TestDeps } from "../../testing/index.js";
 import { as, contentTestDeps, USER } from "../content.test-utils.js";
@@ -187,6 +188,18 @@ describe("live photos", () => {
       [none]: null,
     });
     expect(rows[0]).not.toHaveProperty("locale");
+  });
+
+  it("finds photos by their id, never by reading every photo that is not deleted", async () => {
+    const id = "01JC0000000000000000000P09";
+    t.queries.length = 0;
+    await listLiveMedia(t.deps, "en", [id]);
+    const plan = await t.deps.db.all<{ detail: string }>(
+      sql`EXPLAIN QUERY PLAN ${sql.raw((t.queries[0] ?? "").replace("?", `'["${id}"]'`))}`,
+    );
+    const steps = plan.map((step) => step.detail).join("\n");
+    expect(steps).toMatch(/SEARCH media USING INDEX \S+ \(id=\?\)/);
+    expect(steps).not.toContain("deleted_at");
   });
 
   it("gives a post's cover its alt text by the same rule, on the card and the post", async () => {

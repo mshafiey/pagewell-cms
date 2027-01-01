@@ -191,4 +191,31 @@ describe("public site: a list a visitor narrows", () => {
     expect(await status("/en/w%6Frks/?status=sold")).toBe(429);
     expect(await status("/en/works/")).toBe(200);
   });
+
+  it("counts the whole list once for all its pages and choices, until the published site changes", async () => {
+    const s = await studioSite();
+    await addWork(s, "moon", { title: "Moon", status: "sold" });
+    const counted = async (path: string) => {
+      s.platform.queries.length = 0;
+      const html = await text(s, path);
+      return { html, groups: s.platform.queries.filter((q) => /group by/i.test(q)).length };
+    };
+    expect((await counted("/en/works/")).groups).toBe(1);
+    expect((await counted("/en/works/2/")).groups).toBe(0);
+    const chosen = await counted("/en/works/?status=sold");
+    expect(chosen.groups).toBe(0);
+    expect(chosen.html).toContain("sold (3)");
+    await addWork(s, "lake", { title: "Lake", status: "sold" });
+    const changed = await counted("/en/works/?status=sold");
+    expect(changed.groups).toBe(1);
+    expect(changed.html).toContain("sold (4)");
+  });
+
+  it("never keeps the number of one choice: anybody could fill the store with them", async () => {
+    const s = await studioSite();
+    await text(s, "/en/works/?status=sold");
+    const kept = [...s.platform.cache.entries.keys()].filter((key) => key.includes("?read="));
+    expect(kept).toHaveLength(1);
+    expect(decodeURIComponent(kept[0] ?? "")).toContain('"values"');
+  });
 });

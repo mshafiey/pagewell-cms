@@ -1,4 +1,5 @@
-import { readSiteVersion } from "@pagewell/core/public";
+import { type KeepRead, readSiteVersion } from "@pagewell/core/public";
+import type { Context } from "hono";
 import { createMiddleware } from "hono/factory";
 import type { PublicEnv } from "../env.js";
 
@@ -16,6 +17,31 @@ export const tagParam = (raw: string | null | undefined) =>
 /** The search page depends on `?q=`: it is never stored. */
 const SEARCH = /\/search\/$/;
 
+/** An address in the store. The site's origin is in it, as Cloudflare shares one store among all Workers of a zone. */
+const storeKey = (origin: string, version: number, rest: string) =>
+  new Request(`https://page-cache.local/${encodeURIComponent(origin)}/v${version}${rest}`);
+
+/** Keeps small answers beside the pages, by site + version: a change to the published site makes all of them old. */
+export function keepReads(c: Context<PublicEnv>): KeepRead {
+  const { cache, background } = c.env.platform;
+  const deps = c.get("deps");
+  let version: Promise<number> | undefined;
+  return async <T>(name: string, read: () => Promise<T>): Promise<T> => {
+    // Read before the data: an answer made during a change is kept under the old version at most.
+    version ??= readSiteVersion(deps);
+    // No page address holds `?read=`: a stored page never has this key.
+    const key = storeKey(c.get("siteOrigin"), await version, `/?read=${encodeURIComponent(name)}`);
+    const hit = await cache.match(key);
+    if (hit) return (await hit.json()) as T;
+    const answer = await read();
+    const kept = Response.json(answer, { headers: { "cache-control": STORED_TTL } });
+    background.run(
+      cache.put(key, kept).catch((e: unknown) => deps.log.warn("count cache put failed", { error: e })),
+    );
+    return answer;
+  };
+}
+
 /**
  * Live pages kept by site + version + path. One query per request: a hit returns the stored page
  * with no other work, a miss draws it and stores it after the answer is sent. Any change to the
@@ -32,8 +58,7 @@ export const pageCache = createMiddleware<PublicEnv>(async (c, next) => {
   const url = new URL(c.req.url);
   const tag = url.pathname.includes("/category/") ? tagParam(url.searchParams.get("tag")) : undefined;
   const filter = tag ? `?tag=${encodeURIComponent(tag)}` : "";
-  const site = encodeURIComponent(c.get("siteOrigin"));
-  const key = new Request(`https://page-cache.local/${site}/v${version}${url.pathname}${filter}`);
+  const key = storeKey(c.get("siteOrigin"), version, `${url.pathname}${filter}`);
   const hit = await cache.match(key);
   if (hit) {
     const res = new Response(c.req.method === "HEAD" ? null : hit.body, hit);

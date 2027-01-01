@@ -12,6 +12,7 @@ export {
   submitContact,
   submitNewsletter,
 } from "../modules/forms/forms.service.js";
+export type { KeepRead } from "../modules/items/items.kept.js";
 export {
   closedForSearch,
   findLiveItemList,

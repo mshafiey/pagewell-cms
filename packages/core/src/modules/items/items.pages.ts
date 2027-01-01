@@ -4,6 +4,7 @@ import { DEFAULT_PER_PAGE, type ItemPageEntry } from "../../plugins/item-pages.j
 import { pluginSettingsIn } from "../../plugins/settings.js";
 import { isPluginOn } from "../../plugins/state.js";
 import type { PublicDeps } from "../../public/public-deps.js";
+import { type KeepRead, keptCounts } from "./items.kept.js";
 import {
   ITEM_LIST_MAX_OFFSET,
   type ItemFilter,
@@ -174,7 +175,7 @@ async function listChoice(
 
 /**
  * Page `n` of a type's list page, or null (no list, off, past the last page or the bound). Two queries, and up to `ITEM_LIST_READS`
- * more for a list a visitor can narrow (`asked`: `listParams` of the address).
+ * more for a list a visitor can narrow (`asked`: `listParams` of the address). `keep` saves the counts that are the same on every page.
  */
 export async function findLiveItemList(
   deps: Pick<PublicDeps, "db">,
@@ -183,15 +184,16 @@ export async function findLiveItemList(
   locale: Locale,
   n: number,
   asked: Readonly<Record<string, string>> = {},
+  keep?: KeepRead,
 ): Promise<ItemListPage | null> {
   const list = entry.page.list;
   if (!list || !itemPageServed(settings, entry, locale)) return null;
   const perPage = list.perPage ?? DEFAULT_PER_PAGE;
   if (!pageInBounds(n, perPage)) return null;
   const at = itemLocaleFor(settings, entry, locale);
-  const read = itemReader(deps.db);
   const call = settingsCall(settings, entry);
   const own = itemPageFilter(settings, entry);
+  const read = keep ? keptCounts(itemReader(deps.db), keep, own) : itemReader(deps.db);
   const shown: ItemFindCall = {
     ...{ ...call, locale, itemLocale: at },
     read: cappedReader(read, ITEM_LIST_READS),
