@@ -1,7 +1,7 @@
 import type { Media } from "@pagewell/schemas";
 import { describe, expect, it, vi } from "vitest";
 import { Api } from "../core/api";
-import { cleanFilename, missingCopies, thumbnailUrl, uploadFile, uploadImage } from "./media.api";
+import { missingCopies, thumbnailUrl, uploadFile, uploadImage } from "./media.api";
 import { copySizes, fitsAsItIs, fitWidths, type ImageTools, keepCopy, webpName } from "./resize";
 
 const ID = "01JC8X2ZQ3V5W7Y9A1B3C5D7E9";
@@ -110,13 +110,6 @@ describe("uploadImage", () => {
 });
 
 describe("library files", () => {
-  it("cleans a phone's file name to the characters the server takes", () => {
-    expect(cleanFilename("IMG 12:30#1.jpg")).toBe("IMG 12-30-1.jpg");
-    expect(cleanFilename(".hidden.png")).toBe("hidden.png");
-    expect(cleanFilename("گل سرخ.webp")).toBe("گل سرخ.webp");
-    expect(cleanFilename("???")).toBe("---");
-  });
-
   it("sends a PDF as it is, with no pixel size and no copies", async () => {
     const fetcher = vi.fn(async () => json(201, { id: ID }));
     const pdf = new File([new Uint8Array(10)], "menu.pdf", { type: "application/pdf" });

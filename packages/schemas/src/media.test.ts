@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   CreateMediaInputSchema,
+  cleanFilename,
   MediaListQuerySchema,
   MediaUploadQuerySchema,
   scaledHeight,
@@ -38,6 +39,23 @@ describe("CreateMediaInputSchema", () => {
   it("refuses file names that start with a dot or hold a path", () => {
     for (const filename of [".htaccess.jpg", "../x.jpg", "a/b.jpg"]) {
       expect(CreateMediaInputSchema.safeParse({ ...photo, filename }).success).toBe(false);
+    }
+  });
+});
+
+describe("cleanFilename", () => {
+  it("turns characters the library does not take into a dash and keeps letters of every script", () => {
+    expect(cleanFilename("IMG 12:30#1.jpg")).toBe("IMG 12-30-1.jpg");
+    expect(cleanFilename("Old+harbour,%20dawn.webp")).toBe("Old-harbour--20dawn.webp");
+    expect(cleanFilename("گل سرخ.webp")).toBe("گل سرخ.webp");
+    expect(cleanFilename("???")).toBe("---");
+  });
+
+  it("gives a name the schema accepts for a hidden file, a path, a very long name and a cut emoji", () => {
+    const long = `${"a".repeat(300)}.jpg`;
+    for (const name of [".hidden.jpg", " .x.jpg", "../x.jpg", "a/b.jpg", long, `😀${"a".repeat(195)}.jpg`]) {
+      const filename = cleanFilename(name);
+      expect(CreateMediaInputSchema.safeParse({ ...photo, filename }).success, name).toBe(true);
     }
   });
 });

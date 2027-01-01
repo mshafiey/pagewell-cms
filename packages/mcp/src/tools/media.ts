@@ -12,6 +12,7 @@ import {
 } from "@pagewell/core";
 import {
   CreateMediaInputSchema,
+  cleanFilename,
   McpUpdateMediaAltInputSchema,
   McpUploadFromUrlInputSchema,
   McpUploadLinkInputSchema,
@@ -74,8 +75,9 @@ async function uploadToDraft({ postId, dataBase64, ...meta }: UploadInput, call:
     throw new AppError("forbidden", "Files can only be added for a draft post");
   }
   const bytes = decodeBase64(dataBase64);
-  // The same rules as the admin upload: safe file name, extension matches the type, pixel size.
-  const input = CreateMediaInputSchema.safeParse({ ...meta, size: bytes.byteLength });
+  // The same rules as the admin upload: a cleaned file name, extension matches the type, pixel size.
+  const filename = cleanFilename(meta.filename);
+  const input = CreateMediaInputSchema.safeParse({ ...meta, filename, size: bytes.byteLength });
   if (!input.success) throw new AppError("validation", "Invalid file name, type or size");
   const once = await uploadMediaOnce(deps, actor, input.data, bytes);
   const warnings = uploadWarnings(once.media, meta, (await getSettings(deps)).settings.locales);
