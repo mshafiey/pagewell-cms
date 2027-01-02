@@ -162,7 +162,7 @@ export function liveRoutes(csp: string, siteOrigin?: string, plugins: PluginRegi
     return c.redirect(href(to), 302);
   });
   app.get(`/lang/:locale${L}`, langSwitch);
-  app.get("/robots.txt", robotsTxt);
+  app.get("/robots.txt", (c) => robotsTxt(c, plugins));
   app.get("/llms.txt", llmsTxt);
   app.get("/sitemap.xml", sitemapIndex);
   app.get(`/:file{(?:sitemap|rss)-(?:${ANY})\\.xml}`, (c) => localeFeed(c, plugins));

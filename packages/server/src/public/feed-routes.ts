@@ -1,4 +1,4 @@
-import { listLiveCards, listPublishedPages, type PluginRegistry } from "@pagewell/core/public";
+import { itemPages, listLiveCards, listPublishedPages, type PluginRegistry } from "@pagewell/core/public";
 import { href } from "@pagewell/render";
 import { DEFAULT_AI_ACCESS, type Locale, type Settings } from "@pagewell/schemas";
 import type { Context } from "hono";
@@ -21,9 +21,12 @@ const originOf = (c: C) => c.get("siteOrigin");
 const nameIn = (settings: Settings, locale: Locale) =>
   settings.siteName.find((n) => n.locale === locale)?.name ?? "";
 
-export async function robotsTxt(c: C) {
+export async function robotsTxt(c: C, plugins: PluginRegistry = []) {
   const { settings } = await settingsOf(c);
-  return ok(c, buildRobots(originOf(c), settings.aiAccess ?? DEFAULT_AI_ACCESS), "text/plain");
+  const narrowed = itemPages(plugins).flatMap(({ page: { base, list } }) =>
+    list?.find ? [{ base, params: list.find.params }] : [],
+  );
+  return ok(c, buildRobots(originOf(c), settings.aiAccess ?? DEFAULT_AI_ACCESS, narrowed), "text/plain");
 }
 
 /** `/llms.txt`: the published pages and latest posts of every language, only while AI search is allowed. */

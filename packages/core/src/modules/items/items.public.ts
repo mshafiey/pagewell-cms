@@ -211,10 +211,30 @@ export function itemReader(db: Db): ItemReader {
       const rows = await db
         .select(columns)
         .from(items)
-        .where(and(eq(items.type, type.id), inArray(items.id, wanted), isNotNull(items.published)));
+        // `+` keeps the database off the indexes of `type`: with them it reads every item of the type.
+        .where(and(inArray(items.id, wanted), sql`+${items.type} = ${type.id}`, isNotNull(items.published)));
       return rows.map(toPublished);
     },
   };
+}
+
+/** The most ids `listLiveItemIds` gives: every place in a list that an offset can reach. */
+export const ITEM_IDS_MAX = ITEM_LIST_MAX_OFFSET + PUBLIC_ITEMS_MAX;
+
+/** The ids of the items `list` finds, in its order, without their content. One query. */
+export async function listLiveItemIds(
+  db: Db,
+  type: TypeRef,
+  locale: Locale,
+  { where, order }: Pick<ItemQuery, "where" | "order">,
+): Promise<string[]> {
+  const rows = await db
+    .select({ id: items.id })
+    .from(items)
+    .where(live(type, locale, where))
+    .orderBy(...orderOf(order))
+    .limit(ITEM_IDS_MAX);
+  return rows.map((row) => row.id);
 }
 
 /** Slugs of a type's published items in one language (those that match `where`), newest first: the sitemap. One query. */

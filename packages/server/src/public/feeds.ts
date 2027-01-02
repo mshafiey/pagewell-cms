@@ -41,12 +41,21 @@ export function buildSitemapIndex(origin: string, locales: readonly Locale[]): s
 const SEARCH_BOTS = ["OAI-SearchBot", "ChatGPT-User", "PerplexityBot", "Claude-SearchBot", "Claude-User"];
 const TRAINING_BOTS = ["GPTBot", "ClaudeBot", "CCBot", "Google-Extended", "Applebot-Extended", "Bytespider"];
 
-/** robots.txt: everyone may read the site; AI crawlers follow the owner's two switches (training off by default). */
-export function buildRobots(origin: string, ai: AiAccess) {
+/** A list a visitor narrows (ADR 0106): its base and the names its address may carry. */
+export type NarrowedList = { base: string; params: readonly string[] };
+
+/**
+ * robots.txt: everyone may read the site; AI crawlers follow the owner's two switches (training off by default). Crawlers stay out of
+ * the narrowed lists: there is no end to them, each costs a read of all items, and the plain list has every item (ADR 0110).
+ */
+export function buildRobots(origin: string, ai: AiAccess, narrowed: readonly NarrowedList[] = []) {
+  const closed = narrowed
+    .flatMap(({ base, params }) => params.map((name) => `Disallow: /*/${base}/*?*${name}=\n`))
+    .join("");
   const rule = (bots: readonly string[], allow: boolean) =>
-    bots.map((b) => `User-agent: ${b}\n${allow ? "Allow: /" : "Disallow: /"}\n`).join("\n");
+    bots.map((b) => `User-agent: ${b}\n${allow ? `Allow: /\n${closed}` : "Disallow: /\n"}`).join("\n");
   const groups = [
-    "User-agent: *\nAllow: /\nDisallow: /api/\n",
+    `User-agent: *\nAllow: /\nDisallow: /api/\n${closed}`,
     rule(SEARCH_BOTS, ai.search),
     rule(TRAINING_BOTS, ai.training),
   ];

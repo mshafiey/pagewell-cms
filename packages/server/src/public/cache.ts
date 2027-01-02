@@ -26,7 +26,7 @@ export function keepReads(c: Context<PublicEnv>): KeepRead {
   const { cache, background } = c.env.platform;
   const deps = c.get("deps");
   let version: Promise<number> | undefined;
-  return async <T>(name: string, read: () => Promise<T>): Promise<T> => {
+  return async <T>(name: string, read: () => Promise<T>, worth?: (answer: T) => boolean): Promise<T> => {
     // Read before the data: an answer made during a change is kept under the old version at most.
     version ??= readSiteVersion(deps);
     // No page address holds `?read=`: a stored page never has this key.
@@ -34,6 +34,7 @@ export function keepReads(c: Context<PublicEnv>): KeepRead {
     const hit = await cache.match(key);
     if (hit) return (await hit.json()) as T;
     const answer = await read();
+    if (worth && !worth(answer)) return answer;
     const kept = Response.json(answer, { headers: { "cache-control": STORED_TTL } });
     background.run(
       cache.put(key, kept).catch((e: unknown) => deps.log.warn("count cache put failed", { error: e })),

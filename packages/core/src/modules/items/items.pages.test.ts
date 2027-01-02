@@ -250,6 +250,17 @@ describe("item pages: the page bound", () => {
   });
 });
 
+describe("item reader: rows read", () => {
+  it("looks items up by their id, not through all items of the type", async () => {
+    const t = await site();
+    const made = await addBook(t, "a", { title: "A" });
+    t.queries.length = 0;
+    expect(await itemReader(t.deps.db).byIds(type, [made.id])).toMatchObject([{ slug: "a" }]);
+    expect(t.queries[0]).toContain('+"items"."type"');
+    expect(await itemReader(t.deps.db).byIds({ id: "shelf:other" }, [made.id])).toEqual([]);
+  });
+});
+
 describe("item pages: search", () => {
   it("finds a published item only when the caller names its type, and not after it is unpublished", async () => {
     const t = await site();
