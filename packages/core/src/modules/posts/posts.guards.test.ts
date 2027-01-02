@@ -64,6 +64,23 @@ describe("live content is protected", () => {
     await expect(updatePost(t.deps, editor(), mine.id, { tagIds: [] })).resolves.toBeTruthy();
   });
 
+  it("the AI can mark a draft as featured, never a live post", async () => {
+    const post = await createPost(t.deps, ai(), { ...input("star", "Star"), featured: true });
+    expect(post.featured).toBe(true);
+    await transitionPost(t.deps, editor(), post.id, { to: "published" });
+    await expect(updatePost(t.deps, ai(), post.id, { featured: false })).rejects.toMatchObject({
+      code: "forbidden",
+    });
+    expect((await updatePost(t.deps, editor(), post.id, { featured: false })).featured).toBe(false);
+  });
+
+  it("an update that does not name the featured mark keeps it", async () => {
+    const post = await createPost(t.deps, editor(), { ...input("keep", "Keep"), featured: true });
+    await updatePost(t.deps, editor(), post.id, { tagIds: [] });
+    const { items } = await listPosts(t.deps, editor(), query("Keep"));
+    expect(items[0]?.featured).toBe(true);
+  });
+
   it("the AI can edit drafts but cannot publish", async () => {
     const post = await createPost(t.deps, ai(), input("live-b", "Draft"));
     await expect(updatePost(t.deps, ai(), post.id, { tagIds: [] })).resolves.toBeTruthy();

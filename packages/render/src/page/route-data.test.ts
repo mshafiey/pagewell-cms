@@ -2,6 +2,7 @@ import type { Block } from "@pagewell/schemas";
 import { describe, expect, it } from "vitest";
 import { showList } from "./lists.js";
 import { pageData, postRouteData } from "./route-data.js";
+import { FEATURED_POSTS } from "./section-posts.js";
 import { row, siteOf } from "./site.test-utils.js";
 
 const BLOCKS = [
@@ -40,6 +41,22 @@ describe("pageData", () => {
     expect(data.page.sections.map((s) => s.id)).toEqual(["B1", "B2", "B3", "B4"]);
     expect(data.page.title).not.toBe("About");
     expect(data.page.title).toContain("About");
+  });
+});
+
+describe("a slider of featured posts", () => {
+  const data = { fromPosts: false, featuredOnly: true, count: 2, slides: [] };
+  const blocks = [{ id: "S1", type: "slider", data }] as unknown as Block[];
+  const sectionsOf = (pick: boolean, rows: ReturnType<typeof row>[]) =>
+    pageData(siteWithList(pick), { ...page, blocks }, new Map([[FEATURED_POSTS, rows]])).page.sections;
+
+  it("shows the featured posts as slides, up to its count", () => {
+    expect(sectionsOf(false, [row(1), row(2), row(3)])[0]?.slides).toHaveLength(2);
+  });
+
+  it("is left out for visitors when no post is featured, and stays in the editor's preview", () => {
+    expect(sectionsOf(false, [])).toEqual([]);
+    expect(sectionsOf(true, []).map((s) => s.id)).toEqual(["S1"]);
   });
 });
 

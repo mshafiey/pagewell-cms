@@ -18,12 +18,13 @@ export const NEWS_FORMS: Record<NewsType, BlockForm> & Partial<Record<BlockType,
     list: { key: "items", label: "Link", item: [{ key: "link", label: EMBED_LINK_LABEL, kind: "text" }] },
     blank: { items: [{ link: "" }] },
   },
-  // Photos with a title, a caption and a link; or, with the tick, the newest posts (the photos are then not used).
+  // Photos with a title, a caption and a link; or, with a tick, the newest or the featured posts (the photos are then not used).
   slider: {
     label: "Slider",
     fields: [
       heading,
       { key: "fromPosts", label: "Show the newest posts instead of photos", kind: "checkbox" },
+      { key: "featuredOnly", label: "Show only featured posts instead of photos", kind: "checkbox" },
       { key: "count", label: "How many posts (2 to 8)", kind: "number" },
     ],
     list: {
@@ -36,7 +37,7 @@ export const NEWS_FORMS: Record<NewsType, BlockForm> & Partial<Record<BlockType,
         { key: "href", label: "Link address", kind: "id" },
       ],
     },
-    blank: { fromPosts: false, count: 4, slides: [{ mediaId: "" }] },
+    blank: { fromPosts: false, featuredOnly: false, count: 4, slides: [{ mediaId: "" }] },
   },
   // The numbers are typed here; the site draws the chart and shows the same numbers as a table.
   chart: {

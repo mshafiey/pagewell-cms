@@ -6,7 +6,7 @@ export const ANSWERS =
 
 /** The post fields beside `translations`, named so the AI need not guess them. */
 export const POST_FIELDS =
-  "Beside `translations`: `categoryId` (one id from list_categories), `tagIds` (ids of existing tags: suggest_tags) and `coverMediaId` (a photo id from upload_media_to_draft or list_media).";
+  "Beside `translations`: `categoryId` (one id from list_categories), `tagIds` (ids of existing tags: suggest_tags), `coverMediaId` (a photo id from upload_media_to_draft or list_media) and `featured` (true marks an important post, for sections that show only featured posts; only when the owner wants it).";
 
 export const UPLOAD_ORDER =
   "Photos first: upload_media_to_draft, then create the post with the ids, then submit_for_review.";

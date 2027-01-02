@@ -121,12 +121,17 @@ function perLanguage<T extends Entry>(
     .filter((l) => l.changes.length > 0);
 }
 
-const OTHER = { "Cover photo": "coverMediaId", Category: "categoryId", Tags: "tagIds" } as const;
+const OTHER = {
+  "Cover photo": "coverMediaId",
+  Category: "categoryId",
+  Tags: "tagIds",
+  Featured: "featured",
+} as const;
 
 /** What a post changes outside its texts, by name. */
 export const postOtherChanges = (before: Post | null, after: Post): string[] =>
   Object.entries(OTHER)
-    .filter(([, key]) => String(before?.[key] ?? "") !== String(after[key] ?? ""))
+    .filter(([, key]) => String(before?.[key] || "") !== String(after[key] || ""))
     .map(([label]) => label);
 
 /** Languages without a change are left out; `before` null = the item was never live (everything is new). */

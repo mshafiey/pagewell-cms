@@ -8,17 +8,25 @@ import type { CardRow, SiteView } from "./types.js";
 /** What a section shows besides its own words, by section id. */
 export type SectionMore = ReadonlyMap<string, Record<string, unknown>>;
 
+/** The key of the newest featured posts in `postsWanted`; no category id looks like this. */
+export const FEATURED_POSTS = "featured";
+
+/** Where a slider's posts come from; undefined = it shows its own photos. */
+const sliderKey = (data: { fromPosts: boolean; featuredOnly: boolean }) =>
+  data.featuredOnly ? FEATURED_POSTS : data.fromPosts ? "" : undefined;
+
 /** Hidden sections are drawn in the editor's preview only. */
 export const isDrawn = (site: SiteView, block: Block) => site.ctx.pick === true || !block.hidden;
 
-/** How many newest posts each category (`""` = all) needs for these sections. */
+/** How many newest posts each key (a category id, `""` = all, `FEATURED_POSTS`) needs for these sections. */
 export function postsWanted(site: SiteView, blocks: readonly Block[]): Map<string, number> {
   const need = new Map<string, number>();
   const ask = (key: string, n: number) => need.set(key, Math.max(n, need.get(key) ?? 0));
   for (const b of blocks) {
     if (!isDrawn(site, b)) continue;
     if (b.type === "latest-posts") ask(b.data.categoryId ?? "", b.data.count);
-    if (b.type === "slider" && b.data.fromPosts) ask("", SLIDER_MAX);
+    const key = b.type === "slider" ? sliderKey(b.data) : undefined;
+    if (key !== undefined) ask(key, SLIDER_MAX);
   }
   return need;
 }
@@ -31,7 +39,7 @@ const slideOf = (p: ReturnType<typeof postData>) => ({
   ...(p.cover && { photo: p.cover }),
 });
 
-/** The posts of each post section, from the newest posts by category key (`""` = all). */
+/** The posts of each post section, from the newest posts by the keys of `postsWanted`. */
 export function sectionPosts(
   site: SiteView,
   blocks: readonly Block[],
@@ -41,8 +49,9 @@ export function sectionPosts(
   const more = (b: Block): Record<string, unknown> | undefined => {
     if (b.type === "latest-posts")
       return { posts: (newest.get(b.data.categoryId ?? "") ?? []).slice(0, b.data.count).map(card) };
-    if (b.type === "slider" && b.data.fromPosts)
-      return { slides: (newest.get("") ?? []).slice(0, b.data.count).map((r) => slideOf(card(r))) };
+    const key = b.type === "slider" ? sliderKey(b.data) : undefined;
+    if (b.type === "slider" && key !== undefined)
+      return { slides: (newest.get(key) ?? []).slice(0, b.data.count).map((r) => slideOf(card(r))) };
     return undefined;
   };
   return new Map(
@@ -52,3 +61,9 @@ export function sectionPosts(
     }),
   );
 }
+
+/** A slider of featured posts while none is featured: visitors see no section, not an empty strip. */
+export const hasNoFeatured = (block: Block, more: SectionMore) =>
+  block.type === "slider" &&
+  block.data.featuredOnly &&
+  (more.get(block.id)?.slides as unknown[] | undefined)?.length === 0;

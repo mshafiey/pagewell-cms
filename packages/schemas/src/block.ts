@@ -135,10 +135,12 @@ export const BlockSchema = z.discriminatedUnion("type", [
       .max(24),
     source: optionalText(200),
   }),
-  // Slides to swipe: photos with a title, a caption and a link, or (`fromPosts`) the newest posts.
+  // Slides to swipe: photos with a title, a caption and a link, or (`fromPosts`) the newest posts,
+  // or (`featuredOnly`, with or without `fromPosts`) the newest featured posts.
   block("slider", {
     heading: optionalText(160),
     fromPosts: z.boolean().default(false),
+    featuredOnly: z.boolean().default(false),
     count: z.number().int().min(2).max(SLIDER_MAX).default(4),
     slides: z
       .array(

@@ -136,6 +136,7 @@ export const PERSONAL_EXAMPLES = {
     type: "slider",
     data: {
       fromPosts: false,
+      featuredOnly: false,
       count: 2,
       heading: "On the trail",
       slides: [

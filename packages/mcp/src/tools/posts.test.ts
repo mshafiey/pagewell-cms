@@ -37,6 +37,14 @@ describe("create_draft_post", () => {
     ]);
   });
 
+  it("marks a draft as featured and shows the mark when read", async () => {
+    const site = await testSite();
+    const answer = await create(site, [postText("en", "hours")], { featured: true });
+    expect(answer.changed).toContain("featured");
+    expect(await site.call("get_post", { id: answer.id })).toMatchObject({ featured: true });
+    expect(itemsOf(await site.call("list_posts", {}))[0]).toMatchObject({ featured: true });
+  });
+
   it("takes a body written as Markdown", async () => {
     const site = await testSite();
     const { body, ...text } = postText("fa", "saat");

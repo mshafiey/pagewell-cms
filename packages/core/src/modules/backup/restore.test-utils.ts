@@ -81,7 +81,7 @@ async function addPosts({ db }: TestDeps["deps"]) {
   await db.insert(schema.posts).values([
     {
       ...{ id: LIVE_POST, status: "published", authorId: OTHER, publishedAt: T0, createdAt: T0 },
-      ...{ updatedAt: T0, categoryId: CATEGORY, coverMediaId: PHOTO },
+      ...{ updatedAt: T0, categoryId: CATEGORY, coverMediaId: PHOTO, featured: true },
     },
     { id: LATER_POST, status: "scheduled", authorId: USER, publishAt: T1, createdAt: T0, updatedAt: T0 },
   ]);

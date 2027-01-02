@@ -49,11 +49,12 @@ export async function addPost(
   { deps, owner }: TestSite,
   locale: Locale,
   slug: string,
-  extra: { title?: string; categoryId?: string; draft?: boolean; text?: string } = {},
+  extra: { title?: string; categoryId?: string; draft?: boolean; text?: string; featured?: boolean } = {},
 ) {
   const title = extra.title ?? `Post ${slug}`;
   const post = await createPost(deps, owner, {
     ...(extra.categoryId && { categoryId: extra.categoryId }),
+    ...(extra.featured && { featured: true }),
     translations: [
       { locale, title, slug, summary: `About ${slug}`, body: doc(extra.text ?? `Text of ${slug}`) },
     ],

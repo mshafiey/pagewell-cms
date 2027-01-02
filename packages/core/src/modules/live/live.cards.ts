@@ -12,13 +12,15 @@ const hasTag = (locale: Locale, slug: string) =>
     sql`(select ${postTags.postId} from ${postTags} inner join ${tagTranslations} on ${tagTranslations.tagId} = ${postTags.tagId} where ${tagTranslations.locale} = ${locale} and ${tagTranslations.slug} = ${slug})`,
   );
 
-export type CardFilter = { categoryId?: string; tagSlug?: string };
+export type CardFilter = { categoryId?: string; tagSlug?: string; featured?: boolean };
 
 const filtered = (locale: Locale, f: CardFilter) =>
   and(
     livePost,
     f.categoryId ? eq(posts.categoryId, f.categoryId) : undefined,
     f.tagSlug ? hasTag(locale, f.tagSlug) : undefined,
+    // Written out, not a parameter: SQLite uses the partial index only when it sees the value.
+    f.featured ? sql`${posts.featured} = 1` : undefined,
   );
 
 /** Newest first. `offset` pages a list (small sites: a plain offset is fine). */

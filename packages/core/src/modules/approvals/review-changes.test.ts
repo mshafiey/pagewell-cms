@@ -91,6 +91,9 @@ describe("review change summary", () => {
       ({ ...post({ locale: "en", title: "T", text: "x" }), coverMediaId, categoryId: null, tagIds }) as Post;
     expect(postOtherChanges(meta(null, []), meta(B(1), [B(2)]))).toEqual(["Cover photo", "Tags"]);
     expect(postOtherChanges(meta(B(1), []), meta(B(1), []))).toEqual([]);
+    const marked = (featured: boolean) => ({ ...meta(null, []), featured });
+    expect(postOtherChanges(null, marked(false))).toEqual([]);
+    expect(postOtherChanges(marked(true), marked(false))).toEqual(["Featured"]);
   });
 
   it("a chart shows each number beside its label, and a changed number before and after", () => {

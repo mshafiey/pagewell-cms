@@ -108,6 +108,7 @@ export async function createPost(deps: SecretFreeDeps, actor: Actor, input: Crea
     categoryId: input.categoryId ?? null,
     tagIds: input.tagIds ?? [],
     coverMediaId: input.coverMediaId ?? null,
+    featured: input.featured ?? false,
     publishAt: null,
     publishedAt: null,
     createdAt: now,

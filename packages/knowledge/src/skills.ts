@@ -37,7 +37,8 @@ Write the body as Markdown in \`bodyMarkdown\` (simplest), or as rich text JSON 
 - The order: 1. upload the photos (\`upload_media_to_draft\`), 2. create the post with their ids
   (\`create_draft_post\`), 3. \`submit_for_review\` when the owner says it is ready.
 - New post: \`create_draft_post\`. A change to a draft: \`update_draft_post\`. Both take, beside \`translations\`:
-  \`categoryId\` (\`list_categories\`), \`tagIds\` (only existing tags: \`suggest_tags\`) and \`coverMediaId\` (the cover photo).
+  \`categoryId\` (\`list_categories\`), \`tagIds\` (only existing tags: \`suggest_tags\`), \`coverMediaId\` (the cover photo)
+  and \`featured\` (true = an important post, for a slider with \`featuredOnly\`; only when the owner wants it).
 - A published post or page has \`urls\` in \`get_post\` / \`get_page\`: its public address per language.
 - When the owner says it is ready, send it with \`submit_for_review\` and a note (what to do: publish it, make it
   the home page). Tell the owner in one or two lines what you wrote and that it waits for them in the admin panel.

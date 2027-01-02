@@ -2,7 +2,7 @@ import type { Block, RichTextDoc, SiteDataList } from "@pagewell/schemas";
 import type { ShownList } from "./lists.js";
 import { pickedPage } from "./pick-page.js";
 import { platformPieces } from "./platform.js";
-import { type SectionMore, sectionPosts } from "./section-posts.js";
+import { hasNoFeatured, type SectionMore, sectionPosts } from "./section-posts.js";
 import { itemFields, photoOf, richTextIn, sectionsData, withKindFields, withOwnFields } from "./sections.js";
 import { postData, siteBase, withoutHtml } from "./site-data.js";
 import type { CardRow, MediaRef, SiteView } from "./types.js";
@@ -59,7 +59,10 @@ export function pageData(
     ...loaded,
   ]);
   const richText = picked?.richText ?? richTextIn(ctx);
-  const sections = sectionsData(blocks, { media, lists, richText, more });
+  // The editor's preview keeps an empty section, so it can still be picked and changed.
+  const empty = new Set(ctx.pick ? [] : page.blocks.filter((b) => hasNoFeatured(b, more)).map((b) => b.id));
+  const drawn = blocks.filter((b) => !empty.has(b.id));
+  const sections = sectionsData(drawn, { media, lists, richText, more });
   for (const section of sections) {
     withKindFields(section);
     withOwnFields(section);

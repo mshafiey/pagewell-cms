@@ -72,6 +72,7 @@ export function nextPostContent(actor: Actor, before: Post, input: UpdatePostInp
     categoryId: input.categoryId === undefined ? before.categoryId : input.categoryId,
     tagIds: input.tagIds ?? before.tagIds,
     coverMediaId: input.coverMediaId === undefined ? before.coverMediaId : input.coverMediaId,
+    featured: input.featured ?? before.featured,
     translations: input.translations
       ? keepUnsentLanguages(actor, before.translations, normalizeTranslations(input.translations))
       : before.translations,

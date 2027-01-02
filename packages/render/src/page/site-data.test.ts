@@ -1,7 +1,7 @@
 import type { List } from "@pagewell/schemas";
 import { describe, expect, it } from "vitest";
 import { placeMarks } from "./pick.js";
-import { postsWanted } from "./section-posts.js";
+import { FEATURED_POSTS, postsWanted } from "./section-posts.js";
 import { row, siteOf } from "./site.test-utils.js";
 import { cardOf, listsData, postData, siteBase } from "./site-data.js";
 import { themeWords, UI } from "./words.js";
@@ -96,6 +96,23 @@ describe("listsData", () => {
 });
 
 describe("postsWanted", () => {
+  it("asks for featured posts apart from the newest ones", () => {
+    const slider = (id: string, data: object) => ({
+      id,
+      type: "slider",
+      data: { count: 2, slides: [], ...data },
+    });
+    const want = postsWanted(siteOf("en"), [
+      slider("a", { fromPosts: true }),
+      slider("b", { featuredOnly: true }),
+      slider("c", {}),
+    ] as never);
+    expect([...want]).toEqual([
+      ["", 8],
+      [FEATURED_POSTS, 8],
+    ]);
+  });
+
   it("asks once per category for the most any section needs, and skips hidden sections", () => {
     const site = siteOf("en");
     const want = postsWanted(site, [

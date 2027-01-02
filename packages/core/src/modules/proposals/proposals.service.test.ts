@@ -115,6 +115,15 @@ describe("a change to a live post", () => {
     expect((await getPost(t.deps, owner, post.id)).translations[0]?.title).toBe("New");
   });
 
+  it("shows the owner a proposed featured mark, and sets it on approval only", async () => {
+    const post = await livePost();
+    const p = await proposePostChange(t.deps, ai, { id: post.id, change: { featured: true }, note: "Big" });
+    expect((await getPost(t.deps, owner, post.id)).featured).toBe(false);
+    expect((await getProposalChanges(t.deps, owner, p.id)).other).toEqual(["Featured"]);
+    await approveProposal(t.deps, owner, p.id, { updatedAt: p.updatedAt });
+    expect((await getPost(t.deps, owner, post.id)).featured).toBe(true);
+  });
+
   it("cannot be approved after a person changed the post meanwhile", async () => {
     const post = await livePost();
     const change = { translations: [{ locale: "en" as const, title: "New", slug: "old", body }] };

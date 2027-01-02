@@ -64,6 +64,13 @@
       "when": 1798385580116,
       "tag": "0008_media_variant_bytes",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "6",
+      "when": 1798881952783,
+      "tag": "0009_featured_posts",
+      "breakpoints": true
     }
   ]
 }

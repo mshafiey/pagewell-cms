@@ -24,7 +24,7 @@ export {
   pageData,
   postRouteData,
 } from "./page/route-data.js";
-export { isDrawn, postsWanted, type SectionMore } from "./page/section-posts.js";
+export { FEATURED_POSTS, isDrawn, postsWanted, type SectionMore } from "./page/section-posts.js";
 export { itemFields, sectionsData, viewMediaIds } from "./page/sections.js";
 export { NO_SCRIPTS } from "./page/seo.js";
 export { cardOf, listsData, postData, type SiteLink, siteBase } from "./page/site-data.js";

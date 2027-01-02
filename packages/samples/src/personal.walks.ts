@@ -57,6 +57,7 @@ const en: SamplePage["t"]["en"]["blocks"] = [
     type: "slider",
     data: {
       fromPosts: false,
+      featuredOnly: false,
       count: 2,
       heading: "On the trail",
       slides: [
@@ -124,6 +125,7 @@ const fa: SamplePage["t"]["fa"]["blocks"] = [
     type: "slider",
     data: {
       fromPosts: false,
+      featuredOnly: false,
       count: 2,
       heading: "در مسیر",
       slides: [
@@ -192,6 +194,7 @@ const de: SamplePage["t"]["de"]["blocks"] = [
     type: "slider",
     data: {
       fromPosts: false,
+      featuredOnly: false,
       count: 2,
       heading: "Unterwegs",
       slides: [

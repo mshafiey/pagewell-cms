@@ -43,6 +43,7 @@ export const posts = sqliteTable(
       .references(() => contentTypes.id),
     categoryId: text("category_id").references(() => categories.id, { onDelete: "set null" }),
     coverMediaId: text("cover_media_id").references(() => media.id, { onDelete: "set null" }),
+    featured: flag("featured"),
   },
   (t) => [
     index("posts_list").on(t.type, t.status, t.publishedAt, t.id),
@@ -50,6 +51,11 @@ export const posts = sqliteTable(
     index("posts_category").on(t.categoryId, t.status, t.publishedAt, t.id),
     index("posts_author").on(t.authorId, t.updatedAt, t.id),
     index("posts_schedule").on(t.status, t.publishAt),
+    // Few posts are featured: a partial index, so a page never reads the others to find them.
+    // It leads with `featured`, else SQLite may take `posts_list`, which fits the other conditions as well.
+    index("posts_featured")
+      .on(t.featured, t.type, t.status, t.publishedAt, t.id)
+      .where(sql`${t.featured} = 1`),
   ],
 );
 

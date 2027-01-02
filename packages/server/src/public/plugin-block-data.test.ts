@@ -47,7 +47,10 @@ const desk = definePlugin({
         async run({ data, read }) {
           loads++;
           if (data.spare === "greedy") for (let i = 0; i < BLOCK_LOAD_READS; i++) await read.posts();
-          const posts = await read.posts({ categoryId: data.topicId, limit: 2 });
+          const featured = data.spare === "featured";
+          const posts = await read.posts(
+            featured ? { featured, limit: 2 } : { categoryId: data.topicId, limit: 2 },
+          );
           return { posts, note: "<b>loaded</b>", noteHtml: "<b>raw</b>" };
         },
       },
@@ -107,6 +110,15 @@ describe("public site: block-data loaders", () => {
     expect(html).not.toContain("Secret draft");
     expect(html).not.toContain("Elsewhere");
     expect(html).not.toContain("<b>raw</b>");
+  });
+
+  it("gives a section that asks for featured posts only the published ones", async () => {
+    const s = await frontPage([{ topicId: "", spare: "featured" }]);
+    await addPost(s, "en", "star", { title: "Star", featured: true });
+    await addPost(s, "en", "star-draft", { title: "Star draft", featured: true, draft: true });
+    const html = await draw(s);
+    expect(html).toContain('<section class="desk-topic"><a href="/en/star/">Star</a>&lt;b&gt;');
+    expect(html).not.toContain("Star draft");
   });
 
   it("does not run the loader while the plugin is off", async () => {

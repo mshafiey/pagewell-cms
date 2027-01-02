@@ -1,10 +1,11 @@
+import { sql } from "drizzle-orm";
 import { beforeAll, describe, expect, it } from "vitest";
 import type { TestDeps } from "../../testing/index.js";
 import { as, contentTestDeps } from "../content.test-utils.js";
 import { createPost, transitionPost } from "../posts/posts.service.js";
 import { createRedirect } from "../redirects/redirects.service.js";
 import { createCategory } from "../taxonomy/taxonomy.service.js";
-import { listLiveCardsPerCategory } from "./live.cards.js";
+import { listLiveCards, listLiveCardsPerCategory } from "./live.cards.js";
 import { listPublicPosts, lookupRedirect } from "./public-posts.js";
 
 let t: TestDeps;
@@ -12,12 +13,20 @@ const editor = () => as("editor");
 const doc = { type: "doc" as const, content: [] };
 const cats: Record<string, string> = {};
 
-async function post(cat: string, slug: string, opts: { live?: boolean; en?: boolean } = {}) {
+async function post(
+  cat: string,
+  slug: string,
+  opts: { live?: boolean; en?: boolean; featured?: boolean } = {},
+) {
   t.clock.advance(1000);
   const translations = [{ locale: "fa" as const, title: slug, slug, body: doc }];
   if (opts.en !== false)
     translations.push({ locale: "en" as never, title: slug, slug: `en-${slug}`, body: doc });
-  const made = await createPost(t.deps, editor(), { categoryId: cats[cat], translations });
+  const made = await createPost(t.deps, editor(), {
+    categoryId: cats[cat],
+    featured: opts.featured,
+    translations,
+  });
   if (opts.live !== false) await transitionPost(t.deps, editor(), made.id, { to: "published" });
 }
 
@@ -62,6 +71,36 @@ describe("listLiveCardsPerCategory", () => {
     t.queries.length = 0;
     expect(await listLiveCardsPerCategory(t.deps, "fa", [], 3)).toEqual([]);
     expect(t.queries).toHaveLength(0);
+  });
+});
+
+describe("listLiveCards with featured", () => {
+  it("gives only live featured posts of the page's language, newest first", async () => {
+    const own = await contentTestDeps();
+    const add = async (slug: string, featured: boolean, live: boolean, locale: "fa" | "en") => {
+      own.clock.advance(1000);
+      const translations = [{ locale, title: slug, slug, body: doc }];
+      const made = await createPost(own.deps, editor(), { featured, translations });
+      if (live) await transitionPost(own.deps, editor(), made.id, { to: "published" });
+    };
+    await add("old", true, true, "fa");
+    await add("plain", false, true, "fa");
+    await add("new", true, true, "fa");
+    await add("draft", true, false, "fa");
+    await add("english", true, true, "en");
+    const slugs = async (locale: "fa" | "en", limit: number) =>
+      (await listLiveCards(own.deps, locale, { featured: true, limit })).map((r) => r.slug);
+    expect(await slugs("fa", 8)).toEqual(["new", "old"]);
+    expect(await slugs("fa", 1)).toEqual(["new"]);
+    expect(await slugs("en", 8)).toEqual(["english"]);
+  });
+
+  it("finds them through their own index, never through the list of all posts", async () => {
+    const query = sql`explain query plan select id from posts where type = ${"post"} and status = ${"published"}
+      and trashed_at is null and published_at is not null and featured = 1 order by published_at desc, id desc`;
+    const plan = JSON.stringify(await t.deps.db.all(query));
+    expect(plan).toContain("posts_featured");
+    expect(plan).not.toContain("TEMP B-TREE");
   });
 });
 
