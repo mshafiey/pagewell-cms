@@ -87,6 +87,8 @@ export const EXPORT_ROW_SCHEMAS = {
     type: z.literal("post"),
     categoryId: IdSchema.nullable(),
     coverMediaId: IdSchema.nullable(),
+    /** Files from before this column do not have it. */
+    featured: z.boolean().default(false),
   }),
   post_translations: z.strictObject({
     postId: IdSchema,

@@ -125,6 +125,7 @@ function childStatements(db: Db, post: Post): BatchItem<"sqlite">[] {
 const contentColumns = (p: Post) => ({
   categoryId: p.categoryId,
   coverMediaId: p.coverMediaId,
+  featured: p.featured,
   updatedAt: p.updatedAt,
 });
 

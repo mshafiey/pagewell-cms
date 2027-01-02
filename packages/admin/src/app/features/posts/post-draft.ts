@@ -7,12 +7,13 @@ import { EMPTY_DOC } from "./sanitize-doc";
 export type DraftTranslations = Record<Locale, PostTranslation>;
 
 /** Side-panel fields shared by every language. */
-export type PostMeta = Pick<Post, "categoryId" | "tagIds" | "coverMediaId">;
+export type PostMeta = Pick<Post, "categoryId" | "tagIds" | "coverMediaId" | "featured">;
 
 export const metaOf = (post?: Post | null): PostMeta => ({
   categoryId: post?.categoryId ?? null,
   tagIds: post?.tagIds ?? [],
   coverMediaId: post?.coverMediaId ?? null,
+  featured: post?.featured ?? false,
 });
 
 const LOCALES: readonly Locale[] = LocaleSchema.options;

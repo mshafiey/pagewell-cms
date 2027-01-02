@@ -56,7 +56,7 @@ const listPostsTool = tool({
   name: "list_posts",
   readOnly: true,
   description:
-    "List posts (drafts included), newest edit first: id, status, dates, title, slug, summary (no body; read one with get_post), authorName (the name of the writer, as the site shows it), and `urls` (the public address per language) when published. `q` matches title and summary. Pass `cursor` from `nextCursor` for more.",
+    "List posts (drafts included), newest edit first: id, status, dates, `featured`, title, slug, summary (no body; read one with get_post), authorName (the name of the writer, as the site shows it), and `urls` (the public address per language) when published. `q` matches title and summary. Pass `cursor` from `nextCursor` for more.",
   input: PostListQuerySchema.strict(),
   handler: async (query, { deps, actor, siteOrigin }) => {
     const page = await listPosts(deps, actor, query);

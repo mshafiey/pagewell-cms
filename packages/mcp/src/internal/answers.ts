@@ -20,6 +20,7 @@ export function postListItem(post: Post) {
     updatedAt: post.updatedAt,
     publishedAt: post.publishedAt,
     publishAt: post.publishAt,
+    featured: post.featured,
     translations: post.translations.map(({ locale, title, slug, summary }) => ({
       locale,
       title,

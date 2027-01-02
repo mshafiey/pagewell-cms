@@ -206,7 +206,7 @@ load: {
 },
 ```
 
-`read` has the item reader and `posts`, `postsByCategory` (many sections in one query) and `postsByIds`
+`read` has the item reader and `posts` (`featured: true` for only the posts marked as featured), `postsByCategory` (many sections in one query) and `postsByIds`
 (posts an editor picked), published only, in the page's language. All loaders of a page share
 `BLOCK_LOAD_READS` (6) reads; a loader that throws or reads too much leaves its section its own fields.
 The result joins the section's fields with the item-view rules (text escaped, links checked, a `mediaId`

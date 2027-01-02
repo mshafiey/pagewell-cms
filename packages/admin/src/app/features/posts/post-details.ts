@@ -4,6 +4,7 @@ import type { Media } from "@pagewell/schemas";
 import { termName, tintFor } from "../../shared/content";
 import { inSiteLanguage } from "../../shared/site-languages";
 import { Button } from "../../shared/ui/button";
+import { Checkbox } from "../../shared/ui/checkbox";
 import { Control, FormField } from "../../shared/ui/form-field";
 import { TINT_CLASSES } from "../../shared/ui/tile";
 import { MediaStore, mediaUrl } from "../media/media.store";
@@ -14,15 +15,15 @@ import type { PostMeta } from "./post-draft";
 const MAX_TAGS = 20;
 const TAG = "inline-flex min-h-9 items-center rounded-full px-3 text-sm font-medium ring-1 ring-inset";
 
-/** Side panel: featured image, category and tags (shared by every language). */
+/** Side panel: cover image, featured mark, category and tags (shared by every language). */
 @Component({
   selector: "pw-post-details",
-  imports: [FormsModule, Button, Control, FormField],
+  imports: [FormsModule, Button, Checkbox, Control, FormField],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: "block space-y-5" },
   template: `
     <section aria-labelledby="pd-image">
-      <h3 id="pd-image" class="mb-2 text-sm font-semibold">Featured image</h3>
+      <h3 id="pd-image" class="mb-2 text-sm font-semibold">Cover image</h3>
       @if (cover(); as m) {
         <img [src]="thumb(m)" [alt]="altOf(m)" class="aspect-video w-full rounded-xl object-cover" />
         <div class="mt-2 flex gap-2">
@@ -36,6 +37,13 @@ const TAG = "inline-flex min-h-9 items-center rounded-full px-3 text-sm font-med
         </button>
       }
     </section>
+
+    <div>
+      <pw-checkbox [checked]="meta().featured" (checkedChange)="changed.emit({ featured: $event })">
+        <span class="font-medium">Featured post</span>
+      </pw-checkbox>
+      <p class="mt-1 text-sm text-fg-muted">Sections that show only featured posts will include it.</p>
+    </div>
 
     <pw-form-field label="Category">
       <select pwSelect [ngModel]="meta().categoryId ?? ''" (ngModelChange)="changed.emit({ categoryId: $event || null })">

@@ -1,5 +1,6 @@
 import {
   type CardRow,
+  FEATURED_POSTS,
   href,
   isDrawn,
   listsData,
@@ -68,7 +69,10 @@ export async function withLists(
   return { ...site, ctx: { ...ctx, media, lists: shown } };
 }
 
-/** The newest posts the page's post sections need: one query per category asked (`""` = all). */
+/**
+ * The newest posts the page's post sections need: one query per key asked
+ * (a category id, `""` = all, `FEATURED_POSTS` = the featured ones).
+ */
 export async function newestPosts(
   deps: ReadDeps,
   site: SiteView,
@@ -77,7 +81,10 @@ export async function newestPosts(
   const need = [...postsWanted(site, blocks)];
   const { locale } = site.ctx;
   const lists = await Promise.all(
-    need.map(([key, limit]) => listLiveCards(deps, locale, { ...(key && { categoryId: key }), limit })),
+    need.map(([key, limit]) => {
+      const filter = key === FEATURED_POSTS ? { featured: true } : key ? { categoryId: key } : {};
+      return listLiveCards(deps, locale, { ...filter, limit });
+    }),
   );
   return new Map(need.map(([key], i) => [key, lists[i] ?? []]));
 }

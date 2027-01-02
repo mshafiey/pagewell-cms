@@ -123,6 +123,7 @@ export const McpProposeChangeInputSchema = z
     categoryId: IdSchema.nullable().optional(),
     tagIds: z.array(IdSchema).max(20).optional(),
     coverMediaId: IdSchema.nullable().optional(),
+    featured: z.boolean().optional(),
   })
   .transform(({ type, note, proposalId, ...postFields }, ctx) => {
     if (type === "page") {

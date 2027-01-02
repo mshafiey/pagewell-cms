@@ -1,0 +1,2 @@
+ALTER TABLE `posts` ADD `featured` integer DEFAULT false NOT NULL;--> statement-breakpoint
+CREATE INDEX `posts_featured` ON `posts` (`featured`,`type`,`status`,`published_at`,`id`) WHERE "posts"."featured" = 1;

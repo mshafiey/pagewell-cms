@@ -21,7 +21,7 @@ export const BLOCK_PURPOSES: Record<BlockType, string> = {
   chart:
     "Numbers as a chart: kind bar, line, area or pie. Up to 24 points, each with a label and one value per series (up to 4; name them in series, one per line). A pie takes one value per point, up to 8 points. Add a source line. The same numbers are shown as a table.",
   slider:
-    "Slides to swipe through, one at a time: up to 8 photos, each with a title, a caption and a link; or, with fromPosts, the newest posts (count 2 to 8). It never moves by itself.",
+    "Slides to swipe through, one at a time: up to 8 photos, each with a title, a caption and a link; or, with fromPosts, the newest posts (count 2 to 8); or, with featuredOnly, only the posts marked as featured, newest first (none marked: the section is not shown). It never moves by itself.",
   embed:
     "Videos or audio from other sites (YouTube, Vimeo, Spotify, Castbox): a list of 1 to 12 pasted links; each plays on the page after the visitor's click.",
   jobs: "Open positions.",

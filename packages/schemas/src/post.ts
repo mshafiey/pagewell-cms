@@ -33,6 +33,8 @@ export const PostSchema = z.object({
   categoryId: IdSchema.nullable(),
   tagIds: uniqueIds(20),
   coverMediaId: IdSchema.nullable(),
+  /** Marked as important: a slider or a plugin section can show only these. */
+  featured: z.boolean(),
   publishAt: DateTimeSchema.nullable(),
   publishedAt: DateTimeSchema.nullable(),
   createdAt: DateTimeSchema,
@@ -48,6 +50,7 @@ export const CreatePostInputSchema = z.object({
   categoryId: IdSchema.nullable().optional(),
   tagIds: uniqueIds(20).optional(),
   coverMediaId: IdSchema.nullable().optional(),
+  featured: z.boolean().optional(),
   translations: translations(PostTranslationSchema),
 });
 export type CreatePostInput = z.infer<typeof CreatePostInputSchema>;

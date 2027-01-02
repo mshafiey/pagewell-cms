@@ -43,8 +43,8 @@ export type BlockPost = {
 
 /** Published rows only, in the page's language for posts. Each call is one query and counts. */
 export type BlockReader = ItemReader & {
-  /** The newest posts, of one category or of all. At most `BLOCK_POSTS_MAX`. */
-  posts(query?: { categoryId?: string; limit?: number }): Promise<BlockPost[]>;
+  /** The newest posts, of one category or of all; `featured: true` = only the featured ones. At most `BLOCK_POSTS_MAX`. */
+  posts(query?: { categoryId?: string; featured?: boolean; limit?: number }): Promise<BlockPost[]>;
   /** The newest `perCategory` posts of each category, in one query, by category id. */
   postsByCategory(categoryIds: readonly string[], perCategory: number): Promise<Record<string, BlockPost[]>>;
   /** Posts by id, in the order asked (a post not live in this language is left out): a story an editor picked. */
@@ -75,9 +75,13 @@ function postsReader(deps: ReadDeps, site: SiteView): Omit<BlockReader, keyof It
   const posts = (rows: readonly LiveCardRow[]) => rows.map((r) => postOf(site, r));
   return {
     async posts(query = {}) {
-      const { categoryId, limit } = query;
+      const { categoryId, featured, limit } = query;
       return posts(
-        await listLiveCards(deps, locale, { ...(categoryId && { categoryId }), limit: clampCount(limit) }),
+        await listLiveCards(deps, locale, {
+          ...(categoryId && { categoryId }),
+          ...(featured && { featured }),
+          limit: clampCount(limit),
+        }),
       );
     },
     async postsByCategory(categoryIds, perCategory) {
