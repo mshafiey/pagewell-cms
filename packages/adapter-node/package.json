@@ -35,11 +35,11 @@
     "access": "public"
   },
   "dependencies": {
-    "@hono/node-server": "2.1.13",
+    "@hono/node-server": "2.2.0",
     "@pagewell/admin": "workspace:*",
     "@pagewell/core": "workspace:*",
     "@pagewell/server": "workspace:*",
-    "hono": "4.13.27"
+    "hono": "5.0.6"
   },
   "pagewell": {
     "gzipBudget": 12288
