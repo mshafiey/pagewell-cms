@@ -41,7 +41,7 @@
   },
   "devDependencies": {
     "@pagewell/plugin-analytics": "workspace:*",
-    "wrangler": "4.176.0"
+    "wrangler": "4.177.0"
   },
   "pagewell": {
     "gzipBudget": 10240
