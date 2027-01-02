@@ -13,6 +13,7 @@ import { authKey, rateLimit } from "../internal/rate-limit.js";
 import { requestContext } from "../internal/request-context.js";
 import { apiHeaders, fallbackApiHeaders } from "../internal/security-headers.js";
 import { mcpRender } from "../site/mcp-render.js";
+import { drawThemePage } from "../site/theme-preview.js";
 import { accountRoutes } from "./account.routes.js";
 import { answerRoutes } from "./answer.routes.js";
 import { loginRoutes } from "./login.routes.js";
@@ -94,7 +95,7 @@ const ROUTES: readonly [string, Hono<ServerEnv>][] = [
  * Pages and files with their own headers, mounted before the API headers: media files, upload,
  * preview and answer links. The links' errors still get the API headers.
  */
-function ownHeaderRoutes(app: Hono<ServerEnv>, plugins: PluginRegistry) {
+function ownHeaderRoutes(app: Hono<ServerEnv>, plugins: PluginRegistry, siteOrigin?: string) {
   // These links build their own deps (no request context); plugin hooks join their bus too.
   const linkDeps = createMiddleware<ServerEnv>(async (c, next) => {
     const deps = createDeps(c.env.platform, crypto.randomUUID());
@@ -114,7 +115,7 @@ function ownHeaderRoutes(app: Hono<ServerEnv>, plugins: PluginRegistry) {
   app.use("/preview/*", fallbackApiHeaders, rateLimit("open"), linkDeps);
   app.post("/preview/answer/*", sameOrigin, answerLimit);
   app.route("/preview/answer", answerRoutes);
-  app.route("/preview", previewRoutes(plugins));
+  app.route("/preview", previewRoutes(plugins, siteOrigin));
 }
 
 /**
@@ -125,9 +126,13 @@ function ownHeaderRoutes(app: Hono<ServerEnv>, plugins: PluginRegistry) {
  */
 export function createAdminApp(options: AdminOptions = {}) {
   const plugins = options.plugins ?? [];
-  const mcp = createMcpServer({ render: mcpRender, ...pluginMcpOptions(plugins, options.mcp) });
+  const render: typeof mcpRender = {
+    ...mcpRender,
+    drawThemePage: (deps, theme, path) => drawThemePage(deps, theme, path, plugins),
+  };
+  const mcp = createMcpServer({ render, ...pluginMcpOptions(plugins, options.mcp) });
   const app = new Hono<ServerEnv>();
-  ownHeaderRoutes(app, plugins);
+  ownHeaderRoutes(app, plugins, options.siteOrigin);
   app.use("*", apiHeaders, requestContext);
   // Plugin hooks join each request's bus; they read the on/off state only when one of their events fires.
   if (plugins.length) {
