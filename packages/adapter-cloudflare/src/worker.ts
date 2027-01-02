@@ -3,6 +3,7 @@ import { coreMigrations, type Db, pendingMigrations } from "@pagewell/core/db";
 import { createPluginRegistry, type PluginDefinition, type PluginRegistry } from "@pagewell/core/plugins";
 import type { CoreConfig } from "@pagewell/core/ports";
 import { createServer, type ServerOptions, serveStatic, TURNSTILE_ORIGIN } from "@pagewell/server";
+import { DrizzleQueryError } from "drizzle-orm";
 import { bindingAssets } from "./assets.js";
 import type { ExecutionContext, ScheduledController } from "./bindings.js";
 import type { CloudflareEnv } from "./env.js";
@@ -76,7 +77,15 @@ export function createWorker(options: WorkerOptions = {}): PagewellWorker {
   let migrated = false;
   const ready = async (db: Db): Promise<boolean> => {
     if (migrated) return true;
-    const pending = await pendingOf(db, plugins);
+    let pending: string[];
+    try {
+      pending = await pendingOf(db, plugins);
+    } catch (error) {
+      if (!(error instanceof DrizzleQueryError)) throw error;
+      // The database gives no answer (a daily limit): the site can still show its stored pages (ADR 0111).
+      log.error("the migrations could not be checked", { error });
+      return true;
+    }
     if (pending.length > 0) log.error("migrations are pending: apply them before a deploy", { pending });
     migrated = pending.length === 0;
     return migrated;

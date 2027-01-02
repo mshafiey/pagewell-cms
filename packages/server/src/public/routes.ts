@@ -12,7 +12,7 @@ import { type Context, Hono, type Next } from "hono";
 import { getCookie, setCookie } from "hono/cookie";
 import type { PublicEnv } from "../env.js";
 import { clientIp } from "../internal/rate-limit.js";
-import { BROWSER_CACHE, MOVED_CACHE, pageCache } from "./cache.js";
+import { BROWSER_CACHE, MOVED_CACHE, pageCache, rememberHome } from "./cache.js";
 import { onError, withDeps } from "./context.js";
 import { llmsTxt, localeFeed, robotsTxt, sitemapIndex } from "./feed-routes.js";
 import { pageHeaders } from "./headers.js";
@@ -157,6 +157,7 @@ export function liveRoutes(csp: string, siteOrigin?: string, plugins: PluginRegi
   app.get("/", async (c) => {
     const { settings } = await settingsOf(c);
     const to = await preferredLocale(c, settings.locales, settings.defaultLocale);
+    rememberHome(c, href(settings.defaultLocale));
     c.header("vary", "cookie, accept-language");
     c.header("cache-control", "no-store");
     return c.redirect(href(to), 302);

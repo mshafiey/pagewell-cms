@@ -28,7 +28,7 @@ import {
 import type { Block, Locale } from "@pagewell/schemas";
 import type { Context } from "hono";
 import type { PublicEnv } from "../env.js";
-import { MOVED_CACHE, tagParam } from "./cache.js";
+import { keepReads, MOVED_CACHE, tagParam } from "./cache.js";
 import { drawPage } from "./draw.js";
 import { type LiveSite, loadSite, settingsOf } from "./site.js";
 import { withPostData } from "./structured-data.js";
@@ -199,12 +199,20 @@ export async function categoryPage(c: C, locale: Locale, slug: string, page: num
   const tag = tagParam(c.req.query("tag"));
   const filter = { categoryId: cat.id, ...(tag && { tagSlug: tag }) };
   const offset = (page - 1) * CATEGORY_PAGE_SIZE;
+  // The number and the tags need every post of the category, and are the same on all its pages: kept (ADR 0111).
+  const keep = keepReads(c);
+  const name = (what: string) => JSON.stringify([what, cat.id, locale, tag]);
   const [live, rows, slugs, total, tags] = await Promise.all([
     loadSite(c, locale),
     listLiveCards(deps, locale, { ...filter, limit: CATEGORY_PAGE_SIZE, offset }),
     listLiveSlugs(deps, "category", cat.id),
-    countLiveCards(deps, locale, filter),
-    listCategoryTags(deps, locale, cat.id),
+    // Not for 0: a made-up tag must not fill the store.
+    keep(
+      name("category-count"),
+      () => countLiveCards(deps, locale, filter),
+      (n) => n > 0,
+    ),
+    keep(JSON.stringify(["category-tags", cat.id, locale]), () => listCategoryTags(deps, locale, cat.id)),
   ]);
   // An unknown tag is a 404, so odd values cannot fill the cache or cost more queries.
   if (!live.localeOk || (page > 1 && rows.length === 0) || (tag && !tags.some((t) => t.slug === tag)))

@@ -1,7 +1,17 @@
 import type { Locale } from "@pagewell/schemas";
-import { and, asc, count, desc, eq, gt, inArray, lt, lte, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, gt, inArray, lt, sql } from "drizzle-orm";
+import { inIds } from "../../db/db.js";
 import { media, posts, postTags, postTranslations, tagTranslations } from "../../db/schema/index.js";
-import { cardColumns, coverJoin, type LiveCardRow, livePost, postIn, type ReadDeps } from "./live.rules.js";
+import {
+  cardColumns,
+  coverJoin,
+  type LiveCardRow,
+  livePost,
+  livePostById,
+  livePostInCategory,
+  postIn,
+  type ReadDeps,
+} from "./live.rules.js";
 
 // Lists of live posts for public pages. Each function is one query unless it says otherwise.
 
@@ -14,9 +24,14 @@ const hasTag = (locale: Locale, slug: string) =>
 
 export type CardFilter = { categoryId?: string; tagSlug?: string; featured?: boolean };
 
-const filtered = (locale: Locale, f: CardFilter) =>
+const liveRule = (f: CardFilter & { ids?: readonly string[] }) => {
+  if (f.ids) return and(livePostById, inIds(posts.id, f.ids));
+  return f.categoryId ? livePostInCategory : livePost;
+};
+
+const filtered = (locale: Locale, f: CardFilter & { ids?: readonly string[] }) =>
   and(
-    livePost,
+    liveRule(f),
     f.categoryId ? eq(posts.categoryId, f.categoryId) : undefined,
     f.tagSlug ? hasTag(locale, f.tagSlug) : undefined,
     // Written out, not a parameter: SQLite uses the partial index only when it sees the value.
@@ -35,11 +50,7 @@ export async function listLiveCards(
     .innerJoin(postTranslations, postIn(locale))
     .leftJoin(media, coverJoin)
     .where(
-      and(
-        filtered(locale, opts),
-        opts.slugs ? inArray(postTranslations.slug, [...opts.slugs]) : undefined,
-        opts.ids ? inArray(posts.id, [...opts.ids]) : undefined,
-      ),
+      and(filtered(locale, opts), opts.slugs ? inArray(postTranslations.slug, [...opts.slugs]) : undefined),
     )
     .orderBy(desc(posts.publishedAt), desc(posts.id))
     .limit(opts.limit)
@@ -58,8 +69,9 @@ export async function countLiveCards(deps: ReadDeps, locale: Locale, opts: CardF
 }
 
 /**
- * The newest `perCategory` posts of each category, in one query (a row number per category).
- * A post without this language takes no place. Newest first. No query for no category.
+ * The newest `perCategory` posts of each category, in one query. For each category the database reads its index from
+ * the newest post on and stops when it has enough. A post without this language takes no place. Newest first. No
+ * query for no category.
  */
 export async function listLiveCardsPerCategory(
   deps: ReadDeps,
@@ -68,20 +80,21 @@ export async function listLiveCardsPerCategory(
   perCategory: number,
 ): Promise<LiveCardRow[]> {
   if (categoryIds.length === 0) return [];
-  const place = sql<number>`row_number() over (partition by ${posts.categoryId} order by ${posts.publishedAt} desc, ${posts.id} desc)`;
-  const ranked = deps.db
-    .select({ id: posts.id, place: place.as("place") })
+  const newest = deps.db
+    .select({ id: posts.id })
     .from(posts)
     .innerJoin(postTranslations, postIn(locale))
-    .where(and(livePost, inArray(posts.categoryId, [...categoryIds])))
-    .as("ranked");
+    .where(and(livePostInCategory, sql`${posts.categoryId} = c.value`))
+    .orderBy(desc(posts.publishedAt), desc(posts.id))
+    .limit(perCategory);
   const rows = await deps.db
     .select(cardColumns)
-    .from(ranked)
-    .innerJoin(posts, eq(posts.id, ranked.id))
-    .innerJoin(postTranslations, postIn(locale))
+    .from(sql`json_each(${JSON.stringify([...new Set(categoryIds)])}) c`)
+    // A cross join keeps this order of the tables: else SQLite starts with all texts of the language.
+    .crossJoin(posts)
+    .crossJoin(postTranslations)
     .leftJoin(media, coverJoin)
-    .where(lte(ranked.place, perCategory))
+    .where(and(inArray(posts.id, newest), postIn(locale)))
     .orderBy(desc(posts.publishedAt), desc(posts.id));
   return rows as LiveCardRow[];
 }
@@ -97,7 +110,7 @@ export async function listCategoryTags(deps: ReadDeps, locale: Locale, categoryI
       and(eq(tagTranslations.tagId, postTags.tagId), eq(tagTranslations.locale, locale)),
     )
     .innerJoin(postTranslations, postIn(locale))
-    .where(and(livePost, eq(posts.categoryId, categoryId)))
+    .where(and(livePostInCategory, eq(posts.categoryId, categoryId)))
     .orderBy(tagTranslations.name);
 }
 

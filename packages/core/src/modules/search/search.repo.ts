@@ -1,7 +1,7 @@
 import { and, asc, eq, gt, inArray, isNotNull, isNull, type SQLWrapper, sql } from "drizzle-orm";
 import { sqliteTable, text } from "drizzle-orm/sqlite-core";
-import { type Db, runBatch } from "../../db/db.js";
-import { items, pages, posts, settings, siteDraft } from "../../db/schema/index.js";
+import { type BatchStatement, type Db, runBatch } from "../../db/db.js";
+import { items, pages, posts, searchRowIds, settings, siteDraft } from "../../db/schema/index.js";
 import { filterOn, type ItemFilter } from "../items/items.public.js";
 import { jobStateStatement, readSettingValue } from "../settings/settings.repo.js";
 import { MARK_END, MARK_START } from "./search.text.js";
@@ -32,28 +32,49 @@ export function replaceIndexStatements(db: Db, entries: readonly IndexEntry[]) {
   return [...indexDeleteStatements(db, entries), ...indexInsertStatements(db, entries)];
 }
 
-/** Ids per delete: with the type, under the 100 bound values of hosted SQLite. */
-const IDS_PER_DELETE = 90;
+/**
+ * Batch statements: remove the rows of the entities `ids` (a query) of one type. They are found by `rowid`; their own
+ * type and id are checked too, so a `rowid` that went to another entity never costs that one its row.
+ */
+const deleteRows = (db: Db, type: string, ids: SQLWrapper) => [
+  db.delete(searchIndex).where(
+    sql`rowid IN (SELECT id FROM search_rows WHERE entity_type = ${type} AND entity_id IN ${ids})
+      AND ${searchIndex.entityType} = ${type} AND ${searchIndex.entityId} IN ${ids}`,
+  ),
+  db
+    .delete(searchRowIds)
+    .where(sql`${searchRowIds.entityType} = ${type} AND ${searchRowIds.entityId} IN ${ids}`),
+];
 
-/** Batch statements: remove the entries' rows, one delete per type and id chunk. */
+/**
+ * Batch statement: notes the rows added since the last note. A new row has a higher `rowid` than all others. It runs
+ * before every use of `search_rows`, never after an insert (jobs have few queries to spend). So the first save notes all rows a site
+ * has, also those an older version of this code added.
+ */
+export const noteNewRows = (db: Db) =>
+  db.insert(searchRowIds).select(
+    db
+      .select({
+        id: sql<number>`rowid`.as("id"),
+        entityType: searchIndex.entityType,
+        entityId: searchIndex.entityId,
+      })
+      .from(searchIndex)
+      .where(sql`rowid > (SELECT coalesce(max(id), 0) FROM search_rows)`),
+  );
+
+/** Batch statements: remove the entries' rows, two per type after the note. */
 function indexDeleteStatements(db: Db, entries: readonly IndexEntry[]) {
-  const out = [];
-  for (const type of new Set(entries.map((e) => e.type))) {
+  const types = [...new Set(entries.map((e) => e.type))];
+  const deletes = types.flatMap((type) => {
     const ids = entries.filter((e) => e.type === type).map((e) => e.id);
-    for (let i = 0; i < ids.length; i += IDS_PER_DELETE) {
-      const some = ids.slice(i, i + IDS_PER_DELETE);
-      out.push(
-        db
-          .delete(searchIndex)
-          .where(and(eq(searchIndex.entityType, type), inArray(searchIndex.entityId, some))),
-      );
-    }
-  }
-  return out;
+    return deleteRows(db, type, sql`(SELECT value FROM json_each(${JSON.stringify(ids)}))`);
+  });
+  return deletes.length > 0 ? [noteNewRows(db), ...deletes] : deletes;
 }
 
-/** Batch statement: removes every search row (the sandbox replaces all content at once). */
-export const clearIndexStatement = (db: Db) => db.delete(searchIndex);
+/** Batch statements: remove every search row (the sandbox replaces all content at once). */
+export const clearIndexStatements = (db: Db) => [db.delete(searchIndex), db.delete(searchRowIds)];
 
 /** 5 columns: 20 rows per statement stays under the 100 bound parameters of hosted SQLite. */
 const ROWS_PER_INSERT = 20;
@@ -61,7 +82,7 @@ const ROWS_PER_INSERT = 20;
 /** Batch statements: add the entries' rows in a few multi-row inserts. */
 export function indexInsertStatements(db: Db, entries: readonly IndexEntry[]) {
   const values = entries.flatMap((e) => e.rows.map((r) => ({ entityType: e.type, entityId: e.id, ...r })));
-  const out = [];
+  const out: BatchStatement[] = [];
   for (let i = 0; i < values.length; i += ROWS_PER_INSERT) {
     out.push(db.insert(searchIndex).values(values.slice(i, i + ROWS_PER_INSERT)));
   }
@@ -71,9 +92,10 @@ export function indexInsertStatements(db: Db, entries: readonly IndexEntry[]) {
 /**
  * Batch statements for applying the site preview: the pages of `ids` get the search rows that were
  * made when they were changed in the preview (`site_draft.search`). A removed page gets none.
+ * `noteNewRows` must be earlier in the batch.
  */
 export const searchRowsOfDraft = (db: Db, ids: SQLWrapper) => [
-  db.delete(searchIndex).where(sql`${searchIndex.entityType} = 'page' AND ${searchIndex.entityId} IN ${ids}`),
+  ...deleteRows(db, "page", ids),
   db.insert(searchIndex).select(
     db
       .select({

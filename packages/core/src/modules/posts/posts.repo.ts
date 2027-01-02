@@ -17,6 +17,7 @@ import type { BatchItem } from "drizzle-orm/batch";
 import { type Db, guardedUpdatedAt, runBatch, runGuarded } from "../../db/db.js";
 import { posts, postTags, postTranslations } from "../../db/schema/index.js";
 import { aiTouched, countEntries } from "../entry-queries.js";
+import type { KeepRead } from "../items/items.kept.js";
 import { mainFirst, mainLocale } from "../main-first.js";
 import { deleteLinksOf } from "../preview-links/preview-links.repo.js";
 
@@ -45,7 +46,8 @@ export async function loadPosts(db: Db, ids: string[]): Promise<Post[]> {
     db
       .select()
       .from(posts)
-      .where(and(inArray(posts.id, ids), eq(posts.type, "post"))),
+      // `+` keeps the database off the indexes of `type`: every post is in them, so it would read them all.
+      .where(and(inArray(posts.id, ids), sql`+${posts.type} = 'post'`)),
     db
       .select({ ...getTableColumns(postTranslations), main: mainLocale })
       .from(postTranslations)
@@ -108,9 +110,20 @@ export async function listPostIds(db: Db, query: PostListQuery, q: string | unde
     .limit(limit);
 }
 
-/** Counts for the posts list tabs (one query). */
-export function countPostTabs(db: Db): Promise<PostCounts> {
-  return countEntries(db, posts, "post", eq(posts.type, "post"));
+const IN_WORK: ContentStatus[] = ["draft", "in_review", "scheduled"];
+
+/**
+ * Counts for the posts list tabs. Published posts are nearly all posts of a grown site, and every change to them
+ * makes a new site version, so their part can be kept (ADR 0111). The posts in work are counted each time.
+ */
+export async function countPostTabs(db: Db, keep: KeepRead = (_key, read) => read()): Promise<PostCounts> {
+  const count = (...statuses: ContentStatus[]) =>
+    countEntries(db, posts, "post", and(eq(posts.type, "post"), inArray(posts.status, statuses)));
+  const [inWork, live] = await Promise.all([
+    count(...IN_WORK),
+    keep("posts:published", () => count("published")),
+  ]);
+  return { ...inWork, published: live.published, trash: inWork.trash + live.trash };
 }
 
 function childStatements(db: Db, post: Post): BatchItem<"sqlite">[] {

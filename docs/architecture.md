@@ -103,6 +103,7 @@ browser -> adapter (Node http / Worker fetch)
      -> render.renderPage(doc, theme, locale)  -> HTML string (escaped)
      -> CSP + security headers
      -> Background.run(PageCache.put)
+     (no answer from the database: the last known copy, ADR 0111)
   <- HTML
 ```
 

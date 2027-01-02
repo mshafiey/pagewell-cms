@@ -15,7 +15,7 @@ import {
 } from "../../db/schema/index.js";
 import { type AuditRow, insertAuditRow } from "../audit/audit.repo.js";
 import { siteVersionBump } from "../live/site-version.js";
-import { reindexPagesStatement, searchRowsOfDraft } from "../search/search.repo.js";
+import { noteNewRows, reindexPagesStatement, searchRowsOfDraft } from "../search/search.repo.js";
 import { upsertSettingsStatement } from "../settings/settings.repo.js";
 import { isNewestStep, isPartKey, liveAtOf } from "./draft.repo.js";
 import { liveThemeJson, moveTheme } from "./theme.repo.js";
@@ -48,7 +48,7 @@ const liveMenu = sql`(SELECT json_object('id', m.id, 'key', m."key", 'locale', m
   FROM menus m WHERE 'menu:' || m."key" || ':' || m.locale = ${siteDraft.key})`;
 const liveList = sql`(SELECT l.data FROM lists l WHERE l.id = ${partId})`;
 const liveSearch = sql`(SELECT json_group_array(json_object('locale', s.locale, 'title', s.title, 'body', s.body))
-  FROM search_index s WHERE s.entity_type = 'page' AND s.entity_id = ${partId})`;
+  FROM search_rows r CROSS JOIN search_index s ON s.rowid = r.id WHERE r.entity_type = 'page' AND r.entity_id = ${partId})`;
 
 /** The small parts, written by the server: `live` = their values before this Apply, by key. */
 export type ApplyInput = {
@@ -215,6 +215,8 @@ export function applyDraft(
 ) {
   return runGuarded(db, [
     batchGuardWith(db, readyToApply(input.step)),
+    // Before `keepLive`: it reads the live search rows of the pages through the notes.
+    ...(has.pages ? [noteNewRows(db)] : []),
     ...keepLive(db, input),
     ...(has.pages ? movePages(db, input) : []),
     ...(has.menus ? moveMenus(db, input) : []),

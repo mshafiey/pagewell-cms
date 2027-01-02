@@ -11,6 +11,7 @@ export * from "./post-fields.js";
 export * from "./preview-links.js";
 export * from "./proposals.js";
 export * from "./roles.js";
+export * from "./search.js";
 export * from "./site.js";
 export * from "./site-draft.js";
 export * from "./taxonomy.js";
