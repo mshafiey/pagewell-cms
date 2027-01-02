@@ -9,7 +9,7 @@ import {
 } from "@pagewell/core/public";
 import type { McpRender } from "@pagewell/mcp";
 import { renderRichText, routeData, siteMap } from "@pagewell/render";
-import { drawThemePage } from "./preview.js";
+import { drawThemePage } from "./theme-preview.js";
 
 /**
  * The page renderer the MCP server gets: `preview_theme` draws with the site preview, `get_site_data`

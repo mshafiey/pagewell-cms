@@ -2,6 +2,7 @@ import {
   closedForSearch,
   findLiveItemList,
   findLiveItemPage,
+  type ItemListPage,
   type ItemPageEntry,
   type ItemPageView,
   itemPages,
@@ -157,20 +158,18 @@ export function chosenLists(plugins: PluginRegistry): (path: string, query: URLS
   };
 }
 
-/** `/<locale>/<base>/` and page n at `/<locale>/<base>/<n>/`. */
-export async function itemListPage(c: C, entry: ItemPageEntry, locale: Locale, n: number) {
-  const { settings } = await settingsOf(c);
-  const asked = listParams(entry, new URL(c.req.url).searchParams);
-  const found = await findLiveItemList(c.get("deps"), settings, entry, locale, n, asked, keepReads(c));
-  if (!found) return null;
-  const { base } = entry.page;
-  const live = await loadSite(
-    c,
-    locale,
-    viewMediaIds([...found.cards.map((card) => card.data), found.find]),
-    settings,
-  );
+/** What drawing page `n` of a found list takes, as `itemDrawing` for one item: the theme preview draws it the same way. */
+export async function itemListDrawing(
+  load: SiteLoader,
+  settings: Settings,
+  entry: ItemPageEntry,
+  locale: Locale,
+  n: number,
+  found: ItemListPage,
+) {
+  const live = await load(viewMediaIds([...found.cards.map((card) => card.data), found.find]));
   if (!live.localeOk) return null;
+  const { base } = entry.page;
   const query = new URLSearchParams(found.chosen).toString();
   const keep = query && `?${query}`;
   const plain = (k: number) => href(locale, [base, ...(k > 1 ? [String(k)] : [])]);
@@ -197,7 +196,19 @@ export async function itemListPage(c: C, entry: ItemPageEntry, locale: Locale, n
     site: live.site,
     data: itemListRouteData(live.site, list, items, found.total, pager),
   });
-  const html = await drawPage(themed(live, entry), seo, `items-${base}`, data, c.get("deps").log);
+  return { live: themed(live, entry), seo, kind: `items-${base}` as const, data };
+}
+
+/** `/<locale>/<base>/` and page n at `/<locale>/<base>/<n>/`. */
+export async function itemListPage(c: C, entry: ItemPageEntry, locale: Locale, n: number) {
+  const { settings } = await settingsOf(c);
+  const asked = listParams(entry, new URL(c.req.url).searchParams);
+  const found = await findLiveItemList(c.get("deps"), settings, entry, locale, n, asked, keepReads(c));
+  if (!found) return null;
+  const load: SiteLoader = (media) => loadSite(c, locale, media, settings);
+  const d = await itemListDrawing(load, settings, entry, locale, n, found);
+  if (!d) return null;
+  const html = await drawPage(d.live, d.seo, d.kind, d.data, c.get("deps").log);
   return typeof html === "string" && Object.keys(asked).length > 0
     ? c.html(html, 200, { "cache-control": "no-store" })
     : html;

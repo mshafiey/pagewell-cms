@@ -36,14 +36,14 @@ import { withPostData } from "./structured-data.js";
 // One function per page kind: read the published rows, give the theme their data. `null` = not found.
 
 type C = Context<PublicEnv>;
-const CATEGORY_PAGE_SIZE = 12;
+export const CATEGORY_PAGE_SIZE = 12;
 /** The welcome of a site without a Home page in this language: its newest posts. */
 const WELCOME_POSTS = 6;
 
 /** The item's address in each language the site uses (rows hold a stored language as text). */
-const alternates = (
+export const alternates = (
   rows: readonly { locale: string; slug: string }[],
-  live: LiveSite,
+  live: Pick<LiveSite, "site">,
   prefix: string[] = [],
 ) =>
   live.site.settings.locales.flatMap((locale) => {
@@ -169,6 +169,28 @@ export const windowOf = (count: number, page: number) =>
     (n) => n === 1 || n === count || Math.abs(n - page) <= 2,
   );
 
+/** A category page's links (tags, page numbers, its own address) for the theme. `asked`: the page at hand. */
+export function categoryView(
+  cat: { id: string; name: string; description: string | null },
+  asked: { locale: Locale; slug: string; page: number; tag: string | undefined },
+  total: number,
+  tags: readonly { name: string; slug: string }[],
+) {
+  const { locale, slug, page, tag } = asked;
+  const at = (n: number, t?: string) =>
+    href(locale, ["category", slug, ...(n > 1 ? [String(n)] : [])]) +
+    (t ? `?tag=${encodeURIComponent(t)}` : "");
+  const count = Math.ceil(total / CATEGORY_PAGE_SIZE);
+  const view = {
+    tags: tags.map((t) => ({ name: t.name, href: at(1, t.slug), active: t.slug === tag })),
+    pages: windowOf(count, page).map((n) => ({ n, href: at(n, tag), current: n === page })),
+    ...(page > 1 && { newerHref: at(page - 1, tag) }),
+    ...(page < count && { olderHref: at(page + 1, tag) }),
+  };
+  const category = { id: cat.id, name: cat.name, url: at(1), description: cat.description };
+  return { view, category, path: at(page) };
+}
+
 /** Page 1 at `/{locale}/category/{slug}/`, page n at `.../{n}/`; `?tag=<slug>` keeps one tag. */
 export async function categoryPage(c: C, locale: Locale, slug: string, page: number) {
   const deps = c.get("deps");
@@ -187,23 +209,14 @@ export async function categoryPage(c: C, locale: Locale, slug: string, page: num
   // An unknown tag is a 404, so odd values cannot fill the cache or cost more queries.
   if (!live.localeOk || (page > 1 && rows.length === 0) || (tag && !tags.some((t) => t.slug === tag)))
     return null;
-  const q = (t?: string) => (t ? `?tag=${encodeURIComponent(t)}` : "");
-  const at = (n: number, t = tag) => href(locale, ["category", slug, ...(n > 1 ? [String(n)] : [])]) + q(t);
-  const count = Math.ceil(total / CATEGORY_PAGE_SIZE);
-  const view = {
-    tags: tags.map((t) => ({ name: t.name, href: at(1, t.slug), active: t.slug === tag })),
-    pages: windowOf(count, page).map((n) => ({ n, href: at(n), current: n === page })),
-    ...(page > 1 && { newerHref: at(page - 1) }),
-    ...(page < count && { olderHref: at(page + 1) }),
-  };
+  const { view, category, path } = categoryView(cat, { locale, slug, page, tag }, total, tags);
   const seo: Seo = {
     title: cat.name,
-    path: at(page, undefined),
+    path,
     noindex: Boolean(tag),
     alternates: page === 1 && !tag ? alternates(slugs, live, ["category"]) : [],
     ...(cat.description && { description: cat.description }),
   };
-  const category = { id: cat.id, name: cat.name, url: at(1, undefined), description: cat.description };
   const data = () => ({ site: live.site, data: categoryRouteData(live.site, category, rows, total, view) });
   return drawPage(live, seo, "category", data, log(c));
 }
