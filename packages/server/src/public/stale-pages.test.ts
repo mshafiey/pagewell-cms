@@ -64,6 +64,18 @@ describe("while the database refuses reads", () => {
     expect(res.headers.get("location")).toBe("/fa/");
   });
 
+  it("shows no copy that is more than a day old, also from a store that forgets nothing", async () => {
+    await open("/");
+    await open("/en/");
+    site.platform.clock.advance(23 * 60 * 60 * 1000);
+    refuseReads();
+    expect((await open("/en/")).headers.get("x-cache")).toBe("stale");
+    expect((await open("/")).status).toBe(302);
+    site.platform.clock.advance(2 * 60 * 60 * 1000);
+    expect((await open("/en/")).status).toBe(500);
+    expect((await open("/")).status).toBe(500);
+  });
+
   it("answers 500 for an address it never drew", async () => {
     refuseReads();
     expect((await open("/en/never/")).status).toBe(500);

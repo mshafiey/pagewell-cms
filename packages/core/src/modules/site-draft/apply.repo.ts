@@ -15,7 +15,7 @@ import {
 } from "../../db/schema/index.js";
 import { type AuditRow, insertAuditRow } from "../audit/audit.repo.js";
 import { siteVersionBump } from "../live/site-version.js";
-import { reindexPagesStatement, searchRowsOfDraft } from "../search/search.repo.js";
+import { noteNewRows, reindexPagesStatement, searchRowsOfDraft } from "../search/search.repo.js";
 import { upsertSettingsStatement } from "../settings/settings.repo.js";
 import { isNewestStep, isPartKey, liveAtOf } from "./draft.repo.js";
 import { liveThemeJson, moveTheme } from "./theme.repo.js";
@@ -215,6 +215,8 @@ export function applyDraft(
 ) {
   return runGuarded(db, [
     batchGuardWith(db, readyToApply(input.step)),
+    // Before `keepLive`: it reads the live search rows of the pages through the notes.
+    ...(has.pages ? [noteNewRows(db)] : []),
     ...keepLive(db, input),
     ...(has.pages ? movePages(db, input) : []),
     ...(has.menus ? moveMenus(db, input) : []),

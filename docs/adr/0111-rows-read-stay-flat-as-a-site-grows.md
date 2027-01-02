@@ -24,6 +24,8 @@ Option 2. One publish still makes every stored page old; drawing them again is n
 - Posts by id or by category keep the database off the indexes that start with `type` or `status` (`livePostById`, `livePostInCategory`).
 - The newest posts per category stop at the number asked, in the order of the index of categories.
 - The table `search_rows` says which `rowid` in `search_index` belongs to which entity. Only `search.repo.ts` writes the two, in one batch.
+  Each save first adds the rows that are not in it yet. The migration leaves it empty, so saves made between the
+  migration and the deploy are in it too.
 - The number and tags of a category, and the number of published posts in the admin, are kept under the site version.
 - When the database gives no answer, the last known copy of an address is served (`x-cache: stale`, `no-store`), at most a day old. `/`
   leads to the main language. An address without a copy is still an error.

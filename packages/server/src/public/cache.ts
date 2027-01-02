@@ -9,7 +9,8 @@ export const BROWSER_CACHE = "public, max-age=0, must-revalidate";
 /** A permanent redirect inside the site: browsers keep it for minutes only, as the owner can undo it. */
 export const MOVED_CACHE = "public, max-age=300";
 /** Old versions are asked for only while the database refuses reads, so a day is mostly a size limit. */
-const STORED_TTL = "public, max-age=86400";
+const STORED_SECONDS = 86400;
+const STORED_TTL = `public, max-age=${STORED_SECONDS}`;
 
 /** The `?tag=` of a category page: a plain slug or nothing. The page and its cache key both use this. */
 export const tagParam = (raw: string | null | undefined) =>
@@ -51,13 +52,25 @@ export function keepReadsOf({ platform, deps }: Store, origin: string): KeepRead
 export const keepReads = (c: Context<PublicEnv>): KeepRead =>
   keepReadsOf({ platform: c.env.platform, deps: c.get("deps") }, c.get("siteOrigin"));
 
+type PageContext = Context<PublicEnv>;
+
+/** What `last/<address>` holds: the time it was written and a value. */
+const noteLast = (c: PageContext, value: string) => stored(`${c.get("deps").clock.now()} ${value}`);
+
+/** The value of `last/<address>`, if it is at most a day old: not every store forgets old entries (Node). */
+async function lastOf(c: PageContext, address: string): Promise<string | undefined> {
+  const note = await c.env.platform.cache.match(storeKey(c.get("siteOrigin"), "last", address));
+  const [at = "", value] = (await note?.text())?.split(" ") ?? [];
+  const age = Date.parse(c.get("deps").clock.now()) - Date.parse(at);
+  return age <= STORED_SECONDS * 1000 ? value : undefined;
+}
+
 /** Remembers where `/` leads, for the time the database refuses reads. Written again only when it changed or ran out. */
 export function rememberHome(c: Context<PublicEnv>, to: string): void {
   const { cache, background } = c.env.platform;
   const key = storeKey(c.get("siteOrigin"), "last", "/");
   const remember = async () => {
-    const known = await cache.match(key);
-    if ((await known?.text()) !== to) await cache.put(key, stored(to));
+    if ((await lastOf(c, "/")) !== to) await cache.put(key, noteLast(c, to));
   };
   background.run(
     remember().catch((e: unknown) => c.get("deps").log.warn("page cache put failed", { error: e })),
@@ -66,12 +79,12 @@ export function rememberHome(c: Context<PublicEnv>, to: string): void {
 
 /**
  * The newest stored copy of an address, whatever the site version: for when the database refuses reads (ADR 0111).
- * `last/<address>` holds the version it was stored under; for `/` it holds the address it leads to.
+ * The value of `last/<address>` is the version it was stored under; for `/` it is the address it leads to.
  */
 async function lastCopy(c: Context<PublicEnv>, address: string): Promise<Response | undefined> {
   const { cache } = c.env.platform;
   const origin = c.get("siteOrigin");
-  const last = await (await cache.match(storeKey(origin, "last", address)))?.text();
+  const last = await lastOf(c, address);
   if (!last) return undefined;
   const headers = { "cache-control": "no-store", "x-cache": "stale" };
   if (address === "/") return new Response(null, { status: 302, headers: { ...headers, location: last } });
@@ -91,7 +104,7 @@ function storePage(c: Context<PublicEnv>, version: number, address: string): voi
   // The page first: `last` never names a copy that is not there yet.
   const store = async () => {
     await cache.put(storeKey(origin, `v${version}`, address), copy);
-    await cache.put(storeKey(origin, "last", address), stored(String(version)));
+    await cache.put(storeKey(origin, "last", address), noteLast(c, String(version)));
   };
   background.run(
     store().catch((e: unknown) => c.get("deps").log.warn("page cache put failed", { error: e })),

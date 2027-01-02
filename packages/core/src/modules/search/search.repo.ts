@@ -46,8 +46,12 @@ const deleteRows = (db: Db, type: string, ids: SQLWrapper) => [
     .where(sql`${searchRowIds.entityType} = ${type} AND ${searchRowIds.entityId} IN ${ids}`),
 ];
 
-/** Batch statement: notes the rows added since the last note. A new row has a higher `rowid` than all others. */
-const noteNewRows = (db: Db) =>
+/**
+ * Batch statement: notes the rows added since the last note. A new row has a higher `rowid` than all others. It runs
+ * before every use of `search_rows`, never after an insert (jobs have few queries to spend). So the first save notes all rows a site
+ * has, also those an older version of this code added.
+ */
+export const noteNewRows = (db: Db) =>
   db.insert(searchRowIds).select(
     db
       .select({
@@ -59,12 +63,14 @@ const noteNewRows = (db: Db) =>
       .where(sql`rowid > (SELECT coalesce(max(id), 0) FROM search_rows)`),
   );
 
-/** Batch statements: remove the entries' rows, two per type. */
+/** Batch statements: remove the entries' rows, two per type after the note. */
 function indexDeleteStatements(db: Db, entries: readonly IndexEntry[]) {
-  return [...new Set(entries.map((e) => e.type))].flatMap((type) => {
+  const types = [...new Set(entries.map((e) => e.type))];
+  const deletes = types.flatMap((type) => {
     const ids = entries.filter((e) => e.type === type).map((e) => e.id);
     return deleteRows(db, type, sql`(SELECT value FROM json_each(${JSON.stringify(ids)}))`);
   });
+  return deletes.length > 0 ? [noteNewRows(db), ...deletes] : deletes;
 }
 
 /** Batch statements: remove every search row (the sandbox replaces all content at once). */
@@ -80,12 +86,13 @@ export function indexInsertStatements(db: Db, entries: readonly IndexEntry[]) {
   for (let i = 0; i < values.length; i += ROWS_PER_INSERT) {
     out.push(db.insert(searchIndex).values(values.slice(i, i + ROWS_PER_INSERT)));
   }
-  return out.length > 0 ? [...out, noteNewRows(db)] : out;
+  return out;
 }
 
 /**
  * Batch statements for applying the site preview: the pages of `ids` get the search rows that were
  * made when they were changed in the preview (`site_draft.search`). A removed page gets none.
+ * `noteNewRows` must be earlier in the batch.
  */
 export const searchRowsOfDraft = (db: Db, ids: SQLWrapper) => [
   ...deleteRows(db, "page", ids),
@@ -102,7 +109,6 @@ export const searchRowsOfDraft = (db: Db, ids: SQLWrapper) => [
       .innerJoin(sql`json_each(${siteDraft.search}) r`, sql`true`)
       .where(sql`${siteDraft.key} LIKE 'page:%' AND ${siteDraft.search} IS NOT NULL`),
   ),
-  noteNewRows(db),
 ];
 
 export type RawHit = {
