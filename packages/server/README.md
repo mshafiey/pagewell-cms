@@ -72,6 +72,8 @@ await server.runJobs(platform);
 Every page and feed is kept in the `PageCache` port by site version, so a hit costs one query;
 any published change bumps the version. A test keeps every page under 50 queries on the biggest
 site we plan for.
+While the database refuses reads (a daily limit), the last known copy is served with
+`x-cache: stale` (ADR 0111).
 
 ## Rules
 

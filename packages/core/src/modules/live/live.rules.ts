@@ -29,6 +29,13 @@ export const livePost = and(
   isNull(posts.trashedAt),
   isNotNull(posts.publishedAt),
 );
+/**
+ * The same rule for posts asked by id or by category. `+` keeps the database off the indexes that start with `type` or
+ * `status`: nearly every post is in them, so it would read them all.
+ */
+const livePlain = [sql`+${posts.type} = 'post'`, isNull(posts.trashedAt), isNotNull(posts.publishedAt)];
+export const livePostById = and(...livePlain, sql`+${posts.status} = 'published'`);
+export const livePostInCategory = and(...livePlain, eq(posts.status, "published"));
 export const livePage = and(eq(pages.status, "published"), isNull(pages.trashedAt));
 export const coverJoin = and(eq(media.id, posts.coverMediaId), isNull(media.deletedAt));
 

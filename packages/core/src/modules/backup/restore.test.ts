@@ -24,6 +24,8 @@ const NOT_EXPORTED = [
   ...["webhook", "webhook_outbox"],
   // Filled by migrations.
   ...["roles", "content_types"],
+  // Where the search rows are: built again with them.
+  "search_rows",
   // Only a counter for the page cache.
   "site_version",
   // History of older versions and finished or waiting AI work; the live content itself is exported.

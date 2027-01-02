@@ -114,3 +114,4 @@ Each lasting design choice has one short record here (ADR 0001). Copy
 | [0108](0108-counts-of-a-list-are-kept.md)                   | Counts of a list are kept until the site changes              | proposed |
 | [0109](0109-featured-posts.md)                              | Featured posts                                                | proposed |
 | [0110](0110-items-of-a-choice-are-kept.md)                  | The items of a visitor's choice are kept                      | proposed |
+| [0111](0111-rows-read-stay-flat-as-a-site-grows.md)         | Rows read stay flat as a site grows                           | proposed |

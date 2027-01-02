@@ -34,7 +34,7 @@ import {
   users,
 } from "../../db/schema/index.js";
 import { allKeys } from "../media/media.rules.js";
-import { clearIndexStatement, type IndexEntry, indexInsertStatements } from "../search/search.repo.js";
+import { clearIndexStatements, type IndexEntry, indexInsertStatements } from "../search/search.repo.js";
 import type { PhotoRows } from "./sandbox.photos.js";
 import type { SampleRows } from "./sandbox.rows.js";
 
@@ -158,7 +158,7 @@ function clearStatements(db: Db): BatchStatement[] {
       ),
     ...sampleMediaStatements(db),
     clearSampleProfileStatement(db),
-    clearIndexStatement(db),
+    ...clearIndexStatements(db),
     db.delete(settings).where(inArray(settings.key, [SANDBOX_KEY, BRAND])),
   ];
 }

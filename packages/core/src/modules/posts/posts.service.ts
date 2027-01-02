@@ -15,6 +15,7 @@ import { AppError } from "../../errors.js";
 import { can, noPermission, requireLiveRight, requirePermission } from "../../permissions/permissions.js";
 import { recordAudit } from "../audit/audit.service.js";
 import { assertMayAddContent } from "../content-guard.js";
+import type { KeepRead } from "../items/items.kept.js";
 import { assertMediaExist, postMediaRefs } from "../media/media.refs.js";
 import { endPreviewLinks } from "../preview-links/preview-links.end.js";
 import { nextReviewNote, syncNotes } from "../review-note.js";
@@ -80,9 +81,10 @@ export async function listPosts(deps: Deps, actor: Actor, query: PostListQuery):
   return { items, nextCursor: rows.length > query.limit && last ? `${last.updatedAt}|${last.id}` : null };
 }
 
-export async function countPosts(deps: Deps, actor: Actor): Promise<PostCounts> {
+/** Posts per list tab. `keep` may hold the part of the published posts until the site changes. */
+export async function countPosts(deps: Deps, actor: Actor, keep?: KeepRead): Promise<PostCounts> {
   requirePermission(actor, "posts:read");
-  return countPostTabs(deps.db);
+  return countPostTabs(deps.db, keep);
 }
 
 /** A post the actor may change now: edit right, not in the trash, and a live one only with publish rights. */

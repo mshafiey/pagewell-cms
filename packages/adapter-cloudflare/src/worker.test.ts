@@ -1,3 +1,4 @@
+import { memoryPageCache } from "@pagewell/core/ports";
 import { afterEach, describe, expect, it } from "vitest";
 import { applyCoreMigrations, type LocalSite, localSite } from "./local.test-utils.js";
 import { clientIpOf, createWorker } from "./worker.js";
@@ -68,6 +69,25 @@ describe("createWorker on local bindings", () => {
       const local = new Request(`http://${host}:8787/api/admin/health`);
       expect((await worker.fetch(local, site.env, site.ctx)).status).toBe(200);
     }
+  });
+
+  it("shows the stored pages, also right after a start, while the database refuses reads", async () => {
+    const { site } = await start();
+    const cache = memoryPageCache();
+    const fresh = () => createWorker({ platform: { cache, log: () => {} } });
+    const get = (worker: ReturnType<typeof fresh>, path: string) =>
+      worker.fetch(new Request(`http://localhost:8787${path}`), site.env, site.ctx);
+    expect((await get(fresh(), "/robots.txt")).status).toBe(200);
+    await site.ctx.settle();
+    const refuse = () => {
+      throw new Error("D1_ERROR: Your account has exceeded D1's free tier daily read limit");
+    };
+    const statement = { bind: () => statement, all: refuse, raw: refuse, run: refuse, first: refuse };
+    site.env = { ...site.env, DB: { prepare: () => statement, batch: refuse, exec: refuse } };
+    const res = await get(fresh(), "/robots.txt");
+    expect(res.status).toBe(200);
+    expect(res.headers.get("x-cache")).toBe("stale");
+    expect((await get(fresh(), "/en/never/")).status).toBe(500);
   });
 
   it("runs the background jobs on a cron run", async () => {

@@ -42,6 +42,8 @@ import { Hono } from "hono";
 import type { ServerEnv } from "../env.js";
 import { requireSession } from "../internal/session.js";
 import { validate } from "../internal/validate.js";
+import { keepReadsOf } from "../public/cache.js";
+import { siteOriginOf } from "../public/context.js";
 
 const id = validate("param", IdParamSchema);
 const revision = validate("param", RevisionParamSchema);
@@ -54,7 +56,11 @@ export const postsRoutes: Hono<ServerEnv> = new Hono<ServerEnv>()
   .get("/", validate("query", PostListQuerySchema), async (c) =>
     c.json(await listPosts(c.get("deps"), c.get("actor"), c.req.valid("query"))),
   )
-  .get("/counts", async (c) => c.json(await countPosts(c.get("deps"), c.get("actor"))))
+  .get("/counts", async (c) => {
+    const [deps, { platform }] = [c.get("deps"), c.env];
+    const keep = keepReadsOf({ platform, deps }, siteOriginOf(undefined, platform.config));
+    return c.json(await countPosts(deps, c.get("actor"), keep));
+  })
   .post("/", validate("json", CreatePostInputSchema), async (c) =>
     c.json(await createPost(c.get("deps"), c.get("actor"), c.req.valid("json")), 201),
   )

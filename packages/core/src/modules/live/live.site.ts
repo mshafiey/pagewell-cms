@@ -13,7 +13,7 @@ import {
   tagTranslations,
   themes,
 } from "../../db/schema/index.js";
-import { livePage, livePost, postChangedAt, postIn, type ReadDeps } from "./live.rules.js";
+import { livePage, livePost, livePostById, postChangedAt, postIn, type ReadDeps } from "./live.rules.js";
 
 // Site-wide reads for public pages: photos, menus, links, the sitemap and the live theme.
 
@@ -63,7 +63,7 @@ export async function listContentSlugs(
         .select({ id: posts.id, slug: postTranslations.slug })
         .from(posts)
         .innerJoin(postTranslations, postIn(locale))
-        .where(and(livePost, inIds(posts.id, ids.posts)))
+        .where(and(livePostById, inIds(posts.id, ids.posts)))
     : [];
   const pageRows = ids.pages.length
     ? await deps.db
