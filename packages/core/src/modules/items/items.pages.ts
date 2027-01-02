@@ -4,7 +4,7 @@ import { DEFAULT_PER_PAGE, type ItemPageEntry } from "../../plugins/item-pages.j
 import { pluginSettingsIn } from "../../plugins/settings.js";
 import { isPluginOn } from "../../plugins/state.js";
 import type { PublicDeps } from "../../public/public-deps.js";
-import { type KeepRead, keptCounts } from "./items.kept.js";
+import { chosenItems, type KeepRead, keptCounts } from "./items.kept.js";
 import {
   ITEM_LIST_MAX_OFFSET,
   type ItemFilter,
@@ -175,7 +175,8 @@ async function listChoice(
 
 /**
  * Page `n` of a type's list page, or null (no list, off, past the last page or the bound). Two queries, and up to `ITEM_LIST_READS`
- * more for a list a visitor can narrow (`asked`: `listParams` of the address). `keep` saves the counts that are the same on every page.
+ * more for a list a visitor can narrow (`asked`: `listParams` of the address). `keep` saves the counts that are the same on every page,
+ * and which items a visitor's choice has.
  */
 export async function findLiveItemList(
   deps: Pick<PublicDeps, "db">,
@@ -200,15 +201,21 @@ export async function findLiveItemList(
     ...(own && { filter: own }),
   };
   const { chosen, where, order } = await listChoice(list.find, shown, asked);
-  const [rows, total, find] = await Promise.all([
-    read.list(entry.type, at, {
-      ...{ limit: perPage, offset: (n - 1) * perPage },
-      ...(where && { where }),
-      ...(order && { order }),
-    }),
-    read.count(entry.type, at, where),
-    list.find?.more?.({ ...shown, chosen }),
-  ]);
+  const query = {
+    ...{ limit: perPage, offset: (n - 1) * perPage },
+    ...(where && { where }),
+    ...(order && { order }),
+  };
+  const page = async () => {
+    if (keep && Object.keys(chosen).length > 0)
+      return chosenItems(deps.db, read, keep, entry.type, at, query);
+    const [rows, total] = await Promise.all([
+      read.list(entry.type, at, query),
+      read.count(entry.type, at, where),
+    ]);
+    return { rows, total };
+  };
+  const [{ rows, total }, find] = await Promise.all([page(), list.find?.more?.({ ...shown, chosen })]);
   const pages = itemListPageCount(total, perPage);
   if (n > 1 && (rows.length === 0 || n > pages)) return null;
   const cards = rows.map((r) => ({ slug: r.slug, data: list.card(r, locale, call) }));

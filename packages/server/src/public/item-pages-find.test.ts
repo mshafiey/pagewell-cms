@@ -211,11 +211,40 @@ describe("public site: a list a visitor narrows", () => {
     expect(changed.html).toContain("sold (4)");
   });
 
-  it("never keeps the number of one choice: anybody could fill the store with them", async () => {
+  it("looks for the items of a choice once for all its pages, until the published site changes", async () => {
     const s = await studioSite();
+    await addWork(s, "moon", { title: "Moon", status: "sold" });
+    // A search for the choice reads the published data of every item; the page itself asks by id.
+    const searched = async (path: string) => {
+      s.platform.queries.length = 0;
+      const found = titles(await text(s, path));
+      return { found, searches: s.platform.queries.filter((q) => /json_extract/i.test(q)).length };
+    };
+    const [first, second] = ["/en/works/?status=sold&sort=title", "/en/works/2/?status=sold&sort=title"];
+    await text(s, "/en/works/"); // the numbers of the filters
+    expect(await searched(first)).toEqual({ found: ["Moon", "Sea"], searches: 1 });
+    expect(await searched(second)).toEqual({ found: ["Sky"], searches: 0 });
+    expect(await searched(first)).toEqual({ found: ["Moon", "Sea"], searches: 0 });
+    await addWork(s, "lake", { title: "Lake", status: "sold" });
+    expect((await searched(first)).found).toEqual(["Lake", "Moon"]);
+    expect(await searched(second)).toEqual({ found: ["Sea", "Sky"], searches: 0 });
+  });
+
+  it("does not keep a choice that finds nothing: anybody could fill the store with them", async () => {
+    const s = await studioSite();
+    const kept = () =>
+      [...s.platform.cache.entries.keys()].filter((key) => decodeURIComponent(key).includes('"chosen"'));
+    await text(s, "/en/works/?status=free");
+    expect(kept()).toHaveLength(0);
     await text(s, "/en/works/?status=sold");
-    const kept = [...s.platform.cache.entries.keys()].filter((key) => key.includes("?read="));
-    expect(kept).toHaveLength(1);
-    expect(decodeURIComponent(kept[0] ?? "")).toContain('"values"');
+    expect(kept()).toHaveLength(1);
+  });
+
+  it("asks crawlers to stay out of narrowed lists, and only of those", async () => {
+    const robots = await text(await studioSite(), "/robots.txt");
+    expect(robots).toContain("User-agent: *\nAllow: /\nDisallow: /api/\nDisallow: /*/works/*?*status=\n");
+    expect(robots).toContain("Disallow: /*/works/*?*sort=\n");
+    expect(robots).toMatch(/User-agent: OAI-SearchBot\nAllow: \/\nDisallow: \/\*\/works\//);
+    expect(robots).toMatch(/User-agent: GPTBot\nDisallow: \/\n\n/);
   });
 });

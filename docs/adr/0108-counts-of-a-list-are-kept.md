@@ -1,6 +1,6 @@
 # 0108 Counts of a list are kept until the site changes
 
-- Status: proposed
+- Status: proposed (the rule about a visitor's choice: replaced by ADR 0110)
 - Date: 2027-01-01
 
 ## Context

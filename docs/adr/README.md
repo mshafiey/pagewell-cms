@@ -113,3 +113,4 @@ Each lasting design choice has one short record here (ADR 0001). Copy
 | [0107](0107-copies-of-a-photo-made-on-the-server.md)        | Copies of a photo made on the server                          | proposed |
 | [0108](0108-counts-of-a-list-are-kept.md)                   | Counts of a list are kept until the site changes              | proposed |
 | [0109](0109-featured-posts.md)                              | Featured posts                                                | proposed |
+| [0110](0110-items-of-a-choice-are-kept.md)                  | The items of a visitor's choice are kept                      | proposed |
