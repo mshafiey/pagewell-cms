@@ -5,6 +5,7 @@ export { JOBS_EVERY_MINUTES, type JobsReport, runJobs, WEEKLY_KEY } from "./jobs
 export { createPublicApp, type PublicOptions } from "./public/app.js";
 export { createServer, type PagewellServer, type ServerOptions } from "./server.js";
 export { mcpRender } from "./site/mcp-render.js";
-export { drawSitePreview, drawThemePage } from "./site/preview.js";
+export { drawSitePreview } from "./site/preview.js";
+export { drawThemePage } from "./site/theme-preview.js";
 export { serveStatic } from "./static/static.js";
 export { TURNSTILE_ORIGIN, turnstileCaptcha } from "./turnstile.js";
